@@ -1,0 +1,8 @@
+PreviewMap < Panel
+  size: 250sp 280sp
+
+  UIWidget
+    id: screenshot
+    height: 250sp
+    anchors.top: parent.top
+    anchors.

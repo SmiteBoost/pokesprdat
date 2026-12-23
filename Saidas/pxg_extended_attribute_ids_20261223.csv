@@ -1,0 +1,8 @@
+attribute_name,attribute_id,global_set_pc,table_dup_pc,global_kgc_index,table_kgc_index,array_count,hash_count
+AttachmentDevice,2,1106,1105,53,54,0,7
+Opacity,1,1106,1105,53,54,0,7
+HookSide,83,1106,1105,53,54,0,7
+DisplacementY,58,1106,1105,53,54,0,7
+DisplacementX,57,1106,1105,53,54,0,7
+Mask,45,1106,1105,53,54,0,7
+Visual,44,1106,1105,53,54,0,7

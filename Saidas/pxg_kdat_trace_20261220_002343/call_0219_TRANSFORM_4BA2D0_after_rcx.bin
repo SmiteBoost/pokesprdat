@@ -1,0 +1,5 @@
+TGTitleLabel < ResizableLabel
+  anchors.top: parent.top
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-top: 15sp
+ 

@@ -1,0 +1,4 @@
+CatchNotificationWindow < NotificationBaseWindow
+  height: 40sp
+  image-source: /assets/images_ui/panel
+  @slot onSetup: self:ch

@@ -1,0 +1,6 @@
+PollMessageLabel < Label
+  anchors.top: prev.bottom
+  anchors.left: parent.left
+  margin-top: 5sp
+  size: 105sp 20sp
+  text-alig

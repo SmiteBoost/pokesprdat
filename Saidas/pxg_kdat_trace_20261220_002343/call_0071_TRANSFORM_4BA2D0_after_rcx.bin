@@ -1,0 +1,7 @@
+ComputerButton < UIButton.hover-hand
+
+ComputerWindow < MainWindow
+  id: computer
+  size: 703sp 435sp
+  visible: false
+  image-so

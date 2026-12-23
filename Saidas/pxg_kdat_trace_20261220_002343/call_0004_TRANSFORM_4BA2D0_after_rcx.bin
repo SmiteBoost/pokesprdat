@@ -1,0 +1,6 @@
+SlotMachineWindow < UIWindow
+  id: slotMachineWindow
+  image-source: images/slotwindow
+  size: 250sp 250sp
+  visible: false
+  an

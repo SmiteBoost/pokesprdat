@@ -1,0 +1,81 @@
+PXG NATIVE SPRITE BYTE CORRELATION AND SHARD 13 RECORD PARSE
+Generated: 2026-12-21
+Source files:
+- Saidas/pxg_sprite_transform_capture.txt
+- Saidas/pxg_sprite_decrypted/things13_decrypted.spr
+- Saidas/pxg_kidx_all_shards_analysis/all_shards_mapping.csv
+
+1. Four native buffers located byte-for-byte in decrypted shard 13:
+sprite_id,shard,payload_offset,buffer_bytes,width,height
+145360,13,0x156F4B1,469,17,19
+145361,13,0x156F68E,1666,38,44
+145362,13,0x156FD18,2940,52,68
+145363,13,0x157089C,2725,54,71
+
+2. Confirmed 8-byte SPR record header:
+- u16 width XOR 0xFACE
+- u16 height XOR 0xFACE
+- u32 compressed_size XOR 0xBABACA11
+- immediately followed by compressed ZLIB bytes
+
+For sprite 145360, the header bytes at 0x156F4A9 are:
+DF FA DD FA C4 CB BA BA
+Decoded: width 17, height 19, compressed size 469.
+
+The same decoding exactly reproduces dimensions and compressed sizes for all four native captures.
+
+3. Full shard 13 scan:
+- Decrypted shard size: 25,824,832 bytes
+- Four-byte prefix before first record: 51 5B F2 13 (semantics not yet identified)
+- First record header offset: 0x4
+- Candidate records found: 2,757
+- Record ordinals: 0 through 2,756
+- Last record header offset: 0x18367B9
+- Last record end offset: 0x1839880
+- File end offset: 0x18A0E40
+- Trailing bytes after last detected record: 423,360 (0x675C0); inspected the entire tail and confirmed all 423,360 bytes are zero padding.
+- Every consecutive candidate record is exactly adjacent: 2,756 gaps of zero bytes.
+- No candidate records overlap.
+- Each candidate has a valid-looking ZLIB header at payload start, dimensions 1..512, and a decoded compressed size that remains inside the shard.
+
+4. KIDX cross-validation for shard 13:
+- KIDX mapping rows: 2,758
+- Distinct mapped record headers: 2,070
+- All 2,070 distinct mapped record headers match a candidate record exactly.
+- All mapped width, height, and compressed-size fields match the decoded SPR header: 0 mismatches.
+- 687 of the 2,757 candidate SPR records have no KIDX mapping row.
+- This means KIDX does not enumerate every record in the shard, but every mapped record tested agrees with the parsed SPR structure.
+
+5. Generated index:
+Saidas/pxg_shard13_spr_record_index.csv
+Contains ordinal, header offset, payload offset, dimensions, compressed size, end offset, KIDX row count and KIDX indices for each candidate record.
+
+Caveats:
+- The 2,757 scan candidates form a continuous, non-overlapping sequence and are strongly supported by KIDX cross-validation, but a full ZLIB decompression/checksum pass over every candidate has not yet been run in this connector-side analysis.
+- The four-byte shard prefix semantics are unknown.
+- The 687 records without KIDX mappings may be unreferenced assets or may require another index; do not assume they are invalid.
+- This work parses shard 13 only. It does not yet produce a combined final SPR or decode KDAT into a final DAT.
+
+Next:
+- Validate all 2,757 ZLIB payloads and inspect the shard prefix/trailing bytes.
+- Apply the same parser to the remaining decrypted shards.
+- Decode the KDAT record structure and build the target client DAT representation.
+
+6. Independent validation on shard 18:
+- Decrypted shard size: 21,691,097 bytes.
+- Four-byte prefix: 5D 36 E2 A0 (meaning not yet identified).
+- Parsed records: 2,498, ordinals 0 through 2,497.
+- First record header offset: 0x4.
+- Last record header offset: 0x14562F9.
+- Last record end offset: 0x1458DD1.
+- Trailing bytes: 355,592 (0x56D08), all zero padding.
+- All 2,497 consecutive record gaps are zero; no gaps or overlaps.
+- KIDX mapping rows: 2,499.
+- Distinct mapped headers: 1,900.
+- All 1,900 mapped headers match parsed records; dimensions and compressed sizes have zero mismatches.
+- 598 parsed records have no KIDX mapping row.
+
+Generated index:
+Saidas/pxg_shard18_spr_record_index.csv
+
+This second independent shard confirms the same 8-byte record-header layout and continuous record sequence. The four-byte prefix differs between shards, so it is not a constant magic value. Its role remains unknown.

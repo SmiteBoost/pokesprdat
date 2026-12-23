@@ -1,0 +1,64 @@
+# PXG project index
+
+This index points to the current evidence rather than duplicating every report.
+
+## Source of truth
+
+- [Rolling reverse-engineering status](../Saidas/REVERSE_ENGINEERING_STATUS.md)
+- [Parallel-work continuation handoff](../Saidas/CONTINUATION_HANDOFF_20261223.md)
+- [Repository structure and migration rules](REPOSITORY_STRUCTURE.md)
+
+## Historical working log
+
+- [update.txt — chronological session log](../update.txt). Read in full on 2026-12-23; use it for historical reasoning only. The rolling status and dedicated audit reports supersede intermediate hypotheses and counts in the log.
+
+## Native ThingType and categories
+
+- [Native parser RTTI / 21 vtable holder types](../Saidas/pxg_native_parser_itanium_rtti_audit_20261223.md)
+- [Native ThingType case reader fingerprints](../Saidas/pxg_native_thingtype_case_reader_fingerprints_20261223.md)
+- [ThingCategory enum IDs](../Saidas/pxg_thing_category_ids_20261223.csv)
+- [Client-ID mapping audit](../Saidas/pxg_clientid_mapping_audit_20261223.md)
+- [KDAT object ↔ client-ID candidate crosswalk](../Saidas/pxg_kdat_object_clientid_crosswalk_audit_20261223.md)
+
+Native enum values are known: Item=0, Creature=1, Effect=2, Missile=3, Invalid=4. The per-ID category table is not yet proven; do not mistake the enum table for a complete assignment manifest.
+- [Runtime category enumeration path and partial SPR artifact evidence](../Saidas/pxg_getthingtypes_category_enumeration_path_20261223.md)
+- [Exact native getThingTypes registration site](../Saidas/pxg_getthingtypes_native_registration_audit_20261223.md)
+
+
+## KDAT structures and attributes
+
+- [Native case ↔ KDAT tag crosswalk](../Saidas/pxg_native_case_to_kdat_tag_crosswalk_20261223.md)
+- [Case 144 / MarketData physical-gap audit](../Saidas/pxg_native_parser_itanium_rtti_audit_20261223.md)
+- [Case 164 / Animation payload distribution](../Saidas/pxg_kdat_a4_field_distribution_analysis_20261223.md)
+- [Cases 103 and 134 zero-payload audit](../Saidas/pxg_kdat_native_zero_payload_case_audit_20261223.md)
+- [Direct-reader candidate analysis for cases 100, 128 and 174](../Saidas/pxg_kdat_direct_reader_case_candidate_analysis_20261223.md)
+- [KDAT A/B frame-field audit](../Saidas/pxg_kdat_wrapper_prefix_structure_audit_20261223.md)
+
+Unknown bytes and fields must remain preserved; candidate tag matches are not automatically production DAT attributes.
+
+## SPR and DAT output pipeline
+
+- [Partial Redemption SPR builder](../pxg_build_redemption_partial_spr.py)
+- [Redemption 10.98 DAT writer](../pxg_write_redemption_1098_dat.py)
+- [SPR artifact validator](../pxg_validate_redemption_spr_artifact.py)
+- [Global SPR ID validator](../pxg_validate_spr_global_ids.py)
+- [Native SPR match verifier](../pxg_verify_native_spr_matches.py)
+
+A partial SPR is not a complete output. The final DAT must reference the reindexed contiguous SPR IDs, not KIDX values or native parent IDs.
+
+## Runtime instrumentation
+
+- [ThingType Frida capture probe](../pxg_capture_thingtype_runtime.py)
+- [getThingTypes bound-object PE audit](../pxg_audit_getthingtypes_binding_target.py)
+- [Native getThingTypes registration evidence](../Saidas/pxg_getthingtypes_native_registration_audit_20261223.md)
+- [Native PE loader/xref scanner](../pxg_scan_native_pe_loader_xrefs.py)
+
+The Frida probe hooks the verified parser entry RVA `0x28ECD0`; decode its first trace before making assumptions about register or object layouts.
+
+## Reproduction and CI
+
+- [Python syntax workflow](../.github/workflows/pxg-python-syntax.yml)
+- [Native PE workflow](../.github/workflows/pxg-native-pe-xrefs.yml)
+- [Partial SPR workflow](../.github/workflows/pxg-build-partial-spr.yml)
+
+Check the current branch head and workflow run status before relying on an artifact; workflow run IDs and output manifests are recorded in the rolling status file.

@@ -1,0 +1,8 @@
+BlackScreen < UIWidget
+  id: blackScreen
+  anchors.fill: parent
+  focusable: false
+  phantom: true
+  background-color: alpha
+
+Hi

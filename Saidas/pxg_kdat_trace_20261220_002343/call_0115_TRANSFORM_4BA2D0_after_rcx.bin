@@ -1,0 +1,7 @@
+PokemonFrame < Panel
+  image-source: themes/default/frame
+  size: 96sp 105sp
+
+  Panel
+    id: background
+    anchors.top: parent

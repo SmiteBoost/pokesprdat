@@ -1,0 +1,5 @@
+sprite_id,compressed_length,remainder_mod_64,rounds,nonce_word0,nonce_word1,salsa8_full_buffer_exact,full_buffer_mismatch_bytes,middle_region_start,middle_region_end_exclusive,middle_region_bytes,salsa8_middle_mismatch_bytes,prefix_salsa_matches,prefix_bytes,tail_equal_to_original_bytes,tail_bytes,tail_salsa_mismatch_bytes
+145360,469,21,8,0xdeadbeef,0xbabacbc4,no,42,21,448,427,0,0,21,21,21,21
+145361,1666,2,8,0xdeadbeef,0xbabacc93,no,4,2,1664,1662,0,0,2,2,2,2
+145362,2940,60,8,0xdeadbeef,0xbabac16d,no,120,60,2880,2820,0,0,60,60,60,60
+145363,2725,37,8,0xdeadbeef,0xbabac0b4,no,74,37,2688,2651,0,0,37,37,37,37

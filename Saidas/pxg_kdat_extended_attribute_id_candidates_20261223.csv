@@ -1,0 +1,8 @@
+name,id,residual_byte_occurrences,residual_u16le_occurrences,distinct_objects_with_u16,labels,tags_near_u16
+Opacity,1,100008,27161,699,120,0xa4:2686;0x86:435;0x90:320;0x67:259
+AttachmentDevice,2,56657,38398,571,95,0x67:937;0xa4:809;0x90:468;0x86:454
+Visual,44,1515,638,48,17,0x90:9;0xa4:7;0x86:6;0x67:3
+Mask,45,1227,441,43,21,0xa4:28;0x67:9;0x90:2;0x86:2
+DisplacementX,57,863,251,23,11,0xa4:9;0x67:2;0x90:1
+DisplacementY,58,1157,372,22,9,0x86:2;0xa4:2;0x67:1
+HookSide,83,970,126,17,14,0x86:6;0xa4:4

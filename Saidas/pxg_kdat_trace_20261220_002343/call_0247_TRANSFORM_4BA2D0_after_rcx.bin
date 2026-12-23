@@ -1,0 +1,6 @@
+LookProgress < ProgressRect.h6
+  id: progressRect
+  anchors.fill: parent
+  background-color: #00000056
+  font-size: 0.7em
+  text

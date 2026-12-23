@@ -1,0 +1,2198 @@
+## Native parser Itanium RTTI resolved all 21 vtables; holder type map verified (2026-12-23)
+
+Native workflow run #17 completed successfully on commit `c4245a014c8380b7ef2ddc628ab8e5519133bb47`: run ID `51385898853`, artifact ID `17685396241`, SHA-256 `3060c63cd75d78cfefe7a268951bbfb9222a606726b70335fe58bf082cd04b6d`.
+
+- All **21/21** parser-referenced vtables resolve to Itanium ABI `type_info` names; the earlier MSVC CompleteObjectLocator hypothesis was incorrect for this binary.
+- All **84/84** distinct virtual method targets were disassembled.
+- Case144 / KDAT candidate `0x0090` resolves to `holder<MarketData>` at vtable `0x121D740`.
+- Case164 / `0x00A4` resolves to `holder<Animation>` at vtable `0x121D980`. Correction: `0x121D920` is `holder<TPoint<int>>` for cases 125/163/166/167.
+- Cases103/134 resolve to `holder<bool>` at `0x121DB00`; their handler writes `true` and consumes no payload.
+- Case100 reads U8, multiplies by exact `0.01`, and stores float at ThingType `+0x8C`. The pinned Redemption enum `ThingAttrOpacity=100` makes opacity percentage the strongly supported native meaning.
+
+Virtual slot 1 (`[vtable+8]`) called by the parser when replacing an existing extension holder is its cleanup/deleting path, not the semantic reader for the attribute. For MarketData it destroys the inner string and frees a 0x40-byte holder; bool and Animation holders free 0x10-byte nodes.
+
+Report: `Saidas/pxg_native_parser_itanium_rtti_audit_20261223.md`. Script: `pxg_audit_native_parser_vtable_rtti.py`. The follow-up script version also invokes `c++filt` where available to display STL-heavy RTTI names while preserving raw names.
+
+Critical Redemption caveat: stock pinned Redemption 10.98 does not read an opacity payload in `ThingType::unserialize`; opacity comes from OTML. Do not serialize ID101 + U8 into an unpatched reader. Patch the client reader or keep PXG opacity outside the standard DAT.
+
+---
+## Zero-payload ThingType cases 103/134 fully cross-checked (2026-12-23)
+
+Python CI run #121 (run ID `51381558065`) completed successfully. Artifact `pxg-kdat-native-case-attribute-audit`: ID `17681768791`, SHA-256 `d4d81f4cb0bef63eef8a88ad201e983f6f48d1d147505fb8dade1563207cfe5e`.
+
+| Native case | KDAT tag | Occurrences | At gap tail | Preceded by Pickupable | Pickupable + tag at gap tail | Distinct object/group pairs |
+|---:|---:|---:|---:|---:|---:|---:|
+| 103 | `0x0067` | 1,320 | 1,130 | 1,235 | 1,125 | 1,261 |
+| 134 | `0x0086` | 7,701 | 3,537 | 2,681 | 1,294 | 5,635 |
+
+The native handler at `0x28EE50` does not consume stream bytes for either case. The physical-gap counts strongly support the KDAT numeric-tag crosswalk. Their flag names and downstream consumers remain unknown; do not map them to invented standard Redemption attributes.
+
+Per-occurrence CSV and report: `Saidas/pxg_kdat_native_zero_payload_cases_20261223.csv` and `Saidas/pxg_kdat_native_zero_payload_case_audit_20261223.md`.
+
+---
+## Native case 144 full physical-gap audit passed (2026-12-23)
+
+Python CI run #120 (run ID `51380409559`) completed successfully after fixing the gap-summary tuple order. The case-144 artifact is ID `17682522473`, SHA-256 `065ad78c758ab8eb57f3059dbfb07756e05c54baf30d4625d6a4a2f9f90a913c`.
+
+- 3,533 raw `0x0090` candidates in physical group gaps.
+- 3,440 records satisfy `declared_size == text_length + 20`.
+- 3,438 fully decoded records with non-empty printable text and an available 18-byte tail.
+- 2,938 distinct object/group pairs; 2,333 records end exactly at the gap boundary; 1,105 have additional trailing bytes.
+- First U64 is zero in all 3,438 rows; second U64 is non-zero in 90.
+- First boolean byte is 1 in 278 rows and 0 in 3,160; second boolean byte is 0 in all 3,438 rows.
+
+The 3,438 physical-gap rows are a narrower population than the older 7,465-row tagged-string scan over the wider KDAT stream. The new gap scan found no first-U64-low-byte variation in its valid records, so the old zero-byte filter does not remove valid records from this physical-gap population. Do not extrapolate this result to every 0x0090 occurrence in KDAT. Preserve the 1,105 post-record suffixes.
+
+---
+
+## Native zero-payload KDAT case cross-check added (2026-12-23)
+
+Cases 103 (`0x0067`) and 134 (`0x0086`) both target native parser RVA `0x28EE50`. Its handler allocates a 16-byte internal node, sets byte `+8` to 1, installs a vtable pointer and optionally invokes a virtual method on the prior node. It has no stream-reader call or input-cursor advance; therefore these two cases consume zero serialized payload bytes. Their semantic names remain unknown.
+
+The full zero-payload audit in CI run #121 found 1,320 occurrences of `0x0067` and 7,701 of `0x0086`, with exact gap-tail and Pickupable adjacency counts recorded in the top status section and crosswalk report. Both handlers consume no serialized payload bytes; semantic names remain unresolved.
+
+---
+## Case-144 audit CI correction (2026-12-23)
+
+The first full CI integration run `51379873380` passed Python compilation, the case-164 and case-144 payload self-tests, the partial SPR builder self-test, the Redemption 10.98 DAT writer self-test, and all existing LuaJIT/client-ID/enum audits. It then exposed an unrelated latent bug in `pxg_audit_kdat_true_intergroup_gaps.py`: `Counter.most_common()` returns `((length, gap_hex), count)`, while the report loop unpacked it as `(count, (length, gap_hex))`.
+
+Fixed the tuple order in commit `55327778fae61404d9060b3bd35a8df7607d0bd8`. A fresh CI run `51380409559` was started for the corrected full gap scan and case-144 audit; its result is pending at this checkpoint.
+
+---
+
+## Native case/tag crosswalk checkpoint (2026-12-23)
+
+The new crosswalk report `Saidas/pxg_native_case_to_kdat_tag_crosswalk_20261223.md` records:
+- `0x0090` ↔ native case 144: strong structural match for U16 size + U16-length-prefixed string + U64 + U64 + two bool bytes. The 7,465/7,465 existing post-tag size equations match the native remaining payload length.
+- `0x00A4` ↔ native case 164: exact U8/bool-U8/U16 payload width match.
+- `0x0067` ↔ case 103 and `0x0086` ↔ case 134 are only candidate associations. Both native cases share virtual dispatch at RVA `0x28EE50`; the actual vtable payload methods remain unresolved.
+
+No case-144 or case-164 fields have been added to the production DAT writer. CI is being extended to measure the complete native case-144 record shape in exact physical KDAT group gaps.
+
+---
+
+## Native KDAT 0x0090 matched to ThingType case 144 (2026-12-23)
+
+The PE64 parser's case 144 handler at RVA `0x28FB9C` has a distinct reader sequence:
+- U16 size field.
+- U16-length-prefixed string.
+- U64.
+- U64.
+- U8 normalized to boolean.
+- U8 normalized to boolean.
+
+The KDAT `0x0090` records already audited have `post_tag_u16 == text_length + 20` in 7,465/7,465 accepted strings. This equation matches the native handler's remaining payload size: two bytes for the string length, text bytes, and an 18-byte U64/U64/bool/bool tail. This is a strong structural match; the two U64 meanings and flag semantics remain unknown.
+
+Added `pxg_audit_kdat_native_case144.py`:
+- Decodes the native payload without treating the first byte after the text as a NUL terminator.
+- Reports U64 values, raw/normalized flags, labels, object/group coverage and exact-gap-tail counts.
+- Includes a synthetic payload self-test.
+- The full physical-gap audit found that all 3,438 valid case-144 records already have a zero low byte in the first U64. Thus no NUL-filter selection bias was observed within this physical-gap population; this does not establish the distribution for every 0x0090 occurrence in the wider KDAT stream.
+
+CI integration:
+- Commit `2e2ba2e822c6634ec90939acedfa2ab5af59795f` — add the native case-144 audit.
+- Commit `81f463b12819c1350346e3d4a2739e1226dd2afa` — compile, self-test, rebuild exact physical group gaps, run the audit and upload its report/CSV.
+- Workflow run for the integration was queued/in progress at checkpoint time; do not treat its full data audit as verified until it completes successfully.
+
+The native case-144 match does not identify the semantic name of the attribute or provide a Redemption conversion. Preserve both U64 values and both boolean flags until their consumers are traced.
+
+---
+
+## Native ThingType U16 case paths fingerprinted from fresh PE scan (2026-12-23)
+
+The native PE loader workflow completed successfully after the scanner added the 185-entry ThingType switch extraction: workflow run #8, run ID `51370044771`, scanner commit `92c803fc5bce2b086d6c2c3974054d6068a2a68e`, artifact ID `17679605159`.
+
+- The parser at RVA `0x28ECD0` exposes 185 cases (0..184); all 185 targets are inside the function and on decoded instruction boundaries. There are 39 distinct handler targets.
+- A static control-flow fingerprint splits the cases into 120 sharing a size/skip route at `0x28EDD0`, 19 using a virtual-dispatch route at `0x28EE50`, 34 direct stream-reader paths, and 12 paths combining direct readers with indirect calls.
+- Case 164 / `0x00A4` independently matches KDAT payload `U8 | bool-U8 | U16`; this is documented by the latest A4 audit. The other case fingerprints are structural only, not semantic attribute labels.
+
+Reproducible analysis: `pxg_analyze_native_switch_case_fingerprints.py`.
+Report: `Saidas/pxg_native_thingtype_case_reader_fingerprints_20261223.md`.
+
+Next: match the 46 direct-reader cases to KDAT gap records, starting with short fixed-width handlers, then resolve the 19 virtual targets and the shared 120-case size/skip route. Do not serialize the fingerprints as DAT attributes without confirming semantic conversion.
+
+---
+
+## Case-164 A4 decoder implementation checkpoint (2026-12-23)
+
+The native cross-check is now reflected in the reproducible audit code:
+- `pxg_audit_kdat_a4_animation_tail.py` decodes the four-byte payload as U8, boolean U8, and little-endian U16. The prior composite first-U16 value remains only as a compatibility field in the occurrence export.
+- The script exposes `--self-test` with two byte-layout fixtures.
+- `.github/workflows/pxg-python-syntax.yml` compiles the audit script and runs its self-test.
+
+Implementation commits:
+- `6b22d9844409cc40a9a229540d6f676d17e6425b` — add native case-164 decoder and self-test.
+- `3bd25586020f404bde40e2a2104c70475fae5b43` — document the native payload layout in the A4 audit.
+- `b0dbb09fada4384d02a4f160af73aacef94cf69c` — add the decoder self-test to CI.
+
+The three Python CI runs for these commits were started; their final outcomes must be checked before treating the automated verification as complete.
+
+---
+
+## Native KDAT 0x00A4 payload matched to ThingAttr case 164 (2026-12-23)
+
+A fresh read of the successful native PE scan artifact for commit `92c803fc5bce2b086d6c2c3974054d6068a2a68e` establishes a direct wire-layout match for KDAT records beginning `A4 00`.
+
+- The PE64 ThingType parser is at RVA `0x28ECD0`; its U16 dispatch table has 185 cases (0..184), 39 distinct handler targets, and all targets are inside the parser on decoded instruction boundaries.
+- Case 164 (`0x00A4`) targets RVA `0x28F997`.
+- That handler reads U8 via `0x46FFB0`, another U8 via `0x46FFB0`, then U16 via `0x470070`.
+- The second U8 is normalized with `test al, al; setne` before storage. Native payload layout is therefore `u8 | bool-u8 | u16_le`, exactly four bytes after the two-byte attribute ID.
+- This corrects the old A4 audit's interpretation of the first four payload bytes as two U16 values: its first U16 was only a composite of two native byte fields.
+- The corrected physical-gap audit still reports 1,369 six-byte A4 records at exact gap tails; 1,345 (98.25%) precede groups with more than one animation phase. This supports an animation-related role, but does not establish the attribute's semantic name or the meanings/units of its fields.
+
+Reproducible updates:
+- `pxg_audit_kdat_a4_animation_tail.py` now decodes case 164 as U8/bool-U8/U16, retains the legacy composite only as a comparison column, and includes `--self-test`.
+- `Saidas/pxg_kdat_a4_animation_tail_audit_20261223.md` records the native cross-check and evidence provenance.
+- Native scan workflow: https://github.com/SmiteBoost/pxgfiles/actions/runs/51370044771
+- Artifact ID: `17679605159`; SHA-256: `843ee2e8bd8117f1b9e58795f80b8a7fcefd060927a4f1458b36e106df4d3bf7`.
+
+Important limit: this is a verified native attribute payload layout, not a decoded standard Redemption Animator structure. Do not serialize the fields directly into Redemption DAT until the semantic conversion is established.
+
+---
+
+## Fix LuaJIT prototype-tree report compile error (2026-12-23)
+
+CI run #112 failed during `py_compile` because the reporting loop in `pxg_reconstruct_luajit_proto_tree.py` omitted the colon after `for loader in result["target_closures"]`. Added the missing colon. No bytecode parsing, closure reconstruction, or upvalue semantics changed.
+
+Verification: the next PXG Python syntax workflow recompiles all scripts before running the existing proto-tree self-test and dual-architecture audit.
+
+---
+
+## Robustness for optional LuaJIT upvalue descriptors (2026-12-23)
+
+The Python syntax run #107 failed only in the all-prototype report generation: one prototype did not contain the optional `decoded_upvalue_descriptors` field, and the Markdown writer accessed it with a mandatory dictionary index. The summary table already used a safe default after the prior collaborative fix; this commit applies the same `item.get(..., [])` behavior to each detailed prototype section.
+
+This keeps prototypes without serialized upvalue descriptors valid while preserving decoded descriptors for those that have them. It does not alter the bytecode parser or the generated prototype tree.
+
+---
+
+## Native stream readers and ThingType attribute jump-table extraction (2026-12-23)
+
+Analysis of the PE64 called helper bodies confirms native reader primitives:
+- 0x46FFB0: U8 read; cursor advances by 1.
+- 0x470070: U16 read; cursor advances by 2.
+- 0x470130: U32 read; cursor advances by 4.
+- 0x470240: U64 read; cursor advances by 8.
+- 0x470320: reads a U16 byte count, allocates and reads exactly that many bytes, then terminates the string.
+- 0x46FF70: advances/skips a supplied byte count.
+
+The candidate ThingType parser at RVA 0x28ECD0 checks the U16 value against 0xFFFF (end marker) and 0x00B8 (maximum case) and dispatches through a relative 32-bit jump table. The native scanner now decodes that table into switch_tables.json and switch_cases.csv and records a basic-block preview for each case. The scanner has a self-test for positive and negative signed table displacements.
+
+These findings provide the reader primitives and numeric case-to-code targets. The cases still need semantic labels/payload validation. This is not yet a complete DAT grammar or KDAT-to-ThingType mapping.
+
+Report: Saidas/pxg_native_pe_loader_xrefs_audit_20261223.md.
+
+---
+
+## Init loader closure prefix resolved in both LuaJIT builds (2026-12-23)
+
+The full LuaJIT prototype graph is now reconstructed using the upstream writer/reader serialization rules. The corrected root is **prototype 19** in both assets/init.klua and assets/init.klua32. Prototype 0 is a child routine that installs locales; it is not the root. This supersedes the earlier provisional note that described prototype 0 as the root context.
+
+The recovered FNEW relationships and upvalue descriptors are identical in both builds:
+
+| Child proto | Method | Root FNEW PC | Parent KGC child slot | Captured upvalue |
+|---:|---|---:|---:|---|
+| 1 | loadSpr | 41 | 29 | 0x8000 = local R0 |
+| 2 | loadDat | 43 | 28 | 0x8000 = local R0 |
+| 3 | loadDatExtra | 45 | 27 | 0x8000 = local R0 |
+
+The last writer of root R0 before each FNEW is root PC 8, KSTR A=0, D=4, which resolves to the literal /assets/things/. Therefore the confirmed default loader arguments are:
+
+- g_sprites.loadSpr("/assets/things/things")
+- g_things.loadDat("/assets/things/things")
+- g_things.loadDatExtra("/assets/things/extra") only when gameutil.isDevServer() is true.
+
+Evidence:
+- LuaJIT writer: src/lj_bcwrite.c recursively writes child prototypes before parent and walks child KGC refs in reverse.
+- LuaJIT reader: src/lj_bcread.c processes KGC forward and pops each KGC_CHILD from the parsed-prototype stack.
+- Upvalue binding: src/lj_obj.h defines PROTO_UV_LOCAL=0x8000 and PROTO_UV_IMMUTABLE=0x4000; src/lj_func.c binds local captures to base + (descriptor & 0xff).
+- Reproducible script: pxg_reconstruct_luajit_proto_tree.py. It reads raw U16 upvalue descriptors preserved by pxg_extract_clientid_mappings.py.
+- CI run #103 for commit daab1242e2e8536e431fccd479446868f28acc9f ran the proto-tree self-test, built both module trees and uploaded pxg-init-luajit-proto-tree.
+- Report: Saidas/pxg_init_proto_tree_and_loader_capture_20261223.md (commit 67d98d43855232bf4c9fc5bcfb791e25cc7f1405).
+
+This resolves the default Lua-side path prefix. It does not reveal the native extension or container selection: loadDat receives a base resource name without a file extension. The native PE loader/parser analysis must determine whether it resolves to KDAT/KIDX, a conventional DAT, or a compound resource. Custom path precedence and normalization also remain open. Do not rename KDAT to things.dat based on this finding alone.
+
+---
+
+## Candidate native ThingType reader and helper call graph (2026-12-23)
+
+The PE64 executable contains a 13,533-byte runtime function at RVA 0x28ECD0..0x2921AD with messages for invalid ThingType sound names and zero animation delays. At RVA 0x28EDA3, it calls helper 0x470070, compares AX to sentinel 0xFFFF, then bounds AX by 0x00B8 before a jump-table dispatch. That helper is called 48 times in the captured function. This is strong evidence of a 16-bit sentinel-terminated ThingType field/attribute dispatch routine, but its exact method name and complete case semantics are not yet proven.
+
+The original scanner capped xref functions at 6,144 bytes despite the .pdata entry being 13,533 bytes, hiding a later log-string reference and part of the routine. The scanner now uses a 64 KiB cap, reports decoded coverage/truncation, emits direct call-target xrefs resolved through .pdata, and disassembles up to 80 small helper functions (max 4 KiB) into called_functions.json. The native CI artifact now includes call_target_xrefs.csv and called_functions.json.
+
+The first helper candidates are RVA 0x470070 (48 calls), 0x46FFB0 (20), 0x470320 (6), 0x470130 (4), and 0x470240 (2). The next step is to identify their reader semantics and follow the dispatch cases. This still does not constitute a complete DAT grammar or KDAT-to-ThingType mapping.
+
+Report: Saidas/pxg_native_pe_loader_xrefs_audit_20261223.md.
+
+---
+
+## Init custom paths and separate DAT/SPR login signatures resolved (2026-12-23)
+
+A dual-architecture disassembly of `assets/init.klua` and `init.klua32` prototype 19, plus `protocollogin.klua` prototype 4, exposes the path-selection API and login signature fields.
+
+### Custom resource paths (init prototype 19)
+
+- `CUSTOM_ASSETS_PATH` and `CUSTOM_THINGS_PATH` are initialized to `nil`.
+- Built-in roots include `/assets/things/` and `/mydata/`.
+- The initializer registers eight separate globals: `setupCustomThingsPath`, `getCustomThingsPath`, `addCustomThingsPath`, `removeCustomThingsPath`, and the corresponding four Assets functions.
+- The Things CLI table contains `-things`, `-custom-things-path`, `-ctp`.
+- The Assets CLI table contains `-assets`, `-custom-assets-path`, `-cap`.
+
+This proves the load path can be configured separately for ThingType data and general assets. It does not yet determine precedence/order, path normalization, duplicate handling, or whether native `loadDat` consumes every custom path in sequence.
+
+### Login signatures (protocollogin prototype 4)
+
+- `g_things:getDatSignature()` is appended with `OutputMessage:addU32(...)`.
+- `g_sprites:getSprSignature()` is appended with a second independent `addU32(...)`.
+- A separate `getClientVersion()` U32 field is behind a protocol-version branch around threshold 971; the DAT and SPR signatures are emitted after this branch and remain separate fields.
+
+The Lua side therefore confirms two independent resource signatures. Their native computation algorithms remain unresolved.
+
+Detailed report: `Saidas/pxg_init_custom_path_and_signature_crosswalk_20261223.md`. CI artifact: `pxg-init-loader-luajit-disassembly` and `pxg-g-things-api-disassembly`.
+
+### Next investigation
+
+The init prototype 19 contains 18 direct `FNEW` closure references and the chunk has 20 prototypes. A new `--all-prototypes` dump is being added to both 32/64-bit CI outputs so the child closures for setup/add/get/remove can be matched to their prototype bodies. The same work is expanding PE string xrefs to follow data pointer tables and function references for the native `g_things` binding.
+
+These discoveries identify loader paths and API call sites only. They do not complete the KDAT ThingType parser, production DAT manifest, or final `things.dat`.
+
+---
+
+## Init root-chunk closure capture investigation (2026-12-23)
+
+The init loader call wrappers (prototypes 1-3) consume upvalue 0 as the shared path prefix. Added prototype 0 from both `assets/init.klua` and `init.klua32` to the CI disassembly artifact. The root chunk is the parent context needed to inspect FNEW closure instantiation and the captured value supplied to loader closures.
+
+The next interpretation will correlate FNEW operands with child prototype indices 1-3 and inspect the creator's local/upvalue setup. Until this is resolved, the base path and native file selection remain unknown.
+
+---
+## Native SPR/DAT loader call contract recovered from init.klua (2026-12-23)
+
+A dual-architecture LuaJIT disassembly of `assets/init.klua` and `assets/init.klua32` recovered the actual Lua-side calls into the native sprite/ThingType managers.
+
+Verified module facts:
+- `init.klua`: 8,320 encrypted bytes, LuaJIT flags 8 (FR2), 20 prototypes, size/Adler envelope valid, Adler `71d5eae9`.
+- `init.klua32`: 8,322 encrypted bytes, flags 0, 20 prototypes, size/Adler envelope valid, Adler `245ceaa7`.
+- Prototypes 1, 2 and 3 in both builds contain the exact expected loader strings and pass CI anchor validation.
+- Each targeted closure has exactly one upvalue.
+
+### Confirmed call paths
+
+1. Prototype 1: `g_sprites.loadSpr(upvalue0 .. "things")`.
+2. Prototype 2: `g_things.loadDat(upvalue0 .. "things")`.
+3. Prototype 3: calls `gameutil.isDevServer()`, then calls `g_things.loadDatExtra(upvalue0 .. "extra")` only when it returns true. This direction is confirmed against LuaJIT v2.1 `ISF` VM semantics and the paired `JMP D=0x8006` target at PC 11 (`RET0`).
+
+LuaJIT's `BC_CALL` contract is explicit in upstream `vm_x64.dasc` and `vm_x86.dasc`: `RA=base`, `RB=nresults+1`, `RC=nargs+1`. The 64-bit FR2 frame starts arguments at `BASE + RA*8 + 16`; the 32-bit frame starts at `BASE + RA*8 + 8`. This matches the register placement in the two bytecode builds and proves the concatenated path is the single argument passed to each loader.
+
+Upstream references:
+- https://github.com/LuaJIT/LuaJIT/blob/v2.1/src/vm_x64.dasc#L4219-L4227
+- https://github.com/LuaJIT/LuaJIT/blob/v2.1/src/vm_x86.dasc#L5007-L5016
+
+### Reproducible artifacts
+
+- `pxg_disassemble_luajit_module.py` now accepts generic module input, output prefix and repeated exact KGC-string assertions; it resolves relative input paths before parsing.
+- The CI workflow runs prototypes 1-3 for both `.klua` and `.klua32` and uploads `pxg-init-loader-luajit-disassembly`.
+- CI run #85 at commit `1e7495a089b9e5aacb82e9e284be556b8b8ccc96` passed all steps, including the six loader disassemblies and artifact upload.
+- Report: `Saidas/pxg_init_loader_luajit_disassembly_20261223.md` (commit `7bf6ae8ae2fc9937007f1ad58d993f7c1e7d9707`).
+- Disassembler improvements: `6bb4cd11fbdb`, `cb3d6789ef44`, `1e7495a089b9`; CI integration: `98b74070bcc1036b37ddca54a1b253c6ada75ca5`.
+
+### Remaining native-loader work
+
+The call wrapper only establishes that a shared captured upvalue is concatenated with `things` or `extra` before the native call. It does not yet identify the upvalue's value, the exact extension/path resolution, or whether the native `loadDat` reads `.kdat`, `.kidx`, a conventional `.dat`, or a compound resource. Do not rename the KDAT payload to `things.dat` based on this Lua wrapper alone. The next step is to disassemble the closure-factory prototype that captures upvalue 0 and then trace the native `g_things.loadDat` registration/implementation.
+
+---
+## Expanded Lua-side g_things API call-site audit (2026-12-23)
+
+The literal-string index identifies more call sites beyond the basic init wrappers:
+- `init.klua` proto7: `g_things`, `g_sprites`, and live-reload / item-collision UI code.
+- `initlib.klua` proto8: `g_things`, `g_sprites`, `enableLiveReload`, `liveReload`.
+- `init.klua` proto19: `addCustomThingsPath`, `setupCustomThingsPath`, `getCustomThingsPath`.
+- `protocollogin.klua` proto4: `g_things:getDatSignature()` and `g_sprites:getSprSignature()`.
+- All four modules have corresponding .klua32 variants with the same string anchors.
+
+Added a six-invocation two-architecture disassembly step and artifact `pxg-g-things-api-disassembly` for the live-reload and signature callers. The init proto19 custom-path disassembly remains in the separate init-loader artifact.
+
+These are Lua-side API call sites, not the native parser. `loadDat/loadDatExtra` implementation, ThingType record grammar, category ordering, KDAT group ownership, and final client-ID mapping remain open. See `Saidas/pxg_g_things_lua_surface_audit_20261223.md`.
+
+---
+
+## Init loader disassembly path normalization fix (2026-12-23)
+
+The first CI attempts to disassemble `assets/init.klua` and `assets/init.klua32` failed because `inspect_module()` called `Path.relative_to(ROOT)` while receiving a relative path from the workflow. The input is now resolved at the start of `inspect_module()`, making both direct relative-path calls and absolute-path calls safe. This is a path-normalization fix only; it does not alter the bytecode parser or its operand decoding.
+
+Commit: `da9c912f8e9cb3ed79488f00d6252335be0ab53b`. The next syntax workflow run (#89) is expected to execute the six init loader prototype inspections and publish their disassembly artifact. The important target routines remain `loadSpr`, `loadDat`, and `loadDatExtra`.
+
+---
+## LuaJIT disassembler KNUM operand correction (2026-12-23)
+
+Review against upstream LuaJIT v2.1 BCDEF shows ADDVN and ADDNV both declare the numeric constant in C (`(dst, var, num)`). The previous script incorrectly assigned ADDNV/SUBNV/MULNV/DIVNV/MODNV to KNUM_B. All ten ADDVN/ADDNV arithmetic opcodes now resolve through KNUM_C. Added synthetic regression tests for GGET/D, TGETS/C, KNUM/D and ADDNV/C, plus the existing biased-jump check (D=0x800A means offset +10).
+
+The `game_management/animations` bytecode confirms a Lua-facing `g_things.getThingTypes(ThingCategory.<category>)` enumeration pattern for Creature, Effect and Missile, followed by size/list operations and Effect/Missile setter names. This is animation UI/API evidence, not the native KDAT deserializer and not a ThingType allocation mapping.
+
+The actual init loader disassembly for `loadSpr`, `loadDat` and `loadDatExtra` has now been added by the parallel work on main and is the next source to inspect for the real conversion path. No matching final PXG DAT is claimed.
+
+---
+
+## Targeted LuaJIT disassembly for ThingCategory and getThingTypes (2026-12-23)
+
+The module literal-string index identified assets/modules/game_management/animations.klua and its .klua32 peer as the strongest next code-level lead:
+
+- Prototype 25 contains ThingCategory, getThingTypes and g_things.
+- Prototypes 27 and 28 contain setEffectId and setMissileId.
+- The same literal anchors occur in the corresponding 32-bit and 64-bit prototype indices.
+
+Added pxg_disassemble_animations_luajit.py. It parses both encrypted modules, resolves LuaJIT C-field KGC/KNUM operands using reverse constant indexing, and emits raw instruction words/register operands plus resolved literal constants for prototypes 25, 27 and 28. Opcode numbering is pinned to LuaJIT v2.1 src/lj_bc.h BCDEF order. CI runs anchor/count fixtures and uploads the disassembly artifact.
+
+This is bytecode navigation, not reconstructed Lua source. It can reveal whether ThingCategory values are passed to a ThingType enumeration function and whether any IDs are read from g_things, but it does not by itself establish the KDAT wire grammar or final DAT category assignments.
+
+---
+## LuaJIT stripped-debug chunk handling (2026-12-23)
+
+The first complete module scan classified two protocol-login resources as exceptions solely because their chunk names were empty. The shared LuaJIT v2 parser confirms header flag `0x02` means the debug chunk name is omitted. The indexer now accepts an empty name only when this flag is set, while preserving the path-suffix check for named chunks. Both 32/64-bit protocol-login variants are new self-test fixtures and must parse at least one prototype. The two `assets/init-repair.klua` variants remain unsupported/non-LuaJIT and are not treated as valid bytecode without further evidence.
+
+The partial SPR build workflow run #12 (`51360865114`) completed successfully: corrected KDAT physical export, ClientID sound crosswalk, group ID collision falsification, partial SPR generation, independent full-file SPR validation and both tile crosswalk checks all passed. Its `pxg-redemption-1098-partial-spr` artifact is 183,524,792 bytes. This remains a partial SPR and does not supply the correct ThingType/category mapping required for a matching DAT.
+
+---
+
+## Snapshot físico dos candidatos AttributesIds em gaps KDAT (2026-12-23)
+
+Foi calculado e versionado um snapshot dos padrões dos sete valores `AttributesIds` de `const.klua` depois de retirar o prefixo de atributos 10.98 reconhecido. O cálculo usou:
+- os bytes de `Saidas/pxg_kdat_decrypted/things.kdat`;
+- os limites físicos de `Saidas/pxg_kdat_object_segments.csv`;
+- os KIDXs válidos de `Saidas/pxg_kidx_all_shards_analysis/all_shards_mapping.csv`.
+
+O scan reafirma os invariantes do scanner corrigido (21.194 grupos aceitos, 55.258 refs e 1.188 segmentos com grupos) e exporta as contagens por ID, objetos e proximidade aos tags 0x67/0x86/0x90/0xA4, além de amostras hex por objeto/rótulo:
+- `Saidas/pxg_kdat_extended_attribute_id_candidates_20261223.csv`
+- `Saidas/pxg_kdat_extended_attribute_id_crosscheck_20261223.md`
+
+**Nenhum dos sete valores foi promovido a wire tag confirmado.** IDs 1 e 2 também coincidem com atributos padrão (GroundBorder/OnBottom) dentro do prefixo 10.98; números pequenos podem aparecer como payload, comprimento ou offset. O snapshot preserva esse limite interpretativo. O script reproduzível `pxg_audit_kdat_extended_attribute_ids.py` também está no workflow de CI.
+
+---
+## item.klua Lua API surface for extended attributes (2026-12-23)
+
+An audit report was added for the attribute-related constants observed in decrypted `assets/modules/gamelib/item.klua`:
+
+- `setVisualId`
+- `getVisual`
+- `setOpacity`
+- `getAttrOpacity`
+- `hasAttr`
+- `getAttrNumber`
+- `hasAttachmentDevice`
+- `onSetExtended`
+- `ignoredAttributes`
+
+This is evidence for the Lua API surface and a custom extension-property/callback path. It is not proof that the numeric `AttributesIds` values are raw KDAT wire tags. The module audit `pxg_audit_item_module_semantics.py` decrypts the module, validates the envelope, parses LuaJIT constants and searches literal `TDUP`/`GSET` global tables. Its compilation/execution has been added to CI; result is pending that workflow run.
+
+Added report: `Saidas/pxg_item_module_attribute_api_audit_20261223.md`.
+
+---
+## Auditoria reproduzível de atributos estendidos no resíduo KDAT e item.klua (2026-12-23)
+
+Dois audits adicionais foram adicionados ao workflow:
+
+1. `pxg_audit_kdat_extended_attribute_ids.py`:
+   - respeita os 2.966 segmentos físicos KDAT;
+   - aceita apenas grupos FF FF com cardinalidade válida e todos os KIDX de sprite resolvidos;
+   - separa o prefixo padrão de atributos 10.98 antes de contar padrões residuais;
+   - pesquisa `Opacity=1`, `AttachmentDevice=2`, `Visual=44`, `Mask=45`, `DisplacementX=57`, `DisplacementY=58`, `HookSide=83`;
+   - guarda associações com objetos, rótulos e proximidade dos tags 0x67/0x86/0x90/0xA4.
+   - exige invariantes 21.194 grupos e 55.258 referências; qualquer mudança interrompe o audit.
+
+2. `pxg_audit_item_module_semantics.py`:
+   - decifra e valida o envelope genérico de `assets/modules/gamelib/item.klua`;
+   - parseia constantes LuaJIT e procura nomes de APIs e tabelas globais literais criadas via TDUP/GSET;
+   - registra nomes como `getVisual`, `setVisualId`, `getAttrOpacity`, `hasAttachmentDevice`, `onSetExtended` e tabelas relacionadas a atributos, se presentes no bytecode.
+
+Ambos foram adicionados ao workflow para compilação e execução. **Os resultados das novas etapas ainda não foram aceitos como confirmados até que a execução do CI termine e os totais sejam verificados.** Mesmo que um valor de AttributesIds apareça em bytes residuais, isso é somente um candidato até se estabelecer estrutura de campo e consumidor semântico no cliente.
+
+---
+## KDAT group ID contiguous-allocation hypothesis rejected (2026-12-23)
+
+The collaborative negative test in `pxg_audit_kdat_group_id_range_collisions.py` rejects the simple rule `new_server_id + group_index_in_segment`:
+
+- 21,194 accepted physical `FF FF` group rows across 1,188 KDAT objects.
+- 1,107 grouped objects have candidate ClientID translation entries.
+- Their hypothetical contiguous ranges contain another **group-bearing mapped KDAT object** start in **774/1,107 (69.92%)** cases.
+- The ranges contain 9,838 other group-bearing mapped object starts and have 9,838 pairwise overlaps.
+- Example: object 1128 maps to new/server ID 918 and has 54 groups; the hypothetical 918..971 range contains 32 other group-bearing mapped object starts.
+- The object index and physical KDAT record index are distinct fields: object 843 resides in record 842, and object 857 in record 856.
+
+This rejects only the naive contiguous allocation rule. It does not establish whether one KDAT object is one ThingType or whether every `FF FF` group is a child ThingType. A per-group owner/category/ID lookup or native conversion routine is still required; do not serialize one ThingType per `FF FF` group based on this hypothesis.
+
+The `pxg-build-partial-spr.yml` workflow now runs this negative test after `pxg_export_corrected_kdat_sprite_refs.py` has generated the physical group CSV, then uploads the CSV/report with the SPR artifact. The separate Python syntax workflow compiles the audit script but does not run it without its generated inputs.
+
+Report already recorded by the collaboration: `Saidas/pxg_kdat_group_id_range_collision_audit_20261223.md`.
+
+---
+
+## Full LuaJIT module literal-string index (2026-12-23)
+
+The first complete scan found **730** .klua/.klua32 resources; **726** were indexed into **19,700** prototypes and **286,090** literal string constants (**39,795** distinct values and **826** keyword-hit rows). All **363/363** paired 32/64-bit module stems had identical literal-string sets.
+
+The initial CI step returned PARTIAL because four noncritical resources could not be parsed/decrypted and the workflow invoked `--strict`. The eight critical fixtures passed. The workflow has been adjusted to publish the partial index and expose the exact four exceptions in the job log and JSON summary, while critical fixture failures remain fatal.
+
+Report: `Saidas/pxg_luajit_module_string_index_20261223.md`. Artifact: `pxg-luajit-string-index`.
+
+This is a literal-constant index, not a source decompiler. It narrows the search to modules/prototypes containing `g_things`, `ThingCategory`, `ThingType`, `getThingType`, `itemId`, `creatureId` or `effectId`, but does not yet establish runtime data flow or produce the matching DAT.
+
+---
+
+## Cross-check de AttributesIds contra resíduo físico KDAT (2026-12-23)
+
+Foi adicionado `pxg_audit_kdat_extended_attribute_ids.py`. Ele lê `things.kdat`, os limites físicos de `pxg_kdat_object_segments.csv` e o mapa de KIDX válido; só aceita um grupo FF FF quando sua cardinalidade e todos os KIDXs passam os mesmos limites/joins do scanner corrigido. Para cada gap, remove primeiro o prefixo de atributos 10.98 reconhecidos e então conta os IDs `AttributesIds` encontrados em bytes e palavras U16 no resíduo, com objeto/rótulo/contexto e proximidade dos tags `0x67`, `0x86`, `0x90` e `0xA4`.
+
+O script confirma invariantes estruturais antes de produzir qualquer contagem:
+- KDAT: 5,702,099 bytes.
+- Segmentos físicos: 2,966.
+- Grupos aceitos: 21,194.
+- Slots de referência: 55,258.
+
+Os sete valores pesquisados são `Opacity=1`, `AttachmentDevice=2`, `Visual=44`, `Mask=45`, `DisplacementX=57`, `DisplacementY=58`, `HookSide=83`. O teste é deliberadamente exploratório: ocorrência no resíduo não prova que o número seja um wire tag; precisamos de um padrão de campo e correlação semântica estável.
+
+O workflow `pxg-python-syntax.yml` agora compila e executa esse audit após os testes de enums, ClientId e do escritor. **A nova execução do CI ainda precisa concluir** para validar que a implementação reproduz exatamente os totais; nenhuma contagem de ocorrência dos sete enums foi promovida a descoberta confirmada neste momento.
+
+---
+## Cross-check colaborativo KDAT / ClientId / recursos de áudio (2026-12-23)
+
+Foi integrado ao estado do projeto o artefato colaborativo `Saidas/pxg_kdat_object_clientid_sound_crosswalk_20261223.csv`. Ele cruza os índices de objeto KDAT com a hipótese de igualdade ao OldClientId, a tradução para o novo/server ID, os rótulos `items/...` e stems normalizados de áudio. O workflow também regenera esse CSV e exige `git diff --exit-code`, para que o resultado permaneça reproduzível junto com o mapa ClientId.
+
+Esse cruzamento oferece evidência complementar de que o índice do objeto KDAT pode estar relacionado ao espaço de IDs do cliente: nomes de recursos e sons convergem em múltiplos exemplos. Continua sendo uma evidência de identidade/crosswalk, não uma classificação universal de ThingCategory. Não se deve converter todos os objetos associados a som em Item, Creature, Effect ou Missile só por essa relação.
+
+A tabela `ThingCategory` recuperada de `const.klua` confirma os enums válidos usados pelo escritor 10.98 (Item=0, Creature=1, Effect=2, Missile=3; Invalid=4 sentinela). A atribuição de categoria por ThingType continua dependente de evidência de cada objeto/grupo KDAT e da estrutura real do cliente.
+
+---
+## Generic K-resource transform extended to LuaJIT module assets (2026-12-23)
+
+Offline tests verified the shared Salsa20/8 resource transform and size/Adler-32 envelope for assets/things/things.klua, things.klua32 and gamelib/thing.klua variants. The small things.klua bytecode contains only the UI constants Change Device mode, Reset and tr; it is not the KDAT loader.
+
+Added pxg_index_luajit_module_constants.py to index literal KGC strings and strings embedded in KGC tables across all .klua/.klua32 resources under assets/. It records module/prototype provenance, checks envelopes and chunk names, compares paired 32/64-bit string sets, and emits keyword-hit CSV plus JSON/Markdown reports. The Python syntax workflow now runs eight fixtures, performs a strict full index and uploads results as pxg-luajit-string-index.
+
+This index is a navigation tool, not a source decompiler and not proof of ThingType semantics. Its purpose is to discover Lua-side references or tables that could connect KDAT objects to ThingCategory and translated client IDs. No final DAT is claimed.
+
+---
+
+## Enums de atributos estendidos e categorias recuperados de const.klua (2026-12-23)
+
+O módulo genérico `assets/modules/gamelib/const.klua` foi decifrado pelo transform já validado, com o envelope de tamanho/Adler32 íntegro. Seu bytecode LuaJIT v2.1 contém um único protótipo inicializador. Dois `GSET` são precedidos diretamente por `TDUP`, permitindo identificar as tabelas literais KGC sem inferir sua associação apenas pela ordem dos constantes:
+
+- `AttributesIds`: `GSET` PC 1106 precedido de `TDUP` PC 1105; KGC table index 54, 0 array entries, 7 hash pairs.
+- `ThingCategory`: `GSET` PC 1 precedido de `TDUP` PC 0; KGC table index 645, 0 array entries, 5 hash pairs.
+
+### AttributesIds
+
+| PXG attribute | ID |
+|---|---:|
+| AttachmentDevice | 2 |
+| Opacity | 1 |
+| HookSide | 83 |
+| DisplacementY | 58 |
+| DisplacementX | 57 |
+| Mask | 45 |
+| Visual | 44 |
+
+Esses números são IDs estendidos usados pela camada Lua do cliente. **Ainda não estão provados como tags wire/serializados do KDAT nem como IDs de atributo padrão do protocolo 10.98.** É necessário mapear os bytes de extensão KDAT que transportam cada campo antes de atribuir payloads no DAT.
+
+### ThingCategory
+
+| Categoria | ID |
+|---|---:|
+| Item | 0 |
+| Creature | 1 |
+| Effect | 2 |
+| Missile | 3 |
+| Invalid | 4 |
+
+Os quatro valores válidos coincidem com a ordem de vetores do escritor Redemption 10.98 já implementado e testado: items, creatures, effects, missiles. `Invalid=4` é um sentinela. A tabela não atribui automaticamente categoria a nenhum objeto KDAT.
+
+### Artefatos e validação
+
+- `pxg_extract_const_enums.py` — decifra, valida envelope, lê LuaJIT, verifica GSET/TDUP e compara os mapas com valores esperados (commit `84326f6d2dc860e924c25aaeaf20212e19120e3f`).
+- `Saidas/pxg_extended_attribute_ids_20261223.csv` (commit `e586111427cc71ced01e678e3ab42db62a580eb4`).
+- `Saidas/pxg_thing_category_ids_20261223.csv` (commit `fb620b4b71deb1378cebe67d44a086a5007f7b4c`).
+- `Saidas/pxg_const_enum_summary_20261223.json` (commit `e70930153d8b49d58cb3834a10a6bc38c99042fd`).
+- `Saidas/pxg_const_enum_audit_20261223.md` (commit `50597a0ccccf05aa2b0992b982a9ca0043c49432`).
+- O workflow `pxg-python-syntax.yml` compila o extrator, o executa e verifica que os dois CSVs são reproduzidos sem diferenças (commit `51bfe72ab4f25668354e2f35b176bbc0f2d9d213`).
+
+**CI confirmado:** execução #60, run ID `51358284877`, conclusão `success`. Os passos de compilação, auto-teste do SPR parcial, auto-teste do escritor DAT, regeneração/verificação do mapa ClientID e regeneração/verificação dos enums de `const.klua` foram concluídos com sucesso.
+
+### Estado e pendências após esta descoberta
+
+A camada de serialização DAT 10.98 e os enums de categoria agora têm contratos reproduzíveis, mas o DAT final ainda depende de um manifesto de ThingTypes real. Permanecem pendentes:
+1. Decodificar o mapeamento dos atributos estendidos `AttributesIds` para as extensões binárias KDAT (incluindo tags `0x0067`, `0x0086`, `0x0090`, `0x00A4`).
+2. Confirmar categoria Item/Creature/Effect/Missile por objeto, não apenas o valor enum.
+3. Determinar quais grupos FF FF pertencem a cada ThingType e a ordem correta de grupos/frame types.
+4. Resolver A/B, o recorte/ordem de imagens e o 0x00A4 de animação.
+5. Construir manifesto completo e gerar o DAT pareado com o SPR parcial, depois validar visualmente/runtime em Redemption com alpha channel 56.
+
+Nenhum par final completo `things.spr`/`things.dat` é declarado neste status.
+
+---
+## Redemption 10.98 DAT writer contract implemented (2026-12-23)
+
+Added `pxg_write_redemption_1098_dat.py`, a deterministic serializer and round-trip structural validator for the pinned Redemption 10.98 reader. It handles the U32 signature/four category max-ID header, contiguous category IDs (items start at 100; other categories at 1), U8 attribute streams terminated by 255, creature frame-group count/types (Default=0, Moving=1, Initial=2), optional multi-tile realSize, dimensions/patterns/phases, enhanced Animator records and U32 sprite references. It enforces the target limit of 4,096 sprite references per ThingType.
+
+Attribute payload lengths follow the pinned target `ThingType::unserialize` switch. In particular, serialized Usable=254 is treated as no-payload because the target reader remaps it to ThingAttrUsable but does not read a payload for that case; the editor-side serialize routine is not assumed symmetric. Opacity=101 and FloorChange=253 also carry no payload in this reader.
+
+Validation:
+- 136-byte golden vector, SHA-256 `4ec5862456c8590f5d98c93a2b3b854452d023b21f481b4c40819dbf7fb7426b`.
+- 2 ThingTypes and 18 U32 sprite references parsed back with zero trailing bytes.
+- Negative contiguous-ID and sprite-count tests pass.
+- Positive Initial frame group, Opacity and Usable attribute tests pass.
+- `pxg-python-syntax.yml` now compiles this module and runs its self-test.
+
+The tool accepts an explicit JSON manifest and rejects sparse IDs; it never invents missing ThingTypes. This closes the serialization/tooling layer only. **No final PXG things.dat is claimed**: KDAT-object-to-client-ID mapping, category assignment, category ordering and frame-group source semantics remain unresolved. The separate `pxg_kdat_object_clientid_candidate_20261223.csv` is a candidate numeric join only and must not be used as a production DAT manifest.
+
+Reproduction:
+```powershell
+py -m py_compile pxg_write_redemption_1098_dat.py
+py pxg_write_redemption_1098_dat.py --self-test
+```
+
+---
+## Client ID translation table recovered from encrypted LuaJIT module (2026-12-23)
+
+This is a new verified input to the DAT reconstruction. The generic K-resource Salsa20/8 transform decrypts both `assets/modules/gamelib/clientid.klua` and `clientid.klua32`; both 8-byte size/Adler envelopes validate, and their LuaJIT v2.1 table arrays are identical.
+
+### Verified translation
+
+The single LuaJIT prototype contains:
+- KGC strings `OldClientIdToServerId`, `NewClientIdToOldClientId`, and `pairs`.
+- One 52,794-slot KGC array; 51,242 entries are integers and 1,552 are nil.
+- A 13-instruction initializer that assigns the array to `OldClientIdToServerId`, then iterates it and fills `NewClientIdToOldClientId`.
+
+Direction is verified from bytecode:
+- `OldClientIdToServerId[old_client_id] = new_client_id`.
+- `NewClientIdToOldClientId[new_client_id] = old_client_id`.
+
+The LuaJIT contract in upstream `src/vm_x64.dasc` confirms ITERN writes iteration key/value to adjacent registers (lines 4314-4362) and TSETV uses RA=source, RB=table, RC=key (lines 3998-4002). The PXG initializer's TSETV operands are A=3, B=5, C=4, making the new/server ID the reverse-map key.
+
+Counts:
+- 51,242 mapped pairs.
+- Old IDs: 103..52,794.
+- New/server IDs: 371..53,549.
+- 0 duplicate old IDs and 0 duplicate new IDs.
+- 1,552 nil old-ID slots omitted from the CSV.
+
+Both module variants are byte-identical in their mapping array:
+- `clientid.klua`: 192,670 bytes; flags 8; Adler-32 `ce66689f`.
+- `clientid.klua32`: 192,672 bytes; flags 0; Adler-32 `537d68fc`.
+
+### Added files and commits
+
+- `pxg_extract_clientid_mappings.py` (commit `fbd616fce8c1122ff69ce0ac3506d10cbe8349cc`) — reproducible generic decrypt, envelope checks, LuaJIT parser, bytecode verification and both CSV exports.
+- Python syntax CI includes the extractor (commit `f8696adf192f2817754d74d2c379d2b94cd19d8c`).
+- `Saidas/pxg_clientid_old_to_new_20261223.csv` (commit `6e4dc203e9ffa4a6a4b4492c5857b9a604135077`).
+- `Saidas/pxg_clientid_new_to_old_20261223.csv` (commit `9d473393d150243ecb1f606629f3dc42b1d8d038`).
+- `Saidas/pxg_clientid_mapping_summary_20261223.json` (commit `d5a855ba0f59440cd62f739c078ecd6e77b51993`).
+- `Saidas/pxg_clientid_mapping_audit_20261223.md` (commit `b3df09c219f96dcdb5761b9acb6f0b0eaf0fae46`).
+
+### What this does not prove yet
+
+This is a client ID translation table, not a category map. The next section adds independent resource-label evidence for the KDAT object-index/OldClientId candidate join, but it still does not assign Item/Creature/Effect/Missile categories or prove that every KDAT object is a final ThingType.
+
+
+## KDAT object-index / OldClientId candidate cross-check strengthened by shipped sound assets (2026-12-23)
+
+A semantic cross-check was added to the numeric KDAT object-index to `OldClientId` candidate join. The auditor scans `Saidas/pxg_kdat_object_segments.csv` for `items/...` labels and checks whether the referenced basename exists independently under `assets/sounds/items/*.kogg`.
+
+Verified counts:
+- KDAT object-segment rows: **2,966**; object-index range `0..2966`, with index `2` absent.
+- Candidate equality `kidx_object_index == OldClientId` has a map entry for **2,834 / 2,966** objects; 132 lack an entry (102 below old-ID map start 103; 30 internal map holes).
+- **106** KDAT object labels contain `items/...` paths; **92** have a candidate ClientID entry.
+- **245** `items/...` path occurrences across **22** distinct tokens.
+- **240 / 245** occurrences match actual `.kogg` filenames after conservative suffix normalization; **20 / 22** distinct tokens match.
+- **218 / 245** occurrences belong to objects with a candidate ClientID mapping. Of these, **213 / 218** resolve to `.kogg` files.
+- All **27 / 27** occurrences on unmapped object IDs resolve to real `.kogg` files; they belong to 14 object indices, all below ID 103.
+
+Examples:
+- Object 843: `items/hoothootd` -> `hoothoot.kogg`; candidate `843 -> 7911`.
+- Object 1128: `items/powerGenerator` -> `powerGenerator.kogg`; candidate `1128 -> 918`.
+- Object 169: `items/gazerd` / `items/jumpfishd` -> `gazer.kogg` / `jumpfish.kogg`; candidate `169 -> 1094`.
+- Object 296: `items/clonetubed` -> `clonetube.kogg`; candidate `296 -> 7644`.
+
+Interpretation: this is independent semantic support for the candidate equality on the sound-labeled subset, stronger than numeric overlap alone. It does **not** prove that all 2,966 KDAT records are ThingTypes, does not classify them as Item/Creature/Effect/Missile, and does not establish the final DAT IDs or group ownership. Do not feed the candidate crosswalk into the DAT writer as a final manifest.
+
+New audit artifacts:
+- `pxg_audit_kdat_object_clientid_crosswalk.py` — reproducible audit, now checks 245 paths, at least 240 `.kogg` matches, 218 mapped / 27 unmapped path occurrences, and that all unmapped occurrences resolve to sound files.
+- `Saidas/pxg_kdat_object_clientid_candidate_20261223.csv` — 2,966 object-level candidate joins.
+- `Saidas/pxg_kdat_object_clientid_sound_crosswalk_20261223.csv` — occurrence-level path/sound/ID join.
+- `Saidas/pxg_kdat_object_clientid_crosswalk_audit_20261223.md` — latest detailed audit and limitations.
+
+The next DAT blocker is now more specific: determine ThingType category and prove the KDAT attribute/frame-group ownership and order for the IDs, including internal ClientID map holes. The serializer itself exists and passes its self-test, but no production KDAT-derived manifest or final `things.dat` is claimed.
+
+
+## KDAT physical group counts and candidate DAT ID allocation test (2026-12-23)
+
+The latest physical exporter reports 21,194 accepted FF FF groups across 1,188 KDAT object indexes. Of those object indexes, 1,107 have a candidate OldClientId-to-new/server mapping and account for 19,830 accepted groups.
+
+A negative test considered the simple hypothesis that a KDAT object's groups occupy the contiguous DAT ID interval `[new_server_id, new_server_id + group_count - 1]`. This hypothesis is rejected:
+- 774 / 1,107 hypothetical ranges contain at least one other group-bearing mapped KDAT object's new/server ID start (69.92%).
+- 9,838 other group-bearing mapped starts fall inside these ranges.
+- The hypothetical ranges have 9,838 pairwise overlaps.
+
+Corrected examples from the latest physical group/ref exports:
+
+| KDAT object index | Physical KDAT record index | Candidate new/server ID | Accepted FF FF groups | Accepted refs |
+|---:|---:|---:|---:|---:|
+| 169 | 169 | 1,094 | 28 | 43 |
+| 170 | — | 2,696 | 0 | 0 |
+| 296 | 296 | 7,644 | 38 | 38 |
+| 343 | 343 | 7,691 | 27 | 31 |
+| 843 | 842 | 7,911 | 3 | 18 |
+| 1,128 | 1,128 | 918 | 54 | 210 |
+| 476 | 476 | 461 | 18 | 26 |
+| 857 | 856 | 7,925 | 1 | 9 |
+| 1,460 | 1,460 | 3,370 | 5 | 103 |
+
+Keep `kdat_object_index` and `kdat_record_index` distinct. For example, logical object 843 belongs to physical record 842; object 857 belongs to record 856.
+
+Important correction to earlier exploratory notes: the old contiguous-range scan had called 80 markers / 413 refs for object 843. Those were unfiltered candidate markers from an earlier parser and are not the accepted physical-group counts. The corrected physical export is 3 accepted groups / 18 refs for object 843. The historical exploratory case study below is marked as superseded.
+
+Interpretation: a KDAT object may aggregate multiple group/appearance/animation records, but those groups cannot simply be assigned sequential ThingType IDs starting at the mapped new/server ID. A separate group-to-ThingType lookup or native conversion path is still required. Do not serialize one ThingType per FF FF group and do not infer IDs by `new_server_id + group_index`.
+
+Reproduction:
+- `pxg_audit_kdat_group_id_range_collisions.py`
+- `Saidas/pxg_kdat_group_id_range_collisions_20261223.csv`
+- `Saidas/pxg_kdat_group_id_range_collision_audit_20261223.md`
+
+This negative test is now part of `pxg-build-partial-spr.yml` and is compiled before running. It does not change the status of final DAT serialization: no production KDAT-derived ThingType manifest or final `things.dat` is claimed.
+
+---
+## Independent full-file validation of the partial Redemption SPR (2026-12-23)
+
+Downloaded and independently audited the artifact from GitHub Actions build run #4 (commit `004c8204064f1f2d475c09a081fd57243b40188d`). The 135,625,953-byte `things.spr` has SHA-256 `0f529d841f0816acafbb79301359e3a353ed5741d136810b27f8d99fee887c85`.
+
+Independent parser result:
+- Signature `0x57BBD603`; U32 sprite count: **68,906**.
+- Nonzero offsets: **64,013**; zero/blank offsets: **4,893**.
+- All **64,013/64,013** RLE records decode to exactly 1,024 RGBA pixels.
+- **1,377,998** transparent/colored run pairs checked.
+- Offset table ends at byte 275,632; nonzero offsets are strictly increasing.
+- Final record ends exactly at EOF.
+- **0 structural errors**.
+
+Added `pxg_validate_redemption_spr_artifact.py`, an independent command-line validator for the SPR header, U32 offset table, RGB key, U16 payload size, RLE bounds, RGBA pixel counts, record boundaries and final EOF.
+
+The partial SPR workflow now compiles and runs this validator after generation and uploads `independent_spr_validation.json` with the artifact. Reproduce locally:
+```powershell
+py pxg_validate_redemption_spr_artifact.py Saidas/redemption_1098_partial/things.spr --expected-count 68906 --json Saidas/redemption_1098_partial/independent_spr_validation.json
+```
+
+This closes the structural-validation gap for the partial SPR artifact only. It does not validate bottom-right source alignment/crops in-game, resolve KIDX intra-DEFLATE subimages, reconstruct ThingType client IDs/categories, or produce the matching DAT. The 10.98 SPR still requires runtime visual validation with alpha-channel feature 56 enabled.
+
+---
+
+## Exact native Salsa20/8 transform reconstructed for generic resources and sprites (2026-12-23)
+
+The shared native routine at RVA `0x4BA2D0` is now reconstructed byte-for-byte for the generic K-resource branch and the sprite-parser branch. The unresolved prefix behavior was explained by the native scratch-buffer path.
+
+### Exact buffer rule
+
+Let `L` be input length, `q = floor(L/64)`, and `r = L mod 64`.
+
+- The native routine XORs all `q` complete 64-byte blocks with Salsa20/8 counters `0..q-1`.
+- If `r > 0`, it copies the first `r` bytes of the already-transformed buffer to scratch, XORs scratch with Salsa block `q`, then copies it to buffer offset zero.
+- If `q = 0`, no complete-block pass ran, so the scratch path applies block zero once to the original input.
+- If `q > 0`, the final `r` bytes at offsets `[q*64,L)` remain unchanged.
+
+For `q>0`, the prefix is `input XOR block(0) XOR block(q)`. The prefix is a second pass of the same Salsa20/8 core, not a second cipher or KDF.
+
+### Generic K-resource mode
+
+Call chain: `0x45BB40 -> 0x4B8A60 -> 0x47AA30 -> 0x4B8BA0 -> 0x4BA1B0 -> 0x4BA2D0`.
+
+- Key = first 32 lowercase hexadecimal characters of SHA-256(basename UTF-8), encoded as 32 ASCII bytes.
+- Nonce and initial counter are zero; rounds=8.
+- Output has an 8-byte envelope: payload size `L-8`, then Adler-32 of `output[8:]`.
+- Full native input/output pairs for `init.klua`, `initlib.klua`, and `loading.klmod` match exactly, including prefix, core, tail and envelope.
+
+### Sprite-parser mode
+
+- Fixed key bytes: `f87055e183222c97f2539b131e98a4fd4608a75095f80683c8f991ea06094599`.
+- Nonce word 0=`0xDEADBEEF`; nonce word 1=`compressed_length XOR 0xBABACA11`; initial counter=0; rounds=8.
+- Four complete native sprite pairs (IDs 145360–145363) reproduce all **7,800/7,800 bytes** exactly.
+- The first 64 logical bytes of 200 paired state captures validate the prefix rule: **6,517/6,517 bytes**, zero mismatches; zlib header `78 01` on 200/200 outputs.
+
+### Reusable code and reports
+
+- `pxg_salsa20_8.py` — exact generic and sprite transform implementation/CLI.
+- `pxg_derive_generic_resource_key.py` — generic basename key derivation.
+- `pxg_audit_generic_resource_transform.py` — generic trace_v3 capture auditor.
+- `pxg_audit_salsa8_state_capture.py` — full sprite replay auditor.
+- `pxg_audit_salsa8_first64_200.py` — 200-call prefix auditor.
+- `Saidas/pxg_native_salsa20_8_transform_complete_20261223.md` — full algorithm and validation evidence.
+
+Run from repository root:
+```powershell
+py pxg_salsa20_8.py generic encrypted.klua --output decrypted.klua.bin
+py pxg_salsa20_8.py sprite sprite_145360_before.bin --zlib-decompress --output sprite_145360.raw
+py pxg_audit_generic_resource_transform.py
+py pxg_audit_salsa8_state_capture.py
+py pxg_audit_salsa8_first64_200.py
+```
+
+Status: both generic and sprite native transform algorithms are reconstructed. The final `.spr`/`.dat` work is not complete: the remaining steps are applying the transform to the full native corpus, resolving all sprite/KIDX joins, rebuilding SPR offsets/tables, reconstructing DAT thing definitions/references, and testing the generated pair in OTClient/Redemption.
+
+This section supersedes prior status statements that described the generic or sprite transform prefix as unresolved. It does not change the status of final `.spr`/`.dat` serialization or Redemption validation.
+
+---
+## Generic K-resource basename-key cross-check across KLUA, KLUI and KPNG (2026-12-23)
+
+A new cross-check compared saved native TRANSFORM_4BA2D0 contexts from calls 2, 4 and 6 with the repository resources. All three captured contexts contain a 32-character ASCII hex key equal to the first 32 hex characters of SHA-256 over the resource basename:
+
+- Call 2: `slotmachine.klua` -> `a5cfa1122f690485255421e8b5021ed3`.
+- Call 4: `slotmachine.klui` -> `62944b73f75b898a1f8693de2ee9cf89`.
+- Call 6: `slotwindow.kpng` -> `667e5db90072bce67f27de5ac6cc694d`.
+
+This corroborates basename-derived keying across three different K-prefixed extensions. The post-transform buffers confirm distinct output types:
+- call 2: LuaJIT bytecode, signature `1B 4C 4A 02`;
+- call 4: UI text beginning `SlotMachineWindow < UIWindow`;
+- call 6: PNG signature `89 50 4E 47 0D 0A 1A 0A`, with a 250x250 IHDR.
+
+Transform-length observations:
+- `slotmachine.klua`: file 2,465 bytes, R8=2,449 bytes (difference 16).
+- `slotmachine.klui`: file 1,434 bytes, R8=1,434 bytes (difference 0).
+- `slotwindow.kpng`: file 97,933 bytes, R8=97,805 bytes (difference 128).
+
+Only call 2's saved before-RDX 128-byte capture matches its repository file byte-for-byte. The saved before-RDX call 4 and call 6 dumps do not match the repository resources at offset zero and are 188/192 bytes despite trace metadata describing 128-byte probes. Therefore, the KLUI/KPNG length differences are correlations only, not established envelope sizes. Do not infer their offsets until clean raw capture bytes are available.
+
+The KLUA-specific 16-byte-prefix observation remains supported for call 2. The key rule is more general than KLUA, but the transform framing is extension-specific or otherwise resource-type-dependent. A first offline Salsa20/8 replay still does not reproduce the KLUA output. No generic K-resource decryptor is claimed.
+
+Added report: `Saidas/pxg_generic_resource_basename_key_crosscheck_20261223.md` (commit `de384a3b6f25d6ca241e5d86b73794931b007463`).
+The KLUA-specific envelope report was corrected to remove an unverified SHA-1 value and to record the KLUI/KPNG capture-byte caveat (commit `92e6376e029e9f21a5f96d791636dbb96db6d2c4`).
+
+Next steps:
+1. Obtain byte-exact raw before-RDX captures for KLUI and KPNG; current dumps are not byte-preserving.
+2. Decode how each extension frames its transform payload (KLUA 16-byte difference is one concrete case).
+3. Recover the exact Salsa20/8 counter/alignment and prefix handling so the post-transform buffer matches byte-for-byte.
+4. Use a validated KLUA replay to recover `clientid.klua` and the client ThingType ID/category map.
+
+---
+
+## Generic K-resource key derivation and Salsa20/8 replay verified (2026-12-23)
+
+The generic K-resource path is now verified from resource basename through the native transform:
+
+`0x45BB40 -> 0x4B8A60 -> 0x47AA30 -> 0x4B8BA0 -> 0x4BA1B0 -> 0x4BA2D0`.
+
+- `0x4B8A60` extracts the basename after the final slash.
+- `0x47AA30` computes SHA-256 over the basename UTF-8 bytes and formats the digest as lowercase hexadecimal.
+- `0x4BA1B0` copies the first 32 ASCII hex characters into the 256-bit Salsa key state.
+- `0x4B8BA0` configures 8 rounds and the generic path uses zero nonce/counter.
+- `0x4BA2D0` applies the standard Salsa20/8 core to the aligned interior.
+
+Key rule: `key = SHA256(basename UTF-8).hexdigest()[:32].encode('ascii')`. This is 32 ASCII bytes, not 16 raw digest bytes. It is specific to the generic K-resource path; do not apply it to the sprite-parser branch.
+
+Three full native capture pairs validate the behavior:
+
+| Capture | Basename | Input length | r = length mod 64 | Salsa core exact | Tail unchanged | Envelope |
+|---|---|---:|---:|---:|---:|---|
+| trace call 1 | `init.klua` | 8,320 | 0 | 8,320 / 8,320 | n/a | size 8,312; Adler-32 `71d5eae9` |
+| trace call 2 | `initlib.klua` | 11,117 | 45 | 11,027 / 11,027 | 45 / 45 | size 11,109; Adler-32 `5e313978` |
+| trace call 3 | `loading.klmod` | 177 | 49 | 79 / 79 | 49 / 49 | size 169; Adler-32 `22de389a` |
+
+Boundary rule observed in the full before/after buffers:
+
+- For length `L`, let `r = L % 64`.
+- Bytes `[r, L-r)` match `input XOR Salsa20/8(key, counter=0, nonce=0)` at the same absolute stream offsets.
+- The last `r` bytes are unchanged from input.
+- The first `r` bytes use a separate native prefix path, not reproduced by standard Salsa20/8.
+- The transformed buffer begins with an 8-byte envelope: little-endian payload length `L-8`, followed by little-endian Adler-32 of `output[8:]`.
+
+Important correction: the older 2026-12-23 preview-only check used post-call RCX/RDX snapshots, not the original transform buffer pointer. It incorrectly suggested the generic Salsa replay failed. The complete trace_v3 buffer pairs supersede that interpretation.
+
+New reproducible files:
+- `pxg_derive_generic_resource_key.py`
+- `pxg_audit_generic_resource_transform.py`
+- `Saidas/pxg_generic_resource_key_derivation_sha256_20261223.md`
+- `Saidas/pxg_generic_resource_transform_alignment_audit_20261223.md`
+
+Run the full capture auditor from the repository root:
+```powershell
+py pxg_audit_generic_resource_transform.py
+```
+
+The auditor scans the 1,508 generic caller records in `Saidas/pxg_kdat_trace_v3_20261220_003950` and writes a per-call CSV. The all-call aggregate has not yet been executed here; the three vectors above were independently checked against their complete binary capture pairs.
+
+Status: generic basename key, Salsa20/8 core, zero nonce/counter, unchanged tail, and size/Adler-32 envelope are verified. The leading prefix algorithm remains unresolved for non-64-byte-aligned resources. Do not mark every `.klua`/K-resource decrypt, final `things.spr`/`things.dat`, or Redemption validation complete.
+
+This section supersedes older status statements that described generic key derivation as pending or said standard Salsa20/8 failed against the generic transform. The sprite parser's separate state/key initialization remains distinct.
+
+---
+## WSALSA / Salsa20 static-analysis update (2026-12-23)
+
+A new PE64 audit of repository-root `pxgme.exe` found:
+- `WSALSA: invalid decryption buffer size` at raw `0x101F5F0`, RVA `0x10215F0`.
+- `WSALSA: invalid decryption checksum` at raw `0x101F618`, RVA `0x1021618`.
+- Canonical Salsa20-256 sigma literal `expand 32-byte k` at raw `0x97B780`, RVA `0x97C380`.
+
+The sigma literal has two code references:
+- RVA `0x97F38A`, inside `0x97F32D..0x97FDA8` (2,683 bytes).
+- RVA `0x97FE2A`, inside `0x97FDCD..0x9805EE` (2,081 bytes).
+
+This is direct evidence that the executable includes Salsa20-256 state setup logic. Together with the WSALSA diagnostics, Salsa20 is the leading candidate for the WSALSA resource transform. It is not yet proven that the two sigma-reference functions are the exact implementation path invoked for `.klua`/K-prefixed resources. The call-chain link, key derivation, nonce/counter, checksum and any custom framing remain pending.
+
+Candidate handler `0x4B8BA0..0x4B8E29` has these direct calls of interest:
+- `0x4B8DCC -> 0x9EDE10`
+- `0x4B8DDA -> 0x9ED230`
+- `0x4B8DF4 -> 0x9EB2A0` (target not covered by current .pdata boundary parsing)
+- `0x4B8DFC -> 0x61AF90`
+- `0x4B8E0C -> 0x9EB2A0` (target not covered by current .pdata boundary parsing)
+- `0x4B8E19 -> 0x9EB2A0` (target not covered by current .pdata boundary parsing)
+
+Targets `0x9EDE10` and `0x9ED230` lie inside the reported .pdata function range `0x9ECF0D..0x9EF10D`. The current static call scan also reports the handler calling `0x62D3F0..0x62E9CD`; roles of these routines are not yet assigned. Do not label them as key derivation or checksum until their parameters/behavior are confirmed.
+
+The candidate path helper `0x4B8A60..0x4B8B1E` appears before the larger K-resource handler in the observed flow; it may retrieve per-resource metadata from the path, but this remains a hypothesis.
+
+The wrapper-level K-resource branch is now confirmed directly from the saved disassembly `Saidas/pxg_kdat_disasm_v2/disassembly.txt`, section `STREAM_45BB40`:
+- At RVA `0x45BBC2`, the wrapper loads literal `.k` (raw `0x100DC6C`, RVA `0x100FC6C`) and calls helper `0xCBA9A0` with path in RCX, suffix in RDX, R8D=0 and R9D=2.
+- It compares RAX with `-1`; that sentinel skips the K-resource branch.
+- At RVA `0x45BBE2`, it calls `0x4B8A60` with RCX pointing to an output metadata structure (`rsp+0x60`) and RDX holding the resolved resource path.
+- At RVA `0x45BBED`, it calls `0x4B8BA0` with RCX holding the resource buffer object and RDX the path-derived metadata structure.
+
+Thus the `.k` check, metadata preparation and K-resource handler are verified in the wrapper control flow. This does not prove every `.k` file is encrypted, nor does it reveal the metadata schema, Salsa key, nonce/counter, checksum rule or plaintext framing. The full instruction-level review is in `Saidas/pxg_wsalsa_salsa20_native_audit_20261223.md` (confirmation commit `723690a7eb06b9626904e4ef8c434e62ed00d259`).
+
+
+Separate algorithms remain distinct:
+- `g_crypt.xorCrypt` is repeating-key XOR and has no confirmed call path into the K-resource loader.
+- XTEA references belong to network cryptography; there is no current evidence linking XTEA to K-prefixed files.
+
+Added report: `Saidas/pxg_wsalsa_salsa20_native_audit_20261223.md` (initial commit `0d76b56c38b91a6c2636d2adc13ecb662ddbfee4`; callsite correction `83ad8733a296424212d9a323733d2891ff559121`).
+
+Next steps:
+1. Trace direct/indirect calls from the WSALSA handler to sigma-reference functions.
+2. Correct .pdata decoding around `0x9ECF0D..0x9EF10D` and resolve targets currently uncovered by function metadata.
+3. Trace the eight-byte K-resource header; separate size/checksum/salt fields.
+4. Follow path-derived parameters from `0x4B8A60` into the handler.
+5. Decode `assets/appbuild.krev` usage in resource integrity/key derivation.
+6. Validate any recovered transform against a known-structure K-resource before writing a decryptor.
+
+No `.klua` source has been decrypted and no final Redemption `things.spr` / `things.dat` pair has been generated.
+
+---
+
+## PXG .klua startup path and shared K-asset family (2026-12-23)
+
+A PE64 disassembly of `pxgme.exe` found the bootstrap routine at RVA `0xEF0530..0xEF2908` (raw `0xEEF930`). It references `assets/init.klua` at raw `0xF45839` / RVA `0xF47839`, then tests the status returned by helper RVA `0x460D00`. On failure it takes a second branch that calls the same helper with `assets/init.lua` at raw `0xF45850` / RVA `0xF47850`. Thus the PXG bootstrap explicitly prefers `.klua` and uses ordinary `.lua` as a fallback. This does not yet reveal the byte transformation performed by helper `0x460D00`.
+
+The PXG executable has a Lua error path with `Failed to load script '%s': %s` and `Caught C++ exception from a lua_pcall: %s`. This matches the structural pattern of upstream OTClient `LuaInterface::safeRunScript` at commit `bce8cd213cf2e309137f3be5d4431a562626971c`: `safeRunScript -> runScript -> loadScript -> read resource bytes -> loadBuffer -> luaL_loadbuffer`. This is a structural analogue, not proof the PXG fork uses the same exact functions. PXG uses a `LuaEngine` class and still requires disassembly of its own path.
+
+A cross-client format-family clue was found: SteamDB's Drakantos Playtest depot 3830121 (build 23373506, 23 May 2026) lists 347 `.klua`, 347 `.klua32`, one 18-byte `.krev`, `.kdat`, `.kidx`, `.spr`, and further K-prefixed types (`.kpng`, `.klml`, `.kttf`, `.klfont`, `.klminimap`, `.kotcm`, `.klmod`, `.klui`, `.kogg`, `.klpe`, `.kfrag`). This supports a reusable proprietary K-asset pipeline used by more than PXG, but does not prove the binary formats or keys are identical. Public references:
+- https://steamdb.info/depot/3830121/
+- https://steamdb.info/patchnotes/23373506/
+
+The `g_crypt.xorCrypt` function in PXG is a repeating-key byte XOR. Its direct native call references found so far are associated with telemetry/ping and credential helpers; no call from the bootstrap or the identified script-loading path was found. XTEA symbols remain tied to network encryption. Do not apply XOR/XTEA to `.klua` without a native call-site or byte-for-byte validation.
+
+Added report: `Saidas/pxg_klua_loader_and_k_asset_family_audit_20261223.md` (commit `306a900dc00032fdcfb9d8a64a4b16b79cb52336`).
+
+Still pending: identify the raw resource read and transform path behind `0x460D00`; understand the 18-byte `appbuild.krev`; recover any client-ID mapping from `clientid.klua`; decode KDAT object/group to final ThingType ID/category; determine A/B and 0x00A4 semantics; implement/validate final SPR+DAT serializers. No klua source or final SPR/DAT pair has been produced.
+
+---
+
+# CURRENT VERIFIED STATE — corrected KDAT reference export (2026-12-23)
+
+The current exporter is `pxg_export_corrected_kdat_sprite_refs.py` (commit `54dc1d01f65995b783ff4cdaf1896c13c4e17d7b`). It reads exact physical segment boundaries from `Saidas/pxg_kdat_object_segments.csv`, the raw decrypted KDAT and the 45-shard SPR audit. It resolves each accepted KIDX/A/B row through the exact outer parent and computes the native sprite ID.
+
+## Verified corrected totals
+
+- KDAT bytes: 5,702,099.
+- Physical object segments: 2,966.
+- Segments containing accepted FF FF groups: 1,188.
+- Accepted group candidates: 21,194.
+- Accepted KIDX/A/B reference rows: 55,258.
+- Rejected candidate groups because at least one KIDX was not mapped: 6,050.
+- Rejected zero/oversized cardinality candidates: 9,690.
+- All-shard valid sprite KIDX mappings: 291,937.
+- Distinct KIDX indices used by accepted candidate groups: 37,925.
+- Distinct outer SPR parents used: 29,613.
+- Computed native sprite IDs used: 29,613.
+
+The native sprite ID formula remains:
+`1 + sum(previous shard outer record counts) + outer ordinal`.
+The exporter preserves raw A/B, parent dimensions, shard/ordinal, parent delta and pointer-range classification.
+
+## Corrected Redemption 32x32 expansion model
+
+- Parent tile cells if each distinct referenced outer parent is tiled once: 68,906.
+- Sum of individual per-reference parent tile cells: 126,802.
+- Padded DAT sprite-reference slots across groups (pad each group to its max parent tile grid): 172,697.
+- Groups with more than one parent tile-grid size: 1,107.
+- Largest padded group: 3,136 references.
+- Groups exceeding the 4,096 legacy ThingType ref limit: 0.
+- A values >= parent width: 753; B values >= parent height: 702. A/B must remain raw until placement semantics are proven.
+
+Group maximum-grid distribution begins: 1x1=16,219; 2x2=2,828; 2x1=533; 1x2=464; 3x3=325; 3x2=153; 2x3=144; 4x4=58; 5x5=53; 7x7=40; 5x4=40.
+
+## Added/updated corrected artifacts
+
+- `pxg_export_corrected_kdat_sprite_refs.py`
+- `Saidas/pxg_kdat_physical_export_audit_20261223.md` (commit `f28063953df04114408bfcc601331a9bc9e55eee`)
+- `Saidas/pxg_redemption_tile_expansion_audit_20261223.md` refreshed with corrected totals (commit `f328f7256cc44496623b28a6e3127328e918d119`)
+- `pxg_audit_redemption_tile_expansion.py` now redirects to the corrected exporter (commit `79f9f49812599a94d7b142c75ce2b028cfddd407`)
+- `pxg_resolve_kdat_refs_to_native_sprites.py` now redirects to the corrected exporter (commit `75b3287ced061a252235ddd59550cecedc934f5e`)
+
+Running the corrected exporter writes:
+- `Saidas/pxg_kdat_physical_groups_20261223.csv`
+- `Saidas/pxg_kdat_physical_refs_20261223.csv`
+- `Saidas/pxg_kdat_physical_export_audit_20261223.md`
+
+These generated CSVs are reproducible outputs and are not claimed as already uploaded by this commit.
+
+## Asset-module encryption investigation
+
+The client asset manifest `.lam` is readable and names `clientid.klua`, `clientid.klua32`, `item.klua`, `thing.klua`, `things.kdat` and `things.kidx`. The `.klua` payloads examined so far look high-entropy/encrypted; direct ASCII extraction does not recover Lua source. `clientid.klua` and `clientid.klua32` differ almost entirely and are not simple same-offset variants.
+
+The PXG executable contains `xteaDec`, `setXteaKey`, `getXteaKey`, `encryptR` and `decryptR` symbols/strings. Inspecting their surrounding strings associates these with XTEA network-message and RSA paths. This is **not evidence** that the asset modules use XTEA. Do not apply XTEA to `.klua` without a native asset-loader cross-check. Asset-module decryption and client-ID mapping remain pending.
+
+## Final-output status
+
+No complete Redemption `things.spr` / `things.dat` pair has been produced or validated. Remaining hard blockers:
+1. Map each KDAT resource/group to the correct final client ThingType ID and category.
+2. Decode PXG extension tags and nested group records.
+3. Determine A/B placement semantics.
+4. Validate variable-size RGBA parent tiling, crop ordering and alpha handling.
+5. Decode 0x00A4 animation metadata and convert it to the 10.98 Animator format.
+6. Produce and test a standard SPR writer and DAT serializer.
+7. Load the generated files in Redemption and validate representative objects, outfits, effects and animations.
+
+---
+
+# IMPORTANT CORRECTION — physical KDAT segment bounds (2026-12-23)
+
+The earlier KDAT scanner incorrectly bounded each pointer interval by the next KIDX pointer globally. Some KIDX object entries point to later segments inside the same physical record, while the next global pointer can belong to an entirely different record. This caused the scanner to cross physical-record boundaries and overcount groups. The corrected scanner is `pxg_audit_kdat_true_intergroup_gaps.py` (commit `da2f0bea7537c864d5b33a84df69e7a14cd17978`) and now reads `Saidas/pxg_kdat_object_segments.csv`.
+
+**Use only these corrected KDAT figures from this point forward:**
+- Physical KDAT object segments: 2,966.
+- Segments with accepted groups: 1,188.
+- Accepted FF FF group candidates: 21,194.
+- Accepted sprite-reference slots: 55,258.
+- Exact inter-group gaps: 20,006.
+- Complete non-empty 10.98 attribute-only gaps: 9,302.
+- Attribute prefixes followed by opaque PXG extension/nested data: 9,747.
+- Non-empty gaps without a recognized attribute prefix: 1,330.
+- Exact-position 0x00A4 tail records: 1,369; 1,345 precede groups with more than one animation phase.
+
+The earlier totals of 43,321 groups, 113,646 references, 18,580 complete attribute gaps, 2,808 A4 tail records, and associated derived counts are superseded. Do not use the prior 113,646-reference KDAT resolver output as a correct physical-segment reference list. The independent KIDX-to-native-sprite mapping itself is still supported, but KDAT reference groups must be regenerated from the corrected manifest.
+
+Example boundary proof: KIDX object 843 begins at local offset 5076 inside physical record 842 and ends at local offset 5295 (that physical record's end). It must not be continued to the next global pointer in physical record 844.
+
+Corrected reports:
+- `Saidas/pxg_kdat_true_intergroup_gap_audit_20261223.md`
+- `Saidas/pxg_kdat_attribute_prefix_audit_20261223.md`
+
+Do not claim final `.spr/.dat` output yet.
+
+---
+
+## KDAT contains standard 10.98 ThingType attribute streams (2026-12-23)
+
+This is a structural breakthrough. Exact gaps between accepted 8-byte KIDX/A/B reference arrays were parsed with the actual 10.10+/10.98 attribute remapping from upstream OTClient `src/client/const.h` and `src/client/thingtype.cpp`.
+
+The 10.98 serialized-code map is essential:
+- serialized 16 -> internal ThingAttrNoMoveAnimation (253);
+- serialized 35 -> ThingAttrDefaultAction (251);
+- serialized 254 -> ThingAttrUsable (34);
+- other serialized values above 16 are decremented by one.
+- Typed payloads include U16 Ground speed, Writable/WritableOnce length, Elevation, MinimapColor, LensHelp, Cloth, DefaultAction; U16 pairs for Light and Displacement; and a structured Market value.
+
+Across 43,321 candidate group-gap rows:
+- 1,497 are empty.
+- 18,580 non-empty gaps parse completely as standard 10.98 ThingType attributes with no leftover bytes.
+- 20,839 begin with at least one recognized standard attribute and then continue into opaque PXG extension bytes or nested records.
+- 2,405 non-empty gaps do not start with a recognized standard attribute.
+- 72 show a truncated/odd typed payload; 194 rows repeat a recognized attribute (the exporter preserves them because upstream does not reject duplicate attrs).
+
+Most frequent complete attribute-only sequences:
+- 3,579: Ground speed=100, BlockProjectile, MinimapColor=129, FullGround.
+- 3,191: GroundBorder, BlockProjectile.
+- 1,736: BlockProjectile.
+- 1,110: NotMoveable, BlockProjectile.
+- 803: Stackable, Pickupable.
+- 391: NotMoveable, BlockProjectile, NotPathable, NoMoveAnimation.
+- 307: BlockProjectile, Displacement (8,8).
+- 282: OnBottom, NotMoveable, BlockProjectile, NotPathable, NoMoveAnimation, MinimapColor=186.
+
+This confirms actual standard DAT attributes are present in KDAT, including the exact U16 payload lengths expected by the 10.98 reader. It does not yet prove that each accepted FF FF block is an entire ThingType or give its client ID/category. Unknown tail markers (0x0067, 0x0086, 0x0090, 0x00A4, 0xFFFF) are preserved, not falsely interpreted as ThingType attrs.
+
+Added:
+- `pxg_decode_kdat_attribute_prefixes.py`
+- `Saidas/pxg_kdat_attribute_prefix_audit_20261223.md`
+- outputs when run: `Saidas/pxg_kdat_attribute_prefixes_20261223.csv` and `Saidas/pxg_kdat_attribute_prefix_summary_20261223.csv`.
+
+Reproduce after the exact-gap scanner:
+    py pxg_audit_kdat_true_intergroup_gaps.py
+    py pxg_decode_kdat_attribute_prefixes.py
+
+---
+
+## KDAT 0x00A4 tail record strongly correlates with animation phases (2026-12-23)
+
+A second pass over the exact inter-group gaps found 8,165 candidate `A4 00 | u16 | u16` byte sequences. The stronger positional subset is 2,808 records where the six bytes end exactly at the next accepted `FF FF` group marker. Of these, 2,749 precede groups with more than one animation phase (97.9%); 59 precede one-phase groups.
+
+Frequent tail tuples include:
+- phases 10 -> fields 256,0 (142 cases)
+- phases 20 -> fields 1,0 (132)
+- phases 8 -> fields 256,0 (107)
+- phases 30 -> fields 256,100 (103)
+- phases 14 -> fields 256,175 (99)
+- phases 4 -> fields 256,0 (85)
+
+The second u16 frequently takes values that resemble common animation intervals (40, 50, 60, 70, 75, 80, 85, 90, 100, 125, 150, 175, 200, 250, 300, 400, 500). This is a strong animation/group-configuration lead, not yet a confirmed duration field. The marker meaning, first field, units, looping mode, and exact relation to standard Animator serialization remain unknown. Do not serialize it directly into Redemption DAT yet.
+
+Added `pxg_audit_kdat_a4_animation_tail.py` and report `Saidas/pxg_kdat_a4_animation_tail_audit_20261223.md`. It consumes the true-gap manifest generated by `pxg_audit_kdat_true_intergroup_gaps.py`.
+
+---
+
+## Exact KDAT inter-group gaps and 0x0090 tagged labels (2026-12-23)
+
+A raw-byte scan of `Saidas/pxg_kdat_decrypted/things.kdat` (exact length 5,702,099 bytes) reconstructed 2,966 mapped object intervals and recovered 43,321 candidate frame groups across 1,709 objects. Taking each accepted group's true reference-array end to the next accepted FF FF marker yields 41,612 exact inter-group gaps.
+
+The frequent gaps are heterogeneous rather than a single fixed prefix. Most common inter-group byte sequences include:
+- 3,577 occurrences: `00 00 64 00 0e 00 1d 00 81 00 1f 00`
+- 3,187: `01 00 0e 00`
+- 2,621: `11 00 67 00`
+- 2,072: `11 00 86 00`
+- 1,736: `0e 00`
+- 1,477 are empty.
+
+Scanning exact gaps found 6,913 candidate `0x0090` tagged text records; 6,892 payloads are printable ASCII and 6,879/6,913 satisfy `post_tag_value = text_length + 20`. The 18 observed printable label values include Furnitures (2,276), Toys (1,149), Addons (1,013), Held Items (597), Bags (347), Pokemon (323), Utilities (229), Foods (217), Items (176), Stones (126), Outfits (104), Students (102), Books (94), Supplies (45), Berries (34), Poke Balls (27), an empty label (22), and Essences (11). These are category-like labels, not ThingType IDs.
+
+Important correction: the old scanner's `wrapper_prefix_hex` field is the last up-to-eight bytes before a candidate marker. It is a rolling context window, not a stable 8-byte group header. When the real gap is shorter than eight bytes, the window includes bytes from the preceding KIDX/A/B reference row. The previous prefix audit remains useful as raw context but must not be used as a fixed-header schema.
+
+Added:
+- `pxg_audit_kdat_true_intergroup_gaps.py`
+- `Saidas/pxg_kdat_true_intergroup_gap_audit_20261223.md`
+- outputs produced by the script: `pxg_kdat_true_group_gap_manifest_20261223.csv`, `pxg_kdat_true_intergroup_gap_summary_20261223.csv`, and `pxg_kdat_true_intergroup_tags_20261223.csv`.
+
+This narrows the next parser task to the typed fields inside the true gaps and to the object/resource-to-ThingType mapping. Values such as `0x00A4`, `0x0086`, and `0x0067` recur but have not been assigned meanings. This is not yet a complete DAT grammar and no final SPR/DAT pair is claimed.
+
+---
+
+## Redemption 32x32 tile expansion feasibility (2026-12-23)
+
+Joined all 113,646 accepted KDAT refs through the exact native-parent resolver. If each parent image is tiled once into 32x32 cells, the 57,741 distinct used parent images require 134,503 unique tile sprites. Across 43,321 candidate groups, expansion would produce 376,011 sprite-reference slots. 43,319 groups stay under Redemption's 4096-sprite-per-ThingType limit; two exceed it: object1450 marker28 (99 refs, 7x6 grid -> 4,158) and object2946 marker1601 (72 refs, 9x9 -> 5,832).
+
+Four direct native image samples have substantial partial alpha (263, 1,084, 2,346, 2,696 pixels with alpha 1..254 respectively). A RGB-only SPR writer would lose antialiased transparency. Upstream Redemption's regular SPR decoder reads RGBA when `GameSpritesAlphaChannel` is enabled, but the inspected protocol feature setup does not enable it by default for 1098; client feature setup must be patched.
+
+This establishes a practical regular-SPR tile expansion path, not a final conversion rule. KDAT group-to-ThingType IDs, A/B placement semantics, animation payloads, and full attribute records remain unresolved. A/B cannot be assumed to be simple top-left crop offsets because 32x32 parents also have nonzero A/B. Added `pxg_audit_redemption_tile_expansion.py` and report `Saidas/pxg_redemption_tile_expansion_audit_20261223.md`.
+
+## Complete KIDX -> native sprite ID bridge (2026-12-23)
+
+A full indirect resolver is now validated: KIDX -> exact outer (shard, ordinal) -> one-based global native sprite ID. Formula: `1 + sum(record_count of all preceding shards) + outer_ordinal`. This is not numeric KIDX/native-ID equality.
+
+Across 45 shards / 294,858 outer records, all 291,937 valid KIDX rows resolve to an in-range parent; 219,922 distinct parents/native IDs are represented. Pointer classes: 291,298 inside compressed payloads, 639 inside outer headers, 0 outside parent bounds. The formula matches all 20 direct byte-exact native sample rows. A second independent join validates all 16 linked native capture rows with KDAT references: every listed KIDX resolves to the same outer parent and calculated native ID as the captured sprite.
+
+All 113,646 accepted KDAT reference rows now resolve through this map: 0 missing, 1,709 objects, 57,741 distinct native sprite IDs; 113,360 references point into parent payloads and 286 into parent headers. KIDX alias counts per outer parent: 148,306 parents have one KIDX, 71,243 have two, 348 have three, 24 have four, and one has five. Preserve the original KIDX and A/B fields; the resolved native ID is an additional field.
+
+Added reproducible scripts:
+- `pxg_build_kidx_to_native_sprite_map.py` -> `Saidas/pxg_kidx_to_native_sprite_map_20261223.csv`.
+- `pxg_resolve_kdat_refs_to_native_sprites.py` -> `Saidas/pxg_kdat_kidx_to_native_sprite_refs_20261223.csv`.
+
+The repository contains all 45 binary outer shards in `assets/things/` and the KDAT/KIDX binaries. This closes the accepted KDAT-reference-to-native-ID bridge, but not the KIDX interior-offset semantics, A/B meaning, complete KDAT attributes, or final standard Redemption 10.98 SPR/DAT serialization. Full report: `Saidas/pxg_kidx_to_native_sprite_id_resolution_20261223.md`.
+
+## Long KIDX-first run orientation control in KDAT object 1094 (2026-12-23)
+
+A fresh byte-level scan found 1,294 strictly sequential KIDX values (186696..187989) at 8-byte stride in object 1094. The supported row origin is relative offset 1306, with `u32 KIDX | u16 A | u16 B`: all 1,294 map to compressed payloads in shard 25, all A/B pairs are 0, and they cover 967 distinct outer SPR records. A four-byte-shifted `u16/u16/u32` interpretation would begin with A=1799/B=6913, outside the validated 0..31 field domain; those bytes belong to the preceding structure. This demonstrates why raw stride scans need boundary/context checks. It is not yet proof that the entire run is one ThingType frame group. Full case study: `Saidas/pxg_kdat_object_1094_u32_first_case_study_20261223.md`.
+
+## Boundary-validated KDAT object 1486 reference array (2026-12-23)
+
+A fresh byte-level check of the committed decrypted KDAT confirms one object-specific 175-entry array at object-relative offset 3, with exact row shape `u16 A | u16 B | u32 KIDX`. The array occupies 1,400 bytes and ends two bytes before the object boundary; shifting the row origin by four bytes for a KIDX-first interpretation overruns the object by two bytes. All KIDX values are sequential (178928..179102), all 175 resolve to compressed payload locations, all A/B values are zero, and the entries map to 128 outer SPR records in shard 24 (ordinals 1051..1225). This validates a third, object-specific reference-array shape, but not a global third KDAT grammar. Full evidence: `Saidas/pxg_kdat_object_1486_ref_array_20261223.md`.
+
+The broad 8-byte-stride scan remains ambiguous for many objects: a four-byte-shifted row origin can preserve the same KIDX positions. Do not promote every raw run to this layout. KIDX interior-DEFLATE offsets, crop/placement semantics, full object attributes and final Redemption writer remain unresolved.
+
+## Redemption 10.98 DAT output contract crosswalk (2026-12-23)
+
+Compared the validated KDAT group candidates with OTClient Redemption's public ThingType DAT reader and feature table. At version 1098, the feature table enables GameSpritesU32 (>=960), GameEnhancedAnimations (>=1050), and GameIdleAnimations (>=1057). The target DAT writer therefore needs U32 sprite IDs, enhanced animation descriptors, and creature frame-group count/type support.
+
+The standard ThingType group body stores width, height, optional realSize, layers, patternX/Y/Z, phases, optional enhanced animation data, then exactly width*height*layers*patternX*patternY*patternZ*phases U32 sprite IDs. For 10.10+ attribute IDs, 16 is No Movement Animation and IDs >16 are shifted by one in the serialized stream.
+
+The validated PXG FF FF groups have the same cardinality formula and 113,646 8-byte reference rows. Their first U32 is the KIDX reference; the remaining U16 A/B fields are extra PXG data not part of the standard ThingType sprite-index loop. Keep A/B separate until native semantics are established. The 41,612 variable gaps between accepted groups remain the main unresolved source of attributes, group count/type and animation descriptors.
+
+Full crosswalk: Saidas/pxg_redemption_1098_dat_format_crosswalk_20261223.md. No final DAT/SPR produced yet.
+## Exact matches from the 2026-12-22 native decoder capture (2026-12-23)
+
+Machine-readable confirmed subset: `Saidas/pxg_decoder_capture_exact_matches_20261223.csv` (8 unique native IDs; all BYTE_EXACT_UNIQUE). Narrative and limitations: `Saidas/pxg_decoder_capture_exact_matches_20261223.md`.
+
+Compared complete ZLIB input bytes against candidate decrypted SPR parent payloads at `header_offset + 8`. Eight distinct native IDs now have unique byte-exact parents in the tested candidate shards:
+
+- 145360 -> shard 13 / ordinal 2097 (17x19), KIDX 145375 @ delta 440.
+- 145361 -> shard 13 / ordinal 2098 (38x44), no KIDX entry on this parent.
+- 145362 -> shard 13 / ordinal 2099 (52x68), KIDX 145376 @ 231 and 145377 @ 2915.
+- 145363 -> shard 13 / ordinal 2100 (54x71), no KIDX entry on this parent.
+- 136442 -> shard 11 / ordinal 6177 (15x15), KIDX 136455 @ 405.
+- 136443 -> shard 11 / ordinal 6178 (16x17), KIDX 136456 @ 366.
+- 137170 -> shard 11 / ordinal 6905 (17x19), KIDX 137182 @ 163 and 137183 @ 463.
+- 137171 -> shard 11 / ordinal 6906 (17x19), KIDX 137184 @ 644.
+
+Newly confirmed in this pass: 145361, 145362, 136443 and 137171. Previously documented exact matches 145360, 145363, 136442 and 137170 were reproduced.
+
+137169 and 137172 remain unresolved. Their committed Git tree sizes are 683 and 678 bytes, but binary-fetch readback returned 1019 and 1006 decoded bytes respectively. Treat this as a transport integrity issue, not as a byte mismatch. Full details: `Saidas/pxg_decoder_capture_exact_matches_20261223.md`.
+
+KIDX joins above use exact (shard, ordinal) parent keys, never numeric native-ID equality. Interior deltas remain unexplained and are not standalone ZLIB starts or RGBA offsets. No final Redemption SPR/DAT is generated yet.
+
+## Decoder capture candidate audit (2026-12-23)
+
+Audited all 14 calls in `pxg_decompress_capture_20261222_222219` against the committed 500-capture size-pair candidate manifest. All calls already pass standalone-ZLIB/native-RGBA validation, but this is not byte-exact parent proof.
+
+- 145360: unique candidate shard 13 / ordinal 2097; prior byte-exact confirmation exists.
+- 145361: unique size-pair candidate shard 13 / ordinal 2098; byte comparison still required.
+- 145362: unique size-pair candidate shard 13 / ordinal 2099; byte comparison still required.
+- 145363: shard 13 / ordinal 2100 versus shard 18 / ordinal 472; prior direct byte test confirms shard 13 and rejects shard 18.
+- 136442: three size candidates; prior independent byte-exact test confirms shard 11 / ordinal 6177.
+- 136443: unique size-pair candidate shard 11 / ordinal 6178; byte comparison still required.
+- 137169: unique size-pair candidate shard 11 / ordinal 6904; byte comparison still required.
+- 137170: two size candidates; prior independent byte-exact test confirms shard 11 / ordinal 6905.
+- 137171: three candidates (11:6906, 11:6918, 21:2730); unresolved by size alone.
+- 137172: three candidates (11:6907, 12:1018, 12:1086); unresolved by size alone.
+
+Repeated parser calls for 145363, 136442 and 137172 are repeated observations, not automatically distinct assets. Native IDs must not be joined numerically to KIDX. Full details: `Saidas/pxg_decoder_capture_candidate_audit_20261223.md`.
+
+**Next operation:** run the exact compressed-byte matcher locally against the 45 decrypted shard binaries. Its CSV/MD outputs are not yet present in the repository. No new exact match or final Redemption assets are claimed.
+ 
+# PXG reverse-engineering checkpoint
+
+**Checkpoint:** 2026-12-22  
+**Repository:** `SmiteBoost/pxgfiles`  
+**Branch:** `main`  
+**Goal:** reconstruct PXG assets into standard `.spr` and `.dat` usable by OTClient Redemption (target protocol 1098).
+
+This file is the durable handoff point for future sessions. Update it in the same commit as each meaningful, validated discovery. Do not treat hypotheses as confirmed facts.
+
+## Operational fix: Frida process discovery (2026-12-22)
+
+The first live run returned `Process not found: pxgme.exe` before loading the Frida agent, so it produced no parser/transform/decompressor events. The `SyntaxWarning` came only from a Windows path in the collector docstring and was non-fatal.
+
+Updated `pxg_decompress_capture.py`:
+- made the module docstring raw so the `\P` warning is removed;
+- added `--list-processes` to show process names/PIDs visible to Frida (prefer PXG/Poke matches);
+- added `--pid N` for an explicit PID;
+- process-name matching now accepts names with or without `.exe`;
+- missing/ambiguous matches now print visible candidates and actionable guidance rather than only failing with a generic message;
+- `--spawn` now validates that the supplied executable path exists before asking Frida to launch it.
+
+Next local diagnostic command:
+```powershell
+py pxg_decompress_capture.py --list-processes
+```
+If the process is listed, start capture using `--pid <PID>` or the exact process name. If no PXG/Poke process appears, verify that the game is open in Task Manager > Details and run PowerShell at the same elevation level as the game. The failed run did not capture data; no new runtime evidence or final `.spr/.dat` files were produced.
+
+## Live decoder-input capture verified; exact SPR matcher now supports fallback (2026-12-22)
+
+The run `pxg_decompress_capture_20261222_222219` contains 233 valid JSONL events:
+- 14 parserCallId groups and 14 candidate decoder calls;
+- 14 `DECOMPRESS_INPUT` and 14 `DECOMPRESS_OUTPUT` binary files;
+- zero calls to the hooked transform candidate at RVA `0x4BA2D0` (therefore zero transform-before/after buffers);
+- 14/14 decoder inputs are complete standalone ZLIB streams, independently inflate to bytes exactly equal to the native decoder output, return status 0, and have output lengths equal to destination capacity and saved output file length;
+- 14/14 IV initializers pass the R10 and seed formulas; IV R8 equals decoder source length in 14/14 calls;
+- 10 distinct native sprite IDs appear: 145360, 145361, 145362, 145363, 136442, 136443, 137169, 137170, 137171 and 137172. IDs 145363, 136442 and 137172 were repeated.
+
+This validates the native decompression boundary and exact RGBA output, but it does not establish that `0x4BA2D0` captured the sprite transform. The decoder-input buffers are complete ZLIB streams and can be matched byte-for-byte to the 45 SPR shards. Updated `pxg_match_parser_capture_to_spr.py` prefers transform-after when present and otherwise uses decoder-input. The matcher still rejects all size-only matches. The validator now adds `iv_r8_matches_decompress_input_length`.
+
+Next local execution after syncing the updated scripts:
+```powershell
+py pxg_validate_native_sprite_capture.py --capture-dir pxg_decompress_capture_20261222_222219
+py pxg_match_parser_capture_to_spr.py --capture-dir pxg_decompress_capture_20261222_222219
+```
+Exact parent matches and KIDX links are still pending because the matcher must inspect the local decrypted shard binaries. No final Redemption `.spr/.dat` has been generated.
+
+## Authoritative current snapshot (2026-12-22, latest corrected data)
+
+**Final Redemption `.spr` and `.dat` files have not been generated yet.** Do not report this project as complete.
+
+### SPR and KIDX
+- 45 decrypted outer SPR shards contain 294,858 outer records. Existing per-shard reports show successful zlib decompression and `decoded_size = width * height * 4` for every record; this is an audit of stored reports, not a fresh full 3.89 GiB re-inflate in this session.
+- Every one of the 291,937 sprite-section KIDX indices currently maps to an outer SPR parent record (`shard`, `ordinal`). These indices are not the same namespace as native capture sprite IDs.
+- Parent-pointer range audit: 291,298 KIDX pointers fall inside compressed payload bytes; 639 fall inside the 8-byte outer header; none fall outside the mapped parent interval. An in-payload pointer is not automatically a sprite boundary or standalone zlib stream.
+- The five direct DEFLATE tests show sample KIDX deltas inside a continuous single DEFLATE block; suffix decompression fails. Interior-delta semantics remain unresolved.
+- Four native captures (145360–145363) are independently byte-exact against shard 13 records 2097–2100. For 145363, the alternate same-size candidate in shard 18 is rejected by byte mismatch. The full 500-capture exact matcher is updated but has not yet been run over the complete local checkout.
+- A separate 19-capture parent-link audit found 16 numeric collisions: joining native ID to KIDX by equal number is invalid.
+
+### KDAT and validated reference layouts
+- KDAT is 5,702,099 bytes across 2,967 physical records and 2,966 mapped object intervals. Object intervals are continuous absolute ranges and may cross physical record boundaries.
+- Latest strict FF FF group scan: **43,321 accepted groups**, **113,646 reference rows**, **1,709 objects**, **74,607 distinct KIDX indices**. This is the authoritative count; it supersedes older historical entries in this file that report 43,322 groups / 113,647 refs / 1,710 objects.
+- The six committed flattened-reference CSV parts contain 20,000 rows each for parts 01–05 and 13,646 rows for part 06; total 113,646. Reproduce with `py pxg_export_kdat_kidx_reference_usage.py`.
+- A second validated repeated 8-byte layout (`u16 A | u24 KIDX | u8 flags=0 | u16 B`) has 26,579 rows across 597 objects, 9,809 distinct KIDX indices and zero KIDX mapping mismatches. 9,787 distinct indices land inside parent payloads; 22 distinct indices are header pointers.
+- Across both validated layouts, 81,807 distinct KIDX indices appear; 210,130 of the 291,937 are still absent from these two parsed structures. Absence here does not mean unused.
+- The two layouts share 2,609 KIDX indices. For 2,553 (97.85%), at least one pair occurs in transposed order between the layouts; keep the raw A/B order per layout rather than normalizing it without native confirmation.
+- In the FF FF layout, `field_a` and `field_b` are always 0–31 over all 113,646 rows (676 pairs). They vary per animation phase in 436 group/KIDX combinations in the 7,606 multi-reference groups; 415/436 variations occur where animation phases >1. This supports per-reference placement/offset metadata, but does not determine whether the fields are origin, pivot, crop origin or anchor.
+- The u24 layout A/B fields range 1–64. Its flags byte is zero in all candidate rows.
+- 286 accepted FF FF reference rows (225 distinct KIDX indices across 123 objects) point inside SPR outer headers (`delta -8..-1`); preserve them as a separate class and do not pass them to zlib.
+- Object 838 has 50 accepted groups and 52 refs. A raw-byte search found five apparent KIDX numbers in its KDAT bytes, but only two are actual validated group references; the other three overlap the descriptor's animation-phase byte in rejected candidates.
+- Object 843 (`items/hoothootd`) spans 4,738 bytes across three physical KDAT records. The terminal incomplete FF FF marker is rejected because its computed reference range exceeds the object interval.
+
+### Native decoder and remaining blockers
+- Static parser disassembly shows a post-transform call at module RVA `0x8093B0` after calculating `width * height * 4`. Its signature is only a candidate `uncompress`-style call; the callee and argument semantics need live runtime confirmation.
+- `pxg_decompress_capture.py` is the Frida collector for parser RVA `0x29C9F0` and candidate decoder RVA `0x8093B0`. It must be run on the user's PXG PC to capture actual arguments and output buffers. Runtime confirmation is still pending.
+- The remaining blockers are: complete 500-capture exact parent mapping; native interpretation of KIDX interior offsets and decoder state; sprite region/crop/placement semantics; full KDAT attribute grammar/category mapping; and a tested writer for Redemption 10.98 32-bit sprite IDs.
+
+Always update this snapshot and commit evidence to GitHub as new findings are confirmed. The sections below contain historical investigation notes; where counts conflict, this snapshot and the latest reproducible artifacts take precedence.
+
+## Current result
+
+**The final Redemption `.spr` and `.dat` have not yet been generated.** The 45 decrypted SPR shards now have complete per-record report evidence for 294,858 successful zlib decodes and exact RGBA output sizes. The remaining blockers are the exact KIDX-to-sprite mapping, any crop/placement semantics, and the KDAT object grammar.
+
+## Confirmed: KDAT and KIDX decryption
+
+- KDAT and KIDX use Salsa8 with different keys.
+- KDAT key (ASCII): `0db5e0415e76b2880726d4a9348a7d53`.
+- KIDX key (ASCII): `21b8548ca98b882fca6370ff923473fe`.
+- KDAT file size: 5,702,099 bytes. Its decrypted form is stored at `Saidas/pxg_kdat_decrypted/things.kdat`.
+- KIDX file size: 1,179,632 bytes. Its decrypted form is stored at `Saidas/pxg_kdat_decrypted/things.kidx`.
+- Both decrypted containers pass their stored length and Adler-32 checks; the existing `report.json` also records round-trip validation.
+- The KIDX payload contains 294,904 decoded dword entries. The first 2,967 entries (indexes 0..2966) behave as KDAT object/metadata pointers; the remaining 291,937 entries (indexes 2967..294903) behave as sprite references.
+- The 2,967 object pointers resolve to 2,966 usable KDAT segments; one pointer remains unresolved. Existing segment and pointer maps are in `Saidas/pxg_kidx_kdat_pointer_map.csv` and `Saidas/pxg_kdat_object_segments.csv`.
+- The KDAT record dump contains 2,967 records. It preserves useful category and string evidence, but record boundaries alone do not define the full object grammar.
+
+## Confirmed: SPR outer record format and Salsa8
+
+- The source contains 45 shards: `things0.spr` through `things44.spr`.
+- The repository has decrypted copies under `Saidas/pxg_sprite_decrypted/thingsN_decrypted.spr`.
+- The outer record header is 8 bytes:
+  - u16 width, XOR `0xFACE`;
+  - u16 height, XOR `0xFACE`;
+  - u32 compressed payload size, XOR `0xBABACA11`.
+- The sprite payload is transformed with Salsa8 key `f87055e183222c97f2539b131e98a4fd4608a75095f80683c8f991ea06094599`. The IV begins with little-endian `0xDEADBEEF`; the second dword is `0xBABACA11 XOR compressed_size`.
+- The native parser entry observed in the client is RVA `0x29C9F0`; the Salsa8 helper used by the sprite path was identified as RVA `0x1C0240`.
+- All 45 outer shards have been decrypted and structurally scanned. KIDX offsets can point inside a record's compressed payload, not necessarily to the payload start.
+- The complete set of 45 per-shard report CSVs contains 294,858 records. An aggregate audit on 2026-12-22 found `zlib_ok=True`, `size_ok=True`, `decoded_size=width*height*4`, `expected_raw_size=width*height*4`, and an empty error field for every row. See `Saidas/pxg_spr_full_validation_20261222.md` and the reproducible audit script `pxg_audit_spr_reports.py`.
+- Scope: this complete audit checks the saved per-record decompression reports. It does not re-inflate all 45 binary shards during this session; an independent direct binary revalidation remains a useful follow-up.
+
+## Confirmed: complete SPR report audit across all 45 shards
+
+On 2026-12-22, all 45 existing per-shard report CSVs were read and every record was checked for:
+
+- `zlib_ok=True`;
+- `size_ok=True`;
+- `expected_raw_size = width * height * 4`;
+- `decoded_size = expected_raw_size`;
+- an empty `error` field.
+
+**Aggregate result:** 294,858 records, 4,173,747,760 decoded RGBA bytes (about 3.89 GiB), zero failed checks across 45 shards. The per-shard counts and decoded byte totals are in `Saidas/pxg_spr_full_validation_20261222.csv`.
+
+The repository also contains a separate 500-capture decompression report: 500/500 captures decompressed successfully, with zero errors, and their raw RGBA output buffers are committed under `Saidas/pxg_sprite_correlate/decompressed/`.
+
+**Important scope:** this milestone is a complete audit of the saved decompression reports, not a fresh re-inflation of all shard binaries during this session. The audit script verifies the stored results and their size/dimension consistency.
+
+## KDAT scanner caveat
+
+The raw u32 match count is intentionally broad: a field equal to a valid KIDX
+value is only a candidate. The stronger evidence is a repeated 8-byte stride,
+the valid KIDX-to-SPR mapping, and assignment to an object-pointer interval.
+The adjacent 16-bit fields still need semantic validation against the native
+reader before being written as final DAT offsets or pivots.
+
+## Corrected: complete KDAT scan includes physical record zero
+
+The KDAT u32 scan was rerun including **all 2,967 physical records** (5,701,864 record-data bytes). Correct totals:
+
+- Raw u32 KIDX-valued hits: **658,272**
+- Distinct KIDX indices in raw hits: **291,528**
+- Occurrences in raw same-residue 8-byte runs (length 2+): **495,577**
+- Object-assigned entries in runs of length 4+: **458,567**
+- Object-assigned entries in runs of length 8+: **392,645**
+- Distinct KIDX values participating in runs: **246,585**
+- Objects with any 8-byte-stride run: **2,668**
+- Objects with at least one run of four or more: **2,574**
+
+Commit `feb26fe` refreshes both CSVs and the scan report to include record 0. This supersedes the earlier 2,966-record totals. The reproduction script reads the full JSONL file from its first line.
+
+## Confirmed: full object-wide KDAT frame-group candidate scan
+
+A corrected line-based read of the object-pointer map scanned all **2,967 KDAT object intervals**. The pointer-map strings column contains malformed quoting, so its first six numeric columns are parsed line-by-line.
+
+The scan accepted **43,322 candidate blocks** across **1,710 objects**, containing **113,647 valid sprite KIDX references**. Of these, **7,606 blocks** have two or more references and account for **77,931 references**; the remaining 35,716 are singleton candidates and lower confidence. Every accepted reference maps to a valid sprite KIDX. No accepted group had width or height above one.
+
+The seven fields match standard ThingType group cardinality in multiple categories:
+- Pokemon object55: `animationPhases=15` gives 15 sprites.
+- Bags object242: `patternX=4, patternY=4` gives 16; `6x6` gives 36.
+- Object843 (`items/hoothootd`): `3x2` gives 6; `4x2` gives 8; `3x3` gives 9.
+- Event object2385: `layers=2, patternX=4, animationPhases=3` gives 24.
+
+The committed multi-reference manifest is `Saidas/pxg_kdat_frame_group_manifest_multi_20261222.csv`; the per-object summary is `Saidas/pxg_kdat_frame_group_object_summary_20261222.csv`. Reproduction: `py pxg_scan_kdat_frame_groups.py`.
+
+**Boundary:** singleton candidates are weaker; wrapper bytes before `FF FF`, object attributes/category mapping, animation payloads and X/Y semantics remain unresolved. The optional realSize branch has not yet been validated.
+
+## Confirmed: expanded KDAT sprite-reference layouts and object links
+
+A scan of all 2,966 physical KDAT records (5,701,318 bytes) against the 291,937
+valid sprite-KIDX indices found 658,251 raw u32-valued occurrences, with
+291,517 distinct KIDX values. Restricting to repeated same-residue 8-byte
+strides yields 495,557 occurrences in runs of at least two entries. After
+assigning each occurrence to its KDAT object using the nearest preceding
+absolute object-pointer offset, 458,547 entries remain in runs of at least
+four, across 2,574 objects; 392,625 entries are in runs of at least eight.
+
+Observed arrangements include:
+- `u16 X | u24 KIDX | u8 flags | u16 Y` (previously identified);
+- `u32 KIDX | u16 | u16`;
+- `u16 | u16 | u32 KIDX`.
+
+The full scan script is `pxg_scan_kdat_u32_sprite_refs.py`. Summaries:
+`Saidas/pxg_kdat_u32_ref_object_summary_20261222.csv` and
+`Saidas/pxg_kdat_u32_ref_record_summary_20261222.csv`.
+
+The 19 byte-tested native capture examples were cross-linked through exact
+SPR parent records and KIDX values to KDAT objects: **16/19 have at least one
+object link**. See `Saidas/pxg_native_capture_kdat_links_20261222.csv`.
+Examples include object 55 (Pokemon), object 242 (Bags), object 843
+(items/hoothootd), object 2385 (natal2019/halloweenEvent), and objects
+169/170 (items/gazerd / items/jumpfishd).
+
+## Confirmed: exact native-capture matching disambiguates repeated size candidates
+
+Two direct byte-for-byte tests resolve ambiguous size-based joins:
+
+- Capture 136442 (508 bytes): three candidates; only shard 11, outer record 6177 matches all bytes. The other candidates differ in 502 and 503 byte positions.
+- Capture 137170 (684 bytes): two candidates; only shard 11, outer record 6905 matches all bytes. The alternative differs in 676 byte positions.
+
+The automated all-500 comparison is implemented in pxg_match_native_captures_exact.py. It compares each complete *_after.bin zlib stream against candidate payloads at header_offset + 8, across all 45 shards, and verifies saved RGBA outputs by length and SHA256. Its output is Saidas/pxg_native_capture_exact_matches_20261222.csv.
+
+The all-500 comparison has not yet been run in this environment; the two cases above were directly checked and confirmed.
+
+## Confirmed: 500 native capture candidates across all 45 shards
+
+On 2026-12-22, all 500 rows in `Saidas/pxg_sprite_correlate/decompression_report.json` were joined against every record in the 45 per-shard SPR reports, keyed by compressed size and decoded RGBA byte count.
+
+- 500/500 captures have at least one size-pair candidate.
+- 227 captures have exactly one candidate parent record.
+- 419 captures have a candidate set whose dimensions all agree.
+- 273 captures have more than one candidate parent record; these are size-based matches and must be disambiguated by exact source-buffer bytes.
+- 0 captures have no size-pair candidate.
+
+Full output: `Saidas/pxg_native_capture_candidate_locations_20261222.csv`. Method and limitation: `Saidas/pxg_native_capture_candidate_locations_20261222.md`. Reproduce with `py pxg_match_native_captures_to_shards.py`.
+
+This is not a byte-for-byte match for all 500 captures. The 20 previously confirmed exact matches remain separate stronger evidence. See the report for details.
+
+## Confirmed: exact native-buffer matches
+
+A new reproducible manifest is committed at:
+
+- `Saidas/pxg_native_spr_exact_matches_20261222.csv`
+- Verification script: `pxg_verify_native_spr_matches.py`
+
+The manifest contains 20 byte-exact matches between captured native buffers and payloads at the recorded offsets in decrypted SPR shards. The script rechecks the encoded header fields, payload bounds, length, and every payload byte. Run from the repository root:
+
+```powershell
+py pxg_verify_native_spr_matches.py
+```
+
+The 20 samples cover multiple shards, dimensions, and compressed sizes. For native ID 145360, the compared capture is the Salsa8 AFTER buffer; its 469 bytes match shard 13, record ordinal 2097, exactly. The corresponding KIDX row is 145375, demonstrating that the native parser ID and KIDX index are different identifiers.
+
+The exact matches establish the decryption and record-location pipeline for these samples. They do **not** yet prove a universal arithmetic conversion between native IDs and KIDX indexes.
+
+## Confirmed: KIDX references inside KDAT
+
+A candidate 8-byte repeating structure was found in KDAT object segments:
+
+- bytes +0..1: candidate u16 field X;
+- bytes +2..4: candidate u24 KIDX sprite index;
+- byte +5: zero in the strongest repeating runs (meaning not yet known);
+- bytes +6..7: candidate u16 field Y.
+
+The conservative scan reported 26,579 entries in 2,542 contiguous runs, with 9,809 distinct candidate KIDX indexes. The indexes fall in the sprite-reference section of KIDX. This is strong evidence for a sprite-reference structure, but the semantic meaning of X/Y and the precise rules for locating runs remain hypotheses.
+
+Some entries refer to repeated sprite sequences and are consistent with animation/frame data. The index must be validated against the actual native lookup behavior before using this candidate parser to emit DAT definitions.
+
+## Important corrections / pitfalls
+
+1. Do not equate native `sprite_id` with `kidx_index`. Example: native ID 145360 corresponds to SPR shard 13 / ordinal 2097; KIDX index 145375 points inside that same compressed payload.
+2. Do not assume one outer SPR record equals one KIDX sprite. A record can have zero, one, or multiple KIDX references.
+3. Do not extract a KIDX offset as if it were a standalone zlib stream. It can land in the middle of a compressed payload; restart requires the inflater state and possibly dictionary/bit state.
+4. Do not trust dimensions inferred from pixel area alone. Native dimensions are taken from the outer header; varying dimensions are real and may describe content canvas/bounds differently.
+5. A successful Salsa8 decrypt is not by itself a completed standard Tibia SPR: the target expects a signature, sprite count, offset table, and run-length encoded pixel records.
+6. The standard DAT object serializer still needs to be reconstructed from KDAT.
+
+## Next technical steps
+
+1. Extend the exact native-buffer cross-check beyond the 20 committed samples, especially the 535 captured source events. Use byte equality, not only (size,width,height) candidate tuples.
+2. Recover the relationship between KIDX offsets and the inner compressed-stream representation. Determine whether KIDX offsets mark compressed substreams, boundaries, or locations consumed by a custom inflater/decoder.
+3. Hook or statically reverse the native code after Salsa8 and at the decompression output boundary to capture exact decoded RGBA buffers for a representative set. Match these to KDAT references and object records.
+4. Decode KDAT record/segment grammar, including attributes, sprite arrays, frame groups, dimensions, layers, and animation phases.
+5. Build a canonical sprite inventory and a valid Redemption `.spr` writer (signature, u32 sprite count, offset table, transparency/color runs).
+6. Build the matching Redemption `.dat` writer for version 1098, validate with OTClient's DAT/SPR loader, and only then mark the deliverables final.
+
+## Checkpoint protocol for future sessions
+
+At the start of a resumed session, read this file and the exact-match CSV before repeating analysis. After each meaningful confirmed discovery:
+
+1. add or update the supporting script/data;
+2. update this status file with the new evidence and remaining uncertainty;
+3. commit the files to `main`;
+4. verify the new commit and file paths before reporting success.
+
+Do not promise background work. This checkpoint is written to the repository during the active session.
+
+
+## Corrected: KDAT frame-group inventory excludes unresolved pointer
+
+The earlier frame-group scanner had two reproducibility issues: its Python byte literal for `FF FF` was over-escaped, and its pointer reader included KIDX object pointer 2 (decoded offset 4) despite that row having no mapped KDAT physical record. The scanner has been corrected to use only mapped object pointers and compare the actual two bytes `0xFF 0xFF`.
+
+The corrected full scan covers **2,966 mapped KDAT object intervals** and **2,967 physical records** over an absolute KDAT span of **5,702,099 bytes**. It accepts **43,321 frame-group candidates** with **113,646 sprite-reference entries**, including **7,606 multi-reference blocks** containing **77,931 entries**, plus **35,715 singleton candidates**. These candidates occur in **1,709 objects**. All accepted u32 references resolve to valid sprite KIDX indices. No accepted group has width or height above 1; the optional realSize branch therefore remains unvalidated.
+
+The reproducible script is `pxg_scan_kdat_frame_groups.py`. It writes a full group manifest locally and the committed multi-reference manifest:
+`Saidas/pxg_kdat_frame_group_manifest_multi_20261222.csv`, as well as the per-object summary and report. The gap report `Saidas/pxg_kdat_frame_group_gap_analysis_20261222.md` records that the bytes between groups are variable-length, not a fixed wrapper. They include short numeric fields, nested markers and length-prefixed strings. The attribute grammar and fields A/B are still not decoded into Redemption attributes.
+
+
+## Confirmed: KDAT tagged length-prefixed text fields
+
+A full scan of the 2,966 mapped object intervals found **7,465** category-like ASCII text records in a repeated structure:
+
+`u16 tag 0x0090 | u16 category_code | u16 byte_length | ASCII bytes | NUL`
+
+The length exactly matches the text bytes; the following byte is NUL. The same `0x0090` tag/code/length pattern appears across many different objects and physical records. The 18 high-frequency labels are summarized by code in `Saidas/pxg_kdat_tagged_string_summary_20261222.csv`; all occurrence offsets are in `Saidas/pxg_kdat_tagged_strings_20261222.csv`.
+
+This is a confirmed serialized text-field layout, but the numeric category code is **not yet mapped to an OTClient attribute or a one-to-one category enum**. Some codes are shared by more than one label, for example `0x0018` appears with Toys/Bags and `0x0019` with Foods/Items/Books. The preceding 16-bit values (often `0x0011` or `0x0086`) also remain uninterpreted.
+
+Reproduction: `py pxg_scan_kdat_tagged_strings.py`.
+
+
+## Additional KDAT tagged-string context
+
+For the 7,465 accepted `0x0090` text records, the immediately preceding u16 and the preceding u16 eight bytes back were cross-tabulated per label. The most common immediate predecessor values include `0x0011` and `0x0086`, but their meaning is not yet established. Full per-label/per-value counts are in `Saidas/pxg_kdat_tagged_string_prefix_context_20261222.csv`; summary in `Saidas/pxg_kdat_tagged_string_prefix_context_20261222.md`.
+
+
+## Confirmed sample: KDAT frame-entry coordinates are in SPR bounds
+
+Cross-checking `A/B` in `u32 KIDX | u16 A | u16 B` against the dimensions of the referenced SPR parent records gives **637/637 in-bounds pairs** across three objects:
+- object 843 (`items/hoothootd`): 80 groups, 413 entries, 413/413 in bounds;
+- object 2385 (`natal2019 / halloweenEvent`): 7 groups, 116 entries, 116/116 in bounds;
+- object 242 (`Bags`): 9 groups, 108 entries, 108/108 in bounds.
+
+In the 77,931 entries of the multi-reference manifest, both A and B are always in the range 0–31 (32 distinct values for each field). This is consistent with pixel offsets inside a 32×32 cell, but it does not establish the exact rendering convention. A/B also varies within groups as animation phases and pattern positions change, so it is not simply a fixed property of KIDX.
+
+The full coordinate check is documented in `Saidas/pxg_kdat_sprite_coordinates_crosscheck_20261222.md`. The three-object sample does not cover all 77,931 references; exact meaning (draw origin, pivot, crop origin or another anchor) still requires native rendering/parser validation.
+
+
+## New: A/B varies per reference with animation phases and pattern positions
+
+A global analysis of the committed **7,606 multi-reference groups** (77,931 entries) found 43,385 distinct KIDX values. Of these, 42,871 keep one A/B pair across the manifest, while 514 have more than one pair. There are 436 group/KIDX combinations where the same KIDX has multiple A/B pairs inside one group, spanning 193 distinct groups. In 415/436 of these combinations the group has more than one animation phase; 93 are cases where animation phases are the only non-unit cardinality dimension. A further 21 combinations change A/B with animation_phases=1 but non-unit pattern/layer dimensions.
+
+Example: object 28, group marker 1323 has width/height/layers/patternX/Y/Z all 1 and animation_phases=4, yet the same KIDX 171502 is stored across phases with A/B values `8,6; 9,6; 10,6; 9,6`. Other object 28 groups show the same pattern for KIDX 171527 and 171503. This supports interpreting A/B as per-reference placement/offset values associated with animation phases or pattern positions, rather than a fixed property of KIDX. Exact meaning (draw origin, pivot, crop origin or another anchor) remains unconfirmed.
+
+Reproduction: `py pxg_analyze_kdat_sprite_ab.py`. Outputs:
+- `Saidas/pxg_kdat_sprite_ab_per_kidx_20261222.csv`
+- `Saidas/pxg_kdat_sprite_ab_variations_20261222.csv`
+- `Saidas/pxg_kdat_sprite_ab_object_summary_20261222.csv`
+- `Saidas/pxg_kdat_sprite_ab_semantics_20261222.md`
+
+
+
+## Confirmed: global native SPR IDs follow concatenated shard order
+
+On 2026-12-22, the 45 saved shard report counts were summed in shard order (`things0.spr` through `things44.spr`). The result is **294,858 outer records**. The 20 entries in `Saidas/pxg_native_spr_exact_matches_20261222.csv` were joined to this cumulative order using their shard and zero-based `record_ordinal`.
+
+All **20/20 byte-exact native capture samples** satisfy:
+
+`native_sprite_id = 1 + sum(records in all previous shards) + record_ordinal`
+
+Thus, the native ID of each matched outer SPR record is one-based and follows the concatenated order of the 45 shards. Example: shard 13 begins at global ordinal 143,262; its record ordinal 2,097 maps to native ID 145,360.
+
+Reproduction:
+
+```powershell
+py pxg_verify_native_spr_matches.py
+py pxg_validate_spr_global_ids.py
+```
+
+Outputs:
+- `Saidas/pxg_spr_global_id_mapping_20261222.csv`
+- `Saidas/pxg_spr_global_id_mapping_20261222.md`
+- `pxg_validate_spr_global_ids.py`
+
+**Scope boundary:** this confirms the native ID of each matched outer SPR record for the 20 exact samples. It does not prove that every KIDX entry is a unique sprite ID, resolve KIDX aliases within a parent record, or explain the variable-size image crop/placement rule. It does not complete the `.spr` or `.dat` conversion.
+
+
+## Correction: native SPR capture IDs are not a KIDX translation
+
+The file `pxg_spr_global_id_mapping_20261222.csv` and script `pxg_validate_spr_global_ids.py` validate only a native capture ID against the concatenated outer-record order, for byte-exact capture payload matches. **They do not map KIDX indexes to native sprite IDs.**
+
+A concrete counterexample was verified byte-for-byte:
+
+- KIDX index `205691` in `Saidas/pxg_kidx_all_shards_analysis/all_shards_mapping.csv` points to shard 27, outer record ordinal `9842`, `delta_payload=211`.
+- Native capture `Saidas/pxg_sprite_correlate/sprite_000128_id_205691_after.bin` matches the complete compressed payload of shard 27, outer record ordinal `9870`, header `0x1535175`, dimensions `16x17`, length `634`.
+- Therefore the native capture ID and KIDX index share a number in this example but resolve to different outer records. Treating the KIDX index as the native sprite ID would be wrong.
+
+The 500-capture exact matcher is `pxg_match_native_captures_exact.py`; its output `Saidas/pxg_native_capture_exact_matches_20261222.csv` has not yet been generated/committed. The current `Saidas/pxg_native_capture_candidate_locations_20261222.csv` uses size-pair candidates and is not byte-exact proof.
+
+**Remaining blockers:** resolve KIDX interior-pointer semantics and native sprite/crop mapping; classify the surrounding KDAT attribute grammar and its mapping to Redemption attributes; then compile and test a complete 10.98 `.spr`/`.dat` pair.
+
+
+## Exploratory finding: KDAT A/B may place cropped images inside a 32x32 cell
+
+An exploratory join of the 7,606 multi-reference frame groups (77,931 reference occurrences) against the 500 native capture IDs found 374 numeric-overlap occurrences across 257 distinct IDs. Of those, 312 occurrences across 216 distinct IDs had exactly one size-pair dimension candidate; all 312 fit inside a 32x32 cell at the KDAT A/B values. 132 end exactly at both right and bottom edges; 163 end at the right edge and 144 at the bottom edge.
+
+This is compatible with A/B being top-left placement inside a transparent 32x32 canvas. Example object 843: numeric IDs 205694, 205695 and 205696 have (A,B)=(15,0),(17,0),(19,0) and candidate dimensions 17x16, 15x16 and 13x12, so A+width=32 in each case. Only 205694 has an independent byte-exact outer-record match; the other dimensions are size-pair candidates.
+
+**This remains a hypothesis, not a converter rule.** The analysis joins numeric KIDX values to native capture IDs, an equivalence not yet established. KIDX 205691 and native capture 205691 resolve to different outer records. Pixel-level validation of the correct KIDX target and its 32x32 crop is still required.
+
+Reproduction script: `pxg_analyze_kdat_frame_offsets.py`.
+Output: `Saidas/pxg_kdat_frame_xy_32_canvas_crosscheck_20261222.csv`.
+
+
+## Historical exploratory case study: logical KDAT object 843 (superseded by corrected physical export)
+
+The earlier contiguous-range scanner reported 80 candidate FF FF blocks and 413 candidate references for object 843. That scan predates the later physical-boundary filtering and accepted-group validation; its candidate markers must not be treated as the current physical group count.
+
+The corrected physical export now reports **3 accepted groups and 18 accepted references** for `kidx_object_index=843`, with `kdat_record_index=842`. The logical object still spans absolute KDAT range `[1677066,1681804)` (4,738 bytes) and crosses physical records 842, 843 and 844.
+
+Use `Saidas/pxg_kdat_group_id_range_collision_audit_20261223.md` and the latest `pxg_kdat_physical_groups_20261223.csv` / `pxg_kdat_physical_refs_20261223.csv` as the current evidence. Preserve the distinction between logical object index and physical record index. The old 80/413 candidate totals are historical and superseded.
+
+## Project continuity rule
+
+Every relevant reverse-engineering discovery must be recorded in this file (`Saidas/REVERSE_ENGINEERING_STATUS.md`) during the same work session. Each entry should include:
+
+- the concrete finding and its evidence (file paths, offsets, byte comparisons, counts, or hashes where available);
+- whether the result is confirmed, strongly supported, exploratory, or unresolved;
+- the scope and limitations, including assumptions that must not be used as converter rules yet;
+- a reproducible script or command and the generated artifact paths;
+- the next unresolved step for `.spr` and `.dat` generation.
+
+Do not leave relevant progress only in chat messages or tool output. Update this checkpoint in GitHub before ending the session, so the next session can resume without relying on conversation history.
+
+## Confirmed: native SPR IDs and KIDX indices are separate namespaces
+
+A reproducible parent-record audit compared all 19 rows in Saidas/pxg_native_capture_kdat_links_20261222.csv with the full KIDX-to-SPR map:
+
+- **16/19** are confirmed numeric collisions: every linked KIDX reference resolves to the native capture's actual outer SPR parent record, while the KIDX entry with the same numeric value resolves to a different parent record.
+- **3/19** have no associated KIDX reference in the current link manifest and remain unclassified by this test.
+
+Example: native capture ID 205691 is in shard 27 / outer record ordinal 9870. Its linked KIDX entries 205719 and 205720 both resolve to that record. KIDX index 205691 instead resolves to shard 27 / ordinal 9842, at payload delta 211 in a 49x43 parent record. Native ID 205694 shows the same pattern: capture parent 27/9873; linked KIDX refs 205722/205723 resolve there, but KIDX 205694 resolves to parent 27/9844.
+
+This establishes that **native sprite IDs and KIDX indices are distinct identifier spaces**; number equality is not a valid bridge. It does not establish a universal arithmetic conversion. KDAT frame-group entries must be treated as KIDX references.
+
+Reproduction: py pxg_audit_native_id_vs_kidx.py. Outputs:
+- Saidas/pxg_native_id_kidx_collision_audit_20261222.csv
+- Saidas/pxg_native_id_kidx_collision_audit_20261222.md
+
+Boundary cross-check for object 843: the terminal FF FF at object-relative offset 4724 is not accepted because the computed reference end exceeds object_end; pxg_scan_kdat_frame_groups.py explicitly rejects such a candidate. The current scanner does not include this incomplete trailing marker in its group manifest. This is a verified rejection, not a scanner bug.
+
+Limitations: 19 linked capture examples only; the all-500 exact-byte bridge is still incomplete. This namespace audit does not decode the KIDX intra-parent stream format and does not produce final SPR or DAT files.
+
+## Inventory builder corrected to avoid native-ID/KIDX numeric joins
+
+The prior pxg_build_500_sprite_inventory.py keyed the KIDX map directly with each native capture sprite_id. The 16/19 confirmed collision audit above proves that this is not a valid ID bridge and could attach an unrelated KIDX record to a capture.
+
+The builder has been replaced. It now resolves KIDX records only through explicit KIDX references in pxg_native_capture_kdat_links_20261222.csv. Size-pair search results remain labelled as candidates, not exact matches. The new inventory is Saidas/pxg_500_sprite_inventory_safe_20261222.csv, with methodology in Saidas/pxg_500_sprite_inventory_safe_20261222.md.
+
+Current manifest coverage: 500 capture rows, 19 parent-link rows, 16 rows with explicit KIDX references, 16 whose complete linked KIDX set resolves to the linked parent. The remaining rows are not assumed to be absent from the asset files.
+
+Reproduce with py pxg_build_500_sprite_inventory.py. The script deliberately never calls mapping.get(native_sprite_id).
+## KIDX deltas are inside continuous DEFLATE streams, not standalone zlib starts
+
+Five KIDX references were tested against their parent outer payload bytes. Three distinct parents (shard 27 ordinals 9842, 9870, 9873) each decompress as a complete single zlib stream to width × height × 4 bytes. A low-level libz Z_BLOCK test found one DEFLATE block per parent. KIDX deltas 211, 29, 411, 35 and 416 all fall inside those blocks; the suffix from each delta is not a standalone zlib stream.
+
+With the inflater started at payload byte zero, prefix output lengths at those KIDX offsets are respectively 817, 0, 501, 0 and 580 bytes. The 817- and 501-byte positions are not multiples of four, so KIDX deltas cannot be treated as raw RGBA byte offsets or as starts of independent compressed sprites.
+
+Reproduction script: py pxg_audit_kidx_intra_deflate_offsets.py. Sample evidence: Saidas/pxg_kidx_intra_deflate_offset_samples_20261222.csv. Full manifest-driven audit output: Saidas/pxg_kidx_intra_deflate_offset_audit_20261222.csv.
+
+Interpretation remains unresolved: the client must use some additional knowledge/state to resolve interior compressed positions, or KIDX carries another meaning than a direct substream start. Do not build the SPR converter by decompressing each KIDX suffix independently or slicing the RGBA array at the measured prefix output length.
+## Native post-transform decompression call identified (runtime capture pending)
+
+Disassembly file Saidas/pxg_disasm_sprite_iv_20261220_165524.jsonl covers parser entry RVA 0x29C9F0. In its sprite payload path:
+- the native stream transform is called at RVA 0x29CBC9 (target module RVA 0x4BA2D0; IV init at RVA 0x4BA2B0);
+- immediately afterward, the parser computes width * height * 4 and stores that as the expected output length;
+- the next call is to module RVA 0x8093B0 (call site RVA 0x29CBF1, return address RVA 0x29CBF6).
+
+At this call site, RCX is loaded from [r12+0x18], RDX points to the local output-length value, R8 is loaded from a global pointer and R9D from a global 32-bit value. This resembles an uncompress-style call (destination, destination length pointer, source, source length), but the callee signature is not yet confirmed. Do not label it zlib uncompress until a live capture proves the argument interpretation and status.
+
+Added pxg_decompress_capture.py. It attaches to parser RVA 0x29C9F0 and candidate decompressor RVA 0x8093B0, associates calls with parser argument 2 (native sprite ID, matching the existing log values 145360..145363), saves candidate input/output buffers, records args/return status/output length, and disassembles the callee entry. Method note: Saidas/pxg_native_decompressor_hook_20261222.md.
+
+Run on the PXG PC while the client is open: py pxg_decompress_capture.py --process pxgme.exe. The next required evidence is a successful call where output length equals width * height * 4 and input bytes match the stream produced by the existing transform capture. This runtime step cannot be completed from static GitHub files alone.
+
+Current status: this identifies the native post-transform decode call, but does not yet resolve how interior KIDX deltas map to atlas regions and does not generate final `.spr` or `.dat` files.
+## Four additional byte-exact native capture -> outer SPR matches
+
+Direct byte comparison against the actual decrypted shard payloads confirms all four first captures:
+
+- native 145360 -> shard 13 / ordinal 2097 / header 0x156F4A9 / 17x19 / 469 bytes;
+- native 145361 -> shard 13 / ordinal 2098 / header 0x156F686 / 38x44 / 1666 bytes;
+- native 145362 -> shard 13 / ordinal 2099 / header 0x156FD10 / 52x68 / 2940 bytes;
+- native 145363 -> shard 13 / ordinal 2100 / header 0x1570894 / 54x71 / 2725 bytes.
+
+For native 145363, the second size-pair candidate shard18/ordinal472/header0x27ABB3 is rejected by byte comparison (first mismatch at byte 4).
+
+Parent-to-KIDX map: 13:2097 has KIDX 145375 at delta440; 13:2099 has KIDX 145376 and 145377 at deltas231 and2915; 13:2098 and 13:2100 have no KIDX rows in the current mapping. The numeric-equality KIDX rows instead point to 13:2082, 13:2083, 13:2084 and 13:2086 respectively. This independently confirms that native sprite IDs and KIDX indices are separate namespaces.
+
+Evidence and sample rows: Saidas/pxg_native_exact_match_sample_20261222.md and .csv. The full 500-capture matcher already exists as pxg_match_native_captures_exact.py but its output CSV has not yet been generated.
+## Exact 500-capture matcher now exports parent-based KIDX links
+
+Updated pxg_match_native_captures_exact.py so a byte-exact match to an outer SPR payload is joined to KIDX rows only by exact (shard, ordinal) parent identity. It never joins by native_sprite_id == kidx_index. New output fields include kidx_parent_entry_count, kidx_indices_by_parent, kidx_deltas_by_parent, kidx_parent_links and kidx_parent_link_status.
+
+Updated pxg_verify_native_spr_matches.py to consume that output, independently validate each header, compare full compressed bytes, zlib-inflate to width*height*4, and recompute KIDX parent links.
+
+Run locally from the full repository checkout:
+- py pxg_match_native_captures_exact.py
+- py pxg_verify_native_spr_matches.py
+
+Documentation: Saidas/pxg_native_exact_matcher_parent_kidx_bridge_20261222.md.
+
+The 500-capture run has not yet been executed from the user's complete local checkout. Four independent matches are already byte-exact: 145360->13:2097 (KIDX145375@440), 145361->13:2098 (no KIDX row), 145362->13:2099 (KIDX145376@231 and 145377@2915), 145363->13:2100 (no KIDX row). The alternative parent for 145363 in shard18/record472 is rejected by a byte mismatch at offset4.
+
+This bridge identifies KIDX entries sharing a parent; it still does not explain how interior DEFLATE offsets become sprite regions, and it does not yet produce final SPR/DAT files.
+## Global KIDX pointer range audit
+
+The full KIDX mapping has 291,937 MATCH entries grouped over 219,922 outer SPR parent records. Multiplicity: 148,306 parents have one KIDX index; 71,243 have two; 348 have three; 24 have four; and one has five. There are 71,616 parents with more than one KIDX index.
+
+Relative to each outer record's payload start, 291,298 KIDX pointers are inside compressed payload bytes, 639 are inside the 8-byte outer header (deltas -8..-1), and zero are outside the parent range. Delta zero occurs 75 times. All 639 negative deltas are within the header, not before the record. Maximum multiplicity example: shard27/ordinal8738 has KIDX 204585, 204586, 204587, 204589 and 204590.
+
+Added pxg_audit_kidx_pointer_ranges.py and Saidas/pxg_kidx_pointer_range_audit_20261222.md. The script groups and classifies each pointer by parent and writes Saidas/pxg_kidx_parent_pointer_ranges_20261222.csv.
+
+The exact native capture matcher now adds columns for the number and IDs of KIDX entries inside the payload, inside the header, or outside the parent interval. The verifier recomputes those classifications. This is important because same-parent association alone does not mean the KIDX offset points to compressed sprite data; header pointers must be treated separately.
+
+Reminder: even the 291,298 in-payload pointers are not proven sprite starts. Five sample deltas lie inside a continuous DEFLATE block and their suffixes are not standalone zlib streams.
+## Flattened KDAT-to-KIDX reference usage committed
+
+Reconstructed the full 5,702,099-byte KDAT image from the 2,967 physical record dump entries, followed all 2,966 object pointer intervals, and applied the accepted FF FF group grammar. This produced 43,321 accepted groups and 113,646 individual reference rows across 1,709 KDAT objects.
+
+74,607 distinct KIDX indices occur in accepted groups; 217,330 mapped KIDX indices are not seen in these accepted groups. This is NOT proof that they are unused: other KDAT structures may reference them. The flattened table records object index/label, group descriptor, KDAT byte offset, KIDX ID, its A/B fields, mapped SPR parent, delta and pointer range.
+
+Files: Saidas/pxg_kdat_kidx_reference_usage_part01.csv through part06.csv plus Saidas/pxg_kdat_kidx_reference_usage_20261222.md.
+
+Specific object 838 check: 50 accepted groups and 52 refs (49 single groups, one multi group of three). Parent 27:8738 has five KIDX indices in the global map, but only 204585 and 204586 are accepted references in object 838 (deltas151 and120). Apparent raw u32 values 204587, 204589 and 204590 overlap the last descriptor byte of rejected FF FF candidates with phase values43,45,46; they are not accepted group references. This demonstrates why scanning raw u32 occurrences alone is not enough.
+## Flattened reference exporter made reproducible
+
+Added pxg_export_kdat_kidx_reference_usage.py. From the repository root run: py pxg_export_kdat_kidx_reference_usage.py. It reconstructs KDAT from the 2,967 physical record JSONL entries, reads the 2,966 mapped object intervals, validates the FF FF group descriptor/cardinality and every KIDX reference, then writes the six numbered CSV parts and refreshes the summary report. Expected baseline counts are 43,321 groups, 113,646 refs, 1,709 objects and 74,607 unique KIDX indices used.
+
+The split output parts are already committed as Saidas/pxg_kdat_kidx_reference_usage_part01.csv through part06.csv. The exporter deliberately classifies the mapped parent pointer range; this does not infer that an in-payload delta is a standalone sprite boundary.
+## KDAT per-reference fields A/B are strictly bounded to 0..31
+
+Aggregated all six committed flattened-reference CSV parts (113,646 accepted KDAT reference rows across 1,709 objects):
+- field_a minimum/maximum: 0..31; no out-of-range row;
+- field_b minimum/maximum: 0..31; no out-of-range row;
+- 676 distinct (A,B) pairs observed;
+- 46,861 rows have (0,0); 46,577 have both fields nonzero; 20,208 have exactly one zero;
+- 35,715 rows belong to single-reference groups; 77,931 to multi-reference groups.
+
+Most frequent pairs begin (0,0)=46,861; (9,9)=3,869; (1,1)=2,553; (1,0)=2,472; (0,1)=2,209; (2,2)=1,607. This is consistent with two coordinates/offsets in a 32x32 logical sprite space, but does not distinguish destination x/y, source crop origin, padding or other 5-bit-limited attributes. Retain neutral field_a/field_b names until runtime/pixel validation.
+
+Important counterexample to using outer parent dimensions as the crop size: object 838 references KIDX 204585 and 204586 in parent shard27/ordinal8738 (5x32) with fields (0,20) and (20,0). The A/B pair may describe a region placement while the outer parent dimensions describe a different compressed buffer; do not enforce A+parent_width <=32 or B+parent_height <=32.
+
+Committed analysis artifacts:
+- pxg_analyze_kdat_frame_ab_fields.py
+- Saidas/pxg_kdat_frame_ab_field_analysis_20261222.md
+- Saidas/pxg_kdat_frame_ab_pair_frequency_20261222.csv (676 pairs)
+- Saidas/pxg_kdat_frame_ab_value_histogram_20261222.csv (32 values)
+- Saidas/pxg_kdat_frame_ab_samples_20261222.csv (all accepted rows for objects 838 and 843).
+
+Object 838 has 50 accepted groups / 52 references (49 single groups, one 3-reference group); object 843 has 413 accepted references. This analysis uses only structurally accepted group records, not raw four-byte occurrences.
+## Accepted KDAT group references into SPR outer headers
+
+Filtering the six flattened reference parts shows 286 accepted reference rows (225 distinct KIDX indices, across 123 KDAT objects) whose mapped absolute offsets fall inside the 8-byte outer SPR header. These are 0.252% of the 113,646 accepted KDAT reference rows. Their deltas span every header byte from -8 through -1. The full KIDX map contains 639 distinct header pointers, so 414 of those KIDX indices are absent from the accepted frame-group manifest.
+
+These are not malformed KDAT group rows: they pass the strict group cardinality validation and resolve to KIDX indices in the map. But their mapped offset is not a zlib payload byte. Preserve OUTER_HEADER as its own class. Do not pass a negative delta to zlib or silently drop the KIDX reference. Exact native handling remains unknown.
+
+Artifacts: Saidas/pxg_kdat_outer_header_reference_rows_20261222.csv (all 286 rows) and Saidas/pxg_kdat_outer_header_reference_analysis_20261222.md.
+## Two accepted KDAT reference layouts share KIDX values and often transpose A/B
+
+Cross-joined the validated 26,579-row u24 reference manifest (9,809 distinct KIDX across 597 objects) with the 113,646-row FF FF group manifest (74,607 distinct KIDX across 1,709 objects).
+
+- KIDX indices present in both layouts: 2,609.
+- Combined distinct KIDX coverage: 81,807 / 291,937 mapped sprite KIDX entries.
+- The u24 pattern adds 7,200 unique KIDX indices not present in accepted FF FF groups.
+- 210,130 mapped KIDX indices are still absent from both currently validated layouts; this is not proof they are unused.
+
+For shared KIDX IDs, 1,409 are REVERSED_ONLY, 1,144 have both same-order and reversed pairs across uses, zero are SAME_ONLY, and 56 have neither. Thus a transposed A/B pair appears for 2,553/2,609 (97.85%) of overlapping IDs. Examples: KIDX39243 uses u24 (12,14) vs group (14,12); KIDX167909 uses (1,4) vs (4,1); KIDX166325 uses (5,4) vs (4,5); KIDX171536 uses (2,3) vs (3,2).
+
+This strongly supports that the two KDAT layouts store related A/B metadata in opposite order for many shared KIDX references. It does not prove these are all coordinates or that one global pair applies to every usage. The u24 layout's A/B values range 1..64; FF FF group values range 0..31. Keep raw fields and layout-specific order in the eventual parser until native code/pixel reconstruction confirms semantics.
+
+Artifacts: pxg_compare_kdat_reference_layouts.py, Saidas/pxg_kdat_reference_layout_overlap_20261222.csv and Saidas/pxg_kdat_reference_layout_comparison_20261222.md.
+## Cross-check of proposed third 8-byte layout (u16 | u16 | u32 KIDX)
+
+The raw KDAT u32 scan finds 35,310 object-local runs of 4+ valid KIDX-valued dwords at 8-byte stride, containing 460,502 candidate entries when scanning reconstructed object intervals continuously. A stride run alone cannot tell whether KIDX is at row offset 0 or +4.
+
+Compared the two u16 values immediately before and after each KIDX hit against known A/B pairs for that same KIDX from the validated u24 and multi-reference FF FF layouts. The known-pair map covers 50,588 distinct KIDX indices. Of 35,310 candidate runs, 22,975 have no comparable known pair; among the remaining 12,335, 6,914 runs favor the pair after KIDX, 5,376 tie, and only 45 favor the pair before KIDX.
+
+This does not support a broad third u16/u16/u32 KIDX layout. The cross-check favors the already-observed u32 KIDX followed by two u16 fields in many comparable runs. The 45 before-better runs remain isolated candidates and may be special cases or false positives; they need native-reader validation before promotion.
+
+Artifacts: pxg_audit_kdat_u32_run_field_order.py, Saidas/pxg_kdat_u32_run_field_order_candidates_20261222.csv, Saidas/pxg_kdat_u32_run_field_order_audit_20261222.md. This is a field-order cross-check, not a complete parser for all raw u32 runs.
+## Correction: KDAT 0x0090 post-tag u16 is length-derived, not a category ID
+
+All 7,465 accepted tagged-string records were rechecked. The u16 immediately after tag 0x0090 equals text_length + 20 in 7,465/7,465 rows. Values 24..30 correspond exactly to string byte lengths 4..10; the same value is shared by different labels (e.g. Bags/Toys=24; Foods/Items/Books=25). The earlier field name category_code was misleading and must not be mapped as a Redemption category ID.
+
+The category-like value is the ASCII label itself. The preceding eight bytes are diagnostic context only: object 6 has a Utilities record preceded by 74 65 6d 2e 90 00 1d 00, where 74 65 6d 2e is ASCII tem. from the previous text; these bytes cannot universally be interpreted as two u16 attributes.
+
+Corrected artifacts: pxg_audit_kdat_tagged_string_post_tag_field.py, Saidas/pxg_kdat_tagged_string_fields_corrected_20261222.csv, Saidas/pxg_kdat_tagged_string_field_audit_20261222.md. The old report Saidas/pxg_kdat_tagged_strings_20261222.md was updated to mark the previous naming as superseded.
+## Trace v3 isolates 1,013 sprite-parser transform calls
+
+Reviewed Saidas/pxg_kdat_trace_v3_20261220_003950/metadata.jsonl. The trace contains 2,529 transform calls split by caller RVA:
+- 1,013 calls from the sprite parser at RVA 0x29CBCE;
+- 1,508 generic asset-loader calls at RVA 0x4B8BE6;
+- 8 other calls from RVA 0x4B8E76.
+
+Parser-origin compressed lengths range 47..6,952 bytes (median759; 555 distinct). Compared with 500 native captured `after.bin` records: 496 sizes occur at least once in the parser-origin trace; 4 capture sizes do not; 210 captures have multiple same-size trace candidates (up to16); deterministic longest common ordered size subsequence is 474/500.
+
+The first four parser-origin trace calls are 469,1666,2940,2725 bytes, matching the first four native capture sizes for IDs145360–145363. Those native captures were already independently byte-exact matched to shard13 records2097–2100. However, trace v3 does not save full transform_before/after buffers for any of the 1,013 parser-origin sprite calls; the 3,016 transform binaries belong to the 1,508 generic asset-loader calls. The 128-byte intermediate_arg1 snapshots are reader object context and are not a substitute for the full sprite payload.
+
+Conclusion: trace v3 confirms parser call classification and compressed sizes, but the ordered size sequence and repeated lengths cannot safely identify all sprite IDs. Need fresh runtime capture that saves the input/output buffer at the parser/decompressor with native sprite ID association. `pxg_decompress_capture.py` is the currently committed local Frida collector; runtime capture still needs to be executed on the PXG PC.
+
+Artifacts: pxg_audit_trace_v3_sprite_parser_calls.py, Saidas/pxg_trace_v3_native_capture_size_candidates_20261222.csv, Saidas/pxg_trace_v3_sprite_parser_call_audit_20261222.md.
+## Frida collector expanded to capture parser-origin sprite transform bytes
+
+Updated pxg_decompress_capture.py to attach three stages with a per-invocation parserCallId:
+- parser RVA 0x29C9F0 obtains the native sprite ID from argument 2;
+- transform RVA 0x4BA2D0 captures its buffer (arg1, length arg2) before and after transformation, but only while a parser call is active;
+- candidate decoder RVA 0x8093B0 captures input and output buffers, status, length and destination capacity, also only while a parser call is active.
+
+Transform and decompressor events both include parserCallId, so repeated loads of the same native ID remain separable. Binary filenames also include parserCallId, sprite ID and the transform/decompress sequence ID.
+
+Run on the PXG PC with `py pxg_decompress_capture.py --process pxgme.exe`. Detailed field and validation instructions: Saidas/pxg_native_decompressor_hook_20261222.md.
+
+Trace_v3 had 1,013 parser-origin transform calls but did not save their transform bytes; it saved the generic asset-loader buffers instead. This collector specifically closes that data gap. Runtime output is still pending; no final SPR/DAT has been produced.
+## Runtime capture now has validator and exact SPR parent matcher
+
+Added two local post-processors for the expanded Frida collector:
+- pxg_validate_native_sprite_capture.py groups by parserCallId, byte-compares transform-after against decoder-input, independently zlib-inflates the decoder input, and compares with the native decoder output. It records destination capacity, actual output length and status.
+- pxg_match_parser_capture_to_spr.py reads the validator CSV, compares each captured transform-after buffer against complete payloads in all 45 decrypted SPR shards byte-for-byte, validates the outer header and RGBA size, then attaches KIDX entries by exact (shard, ordinal) parent. It never joins native sprite ID to KIDX numeric value and separates header pointers from payload pointers.
+
+Local procedure documented in Saidas/pxg_native_decompressor_hook_20261222.md:
+1. py pxg_decompress_capture.py --process pxgme.exe
+2. py pxg_validate_native_sprite_capture.py --capture-dir <printed capture folder>
+3. py pxg_match_parser_capture_to_spr.py --capture-dir <same capture folder>
+
+Expected first validator success status is TRANSFORM_INPUT_AND_ZLIB_OUTPUT_VERIFIED, requiring transform-after == decoder-input byte-for-byte, full standalone zlib stream, and zlib output == native decoder output byte-for-byte. Do not assume the 0x8093B0 candidate is zlib until that test succeeds repeatedly.
+
+Both post-processors are committed but have not yet run on a fresh live capture because the runtime is on the user's PXG PC. Their outputs must be committed back under Saidas after running. No final .spr or .dat exists yet.
+## Runtime validation tightened
+
+Updated pxg_validate_native_sprite_capture.py so a full decoder pass now also requires native return status 0, recorded output length equal to destination capacity, and saved output-file size equal to the recorded output length. A parserCallId is not marked TRANSFORM_INPUT_AND_ZLIB_OUTPUT_VERIFIED on byte equality alone if decoder status/capacity checks fail.
+
+Updated pxg_match_parser_capture_to_spr.py to independently reverse the 8-byte outer header fields (width/height XOR 0xFACE, compressed-size XOR 0xBABACA11) and compare those values with the shard report before checking complete compressed payload byte equality. It also checks the captured zlib output size against width*height*4, then attaches KIDX rows only by exact parent shard/ordinal.
+
+Both stricter versions are committed. Live capture is still pending; the scripts and documentation are ready for execution on the PXG PC. No final SPR/DAT artifacts have been produced.
+## Salsa20/8-shaped stream state audited across 200 native parser calls
+
+Inspected `Saidas/pxg_sprite_salsa_state_capture/sprite_state_20261220_163430.jsonl` (200 BEFORE/AFTER pairs):
+- all 200 states use 8 rounds;
+- all 200 use nonce word 0 = 0xDEADBEEF;
+- all 200 use nonce word 1 = compressed_length XOR 0xBABACA11;
+- all 200 start block counter words 8/9 at zero and finish at counter low = ceil(compressed_length/64), counter high = 0;
+- the captured 256-bit key words and Salsa sigma constants are identical across all 200.
+
+The captured Salsa state key words (little-endian u32 order) are `e15570f8 972c2283 139b53f2 fda4981e 50a70846 8306f895 ea91f9c8 99450906`.
+
+Standard Salsa20/8 block replay was tested against complete transform outputs for native sprite IDs 145360, 145361, 145362 and 145363. It matches the interior bytes exactly in all four samples, for a total of 7,560 exact bytes. The initial `length mod 64` bytes are not reproduced by the standard Salsa stream; the final `length mod 64` bytes are byte-for-byte unchanged from the input. Therefore the evidence supports a Salsa20/8-compatible interior core, but the complete PXG transform at RVA 0x4BA2D0 is not recovered.
+
+Reproducible artifacts: `pxg_audit_salsa8_state_capture.py`, `Saidas/pxg_salsa8_state_capture_audit_20261222.csv`, `Saidas/pxg_salsa8_transform_partial_replay_20261222.csv`, and `Saidas/pxg_salsa8_state_capture_audit_20261222.md`. Do not use the partial replay as a complete decryptor.
+
+## Native collector now captures IV initialization and all parser arguments
+
+Updated `pxg_decompress_capture.py` to hook IV/state initializer RVA 0x4BA2B0. The event stores its two pointer arguments, the 8-byte seed, state bytes before/after initialization, and caller registers R8/RSI/R15/R10. The collector disassembles this function at attach time.
+
+`PARSER_ENTER` now records parser args 0..7. Static parser disassembly shows stack args 7 and 8 are used to get the stream reader and a flag/branch value. This should help identify KDAT stream cursor operations and clarify the unresolved prefix path.
+
+Runtime still requires execution on the PXG PC. No final .spr or .dat has been produced.
+## Collector now snapshots live transform state on both sides of 0x4BA2D0
+
+Latest pxg_decompress_capture.py commit adds `stateBeforeHex` and `stateAfterHex` (80 bytes each) to SPRITE_TRANSFORM_ENTER/LEAVE, attached to the same parserCallId as the input/output buffers. It extends the IV-init function dump at 0x4BA2B0 to 180 instructions and the transform dump at 0x4BA2D0 to 512 instructions.
+
+This should expose whether the unexplained leading partial-prefix path changes the state or calls a helper. Runtime capture is still pending; no complete transform implementation or final .spr/.dat has been produced.
+## 200-call first-block audit confirms the Salsa20/8 interior alignment and zlib prefix
+
+Extended the state-capture analysis to the first 64 logical bytes of all 200 paired BEFORE/AFTER sprite captures. The check ignores preview bytes past the logical buffer length; this is necessary for three samples shorter than 64 bytes.
+
+- 200/200 output buffers start with zlib header bytes `78 01`.
+- For the 197 calls with a nonempty region after the length remainder, every byte from `remainder_mod_64` through `min(length,64)-1` equals input XOR standard Salsa20/8 block 0 exactly.
+- 6,245 valid first-block interior bytes checked; zero mismatches.
+- Three captures are shorter than 64 bytes and have no interior after the prefix, so they contribute no interior bytes.
+- The leading prefix regions total 6,517 bytes; 6,342 differ from standard Salsa20/8 output. The 25 bytes that remain equal to source are reported separately; do not call the whole prefix encrypted by Salsa20/8.
+
+This strengthens the conclusion: the Salsa20/8-compatible stream begins at byte offset `length % 64` in the first block, while the leading region has a separate treatment that produces a zlib-compatible `78 01` header. The audit does not identify the prefix algorithm or prove the remaining blocks for all 200 calls. Four separate full-buffer examples still show exact Salsa20/8 output through their complete interior and unchanged trailing remainder.
+
+Artifacts: `pxg_audit_salsa8_first64_200.py`, `Saidas/pxg_salsa8_first64_200_call_audit_20261222.csv`, `Saidas/pxg_salsa8_first64_200_call_audit_20261222.md`. The script's zlib-header check and report line endings were corrected; the committed CSV/report were regenerated with the corrected Salsa20/8 core.
+## IV initializer register mapping confirmed on four byte-exact native SPR samples
+
+Parsed five `IV_INIT_ENTRY` events from `Saidas/pxg_sprite_transform_capture.txt` (four unique native sprite IDs; 145363 was captured twice) and cross-checked against `decompression_report.json` and SPR shard13 outer records 2097–2100:
+- R8 = compressed input length (469, 1666, 2940, 2725);
+- R15 = outer SPR width (17, 38, 52, 54);
+- RSI = outer SPR height (19, 44, 68, 71);
+- R10 = R8 XOR 0xBABACA11;
+- IV bytes = little-endian 0xDEADBEEF followed by little-endian R10;
+- native RGBA output size = width * height * 4 (1292, 6688, 14144, 15336).
+
+All six checks pass 5/5 IV_INIT_ENTRY events. These four native IDs are already independently byte-exact matched to shard13 records 2097–2100. Artifacts: `pxg_audit_iv_init_registers.py`, `Saidas/pxg_iv_init_register_correlation_20261222.csv`, `Saidas/pxg_iv_init_register_correlation_20261222.md`.
+
+## Correct classification of generic helper at RVA 0x87E000
+
+Added `Saidas/pxg_disasm_87e000_generic_block_helper_20261222.md`. The helper initializes four 32-byte state regions, uses a `0x80` padding byte and zero-fill, XORs buffered regions, then calls a state-held block callback. This is compatible with a generic block-digest/finalization context, but no exact algorithm was established. It is not the sprite transform RVA 0x4BA2D0 and must not be conflated with the Salsa20/8-compatible sprite stream state.
+## RVA 0x4BA2D0 is shared with generic asset loading
+
+Inspected old trace v1 calls to `TRANSFORM_4BA2D0` from caller RVA 0x4B8BE6. Their after-transform snapshots contain ordinary asset content: call2 starts with `/assets/modules/game_slotmachine/slotmachine.klua`, call6 starts with PNG signature and 250x250 IHDR, call8 starts with PNG signature and 70x490 IHDR, and call10 starts with `/assets/modules/game_textwindow/textwindow.klua`.
+
+Thus 0x4BA2D0 is a shared stream/resource transform routine, not a sprite-only function. Trace_v3 properly separates generic caller 0x4B8BE6 from sprite-parser caller 0x29CBCE. Keep these classes separate; generic Lua/PNG outputs are not native SPR sprite records. The old trace stores only 128-byte snapshots and post-call RCX/RDX registers are clobbered.
+
+Note: `Saidas/pxg_transform_4ba2d0_shared_generic_asset_paths_20261222.md`.
+## Runtime validator and exact-parent matcher now cross-check the IV initializer
+
+Updated `pxg_validate_native_sprite_capture.py` to group `SPRITE_IV_INIT_ENTER/LEAVE` by parserCallId and record R8, RSI, R15, R10, the 8-byte seed and state snapshots. It checks R10 = R8 XOR 0xBABACA11, seed = LE32(0xDEADBEEF)||LE32(R10), and R8 equals one of the transform input lengths in the same parser call.
+
+Updated `pxg_match_parser_capture_to_spr.py` to carry these IV values into byte-exact parent matches and compare R8 with parent compressed size, R15 with parent width, RSI with parent height, and R10/seed formulas. Output includes `iv_exact_parent_checks` and `iv_exact_parent_status` (`IV_MATCHES_EXACT_PARENT`, `IV_PARENT_MISMATCH`, `IV_METADATA_MISSING`, `NO_DIMENSION_VALID_PARENT`). Missing IV data is separate from decoder integrity and does not by itself invalidate zlib byte checks.
+
+These tools have not yet been executed on a fresh live capture. The runtime remains a required step on the PXG PC; no final `.spr` or `.dat` has been produced.
+## Pipeline review follow-up (2026-12-22)
+
+Fixed the validator's IV-event summary to derive the count from its returned per-parserCallId rows instead of referring to local variables from the analysis function. The matcher now reports R10 and seed formula checks independently, and exports the expected seed for each captured transform before comparing against the exact SPR parent.
+
+Added `.github/workflows/pxg-python-syntax.yml` to compile the principal Python reverse-engineering scripts on push/manual dispatch. The GitHub connector did not return a workflow run for the recent commits, so this CI check is **not yet confirmed as executed/passed**. Do not claim CI approval until a run result is visible.
+
+Final runtime validation still requires a fresh capture on the PXG PC. The capture, validator and SPR matcher have been updated, but their combined new live outputs are not yet available.
+## Tested and rejected simple previous-Salsa-block prefix alignment
+
+Compared the 2..remainder_mod_64 prefix bytes against Salsa20/8 keystream slices from counters -1, 0 and +1, both tail-aligned and (for -1) head-aligned, plus a no-feed-forward tail variant. On 180 calls / 6,135 prefix bytes, the best candidate matched only 40 bytes; no candidate exactly matched a full prefix. The prefix is therefore not just a simple head/tail slice of an adjacent standard Salsa20/8 block. This does not prove a second cipher; a separate helper or custom prefix derivation remains possible.
+
+Report: `Saidas/pxg_salsa8_prefix_alignment_hypothesis_20261222.md`.
+
+## Candidate narrowing for native IDs 137169 and 137172 (2026-12-23)
+
+All 45 decrypted SPR shard reports were checked for matching compressed size, 17x19 dimensions and 1292-byte decoded RGBA length. Native ID 137169 (683 compressed bytes) has one metadata candidate: shard 11 / ordinal 6904 / header 0xf62d7f. Native ID 137172 (678 compressed bytes) has three: shard 11 / ordinal 6907 / header 0xf6359d, plus shard 12 / ordinals 1018 and 1086.
+
+The known exact neighbors 137170 and 137171 are shard 11 / ordinals 6905 and 6906, respectively. This makes shard 11 ordinals 6904–6907 a strong contiguous candidate sequence, but size/dimension/adjacency are not byte-exact proof. KIDX 137181 is joined to candidate parent 11:6904 at delta 9; the known neighbors retain their previously verified KIDX rows. No KIDX row was found on 11:6907 or the two shard-12 alternatives in the mapping checked.
+
+The capture and sprite-correlation directories contain identical committed blobs for the 137169 and 137172 input/output artifacts (same Git blob IDs). This corrects the earlier interpretation: the inconsistent base64 readback was a transport/encoding problem, not a difference in the stored artifacts. Both calls have complete 1292-byte native RGBA outputs and are reported successful by the 500/500 decompression batch.
+
+Full compressed-payload equality is still required before either parent can be labeled BYTE_EXACT_UNIQUE. The existing matcher can perform this locally without a new capture: `py pxg_match_parser_capture_to_spr.py --capture-dir pxg_decompress_capture_20261222_222219`. Detailed evidence: `Saidas/pxg_decoder_capture_candidate_narrowing_20261223.md`. No final Redemption .spr/.dat has been produced.
+
+
+## Cross-layout A/B synthesis (2026-12-23)
+
+Compared the two validated KDAT sprite-reference layouts: the conservative u24 layout (26,579 rows / 9,809 distinct KIDX) and the FF FF frame-group layout (113,646 rows / 74,607 distinct KIDX). Their overlap is 2,609 KIDX values. For 2,553/2,609 (97.85%), a reversed A/B pair exists in the FF FF layout; 1,409 have only the reversed orientation, 1,144 have both orientations, zero are same-order-only, and 56 have neither. This supports related 2D metadata serialized in opposite order across the two layouts, but does not establish which field is X/Y or whether the values are pivot, draw origin, crop origin, or offset.
+
+The phase analysis remains consistent: 98.8153% of distinct KIDX values in the multi-reference groups have one A/B pair globally; among 436 group/KIDX combinations that vary within a group, 415 (95.18%) are in groups with multiple animation phases. Treat A/B as per-reference or phase/pattern-associated metadata, not as a fixed property of the KIDX. Preserve raw field order and layout type; do not normalize or emit them as standard DAT attributes yet.
+
+Detailed report: `Saidas/pxg_kdat_ab_cross_layout_synthesis_20261223.md`. No final Redemption .dat/.spr has been generated.
+
+
+## Disassembly triage correction (2026-12-23)
+
+A targeted review of the prior `STREAM_*` investigative labels found that they were not reliable semantic identifications:
+- RVA `0x87E000` is an in-place byte-reversal routine, not a DEFLATE decoder.
+- RVA `0x87E200` copies a structured state/object with subregions at +0x08/+0x28/+0x48/+0x68 and a status field at +0x88; exact type/decoder role remains unproven.
+- The two visible callers of `0x7ff76c928660` compute a hash-like value modulo a bucket-count-like field before calling it, then dereference the returned entry. This is more consistent with hash-table lookup. The actual callee body is missing from the supplied disassembly range; a nearby section labelled `STREAM_LOOKUP_928660` is at a different address and cannot be attributed to that target.
+- RVA `0x87E500` has no instructions in the supplied dump.
+
+Report: `Saidas/pxg_disasm_stream_label_triage_20261223.md`.
+
+These corrections do not resolve KIDX intra-DEFLATE offsets. The direct zlib experiments remain unchanged: tested deltas are inside one DEFLATE block, and suffix inflation fails. Next target is a correctly mapped disassembly/runtime trace of the actual KIDX consumer and inflater seek/state operation. No final Redemption `.spr/.dat` has been generated.
+
+
+## KIDX consumer case study (2026-12-23)
+
+- Object 843 contains one accepted 1x1 group with patternX=3, patternY=2, patternZ=1 and six refs. Its six slots reuse three outer SPR parents and five unique KIDX entries: 205691 (twice), 205719, 205720, 205722, 205723. All A/B fields are zero. The five deltas (211, 29, 411, 35, 416) are inside the parents' single DEFLATE blocks; prefix output counts (817, 0, 501, 0, 580) are not crop coordinates.
+- Exact native-capture parent KIDX IDs checked against the accepted flattened KDAT reference CSVs did not occur as exact KIDX fields. This only means absent from accepted groups, not globally unused.
+- RVA 0x45BB40 is a generic resource/stream wrapper (buffer object + resource resolution + virtual stream calls), not proven to be a DEFLATE decoder. RVA 0x1BE2F0 appears to perform cache/resource lookup. RVA 0x4B7780 and 0x4B7830 are Adler-32 full/incremental helpers, but no direct KDAT call references were found in current excerpts.
+
+Full evidence and limitations: `Saidas/pxg_kidx_consumer_case_study_20261223.md`.
+
+Next target remains the exact native KIDX consumer with inflater bit-state capture. No final Redemption 10.98 `.spr/.dat` generated.
+
+
+## Runtime reader offset correlation closes all 10 captured native IDs (2026-12-23)
+
+The existing capture `pxg_decompress_capture_20261222_222219` contains 14 parser calls / 10 unique native IDs. At the first `READ_U16_CANDIDATE` helper entry, the observed RDX value equals the matching SPR report's `header_offset`; the second U16 call's value equals header_offset+2. The two U16 return values XOR 0xFACE give exact width/height; the U32 return XOR 0xBABACA11 gives exact compressed size; the subsequent buffer-read length equals that size. All 10 offset+header-field combinations are unique across the 45 shard report CSVs and every report has decoded_size=width*height*4.
+
+Runtime-selected parents:
+- 145360 -> shard 13 / ordinal 2097 (0x156f4a9)
+- 145361 -> shard 13 / ordinal 2098 (0x156f686)
+- 145362 -> shard 13 / ordinal 2099 (0x156fd10)
+- 145363 -> shard 13 / ordinal 2100 (0x1570894)
+- 136442 -> shard 11 / ordinal 6177 (0xe8fab7)
+- 136443 -> shard 11 / ordinal 6178 (0xe8fcbb)
+- 137169 -> shard 11 / ordinal 6904 (0xf62d7f)
+- 137170 -> shard 11 / ordinal 6905 (0xf63032)
+- 137171 -> shard 11 / ordinal 6906 (0xf632e6)
+- 137172 -> shard 11 / ordinal 6907 (0xf6359d)
+
+This resolves the previous three-way candidate ambiguity for 137172 and confirms 137169/137172 parents by the runtime parser's actual header offset and fields. It is a runtime-to-report parent join, not a new byte-for-byte compressed-payload comparison; the earlier eight BYTE_EXACT_UNIQUE statuses remain distinct. The 14 calls include repeated loads of 145363, 136442 and 137172.
+
+Artifacts: `Saidas/pxg_runtime_reader_header_offset_matches_20261223.md` and `Saidas/pxg_runtime_reader_header_offset_matches_20261223.csv`.
+
+This completes the native parser-to-outer-SPR parent mapping for the 10 captured IDs. KIDX interior-offset semantics, full object grammar and final Redemption 10.98 SPR/DAT generation remain unresolved.
+
+
+## Next-stage instrumentation: parser caller and live reader cursor (2026-12-23)
+
+Updated `pxg_decompress_capture.py` (commit `cef2cd5`) to extend the already-working collector without changing its capture/decompression logic:
+- `PARSER_ENTER` now records the parser's return address (the caller), reader holder/object pointers and a safe snapshot of reader fields at +0x48 (cursor), +0x50 (buffer length), +0x58 (data pointer), and +0x4D (mode).
+- Each hooked U16/U32/buffer reader helper now records the same reader snapshot before and after the call plus its return address.
+
+This is the next necessary observation because the sprite parser reads a complete outer record from a reader already positioned by its caller. The parser-to-parent mapping for 10 IDs is now known, but the code that positions the reader from KIDX is upstream of the parser. The new return-address and cursor fields should identify that upstream call path and whether the reader cursor is positioned at a KIDX interior offset or at an outer record header.
+
+No fresh capture is required for the 10 parent mappings already documented. To continue into the upstream KIDX consumer, run the updated collector on the PXG PC:
+```powershell
+py pxg_decompress_capture.py --process pxgme.exe
+```
+Load the relevant assets/sprites, then stop with Ctrl+C. The new metadata fields will be present automatically. No final Redemption .spr/.dat has been generated.
+
+
+## KDAT wrapper-prefix structure audit (2026-12-23)
+
+Fetched and decoded the committed decrypted `Saidas/pxg_kdat_decrypted/things.kdat` binary, then checked object 843 (record 842, absolute range 1,677,066..1,681,804) against the multi-reference group manifest.
+
+Confirmed at the byte level for this object:
+- The first validated group marker is at absolute offset 1,677,092 (relative +26).
+- Eight bytes immediately precede the marker and are retained as `wrapper_prefix_hex`.
+- The group header begins `FF FF`, followed by width/height/layers/patternX/patternY/patternZ/phases.
+- Each reference is an 8-byte tuple `u32 KIDX | u16 A | u16 B`.
+- The raw bytes agree with the manifest's absolute group offsets and listed references.
+- A blind scan for `FF FF` is unsafe because the same pair also occurs inside compressed image payloads.
+
+Across the 7,606 exported multi-reference groups, there are 1,949 distinct eight-byte wrapper prefixes. Treating the eight bytes as four little-endian u16 words reveals strongly nonuniform recurring values, but their meanings are not yet known. Prefix words sometimes overlap numerically with the first reference's A/B values, but no universal field equality exists. Keep the wrapper prefix and A/B as separate raw fields; do not map them to DAT attributes or coordinates without further evidence.
+
+Object 843 provides controlled examples where the group pattern remains 3x2 while wrapper-prefix words and per-reference A/B values vary independently. This is a useful target set for native consumer tracing.
+
+Detailed report: `Saidas/pxg_kdat_wrapper_prefix_structure_audit_20261223.md`.
+
+This narrows the parser boundary, but does not yet recover the record-to-ThingType ID/attribute grammar. No final Redemption 10.98 `.spr/.dat` has been generated.
+
+
+ 
+## Parser caller backtrace instrumentation (2026-12-23)
+
+The shared sprite-reader collector `pxg_decompress_capture.py` now records a bounded native call stack in each `PARSER_ENTER` event:
+
+- Tries Frida's accurate unwinder first and falls back to the fuzzy unwinder only if accurate unwinding throws.
+- Captures up to 16 frames.
+- Stores each frame's absolute address, owning module, module-relative RVA and Frida symbol string.
+- Preserves the existing parser arguments, return address and reader snapshot (+0x48 cursor, +0x50 length, +0x58 data pointer, +0x4D mode).
+- Does not change sprite transform, IV initialization, decompressor hooks, buffer contents or parser arguments. Existing validators ignore the additional JSON field, so prior capture compatibility is preserved.
+
+Purpose: identify the native caller chain above parser RVA `0x29C9F0`, especially the KIDX consumer/resource reader that positions the reader before the outer SPR record parser. The direct parser return address alone identifies only the immediate callsite; the added stack should expose the higher-level lookup/seek path.
+
+No new runtime capture was performed in this environment. This is instrumentation readiness, not proof that the KIDX consumer or interior-DEFLATE semantics have been recovered.
+
+Next runtime capture (PXG PC):
+```powershell
+py pxg_decompress_capture.py --process pxgme.exe
+```
+Load the sprites/assets used by the previous capture, then stop with Ctrl+C. Inspect `nativeBacktrace.frames` in each `PARSER_ENTER` row and correlate module RVAs with the reader cursor and subsequent U16/U32/buffer helper events.
+
+ 
+## Partial Redemption SPR source validation (2026-12-23)
+
+Reviewed the partial writer added by the parallel workstream and checked both candidate shard files for shard 0:
+
+- `assets/things/things0.spr` has the expected XOR-decoded outer header, but its first payload begins `69 CE` and fails the standard ZLIB header/decoder check.
+- `Saidas/pxg_sprite_decrypted/things0_decrypted.spr` has the same outer header and first payload begins `78 01`; the payload decompresses to the expected `width * height * 4` RGBA length.
+
+The original source selector preferred the encrypted `assets/things` path whenever it existed, so the partial builder could stop at ZLIB decompression even though a valid decrypted shard was present.
+
+Correction in `pxg_build_redemption_partial_spr.py`:
+- Default source directory now points to `Saidas/pxg_sprite_decrypted`.
+- Source selection tries decrypted filenames first and verifies the first record by XOR-decoding its outer header, running ZLIB decompression and checking RGBA length.
+- An encrypted/non-ZLIB candidate is rejected even if its path exists; alternate decrypted locations are tried next.
+- Default SPR signature is now `0x57BBD603` for the 10.98 target. Override it with `--signature` only when targeting a client with a different signature.
+- The existing `--self-test` is now included in GitHub Actions alongside Python compilation. It also synthesizes encrypted/non-ZLIB and valid/decrypted shard records to test the source selector.
+
+This hardens input selection and verifies serialization mechanics. It does not validate the bottom-right crop hypothesis, A/B semantics, group-to-ThingType identity or final DAT. The partial output must still be inspected in the target client before being treated as final.
+
+ 
+## Partial SPR RLE self-test diagnostic (2026-12-23)
+
+The first GitHub Actions run of the new SPR writer self-test passed Python compilation but failed its independent SPR round-trip validator with an RLE run exceeding the 32x32 tile. The pure RLE encode/decode functions were separately reproduced against the test vectors, so the error is being localized at the serialized record boundary rather than assumed to be an encoder arithmetic defect.
+
+The validator now reports the sprite ID, absolute record offset, declared pixel payload size, and first 24 payload bytes when an RLE record fails. This is diagnostic instrumentation only; no RLE format change or passing status is claimed yet.
+
+## Partial SPR RLE self-test: transparent sprite sentinel (2026-12-23)
+
+The RLE CI failure was localized to the self-test's second readback loop, not the encoder or the validator:
+
+- The validate_spr_file pass decoded every nonzero-offset RLE record successfully.
+- The self-test contains a real 32x32 RGBA image whose alpha is zero for all pixels. The writer correctly represents this as a blank sprite with offset 0.
+- The second self-test loop only treated Python None as blank. It attempted to seek to offset 0 for the all-transparent RGBA image, then interpreted the SPR header/table bytes as an RLE record. The apparent run length (7,168) therefore came from the file header, not a sprite payload.
+
+The readback loop now treats None and any image for which encode_rgba_runs() returns the blank sentinel as an expected zero-offset sprite. It also rejects a zero offset for any nonblank expected image. The existing per-record diagnostic context remains in the validator.
+
+This is a test-harness correction. It does not alter the SPR RLE writer or claim that the full partial SPR output has been generated/validated yet.
+
+## Reproducible partial Redemption SPR build workflow (2026-12-23)
+
+Added `.github/workflows/pxg-build-partial-spr.yml` to run the conversion using the committed source assets:
+
+1. Compile the corrected KDAT exporter, attribute-suffix audit and partial SPR writer.
+2. Run the SPR writer self-test before processing repository assets.
+3. Export the 55,258 physical-boundary KIDX/A/B references and 29,613 unique outer parents.
+4. Audit the 10.98 attribute suffixes without discarding opaque PXG tails.
+5. Build the 68,906-cell partial 32x32 SPR and native-parent-to-output-tile crosswalk.
+6. Upload the SPR, crosswalk, export report, group/reference manifests and attribute audit as the `pxg-redemption-1098-partial-spr` workflow artifact (14-day retention).
+
+The artifact is explicitly partial: it does not include a final DAT, ThingType client ID/category assignment, resolved A/B placement or runtime-confirmed parent crop alignment. The workflow is triggered by relevant asset/script changes and can also be run manually from GitHub Actions.
+
+## CI checkpoint: DAT writer and full Python toolchain self-tests pass (2026-12-23)
+
+GitHub Actions run #113 for commit 8c5c110326b9dfa868af1de565d526b7923fd392 completed successfully:
+https://github.com/SmiteBoost/pxgfiles/actions/runs/51374050093
+
+Verified successful steps include:
+- Python compilation of the reverse-engineering scripts.
+- Partial Redemption SPR writer self-test.
+- Redemption 10.98 DAT writer self-test.
+- LuaJIT module index and prototype-tree self-tests.
+- Dual-build init loader disassembly and g_things API audits.
+- Rebuild/validation of client-ID crosswalks and const.klua enums.
+- KDAT extended-attribute candidate audit and sound crosswalk rebuild.
+
+This establishes that the existing deterministic DAT serialization writer is executable and its format/self-tests pass. It does not establish that PXG KDAT has been converted into a production manifest: the writer explicitly requires contiguous, correctly categorized ThingType IDs and fully decoded frame groups/attributes/sprite IDs.
+
+Current critical blockers remain:
+1. Prove the KDAT object/group -> ThingType client ID and category (Item/Creature/Effect/Missile) mapping.
+2. Decode all object-level/group-level metadata, including wrapper prefixes, group count/type and PXG extensions; preserve unknown bytes rather than guessing.
+3. Resolve A/B placement and 0x00A4 animation-tail semantics against native runtime/render evidence.
+4. Build the final DAT manifest using the already-tested writer, then validate the matching SPR/DAT pair in Redemption 10.98.
+
+The native PE switch-table extraction has been added to the scanner, but the available successful native scan artifact predates that extraction commit; rerun the native PE workflow after the latest scanner change before treating the 185-case table artifact as CI-verified.
+
+No final PXG things.dat or complete matching things.spr/things.dat pair is claimed.
+
+
+## Case 144 / 0x0090 field distribution audit (2026-12-23)
+
+GitHub Actions run #120 completed successfully after correcting the exact-gap frequency report tuple order:
+https://github.com/SmiteBoost/pxgfiles/actions/runs/51380409559
+
+The generated case-144 audit found 3,438 fully decoded records across 2,938 distinct object/group pairs. The native wire layout is confirmed as U16 size, U16-length-prefixed printable label, U64, U64, U8->bool, U8->bool; `declared_size == text_length + 20`.
+
+Observed distributions:
+- First U64 is zero in all 3,438 records.
+- Second U64 is nonzero in 90 records and zero in 3,348.
+- First bool is true in 278 records; second bool is always false in the sample.
+- 2,333 records end exactly at the physical gap boundary.
+- The labels are PXG taxonomy strings: Furnitures 974, Toys 724, Addons 553, Held Items 335, Bags 201, Utilities 120, Pokemon 113, Items 98, Foods 66, Stones 61, Books 54, Outfits 36, Supplies 28, Berries 27, Poke Balls 22, Students 16, Essences 10.
+
+The second U64 has structured, label-dependent nonzero values (including 1,000,000,000 for Held Items, 5,000,000/50,000,000 for Stones, and smaller amount-like values for Foods/Poke Balls/Supplies). This could be economic or filter metadata, but no native consumer has established its meaning. The first bool's distribution also does not map cleanly to one category. Preserve all fields as opaque PXG metadata.
+
+Important: these strings are not the Redemption `ThingCategory` enum (Item/Creature/Effect/Missile). They must not be used to populate DAT category counts. Detailed analysis: `Saidas/pxg_kdat_case144_value_field_analysis_20261223.md`.
+
+Run #121 subsequently completed successfully and also audited the native zero-payload cases 103/134: 0x0067 appeared 1,320 times (1,130 at exact gap tails; 1,261 distinct object/group pairs), while 0x0086 appeared 7,701 times (3,537 at exact gap tails; 5,635 distinct object/group pairs). The native handler at RVA 0x28EE50 consumes no payload bytes for either case. The association is strongly supported by the native no-read control flow and KDAT occurrences, including repeated Pickupable (11 00) + tag patterns. Internal flag meanings remain unknown. See `Saidas/pxg_native_case_to_kdat_tag_crosswalk_20261223.md` and `Saidas/pxg_kdat_native_zero_payload_case_audit_20261223.md`.
+
+
+## Case 164 / 0x00A4 full physical-gap field audit (CI run #122)
+
+The full A4 audit was added to the Python workflow and completed successfully in run #122:
+https://github.com/SmiteBoost/pxgfiles/actions/runs/51382571916
+
+The audit found 4,082 raw `0x00A4` candidates, 1,369 complete six-byte records ending at the next accepted `FF FF` group boundary, and 2,713 occurrences inside larger gap regions. Of the exact-tail records, 1,345/1,369 (98.25%) precede groups with more than one animation phase.
+
+Field distribution across the 1,369 exact-tail records:
+- First U8: 0 in 844 records; 1 in 525.
+- Second U8 normalized to bool: 0 in 182; 1 in 1,187.
+- Final U16: 44 distinct values; top values 100 (382), 0 (378), 150 (117), 175 (89), 200 (78), 250 (64), 125 (36), 300 (35), 400 (24), 75 (21).
+- The first U8 is only 0/1 in this sample, but native code stores it as U32 rather than explicitly normalizing it.
+- The final U16 has timing-like magnitudes but its units/meaning are not proven. The two U8 fields also remain unnamed.
+
+This strengthens the conclusion that 0x00A4 is animation/frame-group metadata, but it is not yet a Redemption Animator record. Detailed analysis is in `Saidas/pxg_kdat_a4_field_distribution_analysis_20261223.md`.
+
+The next CI workflow revision additionally preserves the full physical-gap manifest and audits direct-reader cases 100, 128 and 174 as candidates. Do not treat their numeric tag matches as proven until the exact-tail results and native consumers have been checked.
+
+
+## Direct-reader candidate audit: cases 100, 128 and 174 (CI run #123)
+
+Run #123 completed successfully and uploaded the physical gap manifest plus the candidate audit:
+https://github.com/SmiteBoost/pxgfiles/actions/runs/51383193941
+
+The same-numbered KDAT tags were tested with the native reader widths:
+- Case 100 / candidate `0x0064`, U8: 4,260 occurrences, 3,878 with payload available, 246 exact gap-tail records, 3,289 distinct object/group pairs.
+- Case 128 / candidate `0x0080`, U32: 33 occurrences, zero exact gap-tail records.
+- Case 174 / candidate `0x00AE`, U64: 17 occurrences, zero exact gap-tail records.
+
+Case 100 is a plausible candidate: its 246 exact-tail U8 values are concentrated at 80 (151), 0 (53) and 70 (32). The matches span 58 object indices; 54/58 have a consistent value across all exact-tail groups. Native code converts this U8 to a float via a RIP-relative double constant and stores it at ThingType offset +0x8C. The constant is being extracted in the native PE audit before naming the field. Do not assume opacity/alpha or a Redemption mapping yet.
+
+Cases 128 and 174 remain weak/unconfirmed because neither has exact-tail evidence. Detailed report: `Saidas/pxg_kdat_direct_reader_case_candidate_analysis_20261223.md`.
+
+
+## Native case-100 scalar and parser vtable scan (CI run #51384334508)
+
+The corrected native PE scan completed successfully:
+https://github.com/SmiteBoost/pxgfiles/actions/runs/51384334508
+
+The case-100 U8 conversion uses the RIP-relative double at RVA `0xFE5010`, raw bytes `7b 14 ae 47 e1 7a 84 3f`, decoded value **0.01**. The native field is therefore `float(U8 * 0.01)`, stored at ThingType offset `+0x8C`. This proves percentage-like normalization (e.g. 80 -> 0.8), but not whether the field is opacity, alpha or another normalized property. Leave it semantically unnamed pending consumer tracing.
+
+The corrected vtable detector found 21 parser vtable candidates, including case-144 `0x121D740`, case-164 `0x121D920`, cases 103/134 `0x121DB00`, and case-174 `0x121DBF0`. MSVC RTTI still resolved zero class descriptors: all preceding 4-byte slots contain `01 00 00 00`, not a valid CompleteObjectLocator RVA. Method target RVAs are available in artifact `pxg-native-pe-loader-xrefs` ID `17683663735` (SHA-256 `ff81d12eca0da51c1e550cf07c7b563b8def81da7dc9a754d48e021a1e6a5ec9`). Standard RTTI is therefore not a productive route unless the vtable layout/locator convention is re-examined.
+
+Detailed case-100 candidate analysis: `Saidas/pxg_kdat_direct_reader_case_candidate_analysis_20261223.md`.
+
+## Frida runtime probe for ThingType parser (2026-12-23)
+
+A diagnostic Frida probe was added as `pxg_capture_thingtype_runtime.py` (commit `f098e1ec16e07e5004890e3153ef0a6df4432b05`). It attaches to `pxgme.exe` and hooks the verified parser entry at RVA `0x28ECD0`. For each observed call it records the x64 entry registers (RCX, RDX, R8, R9), thread/stack pointers, and bounded readable-memory snapshots. It does not write to process memory.
+
+The user confirmed Frida 17.5.1 is available. The probe supports:
+- `--spawn`: start the known executable under Frida before initialization, to capture startup calls.
+- attach mode: observe an already-running `pxgme.exe` (useful only if the parser is called again after attaching).
+- bounded capture duration, event count, and memory dump size; JSONL output under `Saidas/`.
+
+Suggested first run from the repository root (PowerShell):
+
+```powershell
+py -m py_compile pxg_capture_thingtype_runtime.py
+py pxg_capture_thingtype_runtime.py --spawn --duration 180
+```
+
+If spawning the executable directly fails because the launcher is required, open PXG normally and run:
+
+```powershell
+py pxg_capture_thingtype_runtime.py --duration 180
+```
+
+Then trigger a client action that reloads ThingTypes if available. Send the resulting `Saidas/pxg_thingtype_runtime_capture.jsonl` to the project (or commit it). The capture is diagnostic: the parser entry's argument layout and object offsets are not assumed yet. We will decode the first trace before adding any category-specific hook. A successful hook proves parser activity only; it does not by itself establish the category for each ID.
+
+Native category enum evidence remains: Item=0, Creature=1, Effect=2, Missile=3, Invalid=4. Per-ID category assignments are still not mapped.
+
+## Repository organization checkpoint (2026-12-23)
+
+The repository now has a root `README.md`, `docs/REPOSITORY_STRUCTURE.md`, and `docs/PROJECT_INDEX.md`. These are additive navigation/documentation changes; no existing source, capture, asset, binary or report was moved or deleted.
+
+The current main-branch tree was checked recursively (25,047 entries at the audit point). It contains a large root-level set of analysis scripts, 15,450 files under `Saidas/`, 8,926 under `assets/`, and three active workflows. Because scripts and CI may depend on root-relative paths, bulk moves are explicitly deferred until imports, `__file__` assumptions, user commands and workflows are audited and migrated together.
+
+A file named `update.txt` was not present anywhere in the recursive `main` tree at this checkpoint. No information from that file has been incorporated; provide its correct path or upload it before treating it as read/absorbed.
+
+Organization commits:
+- `afa91623f9157cfc170a8f7f5c11b6e9004d8b8c` — root README.
+- `0c55d65a86b1489d7cda3d80e2327107cfdba3e6` — repository structure and safe migration policy.
+- `0ba11c94e3d6761a8b8d8342a2a12fa062f97743` — project evidence index.
+
+All paths linked from `docs/PROJECT_INDEX.md` were checked against the live tree and exist.
+
+
+## Historical session log reviewed: update.txt (2026-12-23)
+
+The root-level `update.txt` has now been found and read in full (1,378 lines; approximately 91 KB). It is a chronological working log containing native ThingType switch-table analysis, KDAT candidate scans, CI observations, disassembly excerpts, and earlier reasoning. It is historical context, not the current source of truth.
+
+Important information recovered from the log:
+- The native parser switch has 185 cases (0..184), 185 valid instruction-boundary targets, and 39 distinct target blocks. Reader-route counts are 120 shared size/skip, 19 virtual dispatch, 34 direct-reader, and 12 direct-reader plus indirect call.
+- Case 144 / candidate KDAT tag `0x0090` reads U16 size, a U16-length-prefixed string, U64, U64, U8, U8. The full physical-gap audit in the current status supersedes the older 3,440-row figure in the log: 3,438 records fully decoded, with the documented field distributions and opaque suffixes.
+- Cases 103 / `0x0067` and 134 / `0x0086` share a native zero-payload handler. Their flag semantics remain unknown.
+- Case 164 / `0x00A4` reads U8, U8-as-boolean, U16 and correlates with multi-phase groups; its fields/units are not yet understood well enough to emit a Redemption Animator record.
+- Case 100 reads U8, multiplies it by exactly 0.01, and stores a float at ThingType offset +0x8C. The current RTTI/native audit identifies this as opacity; stock Redemption 10.98 does not consume an opacity payload in DAT, so a client-side reader patch is required if this field is serialized.
+- Cases 128 / `0x0080` and 174 / `0x00AE` remain unconfirmed KDAT tag matches without exact-gap-tail support.
+- The log's early RTTI discussion is superseded by the later successful Itanium ABI audit: 21/21 parser vtable holder types resolved and 84/84 virtual targets disassembled. Do not repeat the earlier failed MSVC RTTI route.
+- The log includes exploratory code and intermediate counts that were later corrected. Prefer the dedicated reports and this rolling status for current evidence.
+
+The log's original statement that the 185-case table and certain audits still needed CI verification is also superseded by the successful workflow results recorded above. No final complete PXG `things.dat` plus matching `things.spr` pair is claimed.
+
+Repository organization follow-up: `update.txt` remains at the root unchanged to avoid breaking references while other sessions may be using it. It is now indexed as a historical session log; a later archive/move should only happen after checking references across scripts, workflows, and parallel work.
+
+
+## Native category enumeration path and partial SPR artifact (2026-12-23)
+
+A further static route to the per-ID category inventory was identified from CI artifact `pxg-animations-luajit-disassembly` (Python workflow run `51397108930`, artifact ID `17690556575`). In both `animations.klua` and `animations.klua32`, prototype 25 calls `g_things:getThingTypes(ThingCategory.<category>)` and passes the return value to `table.size` for Creature, Effect and Missile. The Item branch is not present in this UI function and must be queried separately. The enum values remain Item=0, Creature=1, Effect=2, Missile=3, Invalid=4. UI adjustments of -2/-1 are for its displayed indexing only and must not be used as ID ranges.
+
+This is a promising native API for obtaining real category membership from a running PXG client, but the current disassembly does not reveal returned table keys/values or actual category members. No runtime category dump is claimed. Next action: invoke `g_things:getThingTypes` for all four valid categories in a development/debug Lua context after the native things data is loaded, dump every key/value, then compare those ID sets with the candidate KDAT object crosswalk and native parser traces. Full evidence and an example runtime probe are recorded in `Saidas/pxg_getthingtypes_category_enumeration_path_20261223.md`.
+
+The successful partial SPR workflow run `51362816778` (build commit `0da2aaaceaeb27462229d196580cae8a6364050b`, artifact `17674907900`) produced `things.spr` with 135,625,953 bytes, signature `0x57BBD603`, 68,906 sprite slots, 64,013 nonzero valid RLE records, 4,893 blank offsets, and zero errors in the independent binary validator. SHA-256: `0f529d841f0816acafbb79301359e3a353ed5741d136810b27f8d99fee887c85`. The tile crosswalk validator passed with 68,906 parent-tile rows, 29,613 parent sprites and 55,258 KDAT reference rows. All 55,258 reference rows remain unresolved at the KIDX intra-DEFLATE subimage/crop level; bottom-right tile anchoring is provisional and has not been visually verified in Redemption. This remains a partial atlas, not the final SPR, and there is no matching final DAT.
+
+Do not regress: `getThingTypes` static API usage is not yet a runtime category manifest; the partial SPR passing structural validation is not visual/pair validation; and neither result resolves KDAT group ownership or final contiguous ThingType IDs.
+
+
+### Native binding corroboration for `getThingTypes` (2026-12-23)
+
+The 64-bit native PE artifact from workflow run `51387790539` (scan commit `6e4ba5028df0d638ec06832c309bf4c8b260519e`) contains Lua binder type signatures for `ThingTypeManager` and `ThingCategory`. Mangled template data at RVA `0x12032A0` identifies a singleton member adapter taking `ThingCategory` and returning `const vector<shared_ptr<ThingType>>&`; the matching binder specialization appears at RVA `0x11D9740`. This independently corroborates the native backing type for the Lua `g_things:getThingTypes(category)` call. It still does not expose the runtime ThingType IDs; those must be captured from the running client. See `Saidas/pxg_getthingtypes_category_enumeration_path_20261223.md`.
+
+
+### Exact `g_things:getThingTypes` registration recovered (2026-12-23)
+
+Successful native CI run #21 / `51401509241` resolves the plural getter's actual registration in the `g_things` setup function at RVA `0x285FD0..0x286992`. The name is assembled from overlapping immediates at `0x28658D` and `0x2865A4`; `g_things` is materialized at `0x2865B3`; the bound-method object address is referenced at `0x2865C2` (RVA `0x285070)); and the registration invokes the generic member-function binding wrapper at `0x2865F8` (RVA `0xBED310`). Native template types identify the method as `ThingTypeManager(ThingCategory) -> const vector<shared_ptr<ThingType>>&`. This proves the category getter's registration, but does not reveal its runtime collection values or member IDs. See `Saidas/pxg_getthingtypes_native_registration_audit_20261223.md`.
+
+
+### Getter bound-object inspection tool added (2026-12-23)
+
+Added `pxg_audit_getthingtypes_binding_target.py`. It validates the exact `g_things:getThingTypes` registration pattern in the pinned PE, re-derives the bound object RVA `0x285070`, exports 64 raw bytes and classifies QWORD candidates against the PE image and runtime-function table. This may reveal the actual member-function target or prove that the wrapper stores a more complex object; raw qwords are not interpreted as a function pointer without corroboration.
+
+The native PE workflow now compiles, self-tests and runs this audit, then uploads the result folder. The Python syntax workflow runs the dependency-light self-test. Latest corrected-code native run: `51403288938`, commit `0574a12af549d2fb8842f7df5103e0c5d8176333`; result pending at checkpoint. Detailed rationale: `Saidas/pxg_getthingtypes_native_registration_audit_20261223.md`.

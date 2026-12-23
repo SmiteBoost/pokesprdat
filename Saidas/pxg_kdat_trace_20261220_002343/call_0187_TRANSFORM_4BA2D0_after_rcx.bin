@@ -1,0 +1,5 @@
+FilterRow < Panel
+  anchors.top: prev.bottom
+  anchors.left: parent.left
+  anchors.right: parent.right
+  margin: 10sp 5sp 0 5sp

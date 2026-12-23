@@ -1,0 +1,31 @@
+PXG KDAT OBJECT SEGMENTATION - 2026-12-22
+
+Inputs
+- Saidas/pxg_kdat_decrypted/things.kidx
+- Saidas/pxg_kdat_record_dump/kdat_records.jsonl
+
+Method
+- Read the KIDX payload after the 8-byte container header and its 8-byte internal prefix.
+- Decode each dword with XOR 0xBABACA11.
+- For KIDX indices 0..2966, resolve the decoded KDAT offset to the containing parsed KDAT record interval.
+- Group pointers by containing KDAT record and sort local offsets. A segment ends at the next pointer in that same record, or at the end of the KDAT record.
+
+Results
+- 2,967 metadata/object pointer entries.
+- 2,966 resolved inside KDAT records; one decoded offset is 4 and is unresolved.
+- 2,238 distinct KDAT records contain at least one resolved object pointer.
+- 717 KDAT records contain multiple object pointers.
+- 2,966 object segments emitted to Saidas/pxg_kdat_object_segments.csv.
+- Segment lengths: min 5 bytes, median 223 bytes, max 57,737 bytes.
+
+Sprite-reference investigation
+- Object segment bytes contain many 32-bit little-endian values within the sprite KIDX index range (2967..294903).
+- Some segments show strong repeated-stride patterns, e.g. object 1 has a repeated sprite-like value 200950 at 16-byte intervals; object 4 has a 29-byte pattern; object 9 has an 8-byte pattern.
+- A naive all-byte scan yields many false positives, so these values are candidate references, not yet a proven complete sprite-reference list.
+- Next parser task is to identify the type-specific object grammar and distinguish sprite IDs from attributes/flags.
+
+Compilation status
+- KDAT object boundaries are now indexed.
+- Object attribute grammar is not fully decoded.
+- SPR inner-offset interpretation and complete ZLIB validation remain open.
+- No final standard OTClient/10.98 .dat or .spr has been compiled yet.

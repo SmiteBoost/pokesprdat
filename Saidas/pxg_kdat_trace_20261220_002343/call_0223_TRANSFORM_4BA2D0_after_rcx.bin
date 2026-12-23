@@ -1,0 +1,6 @@
+PokemonHeldItem < PlainItem.hover-parent-on
+  size: 29sp 32sp
+  padding-right: 1sp
+  @field hideLook: true
+
+OffClanPlaceHolder <

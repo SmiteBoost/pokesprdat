@@ -1,0 +1,8 @@
+ScoreTableRow < TableRow
+  focusable: false
+  phantom: true
+  @forward-state on
+  @forward-state checked
+
+  TableColumn
+    id: 

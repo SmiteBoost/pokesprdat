@@ -1,0 +1,4 @@
+NumpadButton < SmallBlueBorderButton
+  font-size: 1em
+  @slot onClick: |
+    self: getParent():getParent():getFocusedChild():add

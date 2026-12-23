@@ -1,0 +1,6 @@
+PokemonFrame < Panel
+  size: 129sp 172sp
+  text-align: top
+  text-offset: 0sp 87sp
+  color: #666666
+  image-source: img/cards/fi

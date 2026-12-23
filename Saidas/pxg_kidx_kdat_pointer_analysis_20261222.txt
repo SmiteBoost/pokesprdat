@@ -1,0 +1,34 @@
+PXG KIDX/KDAT POINTER ANALYSIS
+Date: 2026-12-22
+Repository: SmiteBoost/pxgfiles
+
+Validated container facts
+- Decrypted KDAT: 5,702,099 bytes; 8-byte container header; payload length field = 5,702,091.
+- Decrypted KIDX: 1,179,632 bytes; 8-byte container header; payload length field = 1,179,624.
+- KDAT record dump: 2,967 unique records.
+- KIDX payload: 294,906? No. Exact entries after 8-byte container header: 294,906? The payload length 1,179,624 / 4 = 294,906. The record dump summary reports 294,904 index entries. The first two payload dwords are not part of the indexed pointer array: after skipping 8-byte file header and 8-byte internal table prefix, 294,904 dwords remain.
+
+Pointer encoding
+- KIDX dwords from file offset 16 onward decode as raw_u32 XOR 0xBABACA11.
+- The first 2,967 decoded dwords are the KDAT metadata/object pointer section.
+- The remaining 291,937 dwords are the sprite pointer section already represented by all_shards_mapping.csv (which starts at kidx_index 2967).
+
+KDAT pointer cross-check
+- Of the first 2,967 KIDX pointers, 2,966 fall inside one of the 2,967 parsed KDAT record intervals.
+- 2,238 distinct KDAT records are referenced by these pointers.
+- 0 pointers point exactly to a KDAT record start; they are interior offsets.
+- One pointer decodes to offset 4 and does not fall inside any parsed record. This likely represents a special/null/root entry, but that interpretation is not yet proven.
+- Mapping saved as Saidas/pxg_kidx_kdat_pointer_map.csv.
+
+Important consequence
+- KIDX is not a single flat sprite-offset array. It has a 2,967-entry metadata/object-pointer section followed by 291,937 sprite-pointer entries.
+- The KDAT object definitions are addressed by interior offsets inside variable-size KDAT records. Therefore a correct .dat writer must decode each object definition from its KDAT pointer, not simply serialize the KDAT records in dump order.
+- Sprite mapping must use KIDX indexes 2967..294903 and the shard record indexes; sprite pointer deltas may land inside compressed parent records, so the final sprite decoder still needs to interpret those inner offsets/streams.
+
+Not yet validated
+- Exact object-definition grammar and attribute encodings.
+- Full zlib decompression/checksum of every SPR record.
+- Conversion of PXG sprite pixels to the target OTClient/10.98 SPR pixel/run format.
+- Final .dat/.spr compilation and client load test.
+
+Do not treat the pointer map alone as a compiled .dat.

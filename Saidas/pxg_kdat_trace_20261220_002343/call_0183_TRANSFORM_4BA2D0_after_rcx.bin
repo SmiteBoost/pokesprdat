@@ -1,0 +1,7 @@
+RankingReward < Panel
+  layout: anchor
+    fit-vertical-children: true
+
+  ResizableLabel
+    id: text
+    anchors.top: parent.to

@@ -1,0 +1,5 @@
+VotePollIcon < UIButton.hover-hand
+  image-source: images/icon
+  size: 62sp 62sp
+  anchors.top: parent.top
+  anchors.right: pare

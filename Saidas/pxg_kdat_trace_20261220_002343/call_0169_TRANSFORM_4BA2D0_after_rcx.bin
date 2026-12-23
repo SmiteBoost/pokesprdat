@@ -1,0 +1,6 @@
+WarningMessageLabel < Label
+  height: 45sp
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-top: 30sp
+  text-align

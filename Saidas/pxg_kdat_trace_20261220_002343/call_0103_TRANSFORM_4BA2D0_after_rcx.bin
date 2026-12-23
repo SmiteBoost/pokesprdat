@@ -1,0 +1,4 @@
+PicklockSpace < UIWidget
+  size: 285sp 57sp
+  anchors.top: picklock.bottom
+  anchors.horizontalCenter: picklock.horizontalCenter

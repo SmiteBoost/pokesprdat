@@ -1,0 +1,2 @@
+PlayerListLabel < RemoveableTextListLabel
+  @slot onSetup: connect(self:child('remove'),  'onClick', function() removePlayer(sel

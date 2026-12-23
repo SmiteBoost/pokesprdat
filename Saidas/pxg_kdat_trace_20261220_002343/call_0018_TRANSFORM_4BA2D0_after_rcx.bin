@@ -1,0 +1,4 @@
+ServerButton < HandButton
+  size: 100sp 100sp
+  @slot onClick: chooseServer(self.serverId, self.serverName, self.serverType)
+  @

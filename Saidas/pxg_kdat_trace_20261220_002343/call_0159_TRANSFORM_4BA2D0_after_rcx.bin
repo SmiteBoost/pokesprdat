@@ -1,0 +1,8 @@
+RewardWidget < UIWidget
+  size: 220sp 90sp
+  margin-top: 2sp
+  margin-left: 10sp
+
+  PlainItem
+    id: rewardPokemonImage
+    siz

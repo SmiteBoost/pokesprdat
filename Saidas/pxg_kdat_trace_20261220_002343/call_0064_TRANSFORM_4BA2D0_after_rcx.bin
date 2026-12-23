@@ -1,0 +1,5 @@
+TimeLabel < Panel
+  !width: math.round(dpunittopixels('20sp')) * 2
+  padding: 2sp
+  background-color: #4444
+  background-border-

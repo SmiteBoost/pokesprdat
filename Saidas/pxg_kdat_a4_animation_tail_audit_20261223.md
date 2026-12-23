@@ -1,0 +1,58 @@
+# KDAT 0x00A4 native ThingAttr case-164 cross-check
+
+Date: 2026-12-23
+
+## Result
+
+The KDAT six-byte record `A4 00 | four payload bytes` now has a direct structural match in the native PE64 ThingType parser.
+
+The native U16 dispatch table has 185 cases (0..184). Case **164 / 0x00A4** targets RVA **0x28F997** in the parser at RVA **0x28ECD0**. Its instructions call:
+
+1. `0x46FFB0` — native U8 reader.
+2. `0x46FFB0` — native U8 reader.
+3. `0x470070` — native U16 reader.
+
+The second byte is normalized to a boolean by `test al, al; setne`. The native object stores the first byte as a 32-bit value, the normalized second byte as a boolean, and the final U16 as a 16-bit value. The exact wire payload is therefore:
+
+```text
+A4 00 | u8_0 | bool_u8_1 | u16_le
+```
+
+This matches the six-byte KDAT record length exactly. It also corrects the previous interpretation: the old `field_a_u16` was only the little-endian composite of the first two payload bytes, not a native U16 field. The old `field_b_u16` is the final native U16.
+
+## KDAT phase correlation
+
+The corrected physical-segment scan previously established:
+
+- **1,369** six-byte A4 records end exactly at a group gap boundary.
+- **1,345 / 1,369 (98.25%)** precede a frame group with more than one animation phase.
+- **24 / 1,369** precede a one-phase group.
+
+The phase correlation supports an animation-related role for this native attribute, but does not reveal its semantic name or the meaning/units of the three payload fields.
+
+## Evidence provenance
+
+- Native scanner workflow: https://github.com/SmiteBoost/pxgfiles/actions/runs/51370044771
+- Artifact: `pxg-native-pe-loader-xrefs`, artifact ID `17679605159`.
+- Artifact SHA-256: `843ee2e8bd8117f1b9e58795f80b8a7fcefd060927a4f1458b36e106df4d3bf7`.
+- Native outputs: `pxgme/thingtype_u16_dispatch.json`, `pxgme/thingtype_u16_dispatch.csv`, `pxgme/xref_functions.json`.
+- The scanner confirms all 185 switch targets are inside the parser and on decoded instruction boundaries; 39 distinct target blocks serve those 185 case values.
+
+## Reproduction
+
+Run from the repository root:
+
+```powershell
+py pxg_audit_kdat_true_intergroup_gaps.py
+py pxg_audit_kdat_a4_animation_tail.py --self-test
+py pxg_audit_kdat_a4_animation_tail.py
+```
+
+The self-test validates the native payload decoder with examples `01 00 28 00` and `00 01 3c 00`. The full audit writes:
+
+- `Saidas/pxg_kdat_a4_occurrences_20261223.csv`
+- `Saidas/pxg_kdat_a4_tail_summary_20261223.csv`
+
+## Conversion boundary
+
+This is a native attribute wire-layout match, not a complete animation decoder. The attribute's semantic name, relationship to animation phases, units, loop behavior, and per-frame duration model remain unresolved. It must not be copied directly into Redemption's standard Animator block. The next step is to compare case 164's native runtime object behavior with the KDAT group/phase fields and then define an explicit conversion or preservation policy for Redemption.

@@ -1,0 +1,6 @@
+GeneralTableHeaderRow < LegacyTableHeaderRow
+  focusable: false
+
+GeneralTableHeaderColumn < LegacyTableHeaderColumn
+  $!first:
+ 

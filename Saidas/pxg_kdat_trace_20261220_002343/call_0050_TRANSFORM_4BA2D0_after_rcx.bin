@@ -1,0 +1,8 @@
+StoryWindow < UIWidget
+  id: storyWindow
+  background-color: black
+  anchors.fill: parent
+  visible: false
+
+  TextHandButton
+   

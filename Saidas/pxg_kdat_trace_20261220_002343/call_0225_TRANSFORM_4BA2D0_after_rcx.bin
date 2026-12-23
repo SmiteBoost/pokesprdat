@@ -1,0 +1,7 @@
+InfoTableContentRow < TGTableRow
+  @forward-state on
+  @forward-state checked
+
+  TGTableLabel
+    id: image
+    anchors.left: pa

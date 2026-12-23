@@ -1,0 +1,6 @@
+TournamentTreeClan < UIWidget
+  size: 16sp 16sp
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-top: 2sp
+  phanto

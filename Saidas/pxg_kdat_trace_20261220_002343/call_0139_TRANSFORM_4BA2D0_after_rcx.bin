@@ -1,0 +1,7 @@
+CommandsTable < UITable
+  layout: verticalBox
+    align: top
+
+CommandsTableData < UIScrollArea
+  margin-top: 30sp
+  auto-focus: 

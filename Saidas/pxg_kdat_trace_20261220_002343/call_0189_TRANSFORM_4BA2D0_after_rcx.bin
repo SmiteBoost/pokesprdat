@@ -1,0 +1,8 @@
+TournamentDuelPokemon < Panel
+  width: 250sp
+
+  layout: flow
+    spacing: 2sp 2sp
+    fit-children: true
+
+TournamentDuelWindow <

@@ -1,0 +1,8 @@
+NavButton < TabButton
+  height: 100%
+  margin-right: 2.7%
+  text-padding-bottom: 0
+
+ResetsMainPanel < Panel
+  id: mainPanel
+  an

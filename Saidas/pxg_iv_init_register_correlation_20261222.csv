@@ -1,0 +1,6 @@
+event_index,sprite_id,parser_r8_length,capture_compressed_size,r8_matches_capture,r10_hex,expected_r10_hex,r10_matches_r8_xor_babaca11,rsi_height,r15_width,spr_shard,spr_ordinal,spr_width,spr_height,rsi_matches_spr_height,r15_matches_spr_width,native_decompressed_rgba_bytes,expected_rgba_bytes,rgba_size_matches_spr_dimensions,iv_bytes_hex,expected_iv_hex,iv_matches_deadbeef_plus_r10
+1,145360,469,469,yes,0xbabacbc4,0xbabacbc4,yes,19,17,13,2097,17,19,yes,yes,1292,1292,yes,efbeaddec4cbbaba,efbeaddec4cbbaba,yes
+2,145361,1666,1666,yes,0xbabacc93,0xbabacc93,yes,44,38,13,2098,38,44,yes,yes,6688,6688,yes,efbeadde93ccbaba,efbeadde93ccbaba,yes
+3,145362,2940,2940,yes,0xbabac16d,0xbabac16d,yes,68,52,13,2099,52,68,yes,yes,14144,14144,yes,efbeadde6dc1baba,efbeadde6dc1baba,yes
+4,145363,2725,2725,yes,0xbabac0b4,0xbabac0b4,yes,71,54,13,2100,54,71,yes,yes,15336,15336,yes,efbeaddeb4c0baba,efbeaddeb4c0baba,yes
+5,145363,2725,2725,yes,0xbabac0b4,0xbabac0b4,yes,71,54,13,2100,54,71,yes,yes,15336,15336,yes,efbeaddeb4c0baba,efbeaddeb4c0baba,yes

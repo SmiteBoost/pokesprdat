@@ -1,0 +1,1153 @@
+#!/usr/bin/env python3
+"""Find native PE code references to PXG Lua/ThingType loader strings.
+
+Requires: python -m pip install capstone
+
+Inputs:
+  pxgme.exe
+  win32/pxgme32.exe
+
+This is static address-level evidence only. It does not label C++ classes
+without symbols and does not prove runtime execution.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import re
+import struct
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+try:
+    from capstone import Cs, CS_ARCH_X86, CS_MODE_32, CS_MODE_64
+    from capstone.x86 import X86_OP_IMM, X86_OP_MEM, X86_REG_RIP
+except ImportError as exc:
+    raise SystemExit("Install capstone: python -m pip install capstone") from exc
+
+ROOT = Path(__file__).resolve().parent
+DEFAULT_OUTPUT = ROOT / "Saidas/pxg_native_pe_loader_xrefs_20261223"
+DEFAULT_INPUTS = (ROOT / "pxgme.exe", ROOT / "win32/pxgme32.exe")
+KEYWORDS = (
+    "loadDat", "loadDatExtra", "loadSpr", "ThingType", "ThingCategory",
+    "ThingAttr", "g_things", "g_sprites", "unserialize", "serialize",
+    "SpriteManager", "ThingManager", "ItemType", "CreatureType",
+    "EffectType", "MissileType", "getThingTypes",
+    "OldClientIdToServerId", "NewClientIdToOldClientId",
+    "things.kdat", "things.kidx", "KDAT", "KIDX",
+)
+PRINTABLE = set(range(0x20, 0x7F))
+
+
+@dataclass
+class Section:
+    name: str
+    virtual_address: int
+    virtual_size: int
+    raw_offset: int
+    raw_size: int
+    characteristics: int
+
+    @property
+    def mapped_size(self) -> int:
+        return max(self.virtual_size, self.raw_size)
+
+    def contains_rva(self, rva: int) -> bool:
+        return self.virtual_address <= rva < self.virtual_address + self.mapped_size
+
+
+@dataclass
+class PEImage:
+    path: Path
+    data: bytes
+    is_64: bool
+    image_base: int
+    sections: list[Section]
+    exception_rva: int
+    exception_size: int
+
+    @classmethod
+    def load(cls, path: Path) -> "PEImage":
+        data = path.read_bytes()
+        if len(data) < 0x100 or data[:2] != b"MZ":
+            raise ValueError("{} is not an MZ PE".format(path))
+        pe_off = struct.unpack_from("<I", data, 0x3C)[0]
+        if data[pe_off:pe_off + 4] != b"PE\0\0":
+            raise ValueError("{} is missing PE signature".format(path))
+
+        section_count = struct.unpack_from("<H", data, pe_off + 6)[0]
+        optional_size = struct.unpack_from("<H", data, pe_off + 20)[0]
+        optional_off = pe_off + 24
+        magic = struct.unpack_from("<H", data, optional_off)[0]
+        if magic == 0x20B:
+            is_64 = True
+            image_base = struct.unpack_from("<Q", data, optional_off + 24)[0]
+            directory_off = optional_off + 112
+        elif magic == 0x10B:
+            is_64 = False
+            image_base = struct.unpack_from("<I", data, optional_off + 28)[0]
+            directory_off = optional_off + 96
+        else:
+            raise ValueError("Unsupported PE optional-header magic 0x{:x}".format(magic))
+
+        exception_rva = exception_size = 0
+        if directory_off + 4 * 8 <= optional_off + optional_size:
+            exception_rva, exception_size = struct.unpack_from(
+                "<II", data, directory_off + 3 * 8
+            )
+
+        section_off = optional_off + optional_size
+        sections: list[Section] = []
+        for index in range(section_count):
+            off = section_off + index * 40
+            raw_name = data[off:off + 8].split(b"\0", 1)[0]
+            name = raw_name.decode("ascii", "replace")
+            virtual_size, virtual_address, raw_size, raw_offset = struct.unpack_from(
+                "<IIII", data, off + 8
+            )
+            characteristics = struct.unpack_from("<I", data, off + 36)[0]
+            sections.append(Section(
+                name, virtual_address, virtual_size, raw_offset, raw_size,
+                characteristics
+            ))
+        return cls(
+            path, data, is_64, image_base, sections, exception_rva, exception_size
+        )
+
+    def section_for_rva(self, rva: int) -> Section | None:
+        return next((section for section in self.sections if section.contains_rva(rva)), None)
+
+    def rva_to_offset(self, rva: int) -> int | None:
+        section = self.section_for_rva(rva)
+        if section is None:
+            return None
+        offset = section.raw_offset + rva - section.virtual_address
+        return offset if 0 <= offset < len(self.data) else None
+
+    def raw_bytes_for_section(self, section: Section) -> bytes:
+        start = section.raw_offset
+        end = min(len(self.data), start + section.raw_size)
+        return self.data[start:end]
+
+
+def is_keyword_text(value: str) -> bool:
+    folded = value.casefold()
+    return any(word.casefold() in folded for word in KEYWORDS)
+
+
+def iter_ascii_strings(image: PEImage, minimum: int = 4):
+    for section in image.sections:
+        raw = image.raw_bytes_for_section(section)
+        start = None
+        for index, value in enumerate(raw + b"\0"):
+            if value in PRINTABLE:
+                if start is None:
+                    start = index
+            else:
+                if start is not None and index - start >= minimum:
+                    text = raw[start:index].decode("ascii", "replace")
+                    if is_keyword_text(text):
+                        yield {
+                            "encoding": "ascii",
+                            "section": section.name,
+                            "rva": section.virtual_address + start,
+                            "file_offset": section.raw_offset + start,
+                            "length": len(text),
+                            "value": text,
+                        }
+                start = None
+
+
+def iter_utf16_strings(image: PEImage, minimum: int = 4):
+    for section in image.sections:
+        raw = image.raw_bytes_for_section(section)
+        index = 0
+        while index + 1 < len(raw):
+            start = index
+            chars = []
+            while index + 1 < len(raw):
+                low, high = raw[index], raw[index + 1]
+                if high == 0 and low in PRINTABLE:
+                    chars.append(chr(low))
+                    index += 2
+                else:
+                    break
+            if len(chars) >= minimum:
+                text = "".join(chars)
+                if is_keyword_text(text):
+                    yield {
+                        "encoding": "utf16le",
+                        "section": section.name,
+                        "rva": section.virtual_address + start,
+                        "file_offset": section.raw_offset + start,
+                        "length": len(text),
+                        "value": text,
+                    }
+            index = max(index + 2, start + 2)
+
+
+def runtime_functions(image: PEImage) -> list[tuple[int, int, int]]:
+    if not image.is_64 or not image.exception_rva or image.exception_size < 12:
+        return []
+    offset = image.rva_to_offset(image.exception_rva)
+    if offset is None:
+        return []
+    end = min(len(image.data), offset + image.exception_size)
+    result = []
+    for pos in range(offset, end - 11, 12):
+        begin, finish, unwind = struct.unpack_from("<III", image.data, pos)
+        if 0 < begin < finish and image.section_for_rva(begin) and image.section_for_rva(finish - 1):
+            result.append((begin, finish, unwind))
+    result.sort()
+    return result
+
+
+def locate_function(rva: int, functions: list[tuple[int, int, int]]):
+    low, high = 0, len(functions)
+    while low < high:
+        mid = (low + high) // 2
+        if functions[mid][0] <= rva:
+            low = mid + 1
+        else:
+            high = mid
+    if low:
+        begin, end, unwind = functions[low - 1]
+        if begin <= rva < end:
+            return begin, end, unwind
+    return None
+
+
+def scan_xrefs(image: PEImage, strings: list[dict[str, Any]]):
+    targets: dict[int, list[dict[str, Any]]] = {}
+    for item in strings:
+        targets.setdefault(int(item["rva"]), []).append(item)
+
+    functions = runtime_functions(image)
+    mode = CS_MODE_64 if image.is_64 else CS_MODE_32
+    decoder = Cs(CS_ARCH_X86, mode)
+    decoder.detail = True
+    xrefs = []
+
+    for section in image.sections:
+        if not (section.characteristics & 0x20000000):
+            continue
+        code = image.raw_bytes_for_section(section)
+        base_va = image.image_base + section.virtual_address
+        for insn in decoder.disasm(code, base_va):
+            candidates: set[int] = set()
+            for operand in insn.operands:
+                if operand.type == X86_OP_MEM:
+                    mem = operand.mem
+                    if image.is_64 and mem.base == X86_REG_RIP:
+                        candidates.add(insn.address + insn.size + mem.disp - image.image_base)
+                    elif not image.is_64 and mem.base == 0 and mem.index == 0:
+                        candidates.add(mem.disp & 0xFFFFFFFF)
+                elif operand.type == X86_OP_IMM:
+                    imm = int(operand.imm)
+                    if image.image_base <= imm < image.image_base + 0x100000000:
+                        candidates.add(imm - image.image_base)
+                    else:
+                        candidates.add(imm & 0xFFFFFFFF)
+
+            for target_rva in candidates:
+                hits = targets.get(target_rva)
+                if not hits:
+                    continue
+                source_rva = insn.address - image.image_base
+                fn = locate_function(source_rva, functions)
+                xrefs.append({
+                    "source_rva": source_rva,
+                    "source_va": insn.address,
+                    "target_rva": target_rva,
+                    "mnemonic": insn.mnemonic,
+                    "operands": insn.op_str,
+                    "instruction_bytes": insn.bytes.hex(),
+                    "function_start_rva": fn[0] if fn else "",
+                    "function_end_rva": fn[1] if fn else "",
+                    "function_size": fn[1] - fn[0] if fn else "",
+                    "unwind_rva": fn[2] if fn else "",
+                    "target_strings": " | ".join(item["value"] for item in hits),
+                    "target_encodings": " | ".join(item["encoding"] for item in hits),
+                })
+    return xrefs, functions
+
+
+
+def pointer_slot_xrefs(image: PEImage, strings: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Find data slots resolving to strings or candidate RTTI name anchors."""
+    targets: dict[int, list[tuple[dict[str, Any], str]]] = {}
+    for item in strings:
+        rva = int(item["rva"])
+        targets.setdefault(rva, []).append((item, "string"))
+        prefix = 16 if image.is_64 else 8
+        if rva >= prefix:
+            targets.setdefault(rva - prefix, []).append((item, "type_descriptor_name"))
+
+    found: dict[tuple[int, int, str], dict[str, Any]] = {}
+    for section in image.sections:
+        if section.characteristics & 0x20000000:
+            continue
+        raw = image.raw_bytes_for_section(section)
+        base_rva = section.virtual_address
+        width = 8 if image.is_64 else 4
+
+        for offset in range(0, len(raw) - width + 1, width):
+            slot_rva = base_rva + offset
+            value = int.from_bytes(raw[offset:offset + width], "little")
+            encodings = []
+            if image.image_base <= value < image.image_base + 0x100000000:
+                encodings.append(("absolute_va{}".format(width * 8), value - image.image_base))
+            if value <= 0xFFFFFFFF:
+                encodings.append(("rva_u32", value))
+            for encoding, target_rva in encodings:
+                for string_item, anchor_kind in targets.get(target_rva, []):
+                    key = (slot_rva, int(string_item["rva"]), encoding)
+                    found[key] = {
+                        "slot_rva": slot_rva,
+                        "slot_file_offset": section.raw_offset + offset,
+                        "slot_section": section.name,
+                        "pointer_width": width,
+                        "pointer_encoding": encoding,
+                        "resolved_anchor_rva": target_rva,
+                        "anchor_kind": anchor_kind,
+                        "target_string_rva": int(string_item["rva"]),
+                        "target_string": string_item["value"],
+                        "target_encoding": string_item["encoding"],
+                    }
+
+        for offset in range(0, len(raw) - 3, 4):
+            slot_rva = base_rva + offset
+            signed = struct.unpack_from("<i", raw, offset)[0]
+            candidates = (
+                ("relative32_from_field", (slot_rva + signed) & 0xFFFFFFFF),
+                ("relative32_from_next", (slot_rva + 4 + signed) & 0xFFFFFFFF),
+            )
+            for encoding, target_rva in candidates:
+                for string_item, anchor_kind in targets.get(target_rva, []):
+                    key = (slot_rva, int(string_item["rva"]), encoding)
+                    found[key] = {
+                        "slot_rva": slot_rva,
+                        "slot_file_offset": section.raw_offset + offset,
+                        "slot_section": section.name,
+                        "pointer_width": 4,
+                        "pointer_encoding": encoding,
+                        "resolved_anchor_rva": target_rva,
+                        "anchor_kind": anchor_kind,
+                        "target_string_rva": int(string_item["rva"]),
+                        "target_string": string_item["value"],
+                        "target_encoding": string_item["encoding"],
+                    }
+    return sorted(found.values(), key=lambda row: (row["slot_rva"], row["target_string_rva"]))
+
+
+def code_xrefs_to_pointer_slots(
+    image: PEImage, pointer_slots: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], list[tuple[int, int, int]]]:
+    targets: dict[int, list[dict[str, Any]]] = {}
+    for item in pointer_slots:
+        targets.setdefault(int(item["slot_rva"]), []).append(item)
+
+    functions = runtime_functions(image)
+    mode = CS_MODE_64 if image.is_64 else CS_MODE_32
+    decoder = Cs(CS_ARCH_X86, mode)
+    decoder.detail = True
+    xrefs = []
+    for section in image.sections:
+        if not (section.characteristics & 0x20000000):
+            continue
+        code = image.raw_bytes_for_section(section)
+        base_va = image.image_base + section.virtual_address
+        for insn in decoder.disasm(code, base_va):
+            candidates: set[int] = set()
+            for operand in insn.operands:
+                if operand.type == X86_OP_MEM:
+                    mem = operand.mem
+                    if image.is_64 and mem.base == X86_REG_RIP:
+                        candidates.add(insn.address + insn.size + mem.disp - image.image_base)
+                    elif not image.is_64 and mem.base == 0 and mem.index == 0:
+                        candidates.add(mem.disp & 0xFFFFFFFF)
+                elif operand.type == X86_OP_IMM:
+                    imm = int(operand.imm)
+                    if image.image_base <= imm < image.image_base + 0x100000000:
+                        candidates.add(imm - image.image_base)
+                    else:
+                        candidates.add(imm & 0xFFFFFFFF)
+
+            for slot_rva in candidates:
+                for hit in targets.get(slot_rva, []):
+                    source_rva = insn.address - image.image_base
+                    fn = locate_function(source_rva, functions)
+                    xrefs.append({
+                        "source_rva": source_rva,
+                        "source_va": insn.address,
+                        "pointer_slot_rva": slot_rva,
+                        "pointer_slot_section": hit["slot_section"],
+                        "pointer_encoding": hit["pointer_encoding"],
+                        "target_string_rva": hit["target_string_rva"],
+                        "target_string": hit["target_string"],
+                        "anchor_kind": hit["anchor_kind"],
+                        "mnemonic": insn.mnemonic,
+                        "operands": insn.op_str,
+                        "instruction_bytes": insn.bytes.hex(),
+                        "function_start_rva": fn[0] if fn else "",
+                        "function_end_rva": fn[1] if fn else "",
+                        "function_size": fn[1] - fn[0] if fn else "",
+                        "unwind_rva": fn[2] if fn else "",
+                    })
+    return xrefs, functions
+
+
+def raw_keyword_hits(image: PEImage) -> list[dict[str, Any]]:
+    """Report exact keyword byte occurrences and nearby hex/ASCII context."""
+    needles = (
+        b"loadDatExtra", b"loadDat", b"loadSpr", b"getDatSignature",
+        b"getSprSignature", b"ThingTypeManager", b"ThingCategory",
+        b"ThingType", b"ThingAttr", b"g_things", b"g_sprites",
+    )
+    rows = []
+    for section in image.sections:
+        raw = image.raw_bytes_for_section(section)
+        for needle in needles:
+            start = 0
+            while True:
+                offset = raw.find(needle, start)
+                if offset < 0:
+                    break
+                left = max(0, offset - 24)
+                right = min(len(raw), offset + len(needle) + 48)
+                window = raw[left:right]
+                printable = "".join(chr(value) if value in PRINTABLE else "." for value in window)
+                rows.append({
+                    "keyword": needle.decode("ascii"),
+                    "section": section.name,
+                    "rva": section.virtual_address + offset,
+                    "file_offset": section.raw_offset + offset,
+                    "exact_bytes": needle.hex(),
+                    "context_hex": window.hex(),
+                    "context_ascii": printable,
+                })
+                start = offset + 1
+    return rows
+
+
+def disassemble_function(image: PEImage, begin: int, end: int, max_bytes: int = 0x10000):
+    section = image.section_for_rva(begin)
+    if section is None:
+        return []
+    begin_off = image.rva_to_offset(begin)
+    if begin_off is None:
+        return []
+    size = min(end - begin, max_bytes, section.raw_offset + section.raw_size - begin_off)
+    if size <= 0:
+        return []
+    raw = image.data[begin_off:begin_off + size]
+    mode = CS_MODE_64 if image.is_64 else CS_MODE_32
+    decoder = Cs(CS_ARCH_X86, mode)
+    return [
+        {
+            "rva": insn.address - image.image_base,
+            "bytes": insn.bytes.hex(" "),
+            "mnemonic": insn.mnemonic,
+            "operands": insn.op_str,
+        }
+        for insn in decoder.disasm(raw, image.image_base + begin)
+    ]
+
+
+
+
+def resolve_thingtype_attribute_switch(
+    image: PEImage,
+    function_reports: list[dict[str, Any]],
+) -> dict[str, Any] | None:
+    """Resolve the relative U16 ThingType attribute dispatch table.
+
+    The PE64 candidate parser at RVA 0x28ECD0 reads a U16 via 0x470070,
+    treats 0xFFFF as the terminator, bounds IDs at 0x00B8, and dispatches
+    through a RIP-relative array of signed 32-bit offsets.
+    """
+    function = next(
+        (item for item in function_reports if item["begin_rva"] == 0x28ECD0),
+        None,
+    )
+    if function is None:
+        return None
+
+    by_rva = {int(item["rva"]): item for item in function["instructions"]}
+    required = {
+        0x28EDA3: ("call", "0x140470070"),
+        0x28EDAA: ("cmp", "ax, -1"),
+        0x28EDB4: ("cmp", "ax, 0xb8"),
+        0x28EDBA: ("lea", None),
+        0x28EDC5: ("movsxd", None),
+        0x28EDC9: ("add", "rax, rdi"),
+        0x28EDCC: ("jmp", "rax"),
+    }
+    for rva, (mnemonic, operands) in required.items():
+        item = by_rva.get(rva)
+        if item is None or item["mnemonic"] != mnemonic:
+            return None
+        if operands is not None and operands not in item["operands"]:
+            return None
+
+    lea = by_rva[0x28EDBA]
+    match = re.search(r"\[rip \+ (0x[0-9a-fA-F]+)\]", lea["operands"])
+    if not match:
+        return None
+    instruction_size = len(bytes.fromhex(lea["bytes"]))
+    table_base = (
+        int(lea["rva"]) + instruction_size + int(match.group(1), 16)
+    )
+    upper_bound = 0xB8
+    case_count = upper_bound + 1
+    table_offset = image.rva_to_offset(table_base)
+    if table_offset is None or table_offset + case_count * 4 > len(image.data):
+        return None
+
+    instructions = function["instructions"]
+    instruction_by_rva = {int(item["rva"]): item for item in instructions}
+    cases = []
+    targets: dict[int, list[int]] = {}
+    for case_value in range(case_count):
+        relative = struct.unpack_from("<i", image.data, table_offset + case_value * 4)[0]
+        target_rva = table_base + relative
+        in_function = function["begin_rva"] <= target_rva < function["end_rva"]
+        target_instruction = instruction_by_rva.get(target_rva)
+        targets.setdefault(target_rva, []).append(case_value)
+
+        snippet = []
+        if target_instruction:
+            start = next(
+                index for index, item in enumerate(instructions)
+                if int(item["rva"]) == target_rva
+            )
+            for item in instructions[start:start + 10]:
+                snippet.append({
+                    "rva": item["rva"],
+                    "mnemonic": item["mnemonic"],
+                    "operands": item["operands"],
+                })
+
+        cases.append({
+            "case_value": case_value,
+            "relative_offset": relative,
+            "target_rva": target_rva,
+            "target_in_function": in_function,
+            "target_is_instruction_boundary": target_instruction is not None,
+            "target_instruction": (
+                "{} {}".format(
+                    target_instruction["mnemonic"],
+                    target_instruction["operands"],
+                )
+                if target_instruction else ""
+            ),
+            "snippet": snippet,
+        })
+
+    unique_targets = [
+        {
+            "target_rva": target,
+            "case_values": values,
+            "case_count": len(values),
+            "instruction": (
+                "{} {}".format(
+                    instruction_by_rva[target]["mnemonic"],
+                    instruction_by_rva[target]["operands"],
+                )
+                if target in instruction_by_rva else ""
+            ),
+        }
+        for target, values in sorted(targets.items())
+    ]
+
+    return {
+        "parser_function_begin_rva": function["begin_rva"],
+        "parser_function_end_rva": function["end_rva"],
+        "reader_u16_helper_rva": 0x470070,
+        "terminator_u16": 0xFFFF,
+        "maximum_case_value": upper_bound,
+        "table_base_rva": table_base,
+        "entry_count": case_count,
+        "relative_offset_encoding": "signed little-endian int32 relative to table base",
+        "unique_target_count": len(unique_targets),
+        "all_targets_in_parser": all(item["target_in_function"] for item in cases),
+        "all_targets_are_instruction_boundaries": all(
+            item["target_is_instruction_boundary"] for item in cases
+        ),
+        "cases": cases,
+        "unique_targets": unique_targets,
+    }
+
+
+def decode_relative_switch_entries(data: bytes, table_offset: int, table_rva: int, entry_count: int) -> list[dict[str, int]]:
+    if entry_count < 1 or entry_count > 0x1000:
+        raise ValueError("unreasonable relative switch entry count {}".format(entry_count))
+    end = table_offset + entry_count * 4
+    if table_offset < 0 or end > len(data):
+        raise ValueError("relative switch table escapes PE file")
+    entries = []
+    for index in range(entry_count):
+        delta = struct.unpack_from("<i", data, table_offset + index * 4)[0]
+        entries.append({
+            "case_value": index,
+            "relative_delta": delta,
+            "target_rva": (table_rva + delta) & 0xFFFFFFFF,
+        })
+    return entries
+
+
+def test_relative_switch_entries() -> None:
+    data = struct.pack("<ii", 0x20, -0x10)
+    result = decode_relative_switch_entries(data, 0, 0x1000, 2)
+    if [item["target_rva"] for item in result] != [0x1020, 0x0FF0]:
+        raise ValueError("relative switch-table signed-offset self-test failed")
+
+
+def extract_relative_switch_tables(image: PEImage, function_reports: list[dict[str, Any]]):
+    tables = []
+    case_rows = []
+    for function in function_reports:
+        instructions = function["instructions"]
+        for index, insn in enumerate(instructions):
+            if insn["mnemonic"] != "cmp":
+                continue
+            compare_parts = [part.strip() for part in insn["operands"].split(",", 1)]
+            if len(compare_parts) != 2 or compare_parts[0] not in ("ax", "eax"):
+                continue
+            try:
+                maximum_case = int(compare_parts[1], 0)
+            except ValueError:
+                continue
+            if not 0 <= maximum_case <= 0x0FFF:
+                continue
+            branch_index = None
+            for candidate in range(index + 1, min(index + 3, len(instructions))):
+                if instructions[candidate]["mnemonic"] in ("ja", "jae"):
+                    branch_index = candidate
+                    break
+            if branch_index is None:
+                continue
+
+            matched = None
+            for lea_index in range(branch_index + 1, min(branch_index + 6, len(instructions))):
+                lea = instructions[lea_index]
+                if lea["mnemonic"] != "lea":
+                    continue
+                lea_parts = [part.strip() for part in lea["operands"].split(",", 1)]
+                if len(lea_parts) != 2:
+                    continue
+                base_register = lea_parts[0]
+                memory = lea_parts[1].strip().strip("[]")
+                memory_parts = memory.split()
+                if len(memory_parts) != 3 or memory_parts[0] != "rip" or memory_parts[1] not in ("+", "-"):
+                    continue
+                try:
+                    displacement = int(memory_parts[2], 0)
+                except ValueError:
+                    continue
+                if memory_parts[1] == "-":
+                    displacement = -displacement
+                lea_size = len(bytes.fromhex(lea["bytes"]))
+                table_base_rva = (int(lea["rva"]) + lea_size + displacement) & 0xFFFFFFFF
+
+                movsxd_index = None
+                table_index_register = None
+                table_value_register = None
+                for probe in range(lea_index + 1, min(lea_index + 7, len(instructions))):
+                    candidate = instructions[probe]
+                    if candidate["mnemonic"] != "movsxd":
+                        continue
+                    parts = [part.strip() for part in candidate["operands"].split(",", 1)]
+                    if len(parts) != 2:
+                        continue
+                    if "dword ptr [{} +".format(base_register) not in parts[1] or "*4" not in parts[1]:
+                        continue
+                    movsxd_index = probe
+                    table_value_register = parts[0]
+                    table_index_register = base_register
+                    break
+                if movsxd_index is None:
+                    continue
+
+                add_index = None
+                for probe in range(movsxd_index + 1, min(movsxd_index + 4, len(instructions))):
+                    candidate = instructions[probe]
+                    parts = [part.strip() for part in candidate["operands"].split(",", 1)]
+                    if candidate["mnemonic"] == "add" and len(parts) == 2 and parts[0] == table_value_register and parts[1] == table_index_register:
+                        add_index = probe
+                        break
+                if add_index is None:
+                    continue
+                jump_found = any(
+                    instructions[probe]["mnemonic"] == "jmp" and
+                    instructions[probe]["operands"].strip() == table_value_register
+                    for probe in range(add_index + 1, min(add_index + 3, len(instructions)))
+                )
+                if not jump_found:
+                    continue
+                matched = {
+                    "compare_rva": int(insn["rva"]),
+                    "maximum_case": maximum_case,
+                    "entry_count": maximum_case + 1,
+                    "table_base_rva": table_base_rva,
+                    "base_register": base_register,
+                    "index_register": table_index_register,
+                    "value_register": table_value_register,
+                    "table_lea_rva": int(lea["rva"]),
+                    "dispatch_rva": int(instructions[add_index + 1]["rva"]),
+                }
+                break
+            if matched is None:
+                continue
+
+            table_offset = image.rva_to_offset(matched["table_base_rva"])
+            if table_offset is None:
+                matched["status"] = "TABLE_BASE_NOT_MAPPED"
+                matched["cases"] = []
+                tables.append(matched)
+                continue
+            try:
+                cases = decode_relative_switch_entries(
+                    image.data, table_offset, matched["table_base_rva"], matched["entry_count"]
+                )
+            except ValueError as exc:
+                matched["status"] = "TABLE_DECODE_FAILED: {}".format(exc)
+                matched["cases"] = []
+                tables.append(matched)
+                continue
+
+            target_counts: dict[int, int] = {}
+            for entry in cases:
+                target_counts[entry["target_rva"]] = target_counts.get(entry["target_rva"], 0) + 1
+            instruction_index = {int(item["rva"]): i for i, item in enumerate(instructions)}
+            for entry in cases:
+                target = entry["target_rva"]
+                start_index = instruction_index.get(target)
+                block = []
+                if start_index is not None:
+                    for item in instructions[start_index:start_index + 32]:
+                        block.append(item)
+                        mnemonic = item["mnemonic"]
+                        if mnemonic == "jmp" or mnemonic.startswith("j") or mnemonic.startswith("ret"):
+                            break
+                entry["target_in_function"] = int(function["begin_rva"]) <= target < int(function["end_rva"])
+                entry["target_instruction_found"] = start_index is not None
+                entry["duplicate_target_count"] = target_counts[target]
+                entry["first_block_instruction_count"] = len(block)
+                entry["first_block"] = block
+                entry["block_calls"] = [
+                    {"rva": item["rva"], "target": item["operands"]}
+                    for item in block if item["mnemonic"] == "call"
+                ]
+                case_rows.append({
+                    "function_start_rva": function["begin_rva"],
+                    "function_end_rva": function["end_rva"],
+                    "case_value": entry["case_value"],
+                    "target_rva": target,
+                    "target_in_function": entry["target_in_function"],
+                    "target_instruction_found": entry["target_instruction_found"],
+                    "duplicate_target_count": target_counts[target],
+                    "first_instruction": (block[0]["mnemonic"] + " " + block[0]["operands"]) if block else "",
+                    "block_calls": " | ".join("0x{:X}: {}".format(int(item["rva"]), item["target"]) for item in entry["block_calls"]),
+                })
+            matched["status"] = "PASS" if all(item["target_in_function"] and item["target_instruction_found"] for item in cases) else "PARTIAL"
+            matched["valid_target_count"] = sum(item["target_in_function"] for item in cases)
+            matched["instruction_target_count"] = sum(item["target_instruction_found"] for item in cases)
+            matched["unique_target_count"] = len(target_counts)
+            matched["cases"] = cases
+            tables.append(matched)
+    return tables, case_rows
+
+def write_csv(path: Path, rows: list[dict[str, Any]]):
+    if not rows:
+        path.write_text("no_rows\n", encoding="utf-8")
+        return
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def analyze(path: Path, output_root: Path) -> dict[str, Any]:
+    image = PEImage.load(path)
+    strings = list(iter_ascii_strings(image)) + list(iter_utf16_strings(image))
+    strings.sort(key=lambda item: (item["rva"], item["encoding"]))
+
+    direct_xrefs, functions = scan_xrefs(image, strings)
+    pointer_slots = pointer_slot_xrefs(image, strings)
+    pointer_code_xrefs, _ = code_xrefs_to_pointer_slots(image, pointer_slots)
+    raw_hits = raw_keyword_hits(image)
+    for hit in raw_hits:
+        raw_fn = locate_function(int(hit["rva"]), functions)
+        hit["function_start_rva"] = raw_fn[0] if raw_fn else ""
+        hit["function_end_rva"] = raw_fn[1] if raw_fn else ""
+        hit["function_size"] = raw_fn[1] - raw_fn[0] if raw_fn else ""
+        hit["unwind_rva"] = raw_fn[2] if raw_fn else ""
+
+    output_dir = output_root / path.stem
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    write_csv(output_dir / "candidate_strings.csv", strings)
+    write_csv(output_dir / "string_xrefs.csv", direct_xrefs)
+    write_csv(output_dir / "data_pointer_slots.csv", pointer_slots)
+    write_csv(output_dir / "pointer_slot_code_xrefs.csv", pointer_code_xrefs)
+    write_csv(output_dir / "raw_keyword_hits.csv", raw_hits)
+
+    raw_function_keys = sorted({
+        (int(row["function_start_rva"]), int(row["function_end_rva"]))
+        for row in raw_hits if row["function_start_rva"] != ""
+    })
+    raw_function_reports = []
+    raw_call_target_rows = []
+    raw_callee_sites: dict[tuple[int, int, int], list[int]] = {}
+    for begin, finish in raw_function_keys:
+        instructions = disassemble_function(image, begin, finish, max_bytes=0x10000)
+        decoded_end = (
+            int(instructions[-1]["rva"]) + len(bytes.fromhex(instructions[-1]["bytes"]))
+            if instructions else begin
+        )
+        raw_function_reports.append({
+            "begin_rva": begin,
+            "end_rva": finish,
+            "size": finish - begin,
+            "decoded_bytes": max(0, min(finish - begin, decoded_end - begin)),
+            "truncated": decoded_end - begin < finish - begin,
+            "keywords": sorted({
+                row["keyword"] for row in raw_hits
+                if row["function_start_rva"] != "" and int(row["function_start_rva"]) == begin
+            }),
+            "instructions": instructions,
+        })
+        for insn in instructions:
+            if insn["mnemonic"] != "call":
+                continue
+            operand = insn["operands"].strip().split(",", 1)[0]
+            if not operand.startswith("0x"):
+                continue
+            target_va = int(operand, 16)
+            target_rva = (
+                target_va - image.image_base
+                if image.image_base <= target_va < image.image_base + 0x100000000
+                else target_va & 0xFFFFFFFF
+            )
+            target_fn = locate_function(target_rva, functions)
+            raw_call_target_rows.append({
+                "caller_function_start_rva": begin,
+                "caller_function_end_rva": finish,
+                "call_site_rva": insn["rva"],
+                "target_rva": target_rva,
+                "target_function_start_rva": target_fn[0] if target_fn else "",
+                "target_function_end_rva": target_fn[1] if target_fn else "",
+                "target_function_size": target_fn[1] - target_fn[0] if target_fn else "",
+                "instruction": "{} {}".format(insn["mnemonic"], insn["operands"]),
+            })
+            if target_fn:
+                key = (target_fn[0], target_fn[1], target_fn[2])
+                raw_callee_sites.setdefault(key, []).append(insn["rva"])
+
+    write_csv(output_dir / "raw_function_call_target_xrefs.csv", raw_call_target_rows)
+    (output_dir / "raw_hit_functions.json").write_text(
+        json.dumps(raw_function_reports, indent=2) + "\\n", encoding="utf-8"
+    )
+    raw_callee_reports = []
+    for (begin, finish, unwind), call_sites in sorted(
+        raw_callee_sites.items(),
+        key=lambda item: (-len(item[1]), item[0][1] - item[0][0], item[0][0]),
+    ):
+        if finish - begin > 0x3000 or len(raw_callee_reports) >= 120:
+            continue
+        instructions = disassemble_function(image, begin, finish, max_bytes=0x10000)
+        raw_callee_reports.append({
+            "begin_rva": begin,
+            "end_rva": finish,
+            "size": finish - begin,
+            "call_site_count": len(call_sites),
+            "call_sites": sorted(call_sites),
+            "instructions": instructions,
+        })
+    (output_dir / "raw_called_functions.json").write_text(
+        json.dumps(raw_callee_reports, indent=2) + "\\n", encoding="utf-8"
+    )
+
+    function_keys = sorted({
+        (int(row["function_start_rva"]), int(row["function_end_rva"]))
+        for row in direct_xrefs + pointer_code_xrefs
+        if row["function_start_rva"] != ""
+    })
+    function_reports = []
+    for begin, finish in function_keys:
+        instructions = disassemble_function(image, begin, finish, max_bytes=0x10000)
+        decoded_end = (
+            int(instructions[-1]["rva"]) + len(bytes.fromhex(instructions[-1]["bytes"]))
+            if instructions else begin
+        )
+        decoded_bytes = max(0, min(finish - begin, decoded_end - begin))
+        function_reports.append({
+            "begin_rva": begin,
+            "end_rva": finish,
+            "size": finish - begin,
+            "decoded_bytes": decoded_bytes,
+            "truncated": decoded_bytes < finish - begin,
+            "instructions": instructions,
+        })
+    (output_dir / "xref_functions.json").write_text(
+        json.dumps(function_reports, indent=2) + "\n", encoding="utf-8"
+    )
+    switch_tables, switch_case_rows = extract_relative_switch_tables(image, function_reports)
+    (output_dir / "switch_tables.json").write_text(
+        json.dumps(switch_tables, indent=2) + "\n", encoding="utf-8"
+    )
+    write_csv(output_dir / "switch_cases.csv", switch_case_rows)
+
+
+    # Resolve direct CALL targets from each xref function through PE64 .pdata.
+    call_target_rows = []
+    callee_sites: dict[tuple[int, int, int], list[int]] = {}
+    for caller in function_reports:
+        for insn in caller["instructions"]:
+            if insn["mnemonic"] != "call":
+                continue
+            operand = insn["operands"].strip().split(",", 1)[0]
+            if not operand.startswith("0x"):
+                continue
+            target_va = int(operand, 16)
+            if image.image_base <= target_va < image.image_base + 0x100000000:
+                target_rva = target_va - image.image_base
+            else:
+                target_rva = target_va & 0xFFFFFFFF
+            target_fn = locate_function(target_rva, functions)
+            call_target_rows.append({
+                "caller_function_start_rva": caller["begin_rva"],
+                "caller_function_end_rva": caller["end_rva"],
+                "call_site_rva": insn["rva"],
+                "target_rva": target_rva,
+                "target_function_start_rva": target_fn[0] if target_fn else "",
+                "target_function_end_rva": target_fn[1] if target_fn else "",
+                "target_function_size": target_fn[1] - target_fn[0] if target_fn else "",
+                "instruction": "{} {}".format(insn["mnemonic"], insn["operands"]),
+            })
+            if target_fn:
+                key = (target_fn[0], target_fn[1], target_fn[2])
+                callee_sites.setdefault(key, []).append(insn["rva"])
+    write_csv(output_dir / "call_target_xrefs.csv", call_target_rows)
+
+    callee_reports = []
+    selected_callees = sorted(
+        callee_sites.items(), key=lambda item: (-len(item[1]), item[0][1] - item[0][0], item[0][0])
+    )
+    for (begin, finish, unwind), call_sites in selected_callees:
+        if finish - begin > 0x1000 or len(callee_reports) >= 80:
+            continue
+        instructions = disassemble_function(image, begin, finish, max_bytes=0x10000)
+        decoded_end = (
+            int(instructions[-1]["rva"]) + len(bytes.fromhex(instructions[-1]["bytes"]))
+            if instructions else begin
+        )
+        decoded_bytes = max(0, min(finish - begin, decoded_end - begin))
+        callee_reports.append({
+            "begin_rva": begin,
+            "end_rva": finish,
+            "size": finish - begin,
+            "call_site_count": len(call_sites),
+            "call_sites": sorted(call_sites),
+            "decoded_bytes": decoded_bytes,
+            "truncated": decoded_bytes < finish - begin,
+            "instructions": instructions,
+        })
+    (output_dir / "called_functions.json").write_text(
+        json.dumps(callee_reports, indent=2) + "\n", encoding="utf-8"
+    )
+
+    thingtype_switch = resolve_thingtype_attribute_switch(
+        image, function_reports
+    )
+    if thingtype_switch:
+        (output_dir / "thingtype_u16_dispatch.json").write_text(
+            json.dumps(thingtype_switch, indent=2) + "\n", encoding="utf-8"
+        )
+        write_csv(
+            output_dir / "thingtype_u16_dispatch.csv",
+            [
+                {
+                    "case_value": row["case_value"],
+                    "relative_offset": row["relative_offset"],
+                    "target_rva": "0x{:X}".format(row["target_rva"]),
+                    "target_in_parser": row["target_in_function"],
+                    "instruction_boundary": row["target_is_instruction_boundary"],
+                    "target_instruction": row["target_instruction"],
+                    "snippet": " ; ".join(
+                        "{} {}".format(item["mnemonic"], item["operands"])
+                        for item in row["snippet"]
+                    ),
+                }
+                for row in thingtype_switch["cases"]
+            ],
+        )
+
+    report_lines = [
+        "# Native PE loader and ThingType string xrefs",
+        "",
+        "Binary: {}".format(path.relative_to(ROOT).as_posix()),
+        "Architecture: {}".format("PE32+" if image.is_64 else "PE32"),
+        "Image base: 0x{:X}".format(image.image_base),
+        "File bytes: {:,}".format(len(image.data)),
+        "Runtime function entries: {:,}".format(len(functions)),
+        "Candidate strings: {:,}".format(len(strings)),
+        "Direct code references: {:,}".format(len(direct_xrefs)),
+        "Data pointer slots resolving to candidate strings/RTTI anchors: {:,}".format(len(pointer_slots)),
+        "Code references to those pointer slots: {:,}".format(len(pointer_code_xrefs)),
+        "Exact raw keyword occurrences: {:,}".format(len(raw_hits)),
+        "Raw-keyword functions mapped through .pdata: {:,}".format(len(raw_function_keys)),
+        "Direct calls in raw-keyword functions: {:,}".format(len(raw_call_target_rows)),
+        "Unique mapped raw callees: {:,}".format(len(raw_callee_sites)),
+        "Xref functions fully disassembled (64 KiB cap): {:,}".format(sum(not item["truncated"] for item in function_reports)),
+        "Xref functions still truncated: {:,}".format(sum(item["truncated"] for item in function_reports)),
+        "Mapped direct call sites: {:,}".format(sum(row["target_function_start_rva"] != "" for row in call_target_rows)),
+        "Unique mapped callees: {:,}".format(len(callee_sites)),
+        "Small callee bodies exported: {:,}".format(len(callee_reports)),
+        "Relative jump tables decoded: {:,}".format(sum(item["status"] in ("PASS", "PARTIAL") for item in switch_tables)),
+        "Relative switch cases decoded: {:,}".format(sum(len(item["cases"]) for item in switch_tables)),
+        "Switch case targets inside xref function: {:,}".format(sum(item.get("valid_target_count", 0) for item in switch_tables)),
+        "",
+        "## Candidate strings",
+        "",
+        "| RVA | Encoding | Section | String |",
+        "|---:|---|---|---|",
+    ]
+    for item in strings:
+        report_lines.append("| 0x{:X} | {} | {} | {} |".format(
+            item["rva"], item["encoding"], item["section"],
+            item["value"].replace("|", "\\|")
+        ))
+    report_lines.extend([
+        "",
+        "## Data pointer slots",
+        "",
+        "| Slot RVA | Section | Encoding | Width | Anchor | Target RVA | String |",
+        "|---:|---|---|---:|---|---:|---|",
+    ])
+    for item in pointer_slots:
+        report_lines.append("| 0x{:X} | {} | {} | {} | {} | 0x{:X} | {} |".format(
+            item["slot_rva"], item["slot_section"], item["pointer_encoding"],
+            item["pointer_width"], item["anchor_kind"], item["target_string_rva"],
+            item["target_string"].replace("|", "\\|")
+        ))
+    report_lines.extend([
+        "",
+        "## Code references to data pointer slots",
+        "",
+        "| Source RVA | Function | Instruction | Slot RVA | Target string |",
+        "|---:|---:|---|---:|---|",
+    ])
+    for item in pointer_code_xrefs:
+        function = (
+            "0x{:X}..0x{:X}".format(item["function_start_rva"], item["function_end_rva"])
+            if item["function_start_rva"] != "" else "unmapped"
+        )
+        report_lines.append("| 0x{:X} | {} | {} {} | 0x{:X} | {} |".format(
+            item["source_rva"], function, item["mnemonic"], item["operands"],
+            item["pointer_slot_rva"], item["target_string"].replace("|", "\\|")
+        ))
+    if thingtype_switch:
+        report_lines.extend([
+            "",
+            "## U16 ThingType dispatch table",
+            "",
+            "The candidate ThingType parser reads an attribute/field code as U16, treats 0xFFFF as the terminator, bounds codes at 0x00B8, then indexes a relative int32 jump table.",
+            "",
+            "- Parser function: 0x{:X}..0x{:X}".format(
+                thingtype_switch["parser_function_begin_rva"],
+                thingtype_switch["parser_function_end_rva"],
+            ),
+            "- U16 reader helper: 0x{:X}".format(
+                thingtype_switch["reader_u16_helper_rva"]
+            ),
+            "- Relative table base: 0x{:X}".format(
+                thingtype_switch["table_base_rva"]
+            ),
+            "- Entries: {}".format(thingtype_switch["entry_count"]),
+            "- Unique branch targets: {}".format(
+                thingtype_switch["unique_target_count"]
+            ),
+            "- Every target lies inside parser: {}".format(
+                thingtype_switch["all_targets_in_parser"]
+            ),
+            "- Every target is a decoded instruction boundary: {}".format(
+                thingtype_switch["all_targets_are_instruction_boundaries"]
+            ),
+            "",
+            "The case-to-target table is exported to thingtype_u16_dispatch.csv and thingtype_u16_dispatch.json. Case values remain raw until the branch bodies are correlated with the standard and PXG attribute namespaces.",
+        ])
+
+    report_lines.extend([
+        "",
+        "## Exact raw keyword matches",
+        "",
+        "| RVA | Section | Keyword | Context |",
+        "|---:|---|---|---|",
+    ])
+    for item in raw_hits:
+        report_lines.append("| 0x{:X} | {} | {} | {} |".format(
+            item["rva"], item["section"], item["keyword"],
+            item["context_ascii"].replace("|", "\\|")
+        ))
+    (output_dir / "native_pe_xref_report.md").write_text(
+        "\n".join(report_lines) + "\n", encoding="utf-8"
+    )
+
+    return {
+        "binary": path.relative_to(ROOT).as_posix(),
+        "architecture": "PE32+" if image.is_64 else "PE32",
+        "image_base": image.image_base,
+        "file_bytes": len(image.data),
+        "runtime_function_entries": len(functions),
+        "candidate_strings": len(strings),
+        "direct_code_xrefs": len(direct_xrefs),
+        "data_pointer_slots": len(pointer_slots),
+        "pointer_slot_code_xrefs": len(pointer_code_xrefs),
+        "raw_keyword_hits": len(raw_hits),
+        "raw_keyword_functions": len(raw_function_keys),
+        "raw_function_direct_calls": len(raw_call_target_rows),
+        "raw_unique_mapped_callees": len(raw_callee_sites),
+        "xref_functions": len(function_reports),
+        "xref_functions_truncated": sum(item["truncated"] for item in function_reports),
+        "direct_call_sites": len(call_target_rows),
+        "mapped_call_sites": sum(row["target_function_start_rva"] != "" for row in call_target_rows),
+        "unique_mapped_callees": len(callee_sites),
+        "small_callee_functions_exported": len(callee_reports),
+        "relative_switch_tables": len(switch_tables),
+        "relative_switch_cases": sum(len(item["cases"]) for item in switch_tables),
+        "relative_switch_valid_targets": sum(item.get("valid_target_count", 0) for item in switch_tables),
+        "thingtype_u16_dispatch_entries": (
+            thingtype_switch["entry_count"] if thingtype_switch else 0
+        ),
+        "thingtype_u16_dispatch_unique_targets": (
+            thingtype_switch["unique_target_count"] if thingtype_switch else 0
+        ),
+        "output_dir": output_dir.relative_to(ROOT).as_posix(),
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input", type=Path, action="append", default=[])
+    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
+    args = parser.parse_args()
+    test_relative_switch_entries()
+
+    paths = args.input or [path for path in DEFAULT_INPUTS if path.is_file()]
+    if not paths:
+        raise FileNotFoundError("pxgme.exe / win32/pxgme32.exe not found")
+    summary = [analyze(path.resolve(), args.output_dir) for path in paths]
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    (args.output_dir / "summary.json").write_text(
+        json.dumps(summary, indent=2) + "\n", encoding="utf-8"
+    )
+    print(json.dumps(summary, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

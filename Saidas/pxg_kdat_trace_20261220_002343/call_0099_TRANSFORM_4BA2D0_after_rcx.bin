@@ -1,0 +1,5 @@
+InvitePlayerWindow < MainWindowHeadless
+  !text:  tr('Invite Player')
+  size: 350sp 175sp
+  visible: false
+  @slot onEscape: clo

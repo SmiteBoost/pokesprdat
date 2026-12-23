@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-23",
+  "mapped_pairs": 51242,
+  "old_id_slots": 52794,
+  "unmapped_old_ids": 1552,
+  "old_id_min": 103,
+  "old_id_max": 52794,
+  "new_id_min": 371,
+  "new_id_max": 53549,
+  "unique_new_ids": 51242,
+  "variants_identical": true,
+  "variants": [
+    {
+      "path": "assets/modules/gamelib/clientid.klua",
+      "encrypted_bytes": 192670,
+      "plaintext_bytes": 192670,
+      "adler32": "ce66689f",
+      "chunk_name": "@/assets/modules/gamelib/clientid.klua",
+      "flags": 8
+    },
+    {
+      "path": "assets/modules/gamelib/clientid.klua32",
+      "encrypted_bytes": 192672,
+      "plaintext_bytes": 192672,
+      "adler32": "537d68fc",
+      "chunk_name": "@/assets/modules/gamelib/clientid.klua32",
+      "flags": 0
+    }
+  ]
+}

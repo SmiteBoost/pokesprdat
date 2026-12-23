@@ -1,0 +1,39 @@
+PXG - CORRELACAO DAS CAPTURAS NATIVAS COM REGISTROS SPR E KIDX
+Data: 2026-12-22
+Repositorio: SmiteBoost/pxgfiles
+
+DESCOBERTA
+As capturas nativas SPR_SOURCE para os IDs 145360..145363 foram localizadas byte a byte na shard13_decrypted. Elas correspondem a quatro registros externos sequenciais, ordinais 2097..2100, mas os IDs KIDX associados nao coincidem com os IDs capturados.
+
+CORRELACAO CONFIRMADA
+
+| ID da captura nativa | Offset do buffer | Tamanho | Dimensoes | Shard | Ordinal SPR | Header SPR | Indices KIDX que apontam para o mesmo payload |
+|---|---:|---:|---:|---:|---:|---:|---|
+| 145360 | 0x156F4B1 | 469 | 17x19 | 13 | 2097 | 0x156F4A9 | 145375 (delta 440) |
+| 145361 | 0x156F68E | 1666 | 38x44 | 13 | 2098 | 0x156F686 | nenhum |
+| 145362 | 0x156FD18 | 2940 | 52x68 | 13 | 2099 | 0x156FD10 | 145376 (delta 231), 145377 (delta 2915) |
+| 145363 | 0x157089C | 2725 | 54x71 | 13 | 2100 | 0x1570894 | nenhum |
+
+Para 145360, o payload inicia exatamente em 0x156F4B1. A linha KIDX 145375 aponta para 0x156F665, delta 440 dentro desse payload.
+Para 145362, as linhas KIDX 145376 e 145377 apontam para o mesmo payload em deltas 231 e 2915.
+Os registros ordinais 2098 e 2100 existem e foram parseados no indice SPR, mas nao possuem indice KIDX associado no mapping atual.
+
+CONSEQUENCIA
+1. O campo id observado no evento nativo SPR_SOURCE nao pode ser assumido como o mesmo namespace do indice KIDX.
+2. Um registro SPR externo pode ter zero, um ou varios indices KIDX associados.
+3. O offset KIDX pode apontar para dentro do payload comprimido, e nao necessariamente para o inicio do payload.
+4. A captura nativa SPR_SOURCE fornece o buffer comprimido completo do registro externo. O parser nativo e a dimensao capturada confirmam o tamanho e as dimensoes do registro.
+5. A relacao entre o ID nativo (ex.: 145360) e os indices KIDX (ex.: 145375) ainda precisa ser determinada. A coincidencia de payload e dimensoes confirma a correlacao do registro, mas nao prova uma regra aritmetica de conversao de IDs.
+
+POR QUE ISSO IMPORTA PARA O EXTRATOR
+O extrator nao deve procurar simplesmente KIDX[ID_nativo] e assumir que esse valor representa o buffer comprimido completo. Deve:
+- tratar o ID de evento nativo e o indice KIDX como identificadores distintos ate provar o contrario;
+- usar o registro externo SPR (header + payload) como unidade de descompressao;
+- preservar todas as referencias KIDX que caem dentro do mesmo payload;
+- investigar os offsets internos separadamente, pois podem representar subestruturas/segmentos do fluxo comprimido.
+
+LIMITACOES
+Esta correlacao cobre quatro capturas nativas e a shard13. Nao define a regra global de IDs, nao decodifica os offsets internos e nao produz ainda o SPR final de Redemption. A ausencia de linha KIDX nos ordinais 2098 e 2100 e uma observacao do mapping atual, nao prova que esses registros sejam inutilizados.
+
+PROXIMO PASSO
+Expandir essa correlacao para todas as 535 capturas nativas e todos os 45 shards. Cruzar por bytes/hash, tamanho comprimido, dimensoes e limites de registros, distinguindo correspondencias exatas de simples coincidencias de tamanho.

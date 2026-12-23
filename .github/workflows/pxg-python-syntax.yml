@@ -1,0 +1,173 @@
+name: PXG Python syntax checks
+
+on:
+  push:
+    paths:
+      - "*.py"
+      - ".github/workflows/pxg-python-syntax.yml"
+  workflow_dispatch:
+
+jobs:
+  compile-python-tools:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile reverse-engineering scripts
+        run: |
+          python -m py_compile \
+            pxg_decompress_capture.py \
+            pxg_validate_native_sprite_capture.py \
+            pxg_match_parser_capture_to_spr.py \
+            pxg_audit_iv_init_registers.py \
+            pxg_audit_salsa8_state_capture.py \
+            pxg_audit_salsa8_first64_200.py \
+            pxg_analyze_kdat_frame_ab_fields.py \
+            pxg_compare_kdat_reference_layouts.py \
+            pxg_audit_kdat_u32_run_field_order.py \
+            pxg_audit_kdat_tagged_string_post_tag_field.py \
+            pxg_export_corrected_kdat_sprite_refs.py \
+            pxg_build_redemption_partial_spr.py \
+            pxg_audit_kdat_attribute_suffixes.py \
+            pxg_audit_kdat_unframed_preamble_refs.py \
+            pxg_extract_clientid_mappings.py \
+            pxg_reconstruct_luajit_proto_tree.py \
+            pxg_extract_const_enums.py \
+            pxg_audit_kdat_extended_attribute_ids.py \
+            pxg_audit_kdat_object_clientid_crosswalk.py \
+            pxg_write_redemption_1098_dat.py \
+            pxg_index_luajit_module_constants.py \
+            pxg_disassemble_animations_luajit.py \
+            pxg_disassemble_luajit_module.py \
+            pxg_audit_kdat_group_id_range_collisions.py \
+            pxg_audit_kdat_a4_animation_tail.py \
+            pxg_audit_kdat_native_case144.py \
+            pxg_audit_kdat_native_zero_payload_cases.py \
+            pxg_audit_kdat_direct_reader_case_candidates.py \
+            pxg_audit_getthingtypes_binding_target.py
+      - name: Run getThingTypes bound-object audit self-test
+        run: python pxg_audit_getthingtypes_binding_target.py --self-test
+      - name: Run native KDAT A4 case 164 payload self-test
+        run: python pxg_audit_kdat_a4_animation_tail.py --self-test
+      - name: Run native KDAT case 144 payload self-test
+        run: python pxg_audit_kdat_native_case144.py --self-test
+      - name: Run native zero-payload KDAT case self-test
+        run: python pxg_audit_kdat_native_zero_payload_cases.py --self-test
+      - name: Run native direct-reader KDAT candidate self-test
+        run: python pxg_audit_kdat_direct_reader_case_candidates.py --self-test
+      - name: Run partial Redemption SPR builder self-test
+        run: python pxg_build_redemption_partial_spr.py --self-test
+      - name: Run Redemption 10.98 DAT writer self-test
+        run: python pxg_write_redemption_1098_dat.py --self-test
+      - name: Run LuaJIT module index self-test
+        run: python pxg_index_luajit_module_constants.py --self-test
+      - name: Run LuaJIT prototype tree self-test
+        run: python pxg_reconstruct_luajit_proto_tree.py --self-test
+      - name: Run animations LuaJIT disassembler self-test
+        run: python pxg_disassemble_animations_luajit.py --self-test
+      - name: Disassemble init loadSpr/loadDat/loadDatExtra in both LuaJIT builds
+        run: |
+          python pxg_disassemble_luajit_module.py --input assets/init.klua --prototype 0 --output-prefix init64 --output-dir Saidas/pxg_init_loader_luajit_disassembly_20261223/init64
+          python pxg_disassemble_luajit_module.py --input assets/init.klua32 --prototype 0 --output-prefix init32 --output-dir Saidas/pxg_init_loader_luajit_disassembly_20261223/init32
+          python pxg_disassemble_luajit_module.py --input assets/init.klua --prototype 1 --output-prefix init64 --output-dir Saidas/pxg_init_loader_luajit_disassembly_20261223/init64 --require-string things --require-string loadSpr --require-string g_sprites
+          python pxg_disassemble_luajit_module.py --input assets/init.klua --prototype 2 --output-prefix init64 --output-dir Saidas/pxg_init_loader_luajit_disassembly_20261223/init64 --require-string things --require-string loadDat --require-string g_things
+          python pxg_disassemble_luajit_module.py --input assets/init.klua --prototype 3 --output-prefix init64 --output-dir Saidas/pxg_init_loader_luajit_disassembly_20261223/init64 --require-string extra --require-string loadDatExtra --require-string g_things --require-string isDevServer --require-string gameutil
+          python pxg_disassemble_luajit_module.py --input assets/init.klua32 --prototype 1 --output-prefix init32 --output-dir Saidas/pxg_init_loader_luajit_disassembly_20261223/init32 --require-string things --require-string loadSpr --require-string g_sprites
+          python pxg_disassemble_luajit_module.py --input assets/init.klua32 --prototype 2 --output-prefix init32 --output-dir Saidas/pxg_init_loader_luajit_disassembly_20261223/init32 --require-string things --require-string loadDat --require-string g_things
+          python pxg_disassemble_luajit_module.py --input assets/init.klua32 --prototype 3 --output-prefix init32 --output-dir Saidas/pxg_init_loader_luajit_disassembly_20261223/init32 --require-string extra --require-string loadDatExtra --require-string g_things --require-string isDevServer --require-string gameutil
+          python pxg_disassemble_luajit_module.py --input assets/init.klua --prototype 19 --output-prefix init64 --output-dir Saidas/pxg_init_loader_luajit_disassembly_20261223/init64 --require-string addCustomThingsPath --require-string setupCustomThingsPath --require-string getCustomThingsPath
+          python pxg_disassemble_luajit_module.py --input assets/init.klua32 --prototype 19 --output-prefix init32 --output-dir Saidas/pxg_init_loader_luajit_disassembly_20261223/init32 --require-string addCustomThingsPath --require-string setupCustomThingsPath --require-string getCustomThingsPath
+
+          python pxg_disassemble_luajit_module.py --input assets/init.klua --prototype 19 --output-prefix init64 --output-dir Saidas/pxg_init_loader_luajit_disassembly_20261223/init64 --all-prototypes --require-string addCustomThingsPath --require-string setupCustomThingsPath --require-string getCustomThingsPath
+          python pxg_disassemble_luajit_module.py --input assets/init.klua32 --prototype 19 --output-prefix init32 --output-dir Saidas/pxg_init_loader_luajit_disassembly_20261223/init32 --all-prototypes --require-string addCustomThingsPath --require-string setupCustomThingsPath --require-string getCustomThingsPath
+      - name: Upload init ThingType loader disassembly
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-init-loader-luajit-disassembly
+          path: Saidas/pxg_init_loader_luajit_disassembly_20261223/
+          if-no-files-found: error
+      - name: Rebuild init LuaJIT prototype tree and captured upvalues
+        run: python pxg_reconstruct_luajit_proto_tree.py
+      - name: Upload init LuaJIT prototype tree audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-init-luajit-proto-tree
+          path: Saidas/pxg_init_proto_tree_20261223/
+          if-no-files-found: error
+      - name: Disassemble g_things lifecycle and protocol signature APIs
+        run: |
+          python pxg_disassemble_luajit_module.py --input assets/init.klua --prototype 7 --output-prefix init64 --output-dir Saidas/pxg_g_things_api_disassembly_20261223/init64 --require-string g_things --require-string g_sprites --require-string liveReload
+          python pxg_disassemble_luajit_module.py --input assets/init.klua32 --prototype 7 --output-prefix init32 --output-dir Saidas/pxg_g_things_api_disassembly_20261223/init32 --require-string g_things --require-string g_sprites --require-string liveReload
+          python pxg_disassemble_luajit_module.py --input assets/initlib.klua --prototype 8 --output-prefix initlib64 --output-dir Saidas/pxg_g_things_api_disassembly_20261223/initlib64 --require-string g_things --require-string g_sprites --require-string enableLiveReload --require-string liveReload
+          python pxg_disassemble_luajit_module.py --input assets/initlib.klua32 --prototype 8 --output-prefix initlib32 --output-dir Saidas/pxg_g_things_api_disassembly_20261223/initlib32 --require-string g_things --require-string g_sprites --require-string enableLiveReload --require-string liveReload
+          python pxg_disassemble_luajit_module.py --input assets/modules/menu_login/protocollogin.klua --prototype 4 --output-prefix protocol64 --output-dir Saidas/pxg_g_things_api_disassembly_20261223/protocol64 --require-string g_things --require-string getDatSignature --require-string g_sprites --require-string getSprSignature
+          python pxg_disassemble_luajit_module.py --input assets/modules/menu_login/protocollogin.klua32 --prototype 4 --output-prefix protocol32 --output-dir Saidas/pxg_g_things_api_disassembly_20261223/protocol32 --require-string g_things --require-string getDatSignature --require-string g_sprites --require-string getSprSignature
+      - name: Upload g_things lifecycle and signature API disassembly
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-g-things-api-disassembly
+          path: Saidas/pxg_g_things_api_disassembly_20261223/
+          if-no-files-found: error
+      - name: Disassemble game-management animation prototypes
+        run: python pxg_disassemble_animations_luajit.py
+      - name: Upload animations LuaJIT disassembly
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-animations-luajit-disassembly
+          path: |
+            Saidas/pxg_animations_luajit_disassembly_20261223/*.json
+            Saidas/pxg_animations_luajit_disassembly_20261223/*.md
+          if-no-files-found: error
+      - name: Build full LuaJIT module string index
+        run: python pxg_index_luajit_module_constants.py
+      - name: Upload LuaJIT module string index
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-luajit-string-index
+          path: |
+            Saidas/pxg_luajit_string_index_20261223/*.csv
+            Saidas/pxg_luajit_string_index_20261223/*.json
+            Saidas/pxg_luajit_string_index_20261223/*.md
+          if-no-files-found: error
+      - name: Rebuild and verify client ID crosswalk CSVs
+        run: |
+          python pxg_extract_clientid_mappings.py
+          git diff --exit-code -- Saidas/pxg_clientid_old_to_new_20261223.csv Saidas/pxg_clientid_new_to_old_20261223.csv
+      - name: Rebuild and verify const.klua enums
+        run: |
+          python pxg_extract_const_enums.py
+          git diff --exit-code -- Saidas/pxg_extended_attribute_ids_20261223.csv Saidas/pxg_thing_category_ids_20261223.csv
+      - name: Audit extended attribute IDs inside physical KDAT gaps
+        run: python pxg_audit_kdat_extended_attribute_ids.py
+      - name: Rebuild and verify KDAT ClientID sound crosswalk
+        run: |
+          python pxg_audit_kdat_object_clientid_crosswalk.py
+          git diff --exit-code -- Saidas/pxg_kdat_object_clientid_candidate_20261223.csv Saidas/pxg_kdat_object_clientid_sound_crosswalk_20261223.csv
+
+      - name: Rebuild physical KDAT group gaps and audit native attributes
+        run: |
+          python pxg_audit_kdat_true_intergroup_gaps.py
+          python pxg_audit_kdat_a4_animation_tail.py
+          python pxg_audit_kdat_native_case144.py
+          python pxg_audit_kdat_native_zero_payload_cases.py
+          python pxg_audit_kdat_direct_reader_case_candidates.py
+      - name: Upload native KDAT attribute audits
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-kdat-native-case-attribute-audit
+          path: |
+            Saidas/pxg_kdat_a4_animation_tail_audit_20261223.md
+            Saidas/pxg_kdat_a4_occurrences_20261223.csv
+            Saidas/pxg_kdat_a4_tail_summary_20261223.csv
+            Saidas/pxg_kdat_true_group_gap_manifest_20261223.csv
+            Saidas/pxg_kdat_direct_reader_case_candidates_20261223.md
+            Saidas/pxg_kdat_direct_reader_case_candidates_20261223.csv
+            Saidas/pxg_kdat_case144_native_payload_audit_20261223.md
+            Saidas/pxg_kdat_case144_native_payloads_20261223.csv
+            Saidas/pxg_kdat_native_zero_payload_case_audit_20261223.md
+            Saidas/pxg_kdat_native_zero_payload_cases_20261223.csv
+          if-no-files-found: error

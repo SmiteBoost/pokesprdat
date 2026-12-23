@@ -1,0 +1,9 @@
+native_sprite_id,shard,record_ordinal,header_offset,width,height,compressed_size,decoded_rgba_bytes,kidx_indices,kidx_deltas,match_status,evidence
+145360,13,2097,0x156f4a9,17,19,469,1292,145375,440,BYTE_EXACT_UNIQUE,previous exact match independently reproduced
+145361,13,2098,0x156f686,38,44,1666,6688,,,BYTE_EXACT_UNIQUE,new exact byte comparison
+145362,13,2099,0x156fd10,52,68,2940,14144,145376;145377,231;2915,BYTE_EXACT_UNIQUE,new exact byte comparison
+145363,13,2100,0x1570894,54,71,2725,15336,,,BYTE_EXACT_UNIQUE,previous exact match independently reproduced
+136442,11,6177,0xe8fab7,15,15,508,900,136455,405,BYTE_EXACT_UNIQUE,previous exact match independently reproduced
+136443,11,6178,0xe8fcbb,16,17,539,1088,136456,366,BYTE_EXACT_UNIQUE,new exact byte comparison
+137170,11,6905,0xf63032,17,19,684,1292,137182;137183,163;463,BYTE_EXACT_UNIQUE,previous exact match independently reproduced
+137171,11,6906,0xf632e6,17,19,687,1292,137184,644,BYTE_EXACT_UNIQUE,new exact byte comparison

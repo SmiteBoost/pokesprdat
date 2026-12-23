@@ -1,0 +1,9 @@
+NavButton < TabButton
+  text-padding-bottom: 0
+
+PvPContentPanel < Panel
+  anchors.fill: parent
+  visible: false
+
+  $focus:
+    v

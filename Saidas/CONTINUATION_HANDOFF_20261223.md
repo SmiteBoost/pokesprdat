@@ -1,0 +1,140 @@
+# PXG SPR/DAT continuation handoff
+
+Date: 2026-12-23
+
+This note is a coordination checkpoint for parallel work in this repository. It records the verified state found while reviewing the current main branch; it does not claim that final PXG things.spr or things.dat files exist.
+
+## Repository synchronization
+
+- Default branch: `main`.
+- Latest observed main commit during this review: `2026-12-23T15:54:12Z` repository push timestamp; re-check the branch head before every write because other sessions may commit concurrently.
+- Keep changes small and additive. Before updating an existing file, fetch its latest contents and blob SHA. Do not force-update refs or overwrite another session's work.
+- Commit every independently reproducible discovery, correction, or validated artifact. Keep evidence, limitations, and exact reproduction commands together.
+
+## Verified output-side progress
+
+- `pxg_write_redemption_1098_dat.py` implements the Redemption 10.98 DAT serialization contract and its self-test passed in Python syntax workflow run #113.
+- `pxg_validate_redemption_spr_artifact.py` independently validates the legacy U32/RGBA SPR artifact structure.
+- The partial SPR workflow previously produced a validated partial SPR artifact (183,524,792 bytes); this is not a complete matching pair.
+- Workflow run #113 (run ID 51374050093, head commit 8c5c110326b9dfa868af1de565d526b7923fd392) passed Python compilation, partial SPR writer self-test, DAT writer self-test, LuaJIT audits, client-ID crosswalk rebuilds, KDAT attribute candidate audit, and sound crosswalk checks.
+
+## Verified KDAT evidence and limits
+
+- Corrected physical-boundary scan: 2,966 physical object segments, 21,194 accepted candidate FF FF groups, 55,258 accepted 8-byte KIDX/A/B references, 20,006 exact inter-group gaps.
+- The 8-byte candidate reference shape is `u32 KIDX | u16 A | u16 B`; KIDX resolves to native SPR parents through the KIDX mapping. A/B remain uninterpreted PXG metadata and must be preserved raw.
+- A separate u24 reference layout has opposite A/B order in most overlapping KIDX cases. Do not normalize A/B without native-reader or rendered-image evidence.
+- Candidate object-index == OldClientId crosswalk joins 2,834/2,966 objects. Independent `items/...` sound-label checks support the equality for that subset, but do not prove universal ThingType identity or category.
+- Wrapper-prefix bytes before group markers are structured but not semantically decoded. Preserve all eight bytes independently of A/B.
+- KDAT A4 tail records correlate strongly with multi-phase groups, but their field meanings and units are unresolved. Do not serialize them directly as Redemption Animator records.
+
+## Fresh native ThingType case evidence
+
+- Successful scan: workflow #8, run ID `51370044771`, commit `92c803fc5bce2b086d6c2c3974054d6068a2a68e`.
+- Artifact ID `17679605159`, SHA-256 `843ee2e8bd8117f1b9e58795f80b8a7fcefd060927a4f1458b36e106df4d3bf7`.
+- 185 case values (0..184), 185/185 targets inside the parser and on instruction boundaries, 39 distinct targets.
+- Reader-route fingerprint: 120 shared size/skip, 19 virtual dispatch, 34 direct reader, 12 direct reader plus indirect call.
+- Case 164 / A4 wire payload now matches U8 + boolean-U8 + U16. Other fingerprints are structural and are not yet semantic DAT attribute rules.
+- Report: `Saidas/pxg_native_thingtype_case_reader_fingerprints_20261223.md`; analysis script: `pxg_analyze_native_switch_case_fingerprints.py`.
+
+## Case 144 physical-gap audit result
+
+- Successful corrected Python CI run #120: run ID `51380409559`, commit `55327778fae61404d9060b3bd35a8df7607d0bd8`, artifact ID `17682522473`.
+- 3,533 raw 0x0090 candidates; 3,440 satisfy the native size equation; 3,438 fully decode; 2,938 distinct object/group pairs; 2,333 end at the exact gap boundary.
+- First U64 is zero for all decoded rows; second U64 is non-zero in 90; first bool is true in 278; second bool is always false.
+- 1,105 decoded records have extra bytes after the case-144 payload. Preserve these suffixes.
+- The 3,438 physical-gap rows are a narrower population than the older 7,465 tagged-string scan over the wider KDAT stream.
+
+## Native zero-payload cases 103 and 134
+
+- Both values share handler RVA `0x28EE50`. The handler allocates a 16-byte internal node, writes byte `1` at node offset `+8`, and optionally invokes a virtual method on a prior node. There are no stream-reader calls or cursor advances in this handler, so its serialized payload size is zero.
+- Full CI run #121 / artifact `17681768791` measured case 103: 1,320 occurrences, 1,130 gap tails, 1,125 Pickupable+tag gap tails; case 134: 7,701 occurrences, 3,537 gap tails, 1,294 Pickupable+tag gap tails. Distinct object/group pairs: 1,261 and 5,635 respectively. Semantic names remain unresolved.
+## Latest native RTTI audit: 21/21 holder types resolved
+
+- Native workflow run #17 succeeded: run ID `51385898853`, commit `c4245a014c8380b7ef2ddc628ab8e5519133bb47`, artifact ID `17685396241`, SHA-256 `3060c63cd75d78cfefe7a268951bbfb9222a606726b70335fe58bf082cd04b6d`.
+- All 21 vtables referenced by the parser resolved through Itanium type_info; all 84 virtual method targets were disassembled.
+- Case144 / KDAT candidate `0x0090` is `holder<MarketData>` at vtable `0x121D740`.
+- Case164 / KDAT candidate `0x00A4` is `holder<Animation>` at vtable `0x121D980`. Correct prior note: `0x121D920` is `holder<TPoint<int>>` for cases 125/163/166/167.
+- Cases103/134 are `holder<bool>` at `0x121DB00`; handler writes true with zero serialized payload.
+- Case100's direct reader is opacity: U8 multiplied by exactly 0.01 and stored float at ThingType+0x8C. Candidate KDAT `0x0064 | U8` is strongly supported but still needs sequential parse.
+- The parser's virtual slot 1 (`[vtable+8]`) is deletion/cleanup of previous extension objects, not a semantic consumer. Do not infer attribute meaning from these destructor snippets.
+- Full report and type map: `Saidas/pxg_native_parser_itanium_rtti_audit_20261223.md`.
+
+**Redemption 10.98 compatibility:** stock `ThingType::unserialize` does not consume an opacity payload; it loads opacity from OTML. Never emit serialized ID101 followed by U8 into an unpatched reader. If opacity must enter DAT, patch the target client to read the U8 and apply 0.01.
+## Critical blockers before final DAT
+
+1. Prove each KDAT object/group's final ThingType client ID and category (Item, Creature, Effect, Missile); the current object-index/client-ID join remains a candidate.
+2. Decode object-level and group-level metadata, including wrapper prefixes, group count/type, attributes, and unknown PXG extension bytes. Preserve unknown bytes instead of guessing.
+3. Resolve the KDAT A/B placement fields, MarketData's U64/boolean member semantics, and Animation's three payload field meanings/units.
+4. Build a complete contiguous DAT manifest with valid category IDs, attributes, frame groups, animator records, and output SPR sprite IDs.
+5. Validate representative objects in Redemption 10.98 and verify the matching SPR/DAT pair together.
+
+## Immediate next execution
+
+1. Re-check `main` before writes because multiple sessions are committing to the same branch.
+2. Consume the already successful native PE workflow run #8 (run ID `51370044771`, artifact `17679605159`). The 185-case table is now CI-verified; do not rerun it merely to regenerate the same data.
+3. Use `pxg_analyze_native_switch_case_fingerprints.py` and report `Saidas/pxg_native_thingtype_case_reader_fingerprints_20261223.md` as the case-to-reader map.
+4. Consume CI run #121 and artifact `pxg-kdat-native-case-attribute-audit` to verify exact KDAT occurrence/tail counts for zero-payload cases 103/134.
+5. Do not repeat RTTI extraction: 21/21 native classes are resolved. Search for consumers of MarketData, Animation, ThingAnimationTypes, SoundData, and the STL-backed holder types; slot 1 is only cleanup/destruction.
+6. Treat case100 as opacity percent (U8*0.01 -> float at +0x8C); confirm candidate KDAT `0x0064` by sequential parse and decide whether to patch the Redemption reader. Case128/174 KDAT candidates remain weak.
+7. Keep unknown flags and conversions unresolved; only update the DAT manifest after payload semantics, ThingType identity/category and Redemption serialization are proven.
+
+## Do not regress
+
+- Do not rename KDAT/KIDX resources to conventional DAT/SPR based only on the Lua `loadDat`/ `loadSpr` wrappers.
+- Do not feed the candidate object/client-ID join directly into the DAT writer.
+- Do not treat KIDX numbers as native SPR IDs or final Redemption output sprite IDs.
+- Do not convert A/B to X/Y, crop offsets, or DAT coordinates without proof.
+- Do not describe the partial SPR or the tested DAT writer as a completed PXG asset pair.
+
+
+## Continuation checkpoint: additional KDAT/native parser audits (2026-12-23)
+
+The following work has since completed and is already committed:
+
+- CI run #122 (51382571916) added the full case-164 / `0x00A4` physical-gap audit. It found 4,082 candidates, 1,369 exact six-byte gap-tail records, and 1,345/1,369 (98.25%) before multi-phase groups. Exact-tail payloads: first U8 0=844/1=525; second U8 bool 0=182/1=1,187; final U16 has 44 values, led by 100=382, 0=378, 150=117, 175=89, 200=78. Semantics/units remain unknown. See `Saidas/pxg_kdat_a4_field_distribution_analysis_20261223.md`.
+- CI run #123 (51383193941) added a direct-reader candidate scan for cases 100, 128 and 174 and retained the full physical gap manifest. Case 100 / candidate `0x0064 | U8`: 4,260 occurrences, 246 exact gap tails, 58 objects; 54/58 objects have consistent values across their exact-tail groups. Values are dominated by 80 (151), 0 (53), 70 (32). Native code scales U8 to float and stores at ThingType+0x8C; exact scalar constant extraction is pending. Case 128 / `0x0080 | U32` and case 174 / `0x00AE | U64` have no exact-tail matches. See `Saidas/pxg_kdat_direct_reader_case_candidate_analysis_20261223.md`.
+- Case 144, 164 and zero-payload 103/134 native object layouts are documented in `Saidas/pxg_native_case_object_layouts_20261223.md`. These are native in-memory structures, not Redemption DAT layouts.
+- The first RTTI audit (run #8, 51382721628) found 13 vtable candidates but resolved zero class names. The first scanner missed case-144's vtable store shape and assumed only a 32-bit COL locator. The audit was corrected to match any object base register, try 32-bit RVA and 64-bit VA locator slots, and extract case-100's RIP-relative scalar constant. New native scan runs #51384304406 and #51384334508 were in progress at this checkpoint; check their artifacts before concluding whether RTTI/scalar extraction worked.
+
+Do not repeat the successful full-gap audits for 0x00A4, 0x0090, 0x0067 and 0x0086 unless the source data or parser changes. Next priority is to consume the corrected RTTI/scalar artifact, then use the full gap manifest to test other direct-reader cases. The final DAT blockers remain ThingType ID/category mapping, A/B placement, and verified animation conversion.
+
+
+## Latest native PE result: case 100 scalar and vtable targets (2026-12-23)
+
+CI run #51384334508 completed successfully. The corrected vtable detector now finds 21 candidates, including the previously missed case-144 vtable at RVA `0x121D740`. The standard MSVC RTTI resolver still finds zero class descriptors because every preceding 4-byte slot is `01 00 00 00`, not a valid COL RVA. Do not rerun the same RTTI scan without a new locator hypothesis.
+
+The same run resolved case 100's scalar constant: RVA `0xFE5010`, bytes `7b 14 ae 47 e1 7a 84 3f`, double **0.01**. The native field is `float(U8 * 0.01)` stored at ThingType +0x8C. This is percentage-like normalization, but the property name is still unknown.
+
+Useful first virtual method targets from the artifact:
+- Case 144 vtable `0x121D740`: `0xBAF7C0`, `0xBAF780`, `0xCA7660`, `0xCA7670`.
+- Cases 103/134 vtable `0x121DB00`: `0xBAFE20`, `0xBAFE10`, `0xCA7F60`, `0xCA7F70`.
+- Case 164 vtable `0x121D920`: `0xBAF980`, `0xBAF970`, `0xCA7A10`, `0xCA7A20`.
+- Case 174 vtable `0x121DBF0`: `0xBAFEC0`, `0xBAFEB0`, `0xCA80A0`, `0xCA80B0`.
+
+Next useful native step: disassemble these virtual method targets and compare their behavior/field offsets. The raw PE is available only inside the native workflow, so add the disassembly/export to `.github/workflows/pxg-native-pe-xrefs.yml` rather than asking for a repeated local capture. Continue to preserve unknown attribute meanings and do not write them into the DAT manifest.
+
+
+## Runtime category enumeration and partial SPR checkpoint (2026-12-23)
+
+- The latest animation LuaJIT disassembly (run `51397108930`, artifact `17690556575`) shows both 64-bit and 32-bit prototype 25 calling `g_things:getThingTypes(category)` for Creature, Effect and Missile, then measuring the returned table with `table.size`. Query Item separately; it is not part of that UI branch. The enum values are Item=0, Creature=1, Effect=2, Missile=3. This gives us a concrete candidate path to enumerate the actual per-category IDs at runtime, but no live key/value dump has been collected yet. See `Saidas/pxg_getthingtypes_category_enumeration_path_20261223.md`.
+- The latest validated partial SPR artifact from run `51362816778` / artifact `17674907900` is 135,625,953 bytes, signature `0x57BBD603`, SHA-256 `0f529d841f0816acafbb79301359e3a353ed5741d136810b27f8d99fee887c85`; independent validation: 68,906 sprite slots, 64,013 valid nonzero RLE records, 4,893 blank offsets, zero errors. All 55,258 KDAT reference rows still point only to outer-parent tile sets; KIDX intra-DEFLATE crop/subimage resolution and visual alignment remain pending. It is not a final SPR and has no matching DAT.
+- Immediate next step: capture `g_things:getThingTypes` for all four valid categories from the running PXG client and preserve every returned key/value. Do not infer per-ID categories from taxonomy labels, sequential ranges, or UI count adjustments.
+
+
+### Native `getThingTypes` signature corroborated (2026-12-23)
+
+The 64-bit native PE scan from run `51387790539` exposes binder templates for `ThingTypeManager` and `ThingCategory`: a singleton member adapter takes `ThingCategory` and returns `const vector<shared_ptr<ThingType>>&` (RVA `0x12032A0`), with a matching Lua binder specialization at RVA `0x11D9740`. This is independent native evidence for the category-filtered getter used by LuaJIT. It does not reveal member IDs; runtime enumeration remains the next step. Full evidence is in `Saidas/pxg_getthingtypes_category_enumeration_path_20261223.md`.
+
+
+### Exact native category getter registration (2026-12-23)
+
+The successful native scan run `51401509241` resolves the registration in the `g_things` setup function: name `getThingTypes` assembled at RVA `0x28658D/0x2865A4`, owner `g_things` at `0x2865B3`, bound-method object at `0x285070`, and generic member binding thunk `0xBED310` called at `0x2865F8`. Type evidence confirms `ThingTypeManager(ThingCategory) -> const vector<shared_ptr<ThingType>>&`. This establishes the exact native API, not the returned runtime IDs. The bound object representation and all category contents remain to be recovered. See `Saidas/pxg_getthingtypes_native_registration_audit_20261223.md`.
+
+
+### Getter bound-object PE inspection tool (2026-12-23)
+
+- Added `pxg_audit_getthingtypes_binding_target.py` to inspect the static 64-byte region at RVA `0x285070`, which the verified `g_things:getThingTypes` registration references.
+- It revalidates the exact getter-name immediates, `g_things` owner string, LEA destination and wrapper call before dumping the object. QWORD candidates are checked against the PE image and runtime-function table; candidate values are not automatically treated as code pointers.
+- Both native PE and Python syntax workflows now compile/test it; native CI executes it on the pinned PE and uploads the JSON/Markdown report.
+- Latest corrected-script run: `51403288938` on commit `0574a12af549d2fb8842f7df5103e0c5d8176333` (pending at this checkpoint).
+- Once CI finishes, inspect whether the member target resolves. If it does, determine whether the function returns the category vector and then capture its four member sets. If it does not, use the saved raw object bytes to plan a runtime hook; do not guess the pointer representation.

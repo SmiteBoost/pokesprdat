@@ -1,0 +1,76 @@
+name: PXG native PE loader xrefs
+
+on:
+  push:
+    paths:
+      - "pxg_scan_native_pe_loader_xrefs.py"
+      - "pxg_audit_native_parser_vtable_rtti.py"
+      - "pxg_audit_getthingtypes_binding_target.py"
+      - "pxgme.exe"
+      - "win32/pxgme32.exe"
+      - ".github/workflows/pxg-native-pe-xrefs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan-native-loader:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Capstone
+        run: python -m pip install --disable-pip-version-check capstone
+      - name: Compile PE scanner and RTTI audit
+        run: |
+          python -m py_compile pxg_scan_native_pe_loader_xrefs.py
+          python -m py_compile pxg_audit_native_parser_vtable_rtti.py
+          python -m py_compile pxg_audit_getthingtypes_binding_target.py
+      - name: Run parser vtable RTTI self-test
+        run: python pxg_audit_native_parser_vtable_rtti.py --self-test
+      - name: Run getThingTypes bound-object audit self-test
+        run: python pxg_audit_getthingtypes_binding_target.py --self-test
+      - name: Scan both client executables and audit parser RTTI
+        run: |
+          python pxg_scan_native_pe_loader_xrefs.py
+          python pxg_audit_native_parser_vtable_rtti.py
+          python pxg_audit_getthingtypes_binding_target.py
+      - name: Upload native loader xref reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-native-pe-loader-xrefs
+          path: |
+            Saidas/pxg_native_pe_loader_xrefs_20261223/**/candidate_strings.csv
+            Saidas/pxg_native_pe_loader_xrefs_20261223/**/string_xrefs.csv
+            Saidas/pxg_native_pe_loader_xrefs_20261223/**/data_pointer_slots.csv
+            Saidas/pxg_native_pe_loader_xrefs_20261223/**/pointer_slot_code_xrefs.csv
+            Saidas/pxg_native_pe_loader_xrefs_20261223/**/raw_keyword_hits.csv
+            Saidas/pxg_native_pe_loader_xrefs_20261223/**/raw_hit_functions.json
+            Saidas/pxg_native_pe_loader_xrefs_20261223/**/raw_function_call_target_xrefs.csv
+            Saidas/pxg_native_pe_loader_xrefs_20261223/**/raw_called_functions.json
+            Saidas/pxg_native_pe_loader_xrefs_20261223/**/xref_functions.json
+            Saidas/pxg_native_pe_loader_xrefs_20261223/**/call_target_xrefs.csv
+            Saidas/pxg_native_pe_loader_xrefs_20261223/**/called_functions.json
+            Saidas/pxg_native_pe_loader_xrefs_20261223/**/switch_tables.json
+            Saidas/pxg_native_pe_loader_xrefs_20261223/**/switch_cases.csv
+
+            Saidas/pxg_native_pe_loader_xrefs_20261223/**/thingtype_u16_dispatch.csv
+            Saidas/pxg_native_pe_loader_xrefs_20261223/**/thingtype_u16_dispatch.json
+            Saidas/pxg_native_pe_loader_xrefs_20261223/pxgme/thingtype_parser_vtable_rtti.csv
+            Saidas/pxg_native_pe_loader_xrefs_20261223/pxgme/thingtype_parser_vtable_rtti.json
+            Saidas/pxg_native_pe_loader_xrefs_20261223/pxgme/thingtype_parser_vtable_rtti.md
+            Saidas/pxg_native_pe_loader_xrefs_20261223/pxgme/thingtype_parser_vtable_methods.json
+            Saidas/pxg_native_pe_loader_xrefs_20261223/pxgme/thingtype_parser_vtable_methods.md
+
+            Saidas/pxg_native_pe_loader_xrefs_20261223/**/native_pe_xref_report.md
+            Saidas/pxg_native_pe_loader_xrefs_20261223/summary.json
+            Saidas/pxg_getthingtypes_binding_target_20261223/**
+          if-no-files-found: error

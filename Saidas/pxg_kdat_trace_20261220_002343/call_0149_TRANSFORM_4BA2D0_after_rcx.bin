@@ -1,0 +1,6 @@
+AttachmentReward < Panel
+  id: attachmentReward
+  width: 55sp
+  image-source: images/attachmentBG
+  phantom: false
+  image-aspec

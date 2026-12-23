@@ -1,0 +1,97 @@
+PXG KDAT - VALIDACAO CRUZADA DAS REFERENCIAS U24 COM KIDX/SPR
+Data: 2026-12-22
+Repositorio: SmiteBoost/pxgfiles
+
+RESULTADO
+A estrutura candidata de 8 bytes foi cruzada com all_shards_mapping.csv.
+
+Formato testado:
+  bytes +0..1 = u16 LE (X candidato)
+  bytes +2..4 = u24 LE (KIDX sprite index)
+  byte  +5    = flags/reservado (zero nos runs)
+  bytes +6..7 = u16 LE (Y candidato)
+
+Filtro de runs:
+- X e Y entre 1 e 64
+- byte +5 igual a zero
+- u24 entre 2967 e 294903
+- entradas contiguas com stride 8
+- run minimo de 4 entradas
+
+RESULTADOS QUANTITATIVOS
+- Segmentos KDAT analisados: 2.966
+- Runs contiguos detectados: 2.542
+- Entradas dentro desses runs: 26.579
+- Indices de sprite unicos: 9.809
+- Indices unicos encontrados no all_shards_mapping.csv: 9.809 (100%)
+- Indices com status MATCH e delta dentro do payload do registro pai: 9.787
+- Indices com delta negativo relativo ao inicio do payload: 22
+- Indices sem linha no mapeamento: 0
+- Registros SPR pais distintos tocados pelos 9.809 indices: 7.840
+
+Os 22 casos com delta negativo nao sao tratados como validacao positiva de payload: o offset KIDX cai alguns bytes antes do payload calculado para o registro pai (valores entre -2 e -8). Eles precisam ser investigados separadamente. Os outros 9.787 casos apontam para dentro do payload comprimido do registro pai.
+
+DISTRIBUICAO POR SHARD
+shard 0: 94
+shard 1: 353
+shard 2: 491
+shard 3: 337
+shard 4: 372
+shard 5: 761
+shard 6: 400
+shard 7: 164
+shard 8: 214
+shard 9: 173
+shard 10: 215
+shard 11: 210
+shard 12: 217
+shard 13: 127
+shard 16: 7
+shard 17: 61
+shard 18: 62
+shard 19: 77
+shard 20: 15
+shard 21: 218
+shard 22: 121
+shard 23: 69
+shard 24: 236
+shard 25: 68
+shard 26: 324
+shard 27: 398
+shard 28: 701
+shard 29: 68
+shard 30: 189
+shard 31: 152
+shard 32: 44
+shard 33: 57
+shard 34: 160
+shard 35: 175
+shard 36: 190
+shard 37: 93
+shard 38: 718
+shard 39: 128
+shard 40: 241
+shard 41: 730
+shard 42: 143
+shard 43: 24
+shard 44: 212
+
+EXEMPLOS DE RUNS
+- object 1118 / record 1117: 140 entradas; X=23, Y=27; indices iniciais 212189,212190,212191,212192,212193...
+- object 1447 / record 1447: 74 entradas; X=8, Y=10; indices iniciais 287333,287334,287335,287336,287337...
+- object 1988 / record 1988: 159 entradas; X=31, Y=30; indices alternados 103762,103759...
+- object 2860 / record 2860: 97 entradas; X=11, Y=22; indices iniciais 156881,156882,156882...
+
+INTERPRETACAO
+O campo u24 em +2..4 nao parece ser um inteiro aleatorio: os 9.809 valores unicos observados existem todos no intervalo de indices KIDX de sprite e todos possuem entrada MATCH no mapeamento para os shards SPR. Em 9.787 casos, o offset mapeado cai dentro do payload do registro pai. Isso valida fortemente que o campo de 3 bytes representa um indice de sprite KIDX.
+
+A interpretacao de X/Y como coordenadas ou deslocamentos continua candidata. A semantica do byte +5 tambem nao esta fechada. O formato de 8 bytes esta validado como estrutura repetitiva de referencia a sprite, mas ainda nao como descricao completa de um objeto.
+
+PROXIMOS PASSOS
+1. Correlacionar os 9.787 indices com a decomposicao dos payloads SPR e determinar o significado do delta_payload.
+2. Capturar o parser nativo para observar como o indice u24 e os campos X/Y sao consumidos.
+3. Identificar cabecalhos/atributos antes e depois dos arrays de 8 bytes para reconstruir cada tipo de objeto.
+4. Implementar exportacao de objetos para o formato DAT do OTClient Redemption apenas depois de fechar o esquema dos atributos.
+
+CONCLUSAO
+A descoberta anterior foi fortalecida: existe uma estrutura de 8 bytes no KDAT com um campo u24 que corresponde a indices reais do KIDX/SPR. Foram validados 9.787 indices unicos dentro de payloads SPR pais e nenhum indice ficou sem correspondencia no mapeamento. Ainda nao ha um .dat/.spr final compativel; esta etapa valida as referencias, nao a conversao integral.

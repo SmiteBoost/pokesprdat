@@ -1,0 +1,5 @@
+InstancesList < UIScrollArea
+  padding: 2
+  image-source: /assets/images_ui/square_border
+  image-border: 2
+  image-repeated: tr

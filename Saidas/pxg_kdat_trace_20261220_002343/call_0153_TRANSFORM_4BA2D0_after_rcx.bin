@@ -1,0 +1,5 @@
+DepositWindow < MainWindow
+  size: 500sp 320sp
+  visible: false
+  @slot onEscape: closeDepositWindow()
+  @slotRet onEnter: depos

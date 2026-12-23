@@ -1,0 +1,123 @@
+{"event": "MODULE", "base": "0x7ff73ba30000", "start": "0x7ff73bccc9f0", "end": "0x7ff73bcccc30"}
+{"event": "INS", "rva": "0x29c9f0", "address": "0x7ff73bccc9f0", "size": 2, "mnemonic": "push", "operands": "r15"}
+{"event": "INS", "rva": "0x29c9f2", "address": "0x7ff73bccc9f2", "size": 2, "mnemonic": "push", "operands": "r14"}
+{"event": "INS", "rva": "0x29c9f4", "address": "0x7ff73bccc9f4", "size": 2, "mnemonic": "push", "operands": "r13"}
+{"event": "INS", "rva": "0x29c9f6", "address": "0x7ff73bccc9f6", "size": 2, "mnemonic": "push", "operands": "r12"}
+{"event": "INS", "rva": "0x29c9f8", "address": "0x7ff73bccc9f8", "size": 1, "mnemonic": "push", "operands": "rbp"}
+{"event": "INS", "rva": "0x29c9f9", "address": "0x7ff73bccc9f9", "size": 1, "mnemonic": "push", "operands": "rdi"}
+{"event": "INS", "rva": "0x29c9fa", "address": "0x7ff73bccc9fa", "size": 1, "mnemonic": "push", "operands": "rsi"}
+{"event": "INS", "rva": "0x29c9fb", "address": "0x7ff73bccc9fb", "size": 1, "mnemonic": "push", "operands": "rbx"}
+{"event": "INS", "rva": "0x29c9fc", "address": "0x7ff73bccc9fc", "size": 7, "mnemonic": "sub", "operands": "rsp, 0x288"}
+{"event": "INS", "rva": "0x29ca03", "address": "0x7ff73bccca03", "size": 8, "mnemonic": "mov", "operands": "rdi, qword ptr [rsp + 0x300]"}
+{"event": "INS", "rva": "0x29ca0b", "address": "0x7ff73bccca0b", "size": 8, "mnemonic": "mov", "operands": "r14d, dword ptr [rsp + 0x308]"}
+{"event": "INS", "rva": "0x29ca13", "address": "0x7ff73bccca13", "size": 8, "mnemonic": "mov", "operands": "dword ptr [rsp + 0x2e0], r8d"}
+{"event": "INS", "rva": "0x29ca1b", "address": "0x7ff73bccca1b", "size": 3, "mnemonic": "mov", "operands": "rbx, rcx"}
+{"event": "INS", "rva": "0x29ca1e", "address": "0x7ff73bccca1e", "size": 3, "mnemonic": "mov", "operands": "rbp, rdx"}
+{"event": "INS", "rva": "0x29ca21", "address": "0x7ff73bccca21", "size": 8, "mnemonic": "mov", "operands": "qword ptr [rsp + 0x2e8], r9"}
+{"event": "INS", "rva": "0x29ca29", "address": "0x7ff73bccca29", "size": 3, "mnemonic": "test", "operands": "r8d, r8d"}
+{"event": "INS", "rva": "0x29ca2c", "address": "0x7ff73bccca2c", "size": 6, "mnemonic": "je", "operands": "0x7ff73bcccc30"}
+{"event": "INS", "rva": "0x29ca32", "address": "0x7ff73bccca32", "size": 3, "mnemonic": "mov", "operands": "rcx, qword ptr [rdi]"}
+{"event": "INS", "rva": "0x29ca35", "address": "0x7ff73bccca35", "size": 3, "mnemonic": "test", "operands": "rcx, rcx"}
+{"event": "INS", "rva": "0x29ca38", "address": "0x7ff73bccca38", "size": 6, "mnemonic": "je", "operands": "0x7ff73bcccc08"}
+{"event": "INS", "rva": "0x29ca3e", "address": "0x7ff73bccca3e", "size": 5, "mnemonic": "call", "operands": "0x7ff73bea0070"}
+{"event": "INS", "rva": "0x29ca43", "address": "0x7ff73bccca43", "size": 3, "mnemonic": "mov", "operands": "rcx, qword ptr [rdi]"}
+{"event": "INS", "rva": "0x29ca46", "address": "0x7ff73bccca46", "size": 4, "mnemonic": "xor", "operands": "ax, 0xface"}
+{"event": "INS", "rva": "0x29ca4a", "address": "0x7ff73bccca4a", "size": 4, "mnemonic": "movzx", "operands": "r15d, ax"}
+{"event": "INS", "rva": "0x29ca4e", "address": "0x7ff73bccca4e", "size": 5, "mnemonic": "call", "operands": "0x7ff73bea0070"}
+{"event": "INS", "rva": "0x29ca53", "address": "0x7ff73bccca53", "size": 4, "mnemonic": "xor", "operands": "ax, 0xface"}
+{"event": "INS", "rva": "0x29ca57", "address": "0x7ff73bccca57", "size": 5, "mnemonic": "mov", "operands": "ecx, 0x40"}
+{"event": "INS", "rva": "0x29ca5c", "address": "0x7ff73bccca5c", "size": 3, "mnemonic": "movzx", "operands": "esi, ax"}
+{"event": "INS", "rva": "0x29ca5f", "address": "0x7ff73bccca5f", "size": 5, "mnemonic": "call", "operands": "0x7ff73c91f700"}
+{"event": "INS", "rva": "0x29ca64", "address": "0x7ff73bccca64", "size": 8, "mnemonic": "lea", "operands": "r13, [rsp + 0xc0]"}
+{"event": "INS", "rva": "0x29ca6c", "address": "0x7ff73bccca6c", "size": 3, "mnemonic": "mov", "operands": "rcx, rax"}
+{"event": "INS", "rva": "0x29ca6f", "address": "0x7ff73bccca6f", "size": 3, "mnemonic": "mov", "operands": "r12, rax"}
+{"event": "INS", "rva": "0x29ca72", "address": "0x7ff73bccca72", "size": 8, "mnemonic": "mov", "operands": "dword ptr [rsp + 0xc0], r15d"}
+{"event": "INS", "rva": "0x29ca7a", "address": "0x7ff73bccca7a", "size": 3, "mnemonic": "mov", "operands": "rdx, r13"}
+{"event": "INS", "rva": "0x29ca7d", "address": "0x7ff73bccca7d", "size": 7, "mnemonic": "mov", "operands": "dword ptr [rsp + 0xc4], esi"}
+{"event": "INS", "rva": "0x29ca84", "address": "0x7ff73bccca84", "size": 5, "mnemonic": "call", "operands": "0x7ff73bc70240"}
+{"event": "INS", "rva": "0x29ca89", "address": "0x7ff73bccca89", "size": 3, "mnemonic": "mov", "operands": "rcx, r12"}
+{"event": "INS", "rva": "0x29ca8c", "address": "0x7ff73bccca8c", "size": 5, "mnemonic": "call", "operands": "0x7ff73bee73a0"}
+{"event": "INS", "rva": "0x29ca91", "address": "0x7ff73bccca91", "size": 7, "mnemonic": "movzx", "operands": "eax, byte ptr [rip + 0x111a700]"}
+{"event": "INS", "rva": "0x29ca98", "address": "0x7ff73bccca98", "size": 2, "mnemonic": "test", "operands": "al, al"}
+{"event": "INS", "rva": "0x29ca9a", "address": "0x7ff73bccca9a", "size": 2, "mnemonic": "jne", "operands": "0x7ff73bcccaf0"}
+{"event": "INS", "rva": "0x29ca9c", "address": "0x7ff73bccca9c", "size": 7, "mnemonic": "lea", "operands": "rcx, [rip + 0x111a6f5]"}
+{"event": "INS", "rva": "0x29caa3", "address": "0x7ff73bcccaa3", "size": 5, "mnemonic": "call", "operands": "0x7ff73c91fc40"}
+{"event": "INS", "rva": "0x29caa8", "address": "0x7ff73bcccaa8", "size": 2, "mnemonic": "test", "operands": "eax, eax"}
+{"event": "INS", "rva": "0x29caaa", "address": "0x7ff73bcccaaa", "size": 2, "mnemonic": "je", "operands": "0x7ff73bcccaf0"}
+{"event": "INS", "rva": "0x29caac", "address": "0x7ff73bcccaac", "size": 7, "mnemonic": "mov", "operands": "rax, qword ptr [rip + 0xd4a10d]"}
+{"event": "INS", "rva": "0x29cab3", "address": "0x7ff73bcccab3", "size": 5, "mnemonic": "mov", "operands": "ecx, 8"}
+{"event": "INS", "rva": "0x29cab8", "address": "0x7ff73bcccab8", "size": 7, "mnemonic": "mov", "operands": "qword ptr [rip + 0x111a6e1], rax"}
+{"event": "INS", "rva": "0x29cabf", "address": "0x7ff73bcccabf", "size": 5, "mnemonic": "call", "operands": "0x7ff73c91f6c0"}
+{"event": "INS", "rva": "0x29cac4", "address": "0x7ff73bcccac4", "size": 7, "mnemonic": "lea", "operands": "rcx, [rip - 0x46b]"}
+{"event": "INS", "rva": "0x29cacb", "address": "0x7ff73bcccacb", "size": 7, "mnemonic": "mov", "operands": "qword ptr [rip + 0x111a6d6], rax"}
+{"event": "INS", "rva": "0x29cad2", "address": "0x7ff73bcccad2", "size": 5, "mnemonic": "call", "operands": "0x7ff73ba31410"}
+{"event": "INS", "rva": "0x29cad7", "address": "0x7ff73bcccad7", "size": 7, "mnemonic": "lea", "operands": "rcx, [rip + 0x111a6ba]"}
+{"event": "INS", "rva": "0x29cade", "address": "0x7ff73bcccade", "size": 5, "mnemonic": "call", "operands": "0x7ff73c91fd80"}
+{"event": "INS", "rva": "0x29cae3", "address": "0x7ff73bcccae3", "size": 11, "mnemonic": "nop", "operands": "word ptr cs:[rax + rax]"}
+{"event": "INS", "rva": "0x29caee", "address": "0x7ff73bcccaee", "size": 2, "mnemonic": "nop", "operands": ""}
+{"event": "INS", "rva": "0x29caf0", "address": "0x7ff73bcccaf0", "size": 5, "mnemonic": "mov", "operands": "rax, qword ptr [r12 + 0x18]"}
+{"event": "INS", "rva": "0x29caf5", "address": "0x7ff73bcccaf5", "size": 3, "mnemonic": "mov", "operands": "rcx, qword ptr [rdi]"}
+{"event": "INS", "rva": "0x29caf8", "address": "0x7ff73bcccaf8", "size": 5, "mnemonic": "mov", "operands": "qword ptr [rsp + 0x48], rax"}
+{"event": "INS", "rva": "0x29cafd", "address": "0x7ff73bcccafd", "size": 5, "mnemonic": "call", "operands": "0x7ff73bea0130"}
+{"event": "INS", "rva": "0x29cb02", "address": "0x7ff73bcccb02", "size": 3, "mnemonic": "mov", "operands": "r8d, eax"}
+{"event": "INS", "rva": "0x29cb05", "address": "0x7ff73bcccb05", "size": 3, "mnemonic": "mov", "operands": "r10d, eax"}
+{"event": "INS", "rva": "0x29cb08", "address": "0x7ff73bcccb08", "size": 7, "mnemonic": "xor", "operands": "r8d, 0xbabaca11"}
+{"event": "INS", "rva": "0x29cb0f", "address": "0x7ff73bcccb0f", "size": 7, "mnemonic": "cmp", "operands": "r8d, 0xffffff"}
+{"event": "INS", "rva": "0x29cb16", "address": "0x7ff73bcccb16", "size": 6, "mnemonic": "ja", "operands": "0x7ff73bcccc50"}
+{"event": "INS", "rva": "0x29cb1c", "address": "0x7ff73bcccb1c", "size": 7, "mnemonic": "cmp", "operands": "r8d, dword ptr [rip + 0x111a67d]"}
+{"event": "INS", "rva": "0x29cb23", "address": "0x7ff73bcccb23", "size": 7, "mnemonic": "mov", "operands": "rdx, qword ptr [rip + 0x111a67e]"}
+{"event": "INS", "rva": "0x29cb2a", "address": "0x7ff73bcccb2a", "size": 2, "mnemonic": "je", "operands": "0x7ff73bcccb47"}
+{"event": "INS", "rva": "0x29cb2c", "address": "0x7ff73bcccb2c", "size": 7, "mnemonic": "cmp", "operands": "dword ptr [rip + 0x111a671], r8d"}
+{"event": "INS", "rva": "0x29cb33", "address": "0x7ff73bcccb33", "size": 6, "mnemonic": "jb", "operands": "0x7ff73bccceb8"}
+{"event": "INS", "rva": "0x29cb39", "address": "0x7ff73bcccb39", "size": 7, "mnemonic": "mov", "operands": "rdx, qword ptr [rip + 0x111a668]"}
+{"event": "INS", "rva": "0x29cb40", "address": "0x7ff73bcccb40", "size": 7, "mnemonic": "mov", "operands": "dword ptr [rip + 0x111a659], r8d"}
+{"event": "INS", "rva": "0x29cb47", "address": "0x7ff73bcccb47", "size": 3, "mnemonic": "mov", "operands": "rcx, qword ptr [rdi]"}
+{"event": "INS", "rva": "0x29cb4a", "address": "0x7ff73bcccb4a", "size": 6, "mnemonic": "mov", "operands": "r9d, 1"}
+{"event": "INS", "rva": "0x29cb50", "address": "0x7ff73bcccb50", "size": 5, "mnemonic": "mov", "operands": "dword ptr [rsp + 0x58], r10d"}
+{"event": "INS", "rva": "0x29cb55", "address": "0x7ff73bcccb55", "size": 5, "mnemonic": "mov", "operands": "dword ptr [rsp + 0x50], r8d"}
+{"event": "INS", "rva": "0x29cb5a", "address": "0x7ff73bcccb5a", "size": 5, "mnemonic": "call", "operands": "0x7ff73be9fca0"}
+{"event": "INS", "rva": "0x29cb5f", "address": "0x7ff73bcccb5f", "size": 8, "mnemonic": "mov", "operands": "rax, qword ptr [rsp + 0x2e8]"}
+{"event": "INS", "rva": "0x29cb67", "address": "0x7ff73bcccb67", "size": 5, "mnemonic": "mov", "operands": "r8d, dword ptr [rsp + 0x50]"}
+{"event": "INS", "rva": "0x29cb6c", "address": "0x7ff73bcccb6c", "size": 5, "mnemonic": "mov", "operands": "r10d, dword ptr [rsp + 0x58]"}
+{"event": "INS", "rva": "0x29cb71", "address": "0x7ff73bcccb71", "size": 2, "mnemonic": "mov", "operands": "edx, eax"}
+{"event": "INS", "rva": "0x29cb73", "address": "0x7ff73bcccb73", "size": 6, "mnemonic": "xor", "operands": "edx, 0xdeadbeef"}
+{"event": "INS", "rva": "0x29cb79", "address": "0x7ff73bcccb79", "size": 5, "mnemonic": "cmp", "operands": "r14w, 4"}
+{"event": "INS", "rva": "0x29cb7e", "address": "0x7ff73bcccb7e", "size": 2, "mnemonic": "jne", "operands": "0x7ff73bcccb8f"}
+{"event": "INS", "rva": "0x29cb80", "address": "0x7ff73bcccb80", "size": 4, "mnemonic": "shr", "operands": "rax, 0x20"}
+{"event": "INS", "rva": "0x29cb84", "address": "0x7ff73bcccb84", "size": 3, "mnemonic": "xor", "operands": "eax, r8d"}
+{"event": "INS", "rva": "0x29cb87", "address": "0x7ff73bcccb87", "size": 5, "mnemonic": "xor", "operands": "eax, 0xbabaca11"}
+{"event": "INS", "rva": "0x29cb8c", "address": "0x7ff73bcccb8c", "size": 3, "mnemonic": "mov", "operands": "r10d, eax"}
+{"event": "INS", "rva": "0x29cb8f", "address": "0x7ff73bcccb8f", "size": 7, "mnemonic": "lea", "operands": "rdi, [rip + 0x111a5aa]"}
+{"event": "INS", "rva": "0x29cb96", "address": "0x7ff73bcccb96", "size": 7, "mnemonic": "mov", "operands": "dword ptr [rsp + 0x80], edx"}
+{"event": "INS", "rva": "0x29cb9d", "address": "0x7ff73bcccb9d", "size": 8, "mnemonic": "lea", "operands": "rdx, [rsp + 0x80]"}
+{"event": "INS", "rva": "0x29cba5", "address": "0x7ff73bcccba5", "size": 3, "mnemonic": "mov", "operands": "rcx, rdi"}
+{"event": "INS", "rva": "0x29cba8", "address": "0x7ff73bcccba8", "size": 5, "mnemonic": "mov", "operands": "dword ptr [rsp + 0x50], r8d"}
+{"event": "INS", "rva": "0x29cbad", "address": "0x7ff73bcccbad", "size": 8, "mnemonic": "mov", "operands": "dword ptr [rsp + 0x84], r10d"}
+{"event": "INS", "rva": "0x29cbb5", "address": "0x7ff73bcccbb5", "size": 5, "mnemonic": "call", "operands": "0x7ff73beea2b0"}
+{"event": "INS", "rva": "0x29cbba", "address": "0x7ff73bcccbba", "size": 5, "mnemonic": "mov", "operands": "r8d, dword ptr [rsp + 0x50]"}
+{"event": "INS", "rva": "0x29cbbf", "address": "0x7ff73bcccbbf", "size": 7, "mnemonic": "mov", "operands": "rdx, qword ptr [rip + 0x111a5e2]"}
+{"event": "INS", "rva": "0x29cbc6", "address": "0x7ff73bcccbc6", "size": 3, "mnemonic": "mov", "operands": "rcx, rdi"}
+{"event": "INS", "rva": "0x29cbc9", "address": "0x7ff73bcccbc9", "size": 5, "mnemonic": "call", "operands": "0x7ff73beea2d0"}
+{"event": "INS", "rva": "0x29cbce", "address": "0x7ff73bcccbce", "size": 4, "mnemonic": "imul", "operands": "esi, r15d"}
+{"event": "INS", "rva": "0x29cbd2", "address": "0x7ff73bcccbd2", "size": 5, "mnemonic": "mov", "operands": "rcx, qword ptr [rsp + 0x48]"}
+{"event": "INS", "rva": "0x29cbd7", "address": "0x7ff73bcccbd7", "size": 5, "mnemonic": "lea", "operands": "rdx, [rsp + 0x60]"}
+{"event": "INS", "rva": "0x29cbdc", "address": "0x7ff73bcccbdc", "size": 7, "mnemonic": "mov", "operands": "r9d, dword ptr [rip + 0x111a5bd]"}
+{"event": "INS", "rva": "0x29cbe3", "address": "0x7ff73bcccbe3", "size": 7, "mnemonic": "mov", "operands": "r8, qword ptr [rip + 0x111a5be]"}
+{"event": "INS", "rva": "0x29cbea", "address": "0x7ff73bcccbea", "size": 3, "mnemonic": "shl", "operands": "esi, 2"}
+{"event": "INS", "rva": "0x29cbed", "address": "0x7ff73bcccbed", "size": 4, "mnemonic": "mov", "operands": "dword ptr [rsp + 0x60], esi"}
+{"event": "INS", "rva": "0x29cbf1", "address": "0x7ff73bcccbf1", "size": 5, "mnemonic": "call", "operands": "0x7ff73c2393b0"}
+{"event": "INS", "rva": "0x29cbf6", "address": "0x7ff73bcccbf6", "size": 2, "mnemonic": "test", "operands": "eax, eax"}
+{"event": "INS", "rva": "0x29cbf8", "address": "0x7ff73bcccbf8", "size": 6, "mnemonic": "jne", "operands": "0x7ff73bccce10"}
+{"event": "INS", "rva": "0x29cbfe", "address": "0x7ff73bcccbfe", "size": 3, "mnemonic": "mov", "operands": "qword ptr [rbx], r12"}
+{"event": "INS", "rva": "0x29cc01", "address": "0x7ff73bcccc01", "size": 2, "mnemonic": "jmp", "operands": "0x7ff73bcccc37"}
+{"event": "INS", "rva": "0x29cc03", "address": "0x7ff73bcccc03", "size": 5, "mnemonic": "nop", "operands": "dword ptr [rax + rax]"}
+{"event": "INS", "rva": "0x29cc08", "address": "0x7ff73bcccc08", "size": 4, "mnemonic": "mov", "operands": "rdx, qword ptr [rdx + 0x10]"}
+{"event": "INS", "rva": "0x29cc0c", "address": "0x7ff73bcccc0c", "size": 4, "mnemonic": "mov", "operands": "rax, qword ptr [rbp + 0x18]"}
+{"event": "INS", "rva": "0x29cc10", "address": "0x7ff73bcccc10", "size": 4, "mnemonic": "lea", "operands": "ecx, [r8 - 1]"}
+{"event": "INS", "rva": "0x29cc14", "address": "0x7ff73bcccc14", "size": 3, "mnemonic": "sub", "operands": "rax, rdx"}
+{"event": "INS", "rva": "0x29cc17", "address": "0x7ff73bcccc17", "size": 4, "mnemonic": "sar", "operands": "rax, 3"}
+{"event": "INS", "rva": "0x29cc1b", "address": "0x7ff73bcccc1b", "size": 3, "mnemonic": "cmp", "operands": "rcx, rax"}
+{"event": "INS", "rva": "0x29cc1e", "address": "0x7ff73bcccc1e", "size": 6, "mnemonic": "jb", "operands": "0x7ff73bccccd0"}
+{"event": "INS", "rva": "0x29cc24", "address": "0x7ff73bcccc24", "size": 11, "mnemonic": "nop", "operands": "word ptr cs:[rax + rax]"}
+{"event": "INS", "rva": "0x29cc2f", "address": "0x7ff73bcccc2f", "size": 1, "mnemonic": "nop", "operands": ""}
+{"event": "DONE", "instructions": 121}

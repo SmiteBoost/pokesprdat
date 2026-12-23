@@ -1,0 +1,18 @@
+{"event": "MODULE", "name": "pxgme.exe", "base": "0x7ff76c770000", "size": 21606400}
+{"event": "REGION", "name": "READ_BACKEND", "rva": "0xabac80", "address": "0x7ff76d22ac80", "size": 768}
+{"event": "REGION", "name": "BUFFER_COPY", "rva": "0x1ae900", "address": "0x7ff76c91e900", "size": 640}
+{"event": "REGION", "name": "STACK_1BE38E", "rva": "0x1be300", "address": "0x7ff76c92e300", "size": 576}
+{"event": "REGION", "name": "STACK_1C9242", "rva": "0x1c91c0", "address": "0x7ff76c9391c0", "size": 576}
+{"event": "REGION", "name": "STACK_1BB646", "rva": "0x1bb580", "address": "0x7ff76c92b580", "size": 576}
+{"event": "REGION", "name": "STACK_1BB9CC", "rva": "0x1bb900", "address": "0x7ff76c92b900", "size": 576}
+{"event": "REGION", "name": "STACK_1044DA", "rva": "0x104380", "address": "0x7ff76c874380", "size": 576}
+{"event": "REGION", "name": "STACK_1079BC", "rva": "0x107900", "address": "0x7ff76c877900", "size": 576}
+{"event": "REGION", "name": "STACK_FBEBF", "rva": "0xfbe40", "address": "0x7ff76c86be40", "size": 576}
+{"event": "REGION", "name": "STACK_FEFE8", "rva": "0xfef60", "address": "0x7ff76c86ef60", "size": 576}
+{"event": "REGION", "name": "STACK_150A32", "rva": "0x150950", "address": "0x7ff76c8c0950", "size": 576}
+{"event": "REGION", "name": "STACK_1513FA", "rva": "0x151330", "address": "0x7ff76c8c1330", "size": 576}
+{"event": "REGION", "name": "STACK_150A4C", "rva": "0x1509c0", "address": "0x7ff76c8c09c0", "size": 576}
+{"event": "REGION", "name": "KNOWN_STREAM_READER", "rva": "0x45bb40", "address": "0x7ff76cbcbb40", "size": 640}
+{"event": "REGION", "name": "KNOWN_STREAM_CALLER", "rva": "0x986a80", "address": "0x7ff76d0f6a80", "size": 640}
+{"event": "XREFS", "count": 16, "items": [{"call_rva": "0x98db", "call_address": "0x7ff76c7798db", "target_rva": "0x45bb40", "target_address": "0x7ff76cbcbb40"}, {"call_rva": "0x1161e", "call_address": "0x7ff76c78161e", "target_rva": "0x45bb40", "target_address": "0x7ff76cbcbb40"}, {"call_rva": "0x18bab", "call_address": "0x7ff76c788bab", "target_rva": "0x45bb40", "target_address": "0x7ff76cbcbb40"}, {"call_rva": "0x1be389", "call_address": "0x7ff76c92e389", "target_rva": "0x45bb40", "target_address": "0x7ff76cbcbb40"}, {"call_rva": "0x1f0c2d", "call_address": "0x7ff76c960c2d", "target_rva": "0x45bb40", "target_address": "0x7ff76cbcbb40"}, {"call_rva": "0x216b45", "call_address": "0x7ff76c986b45", "target_rva": "0x45bb40", "target_address": "0x7ff76cbcbb40"}, {"call_rva": "0x242119", "call_address": "0x7ff76c9b2119", "target_rva": "0x45bb40", "target_address": "0x7ff76cbcbb40"}, {"call_rva": "0x3ecdbb", "call_address": "0x7ff76cb5cdbb", "target_rva": "0x45bb40", "target_address": "0x7ff76cbcbb40"}, {"call_rva": "0x3ed48b", "call_address": "0x7ff76cb5d48b", "target_rva": "0x45bb40", "target_address": "0x7ff76cbcbb40"}, {"call_rva": "0x45bdbe", "call_address": "0x7ff76cbcbdbe", "target_rva": "0x45bb40", "target_address": "0x7ff76cbcbb40"}, {"call_rva": "0x45bfc7", "call_address": "0x7ff76cbcbfc7", "target_rva": "0x45bb40", "target_address": "0x7ff76cbcbb40"}, {"call_rva": "0x45c322", "call_address": "0x7ff76cbcc322", "target_rva": "0x45bb40", "target_address": "0x7ff76cbcbb40"}, {"call_rva": "0x45c4a5", "call_address": "0x7ff76cbcc4a5", "target_rva": "0x45bb40", "target_address": "0x7ff76cbcbb40"}, {"call_rva": "0x45c52f", "call_address": "0x7ff76cbcc52f", "target_rva": "0x45bb40", "target_address": "0x7ff76cbcbb40"}, {"call_rva": "0x48506f", "call_address": "0x7ff76cbf506f", "target_rva": "0x45bb40", "target_address": "0x7ff76cbcbb40"}, {"call_rva": "0x496586", "call_address": "0x7ff76cc06586", "target_rva": "0x45bb40", "target_address": "0x7ff76cbcbb40"}]}
+{"event": "DONE", "regions": 15}

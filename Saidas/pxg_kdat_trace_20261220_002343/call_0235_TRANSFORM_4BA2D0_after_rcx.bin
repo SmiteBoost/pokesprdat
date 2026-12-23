@@ -1,0 +1,5 @@
+CategoryButton < MoveableTabBarButton.h6
+  size: 83sp 40sp
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-top: 5

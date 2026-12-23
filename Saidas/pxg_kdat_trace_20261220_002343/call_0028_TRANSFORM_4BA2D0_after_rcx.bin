@@ -1,0 +1,6 @@
+BootstrapWindow < MainWindow
+  id: bootstrapWindow
+  visible: false
+  layout: anchor
+    fit-children: true
+  @slot onEscape: Hi

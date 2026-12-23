@@ -1,0 +1,50 @@
+PXG - CORRELACAO DE 75 IDS NATIVOS COM OS 45 SHARDS SPR
+Data: 2026-12-22
+Repositorio: SmiteBoost/pxgfiles
+
+METODO
+Para cada evento PARSER_ENTER/IV_INIT_ENTRY/TRANSFORM_ENTRY do arquivo iv_context_20261220_165327.jsonl, foram coletados:
+- sprite_id nativo
+- largura (R15)
+- altura (RSI)
+- comprimento do buffer transformado (length)
+
+Os 45 relatorios things0_report.csv..things44_report.csv foram cruzados pela tupla exata:
+  (compressed_size, width, height)
+
+Isso identifica registros candidatos, mas nao prova identidade do payload: diferentes sprites podem ter as mesmas dimensoes e o mesmo tamanho comprimido. A confirmacao final exige comparar os bytes transformados com o payload do registro SPR.
+
+RESULTADOS
+- IDs nativos no contexto: 75
+- IDs com arquivo sprite_*_before.bin disponivel: 61
+- IDs sem arquivo before.bin: 14
+- Shards SPR pesquisados: 45
+- Registros candidatos totais: 515
+- IDs com pelo menos um candidato: 75
+- IDs com candidato unico pela tupla tamanho+dimensoes: 31
+- IDs com candidatos ambiguos: 44
+
+ATENCAO
+Os 31 casos unicos sao unicos somente dentro da comparacao por tamanho comprimido e dimensoes em todos os 45 relatorios. Nao sao ainda matches criptograficamente confirmados. Os outros 44 IDs possuem mais de um registro SPR com a mesma tupla.
+
+IDs com candidato unico e arquivo BEFORE disponivel: 19.
+
+ARQUIVOS
+- native_capture_candidates_all_shards.csv: lista consolidada de todos os 515 candidatos.
+- native_capture_candidates_shards_00_07.csv
+- native_capture_candidates_shards_08_15.csv
+- native_capture_candidates_shards_16_23.csv
+- native_capture_candidates_shards_24_31.csv
+- native_capture_candidates_shards_32_39.csv
+- native_capture_candidates_shards_40_44.csv
+
+COLUNAS DO CSV CONSOLIDADO
+capture_id,width,height,compressed_size,shard,ordinal,header_offset,payload_offset
+
+payload_offset e calculado como header_offset + 8, conforme o header SPR de 8 bytes.
+
+PROXIMO PASSO TECNICO
+Para os 61 IDs que possuem arquivo BEFORE, aplicar a Salsa8 com a chave/IV registrados no contexto e comparar o buffer transformado byte a byte com cada candidato. Essa comparacao elimina as ambiguidades de tamanho/dimensoes. Para os 14 IDs sem BEFORE, sera necessaria uma nova captura do buffer fonte.
+
+CONCLUSAO
+O cruzamento reduziu a busca de 45 shards para 515 registros candidatos em 75 IDs nativos. 31 IDs tem um unico candidato por tamanho e dimensoes, mas ainda nao podemos chamar esses casos de correspondencias exatas. A validacao por hash/bytes continua sendo a proxima etapa obrigatoria.

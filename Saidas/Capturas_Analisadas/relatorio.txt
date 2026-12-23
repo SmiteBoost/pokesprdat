@@ -1,0 +1,56 @@
+call_0001_buffer_after.bin: ZLIB OK, 4896 bytes, 1224 pixels; dimensoes nao identificadas
+call_0002_buffer_after.bin: DUPLICADO de call_0001_buffer_after.bin
+call_0003_buffer_after.bin: ZLIB OK, 4896 bytes, 1224 pixels; dimensoes nao identificadas
+call_0004_buffer_after.bin: DUPLICADO de call_0001_buffer_after.bin
+call_0005_buffer_after.bin: DUPLICADO de call_0003_buffer_after.bin
+call_0006_buffer_after.bin: DUPLICADO de call_0001_buffer_after.bin
+call_0007_buffer_after.bin: DUPLICADO de call_0003_buffer_after.bin
+call_0008_buffer_after.bin: DUPLICADO de call_0001_buffer_after.bin
+call_0009_buffer_after.bin: DUPLICADO de call_0003_buffer_after.bin
+call_0010_buffer_after.bin: RGBA 33x33, 4356 bytes, PNG SALVO
+call_0011_buffer_after.bin: DUPLICADO de call_0010_buffer_after.bin
+call_0012_buffer_after.bin: ZLIB OK, 672 bytes, 168 pixels; dimensoes nao identificadas
+call_0013_buffer_after.bin: DUPLICADO de call_0010_buffer_after.bin
+call_0014_buffer_after.bin: DUPLICADO de call_0012_buffer_after.bin
+call_0015_buffer_after.bin: DUPLICADO de call_0010_buffer_after.bin
+call_0016_buffer_after.bin: DUPLICADO de call_0012_buffer_after.bin
+call_0017_buffer_after.bin: DUPLICADO de call_0010_buffer_after.bin
+call_0018_buffer_after.bin: DUPLICADO de call_0012_buffer_after.bin
+call_0019_buffer_after.bin: ZLIB OK, 3596 bytes, 899 pixels; dimensoes nao identificadas
+call_0020_buffer_after.bin: DUPLICADO de call_0019_buffer_after.bin
+call_0021_buffer_after.bin: ZLIB OK, 3132 bytes, 783 pixels; dimensoes nao identificadas
+call_0022_buffer_after.bin: DUPLICADO de call_0019_buffer_after.bin
+call_0023_buffer_after.bin: DUPLICADO de call_0021_buffer_after.bin
+call_0024_buffer_after.bin: DUPLICADO de call_0019_buffer_after.bin
+call_0025_buffer_after.bin: DUPLICADO de call_0021_buffer_after.bin
+call_0026_buffer_after.bin: DUPLICADO de call_0019_buffer_after.bin
+call_0027_buffer_after.bin: DUPLICADO de call_0021_buffer_after.bin
+call_0028_buffer_after.bin: ZLIB INVALIDO - Error -3 while decompressing data: incorrect header check
+call_0029_buffer_after.bin: ZLIB OK, 896 bytes, 224 pixels; dimensoes nao identificadas
+call_0030_buffer_after.bin: DUPLICADO de call_0019_buffer_after.bin
+call_0031_buffer_after.bin: DUPLICADO de call_0019_buffer_after.bin
+call_0032_buffer_after.bin: DUPLICADO de call_0021_buffer_after.bin
+call_0033_buffer_after.bin: DUPLICADO de call_0019_buffer_after.bin
+call_0034_buffer_after.bin: DUPLICADO de call_0021_buffer_after.bin
+call_0035_buffer_after.bin: DUPLICADO de call_0019_buffer_after.bin
+call_0036_buffer_after.bin: DUPLICADO de call_0021_buffer_after.bin
+call_0037_buffer_after.bin: DUPLICADO de call_0019_buffer_after.bin
+call_0038_buffer_after.bin: DUPLICADO de call_0021_buffer_after.bin
+call_0039_buffer_after.bin: DUPLICADO de call_0010_buffer_after.bin
+call_0040_buffer_after.bin: DUPLICADO de call_0010_buffer_after.bin
+call_0041_buffer_after.bin: DUPLICADO de call_0012_buffer_after.bin
+call_0042_buffer_after.bin: DUPLICADO de call_0010_buffer_after.bin
+call_0043_buffer_after.bin: DUPLICADO de call_0012_buffer_after.bin
+call_0044_buffer_after.bin: DUPLICADO de call_0010_buffer_after.bin
+call_0045_buffer_after.bin: DUPLICADO de call_0012_buffer_after.bin
+call_0046_buffer_after.bin: DUPLICADO de call_0010_buffer_after.bin
+call_0047_buffer_after.bin: DUPLICADO de call_0012_buffer_after.bin
+call_0048_buffer_after.bin: DUPLICADO de call_0001_buffer_after.bin
+call_0049_buffer_after.bin: DUPLICADO de call_0001_buffer_after.bin
+call_0050_buffer_after.bin: DUPLICADO de call_0003_buffer_after.bin
+call_0051_buffer_after.bin: DUPLICADO de call_0001_buffer_after.bin
+call_0052_buffer_after.bin: DUPLICADO de call_0003_buffer_after.bin
+call_0053_buffer_after.bin: DUPLICADO de call_0001_buffer_after.bin
+call_0054_buffer_after.bin: DUPLICADO de call_0003_buffer_after.bin
+call_0055_buffer_after.bin: DUPLICADO de call_0001_buffer_after.bin
+call_0056_buffer_after.bin: DUPLICADO de call_0003_buffer_after.bin

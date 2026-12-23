@@ -1,0 +1,7 @@
+ClanElement < PokemonElement
+  size: 30sp 30sp
+  image-size: 30sp 30sp
+  focusable: false
+
+PokemonResetWidget < Panel
+  auto-res

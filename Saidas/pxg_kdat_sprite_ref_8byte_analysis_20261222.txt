@@ -1,0 +1,71 @@
+PXG KDAT - ANALISE DE REGISTROS DE SPRITE EM 8 BYTES
+Data: 2026-12-22
+Repositorio: SmiteBoost/pxgfiles
+
+OBJETIVO
+Testar uma interpretacao de referencias a sprites dentro dos segmentos KDAT apontados pela primeira secao do KIDX.
+
+RESULTADO PRINCIPAL
+Foi encontrada uma estrutura repetitiva de 8 bytes que apresenta forte evidencia de conter referencias a indices de sprite:
+
+  +0..1 : u16 little-endian, campo X candidato
+  +2..4 : u24 little-endian, indice de sprite candidato
+  +5    : byte de flags/reservado (zero nos runs fortes)
+  +6..7 : u16 little-endian, campo Y candidato
+
+O indice u24 cai no intervalo da secao de sprites do KIDX (2967..294903). X e Y sao pequenos (1..64) nos runs usados nesta analise. O padrao se repete em sequencias contiguas de 8 bytes, com X/Y e byte de flags constantes e o campo de sprite variando.
+
+ESTATISTICAS
+- Segmentos KDAT analisados: 2966
+- Runs contiguos encontrados com pelo menos 4 entradas: 2542
+- Entradas de 8 bytes dentro desses runs: 26579
+- Os runs foram encontrados em diferentes objetos e registros, nao apenas em uma unica categoria.
+- O filtro foi deliberadamente conservador: X e Y entre 1 e 64, byte +5 igual a zero, indice u24 entre 2967 e 294903.
+
+EXEMPLOS FORTES
+object=1988 record=1988 rel=0x107 count=159 xy=31,30 ids=103762,103759,103762,103759,103762,103759,103762,103759,103762,103759,103762,103759,...
+object=1118 record=1117 rel=0x1ff count=140 xy=23,27 ids=212189,212190,212191,212192,212193,212194,212195,212196,212197,212198,212199,212198,...
+object=2376 record=2376 rel=0x3bc count=104 xy=30,30 ids=123429,123353,123429,123353,123429,123353,123430,123356,123431,123353,123431,123353,...
+object=1987 record=1987 rel=0x515 count=100 xy=30,31 ids=103754,103753,103754,103753,103754,103753,103754,103753,103754,103753,103754,103753,...
+object=2549 record=2549 rel=0x1b4b count=99 xy=1,1 ids=224875,224875,224875,224876,224876,224876,224876,224877,224877,224877,224877,224877,...
+object=2860 record=2860 rel=0x5742 count=97 xy=11,22 ids=156881,156882,156882,156882,156882,156882,156882,156882,156882,156882,156882,156882,...
+object=2860 record=2860 rel=0x5a7c count=97 xy=11,22 ids=156881,156882,156882,156882,156882,156882,156882,156882,156882,156882,156882,156882,...
+object=2376 record=2376 rel=0x4 count=87 xy=30,30 ids=123353,123433,123353,123433,123353,123434,123356,123431,123353,123431,123353,123431,...
+object=1985 record=1985 rel=0xd9 count=79 xy=31,30 ids=103705,103705,103705,103705,103705,103705,103705,103705,103705,103705,103705,103705,...
+object=1985 record=1985 rel=0x368 count=79 xy=30,31 ids=103706,103706,103706,103706,103706,103706,103706,103706,103706,103706,103706,103706,...
+object=1447 record=1447 rel=0xf count=74 xy=8,10 ids=287333,287334,287335,287336,287337,287338,287339,287340,287341,287342,287342,287343,...
+object=1039 record=1039 rel=0x899 count=73 xy=11,1 ids=65409,65409,65409,65409,65409,65409,65409,65409,65409,65409,65409,65409,...
+object=1039 record=1039 rel=0xb2c count=73 xy=1,11 ids=65415,65415,65415,65415,65415,65415,65415,65415,65415,65415,65415,65415,...
+object=1387 record=1387 rel=0x672 count=69 xy=21,19 ids=270345,270345,270345,270345,270346,270346,270347,270347,270347,270347,270347,270348,...
+object=2865 record=2865 rel=0x9bc3 count=67 xy=18,19 ids=244759,244759,244758,244758,244759,244759,244758,244758,244759,244759,244758,244758,...
+object=2866 record=2866 rel=0xc0af count=62 xy=16,18 ids=150541,150541,150541,150541,150541,150541,150541,150541,150541,150541,150541,150541,...
+object=1001 record=1001 rel=0x3a4 count=61 xy=21,19 ids=63054,63054,63054,63054,63055,63055,63056,63056,63056,63056,63056,63057,...
+object=1164 record=1164 rel=0xc45 count=56 xy=27,15 ids=198738,198739,198739,198740,198741,198742,198743,198744,198745,198746,198747,198748,...
+object=1164 record=1164 rel=0xe50 count=56 xy=15,27 ids=198773,198774,198774,198775,198776,198777,198778,198779,198780,198781,198782,198783,...
+object=1161 record=1161 rel=0x52a count=55 xy=2,1 ids=213584,213584,213584,213584,213584,213584,213584,213584,213584,213584,213584,213584,...
+
+EXEMPLO DE LEITURA
+No objeto 12, os bytes iniciais do segmento incluem:
+  11 00 DE 8C 02 00 12 00
+  11 00 DF 8C 02 00 12 00
+  11 00 DE 8C 02 00 12 00
+  11 00 DD 8C 02 00 12 00
+
+Interpretacao candidata:
+  X=17
+  spriteIndex=0x028CDE=167134 (seguido por 167135, 167134, 167133)
+  flags=0
+  Y=18
+
+POR QUE ISSO E MAIS FORTE QUE A BUSCA ANTERIOR
+A busca anterior por u32 em qualquer byte gerava muitos falsos positivos. Aqui, os valores de 3 bytes sao lidos sempre na mesma posicao de uma estrutura de 8 bytes, formam indices validos do KIDX, e aparecem em sequencias longas com campos X/Y constantes. Isso e evidencia estrutural, nao apenas coincidencia de inteiros de 32 bits.
+
+LIMITACOES / PROXIMA VALIDACAO
+1. A estrutura de 8 bytes ainda e uma interpretacao candidata; os campos X/Y podem ter outro significado semantico.
+2. O byte +5 pode ser flags, padding ou parte de outro campo.
+3. Ainda e necessario cruzar os indices candidatos com o KIDX e com os shards SPR para confirmar que os indices apontam para os sprites esperados.
+4. E necessario testar os objetos completos e suas categorias para separar arrays de sprites, frames, layers e atributos.
+5. Nao e suficiente, por si so, para gerar um DAT compativel com OTClient Redemption. O layout dos atributos e a tabela completa de objetos ainda precisam ser reconstruidos.
+
+CONCLUSAO
+Existe agora uma pista concreta para extrair referencias de sprite do KDAT: registros contiguos de 8 bytes com um campo u24 que se comporta como indice da secao de sprites do KIDX. O proximo passo deve ser validar esses indices contra os registros SPR e testar se X/Y representam deslocamentos, coordenadas de frame ou outra propriedade.

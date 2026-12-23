@@ -1,0 +1,5 @@
+{"event": "READY", "module": "0x7ff73ba30000", "parser": "0x7ff73bccc9f0", "salsa": "0x7ff73beea2d0", "targetId": 145360}
+{"event": "HOOKS_INSTALLED"}
+{"event": "PARSER_ENTER", "id": 145360, "tid": 896068}
+{"event": "SALSA_BEFORE", "id": 145360, "sequence": 1, "length": 469, "buffer": "0x262cff52050", "file": "sprite_145360_1_salsa_before.bin"}
+{"event": "SALSA_AFTER", "id": 145360, "sequence": 1, "length": 469, "buffer": "0x262cff52050", "file": "sprite_145360_1_salsa_after.bin"}

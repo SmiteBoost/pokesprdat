@@ -1,0 +1,7 @@
+ZoomButton < IconButton
+  size: 25sp 25sp
+
+AnimationSizeInformation < Panel
+  height: 30sp
+  layout: horizontalBox
+    fit-child

@@ -1,0 +1,5 @@
+native_sprite_id,call_id,compressed_bytes,decoded_rgba_bytes,exact_parent,exact_match_count,alternate_candidate,alternate_candidate_exact,kidx_indices_on_exact_parent,kidx_deltas_on_exact_parent,same_numeric_kidx_parent
+145360,1,469,1292,13:2097@0x156f4a9:17x19,1,,,145375,440,13:2082
+145361,2,1666,6688,13:2098@0x156f686:38x44,1,,,,13:2083
+145362,3,2940,14144,13:2099@0x156fd10:52x68,1,,,145376;145377,231;2915,13:2084
+145363,4,2725,15336,13:2100@0x1570894:54x71,1,18:472@0x27abb3:54x71,no,,,13:2086

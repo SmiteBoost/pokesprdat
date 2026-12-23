@@ -1,0 +1,6 @@
+native_capture_id,kidx_index,shard,outer_record_ordinal,kidx_delta_payload,outer_width,outer_height,compressed_bytes,decoded_rgba_bytes,expected_rgba_bytes,rgba_size_matches_header,full_zlib_single_stream,deflate_block_count_low_level,deflate_body_start,deflate_body_end,prefix_output_bytes_at_kidx_delta,prefix_output_mod4,suffix_is_standalone_zlib
+,205691,27,9842,211,49,43,2146,8428,8428,yes,yes,1,2,2142,817,1,no
+205691,205719,27,9870,29,16,17,634,1088,1088,yes,yes,1,2,630,0,0,no
+205691,205720,27,9870,411,16,17,634,1088,1088,yes,yes,1,2,630,501,1,no
+205694,205722,27,9873,35,17,16,635,1088,1088,yes,yes,1,2,631,0,0,no
+205694,205723,27,9873,416,17,16,635,1088,1088,yes,yes,1,2,631,580,0,no

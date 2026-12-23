@@ -1,0 +1,598 @@
+object_index,kdat_record_index,record_size,object_strings,sprite_ref_rows,unique_kidx_indices,unique_u16_pairs,nonzero_flags,field_u16_a_min,field_u16_a_max,field_u16_b_min,field_u16_b_max
+2864,2864,55623,effects/photographyd,726,409,41,0,1,64,1,64
+2865,2865,57774,,605,238,30,0,1,27,3,27
+1166,1166,10823,Outfits | Bags,592,121,30,0,2,30,2,30
+2856,2856,52618,items/electricityd,534,185,28,0,1,48,1,56
+2860,2860,47477,,504,92,15,0,2,31,2,31
+2859,2859,50980,,495,115,26,0,1,44,1,46
+2866,2866,56240,,421,179,26,0,3,51,2,60
+1165,1165,12101,Addons | Bags | Utilities | Utilities | Furnitures | Furnitures | Furnitures | Furnitures,333,138,27,0,3,35,3,35
+2854,2854,19478,,324,84,5,0,2,14,2,6
+2852,2852,26342,,311,67,22,0,1,32,1,39
+2862,2862,54184,,311,155,28,0,1,44,1,46
+310,310,5223,Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items,309,66,1,0,9,9,9,9
+919,919,8328,Addons | Items | Items | Addons | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures,286,111,11,0,1,29,1,29
+1407,1407,2666,,274,274,3,0,5,6,7,8
+467,467,2990,Held Items | Held Items | Held Items | Held Items,273,60,1,0,9,9,9,9
+2376,2376,2841,profession/hackerd | profession/hackerd,273,23,3,0,29,30,27,30
+1272,1272,5368,Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items,261,54,1,0,9,9,9,9
+1600,1600,10600,,254,73,22,0,1,32,1,33
+1271,1271,5657,Furnitures | Furnitures | Furnitures | Furnitures | Bags | Bags | Items | Utilities | Furnitures | Furnitures | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items,253,84,4,0,1,9,1,16
+448,448,18050,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Outfits | Outfits | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Utilities | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Foods | Foods | Foods | Foods | Foods | Furnitures | Furnitures | Furnitures | Bags | Addons | Addons | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Foods | Foods | Foods | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Outfits | Outfits | Outfits | Outfits | Furnitures | Furnitures | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Outfits | Outfits | Bags | Bags | Furnitures | Furnitures,243,89,8,0,4,43,4,43
+1332,1332,2406,Held Items | Held Items,239,49,1,0,9,9,9,9
+1331,1331,2333,Held Items | Held Items | Held Items | Held Items,232,48,1,0,9,9,9,9
+2853,2853,24559,,211,121,20,0,2,32,2,28
+1039,1039,7008,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Bags | Bags | Utilities | Addons | Addons | Bags | Bags | Furnitures | Addons,207,56,7,0,1,28,1,39
+1605,1605,2360,,202,44,19,0,1,33,7,33
+930,930,2470,,199,166,10,0,2,29,3,26
+1988,1988,2312,,189,10,2,0,30,31,30,31
+575,575,3514,Addons | Furnitures | Furnitures | Furnitures | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons,183,151,1,0,20,20,17,17
+1161,1161,2766,Bags | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Utilities | Bags,178,50,3,0,1,2,1,8
+636,636,3016,,170,63,11,0,1,44,1,44
+2847,2847,26192,,169,80,7,0,26,36,23,33
+1383,1383,1531,,163,8,1,0,7,7,9,9
+2623,2623,2195,,163,27,4,0,10,37,3,51
+1162,1162,9056,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Addons | Utilities | Pokemon | Pokemon | Pokemon | Pokemon | Foods,162,85,11,0,3,32,2,33
+1613,1613,3317,,162,43,17,0,10,30,1,31
+1985,1985,2305,,158,6,2,0,30,31,30,31
+1164,1164,11935,Furnitures | Furnitures | Furnitures | halloweenEvent | halloweenEvent | Furnitures | Furnitures | Pokemon | Utilities | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Addons | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Foods | Foods | Foods | Foods | Addons | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures,157,113,7,0,2,27,2,27
+2079,2079,2122,,155,12,8,0,17,24,10,21
+785,785,3616,Items,152,59,10,0,1,29,1,29
+2779,2779,39990,,142,80,18,0,12,39,2,33
+1118,1117,1922,,140,27,1,0,23,23,27,27
+1425,1425,2556,,140,140,3,0,5,6,7,8
+2549,2549,8857,outfits/brilhoMariod | outfits/brilhoMariod,134,13,7,0,1,35,1,24
+1055,1055,4337,Stones | Utilities | Utilities | Held Items | Furnitures | Furnitures | Furnitures | Furnitures | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons,133,47,7,0,2,29,2,33
+1378,1378,1394,,130,8,1,0,7,7,9,9
+922,922,1933,Bags,129,9,2,0,3,7,4,7
+1183,1183,2607,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Bags | Addons,127,49,5,0,5,16,3,16
+1381,1381,1442,,126,8,1,0,7,7,9,9
+535,535,5058,Utilities | Supplies | Utilities | Held Items | Held Items | Held Items | Held Items | Held Items,125,26,2,0,5,9,5,9
+151,151,2085,Bags | Utilities,124,21,3,0,3,41,2,39
+776,775,4963,Items | Items | Items | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Bags | Bags | Addons | Addons | Utilities | Furnitures,121,45,4,0,1,7,2,7
+1987,1987,2275,,121,6,1,0,30,30,31,31
+1426,1426,1996,,119,119,3,0,5,6,7,8
+1185,1185,3284,Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones,116,87,12,0,1,7,3,7
+1290,1290,2062,Held Items | Held Items | Held Items | Held Items | Held Items,116,24,1,0,9,9,9,9
+1611,1611,3407,,115,54,9,0,25,32,17,28
+494,494,1678,,114,11,3,0,5,13,5,24
+927,927,3028,"Furnitures | Furnitures | traps/loopvolcano2 | Once used, it will be an unique item. | Utilities",114,34,6,0,1,31,1,35
+150,150,2077,,113,5,3,0,32,33,35,39
+1608,1608,4467,,112,32,6,0,1,31,1,31
+2901,2901,2886,,112,93,5,0,2,44,2,44
+929,929,1275,,110,104,4,0,3,23,7,28
+2848,2848,26193,profession/chopd | profession/chopd,107,41,9,0,7,48,3,44
+2541,2541,7993,,105,22,7,0,10,31,9,31
+852,852,8063,Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books | Books,104,34,3,0,1,4,2,6
+133,133,2726,items/fired | items/fired | items/fired | items/fired | items/fired | items/fired,99,3,1,0,4,4,4,4
+1387,1387,3184,Bags | Bags | Bags | Addons | Utilities | Furnitures | Furnitures,99,44,4,0,2,29,3,32
+1146,1146,3741,items/jynx | items/seafolk2 | items/seafolk2 | Furnitures | Furnitures,98,20,7,0,1,25,6,41
+2232,2232,2551,,96,12,6,0,22,28,16,18
+1384,1384,1453,,93,37,2,0,1,7,1,9
+2117,2117,2080,,92,24,2,0,13,27,13,27
+1058,1058,3622,Furnitures | Furnitures | Furnitures | Utilities | Furnitures | Furnitures | Furnitures | Furnitures | Toys,90,22,7,0,1,30,1,35
+1241,1241,5181,Bags | Bags | Furnitures,90,43,7,0,2,32,5,32
+1390,1390,2877,Addons | Addons,87,79,2,0,2,7,2,7
+239,239,1614,,86,32,1,0,1,1,1,1
+892,892,4805,Supplies | Addons | Addons | Utilities | Bags | Addons | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items,86,19,2,0,3,8,4,7
+2359,2359,1150,outfits/chainsawd | outfits/balloond,84,14,4,0,3,30,10,25
+147,147,2734,Pokemon | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures,83,41,4,0,9,19,9,19
+2377,2377,1242,,83,10,2,0,29,29,29,30
+1329,1329,2652,Bags | Utilities,82,32,3,0,6,24,3,13
+2333,2333,2021,missiles/spinningd,82,10,7,0,5,58,30,49
+2965,2965,3179,,81,11,9,0,1,8,1,18
+747,747,2292,,80,50,3,0,5,13,6,9
+1476,1476,1863,change totem | Change Totem | Items | change totem | Change Totem | Items | Items | Items,80,33,1,0,1,1,1,1
+1577,1577,2674,,79,21,6,0,10,31,1,29
+1056,1056,2944,Utilities | Furnitures | Furnitures | Furnitures | Furnitures | Items,78,22,8,0,14,41,12,46
+1279,1279,3084,Bags | Bags | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures,77,40,9,0,1,29,1,29
+482,482,5125,items/clonetubed | items/clonetubed | items/clonetubed | items/clonetubed | items/clonetubed | items/clonetubed | items/electricityd | items/electricityd | items/electricityd,76,58,4,0,2,22,2,28
+451,451,13991,Bags | Bags | Bags | Items | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Held Items | Held Items | Items | Utilities | Utilities | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Items | Addons | Addons | Addons | Addons | Addons | Items | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Outfits | Toys | Furnitures | Utilities | Utilities | Utilities | Utilities | Utilities | Utilities,75,55,4,0,4,6,4,6
+1292,1292,764,Held Items | Held Items,75,16,1,0,9,9,9,9
+1447,1447,1361,,74,33,1,0,8,8,10,10
+842,842,5295,items/hoothootd,73,56,10,0,3,31,3,10
+1344,1344,3766,Bags | Utilities | Furnitures | Utilities | Furnitures | Furnitures | Utilities | Furnitures,72,58,7,0,3,29,3,29
+458,458,2966,Items | Items | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags,71,53,4,0,2,17,2,17
+142,142,2670,tower/waterflowd | tower/waterflowd | tower/waterflowd | tower/waterflowd | tower/waterflowd | tower/waterflowd | Utilities | Furnitures,70,17,5,0,2,20,1,20
+1121,1121,1967,tower/waterflowd | tower/waterflowd | tower/waterflowd | tower/waterflowd,70,20,1,0,1,1,2,2
+1393,1393,2438,Furnitures,68,43,4,0,1,32,2,40
+2700,2700,5879,,68,31,5,0,1,39,1,34
+472,472,3416,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures,67,27,4,0,2,19,5,25
+1322,1322,3424,Addons | Furnitures,67,60,6,0,1,32,2,35
+1179,1179,1254,Held Items | Held Items,66,22,4,0,11,37,11,37
+1442,1442,2080,,66,65,7,0,1,37,1,37
+455,455,2867,Addons | Addons | Addons | Items | Items | Items | Items | Items | Items | Items | Items | Furnitures | Furnitures | Furnitures | Furnitures | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Supplies | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags,65,16,2,0,8,9,9,9
+642,642,1485,Addons | Addons | Addons | Addons | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items,65,35,1,0,2,2,2,2
+2949,2949,3220,,65,27,4,0,2,13,1,13
+81,81,3169,items/fired | items/fired | Bags | Bags | Furnitures | Furnitures | Utilities,64,26,3,0,1,43,1,35
+1053,1053,5835,Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Furnitures | items/torchd | items/torchd | Furnitures | Furnitures | Furnitures | Furnitures,64,17,3,0,4,18,3,18
+854,854,1283,,63,62,4,0,2,13,3,25
+716,716,4977,Utilities | Addons | Addons | Addons | Addons | Addons,62,30,5,0,1,10,1,8
+2379,2379,737,profession/mechanicd,62,42,1,0,6,6,1,1
+2581,2581,5129,,62,30,1,0,29,29,29,29
+2855,2855,16105,,62,15,5,0,3,15,1,15
+1001,1001,1578,Bags | Bags,61,18,1,0,21,21,19,19
+1556,1556,4889,,60,5,9,0,25,32,19,20
+2936,2936,2845,0.42 | 0.42,60,11,3,0,3,25,3,25
+240,240,1605,,58,27,3,0,1,9,1,9
+1218,1218,1925,items/waterfall2 | items/waterfall2 | Outfits,57,15,1,0,7,7,10,10
+2912,2912,1840,,57,9,6,0,6,13,6,13
+65,65,3127,Bags | Utilities | Addons | items/waterfall2 | items/waterfall2 | Bags,56,26,6,0,1,13,2,25
+858,858,3200,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Bags | Bags | Addons | Furnitures | Furnitures,56,36,5,0,2,24,2,7
+2909,2909,1301,,55,5,2,0,10,26,9,26
+2253,2253,1118,,54,22,8,0,3,19,15,25
+2366,2366,2119,,54,3,3,0,10,11,8,10
+2889,2889,2344,,54,18,4,0,4,40,17,60
+718,718,4945,This action is irreversible. Are you sure that you want to choose this Orb? | This action is irreversible. Are you sure that you want to choose this Orb? | Furnitures,53,17,3,0,2,30,2,30
+1188,1188,2213,Items | Furnitures,53,25,4,0,2,33,2,31
+1874,1874,1207,,52,16,5,0,11,22,11,29
+2698,2698,1640,,52,9,2,0,10,37,3,51
+2896,2896,2445,,52,33,5,0,10,20,15,19
+579,579,3038,Addons | Held Items | Utilities | Addons | Addons,51,19,3,0,3,9,3,9
+580,580,3053,Addons | Addons | Utilities | Held Items | Held Items | Held Items,51,46,1,0,2,2,2,2
+1172,1172,2131,,51,47,2,0,2,7,2,7
+2385,2385,10594,natal2019 | halloweenEvent,51,9,5,0,12,24,6,29
+368,368,1388,Held Items | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures,50,12,1,0,9,9,9,9
+1334,1334,2997,,50,37,2,0,3,32,32,32
+687,687,1221,Addons,49,6,1,0,23,23,28,28
+1273,1273,5532,Bags,49,41,5,0,7,29,2,15
+1370,1370,1661,Items | Addons | Utilities | Furnitures | Bags,49,16,1,0,1,1,2,2
+203,203,2698,Pokemon | Pokemon,48,27,2,0,7,9,9,17
+928,928,3054,Furnitures | Furnitures | Items | Addons,48,21,5,0,6,27,3,25
+1294,1294,3153,Addons | Addons | Addons | Addons | Addons | Addons,48,39,6,0,1,24,4,25
+2534,2534,8241,,48,8,3,0,17,31,12,30
+871,871,3901,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Bags | Bags | Bags | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures,47,23,7,0,1,29,1,29
+913,913,4152,reset | Reset | Items | tgAgatha,47,29,3,0,12,51,12,45
+2349,2349,2448,,47,11,7,0,5,22,2,41
+2538,2538,7671,,47,24,1,0,6,6,1,1
+1190,1190,1443,Items | Furnitures | Furnitures,46,45,3,0,9,35,11,37
+2894,2894,2134,,45,33,5,0,11,40,11,60
+49,49,2615,Items | Poke Balls | Stones | Items | Items | Addons | Addons | Bags | Utilities | Pokemon,44,13,2,0,11,12,9,10
+493,493,1583,,44,9,5,0,3,7,2,10
+720,720,7591,"items/lavafountain, | items/lavafountain, | tower/waterflow, | tower/waterflow, | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Bags | Bags | Utilities | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Addons | Addons",44,29,4,0,1,11,1,11
+806,806,2447,items/torchd | items/torchd | boost max | Boost max | boost max | Boost max | boost max | Boost max | Furnitures | Addons,44,23,2,0,1,31,27,29
+510,510,1599,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures,43,27,2,0,28,32,28,34
+532,532,2089,Items | Items | Items | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures,43,35,4,0,3,31,1,26
+1134,1134,2883,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Bags | Bags | Items | Items | Items | Furnitures,43,43,6,0,13,32,13,32
+2520,2520,883,,43,11,1,0,8,8,8,8
+2822,2822,1236,,42,7,4,0,31,35,29,33
+140,140,2673,Furnitures | Furnitures | Bags | Bags,41,22,3,0,18,37,28,37
+2748,2748,5846,,41,14,7,0,7,21,1,9
+2789,2789,2266,,41,10,4,0,23,32,20,23
+181,181,2903,Furnitures | Furnitures,40,15,1,0,7,7,10,10
+924,924,641,,40,6,1,0,3,3,4,4
+2528,2528,1457,outfits/tauntRaikoud | outfits/tauntRaikouOffd,40,14,7,0,2,33,1,30
+760,760,5064,items/fired | items/fired | items/fired | items/fired | items/electricityd | items/electricityd | items/electricityd,39,39,3,0,1,32,1,32
+1127,1127,1715,Addons | Utilities,39,22,2,0,1,2,3,6
+2381,2381,8795,profession/dewd | profession/dewd,39,25,2,0,27,31,29,31
+2717,2717,2198,,39,6,3,0,23,24,20,21
+2905,2905,1180,,39,24,4,0,10,20,13,18
+2938,2938,3271,0.42 | 0.42,39,5,4,0,1,10,1,14
+345,345,946,items/sandfountaind | items/sandfountaind | Items,38,19,1,0,5,5,15,15
+1059,1059,1263,Furnitures | Furnitures | Furnitures | Addons | Toys | Toys | Toys | Toys | Toys | Toys,38,10,2,0,13,19,29,33
+1299,1299,1181,Addons | Addons,38,22,3,0,7,14,7,14
+1391,1391,3150,Held Items | Held Items | Utilities | Utilities,38,30,2,0,2,5,2,6
+1439,1439,923,reset | Reset,38,16,1,0,24,24,8,8
+2335,2335,2473,,38,8,5,0,2,14,11,15
+2733,2733,1517,,38,18,4,0,20,28,22,34
+2772,2772,832,,38,2,1,0,27,27,33,33
+1367,1367,2192,,37,24,2,0,29,30,26,39
+959,959,2146,Addons | Addons | Furnitures,36,2,1,0,41,41,39,39
+2105,2105,1368,,35,4,1,0,28,28,30,30
+2720,2720,899,,35,2,1,0,20,20,13,13
+193,193,2124,Poke Balls | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon,34,8,2,0,14,48,14,36
+1091,1091,2378,Addons | Addons,34,17,2,0,7,27,10,33
+1209,1209,1304,Bags | Furnitures | Furnitures | Furnitures | Furnitures | Berries | Addons | Outfits,34,14,1,0,4,4,7,7
+1291,1291,602,Held Items | Held Items,34,7,1,0,9,9,9,9
+2773,2773,1837,,34,6,3,0,26,35,20,34
+2879,2879,2127,,34,34,3,0,7,40,7,26
+454,454,2754,Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons,33,7,1,0,9,9,9,9
+998,998,6259,Items | Items | Items | Addons | Addons | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Bags | Bags | Bags,33,14,4,0,6,32,6,32
+1037,1037,7116,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Addons | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Addons | Bags | Furnitures | Utilities | Bags | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Utilities | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures,33,14,5,0,2,10,6,40
+1184,1184,1254,Stones | Stones | Stones | Stones | Stones | Stones | Stones,33,30,3,0,5,6,2,6
+1208,1208,3397,Furnitures | Utilities | Utilities | Furnitures | Addons | Addons | Addons,33,27,4,0,1,32,1,22
+2005,2005,1183,,33,9,1,0,21,21,21,21
+2734,2734,702,,33,6,3,0,29,32,18,27
+2921,2921,1752,,33,4,3,0,6,9,6,9
+2943,2943,2753,,33,10,4,0,9,14,9,12
+1636,1636,1625,,32,12,5,0,1,27,7,31
+1875,1875,1255,,32,8,4,0,11,29,11,29
+2910,2910,1866,,32,3,3,0,10,44,9,46
+942,942,689,Furnitures | Furnitures | Furnitures,31,4,2,0,15,15,7,31
+2426,2426,567,,31,8,6,0,1,3,29,33
+144,144,2681,Stones | Furnitures | tower/waterflow2 | tower/waterflowd | Pokemon | Addons,30,4,2,0,15,23,15,23
+335,335,1656,Bags | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitur,30,28,2,0,7,13,7,13
+483,483,5069,items/fired,30,30,2,0,15,20,14,18
+958,958,1484,Addons | Furnitures,30,15,3,0,24,30,20,30
+1094,1094,11861,Furnitures | Furnitures | Stones | Stones | Bags | Bags,30,4,2,0,21,36,9,36
+1213,1213,1709,Addons,30,30,1,0,7,7,10,10
+1319,1319,2375,,30,21,2,0,13,32,1,3
+2722,2722,898,,30,2,1,0,20,20,13,13
+63,63,1226,Toys | Furnitures | Furnitures,29,29,1,0,11,11,8,8
+349,349,2535,,29,15,3,0,8,9,8,11
+637,637,3238,Items | Addons | Addons | Addons | Stones,29,29,2,0,1,2,1,2
+749,749,2143,,29,6,1,0,9,9,9,9
+940,940,858,Furnitures | Furnitures | Furnitures | Furnitures,29,7,3,0,1,15,1,15
+1060,1060,733,,28,27,1,0,21,21,17,17
+1119,1117,1922,,28,21,1,0,23,23,27,27
+1135,1135,1440,,28,17,3,0,3,26,2,5
+1228,1228,1104,Bags | Utilities | Bags | Bags,28,22,3,0,1,3,1,2
+1575,1575,2792,,28,8,3,0,23,23,2,4
+1598,1598,3203,,28,8,4,0,22,26,5,31
+1634,1634,1481,,28,7,3,0,25,30,26,31
+1649,1649,1309,,28,7,3,0,25,27,3,3
+1947,1947,524,,28,8,2,0,31,31,30,32
+2430,2430,1490,,28,4,1,0,23,23,27,27
+1099,1099,5534,,27,7,2,0,1,4,3,6
+2326,2325,728,,27,7,3,0,30,32,27,27
+2502,2501,875,,27,2,1,0,28,28,27,27
+2539,2539,6774,,27,9,6,0,8,22,13,16
+2765,2765,1417,items/gazer2,27,4,1,0,35,35,33,33
+282,282,1920,Items | Items | Items | Items | Items | Items | Items | Items | Items | Items | Items | Items | Items | Items | Items | Items | Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items,26,14,2,0,1,4,1,8
+2235,2235,907,,26,8,5,0,2,9,3,10
+2432,2431,1020,,26,3,1,0,20,20,30,30
+2559,2559,2644,,26,20,3,0,24,29,16,21
+2689,2689,1408,,26,11,6,0,16,29,15,30
+468,467,2990,Held Items | Held Items | Held Items | Held Items,25,6,1,0,9,9,9,9
+1658,1658,918,,25,6,1,0,25,25,15,15
+2378,2378,532,profession/mechanicd,25,13,2,0,6,29,1,29
+2380,2380,5725,,25,3,3,0,13,24,4,16
+2543,2542,6759,,25,3,1,0,39,39,31,31
+2937,2937,2762,0.23,25,5,2,0,3,3,3,12
+925,924,641,,24,6,1,0,3,3,4,4
+945,945,2015,Bags | Bags | Utilities,24,7,1,0,1,1,1,1
+2076,2076,2129,,24,7,4,0,8,11,6,8
+2325,2325,728,,24,7,3,0,30,32,27,27
+2483,2483,671,,24,8,6,0,21,25,18,27
+367,366,1320,Stones | Stones | Stones | Furnitures | Furnitures | Furnitures | Bags | Held Items | Held Items,23,6,1,0,9,9,9,9
+808,807,2389,Utilities | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | items/torchd | Students | Students | Students,23,6,1,0,3,3,4,4
+820,820,3271,,23,6,2,0,21,27,16,22
+855,855,1624,,23,16,4,0,2,13,3,25
+1232,1231,1336,,23,15,1,0,7,7,10,10
+1443,1443,2134,,23,23,2,0,10,37,14,37
+1461,1461,2637,Furnitures,23,13,1,0,24,24,18,18
+1963,1963,1597,,23,6,2,0,30,30,30,31
+2777,2776,1637,,23,5,3,0,29,31,18,27
+2790,2789,2266,,23,4,2,0,23,24,20,20
+2887,2887,1337,,23,6,2,0,19,26,16,26
+64,64,1296,Furnitures | Furnitures,22,20,2,0,11,11,8,18
+192,192,2070,Bags | Addons | Addons,22,18,2,0,2,31,3,27
+328,328,597,Utilities | Utilities,22,2,1,0,17,17,24,24
+495,494,1678,,22,1,1,0,10,10,27,27
+886,886,872,,22,2,2,0,1,13,1,13
+923,922,1933,Bags,22,6,1,0,3,3,4,4
+1194,1194,1219,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures,22,22,2,0,8,30,8,30
+1210,1210,1661,Furnitures | Bags | Bags | Bags | Bags | Bags | Bags,22,6,1,0,1,1,1,1
+2145,2145,523,,22,6,1,0,21,21,21,21
+296,296,1852,items/clonetubed | items/clonetubed | items/clonetubed | items/clonetubed | Addons | Addons | Addons | Addons,21,12,1,0,5,5,2,2
+428,428,665,Utilities | Items | Items,21,12,1,0,6,6,6,6
+1260,1260,1696,Items | Addons | Addons | Addons | Addons | Bags | Furnitures,21,21,2,0,3,33,1,29
+2718,2717,2198,,21,4,2,0,23,24,20,20
+2891,2891,1610,,21,3,2,0,19,21,14,16
+2930,2930,1315,0.36,21,4,1,0,21,21,23,23
+183,183,3023,,20,20,1,0,18,18,17,17
+536,535,5058,Utilities | Supplies | Utilities | Held Items | Held Items | Held Items | Held Items | Held Items,20,1,1,0,9,9,9,9
+696,696,3208,Addons | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Outfits | Outfits | Bags | Bags | Furnitures | Utilities,20,8,2,0,27,29,26,39
+723,723,4795,items/torchd | items/torchd | Poke Balls | Pokemon | Pokemon | Pokemon | Pokemon,20,3,1,0,13,13,13,13
+868,868,1308,Furnitures | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon,20,20,1,0,3,3,8,8
+1180,1180,1644,,20,12,4,0,1,18,1,18
+1382,1381,1442,,20,3,1,0,7,7,9,9
+1740,1740,736,,20,4,4,0,10,15,10,12
+1770,1770,596,,20,7,2,0,25,25,15,16
+2536,2536,8411,,20,6,5,0,21,35,13,15
+2597,2597,1249,,20,4,3,0,31,35,41,41
+2676,2676,1375,,20,20,2,0,11,11,21,22
+2805,2805,1290,,20,18,3,0,17,32,18,23
+295,295,1781,Items | Items | Items | Addons | Addons | Addons | Toys | Addons | Addons | Addons,19,4,2,0,13,25,13,27
+302,302,2515,Items,19,19,2,0,1,5,1,5
+562,562,2508,,19,4,2,0,8,28,29,29
+563,563,2571,,19,14,1,0,14,14,20,20
+917,917,8354,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Outfits,19,3,1,0,3,3,4,4
+1200,1200,1203,Items | halloweenEvent] | halloweenEvent] | halloweenEvent] | halloweenEvent] | halloweenEvent],19,5,1,0,10,10,7,7
+1239,1238,2954,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | items/fired | items/fired | items/fired | items/fired | items/fired,19,1,1,0,12,12,22,22
+1276,1276,1571,Utilities | Furnitures,19,19,1,0,28,28,24,24
+1307,1307,1720,,19,14,3,0,2,3,4,8
+1788,1787,1512,traps/loopvolcano2,19,6,1,0,4,4,4,4
+2731,2731,1739,,19,17,4,0,22,32,20,32
+2787,2787,1045,,19,11,1,0,30,30,25,25
+2899,2899,1954,,19,12,2,0,3,8,5,10
+704,704,2745,Furnitures | Addons | Addons | Are you sure that you want to uncap this flask? | Are you sure that you want to uncap this flask? | Are you sure that you want to uncap this flask? | Bags | Bags | Utilities,18,18,1,0,7,7,2,2
+1237,1237,2523,Addons | Bags,18,18,1,0,2,2,1,1
+1474,1474,1877,Foods,18,6,2,0,4,24,3,22
+2433,2432,991,,18,2,1,0,30,30,20,20
+2499,2499,449,,18,4,1,0,29,29,26,26
+867,866,1664,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Bags | Furnitures,17,9,1,0,16,16,16,16
+921,921,1815,,17,17,2,0,3,7,4,8
+1095,1095,10600,Bags | Furnitures,17,17,2,0,2,16,1,15
+1268,1268,1686,Furnitures | Furnitures | Addons | Bags | Addons | Supplies | Supplies | Supplies,17,17,1,0,1,1,1,1
+1379,1378,1394,,17,8,1,0,7,7,9,9
+1440,1439,923,reset | Reset,17,7,1,0,8,8,24,24
+2735,2734,702,,17,4,2,0,29,29,18,27
+2775,2775,1379,,17,14,2,0,20,20,3,28
+21,21,1781,,16,4,1,0,1,1,4,4
+898,898,738,Held Items | Held Items | Held Items | Held Items | Held Items | items/waterfall2,16,2,1,0,3,3,4,4
+920,919,8328,Addons | Items | Items | Addons | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures,16,15,2,0,8,18,13,20
+931,930,2470,,16,3,1,0,2,2,25,25
+1289,1289,712,,16,11,1,0,6,6,3,3
+1357,1357,1028,,16,11,1,0,24,24,13,13
+1377,1376,2110,,16,8,1,0,7,7,9,9
+1944,1945,209,,16,6,2,0,30,31,31,32
+2298,2297,255,,16,4,4,0,2,3,29,33
+2299,2298,265,,16,4,4,0,2,3,29,33
+2301,2300,256,,16,4,4,0,30,32,32,34
+2409,2409,1360,,16,2,2,0,25,28,12,13
+2415,2415,2672,,16,4,4,0,23,40,34,34
+2517,2517,1490,,16,4,4,0,27,30,21,29
+2736,2736,536,,16,7,1,0,29,29,27,27
+138,138,2650,,15,3,1,0,4,4,4,4
+169,169,1455,items/gazerd | items/jumpfishd,15,4,1,0,2,2,1,1
+319,319,3129,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | items/fired,15,8,1,0,4,4,2,2
+623,623,1219,Supplies,15,14,2,0,1,2,1,3
+783,783,3624,Bags | Bags | Foods | Foods | Foods | Foods | Foods | Foods | Foods | Foods | Foods | Foods | Foods | Foods | Foods | Foods | Foods,15,15,1,0,7,7,10,10
+870,869,864,,15,15,1,0,3,3,8,8
+1281,1280,1647,Furnitures | Furnitures | Furnitures | Addons | Addons | Bags,15,15,1,0,7,7,10,10
+1287,1287,865,Addons | Addons | Addons,15,15,1,0,7,7,10,10
+1736,1736,647,,15,6,2,0,2,23,12,21
+2334,2334,2044,,15,4,2,0,31,33,24,29
+146,146,2197,Poke Balls | items/waterfountaind,14,3,1,0,20,20,3,3
+576,575,3514,Addons | Furnitures | Furnitures | Furnitures | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons,14,14,1,0,20,20,17,17
+628,627,2967,Addons | items/clonetubed | items/clonetubed,14,8,1,0,5,5,2,2
+748,748,2067,items/waterfountaind | items/waterfountaind | Furnitures | Furnitures,14,7,1,0,5,5,5,5
+926,925,786,,14,6,1,0,3,3,4,4
+1116,1116,1866,Addons,14,8,2,0,9,17,10,18
+1475,1474,1877,Foods,14,6,2,0,18,24,16,22
+1579,1579,2154,,14,4,2,0,26,28,26,28
+1602,1601,1054,,14,4,2,0,21,22,1,31
+1801,1801,2040,,14,14,1,0,30,30,30,30
+1948,1948,882,,14,4,1,0,30,30,31,31
+2221,2221,1250,,14,4,1,0,1,1,1,1
+2904,2903,1035,,14,14,1,0,12,12,12,12
+23,23,2967,,13,13,1,0,5,5,4,4
+29,29,2945,Addons,13,4,2,0,6,32,1,32
+113,113,505,,13,13,1,0,5,5,4,4
+464,464,2992,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Items,13,8,2,0,6,7,5,6
+605,605,981,Toys | Toys | Toys | Toys | Toys | Toys | Toys | Outfits | Bags,13,11,1,0,15,15,4,4
+643,642,1485,Addons | Addons | Addons | Addons | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items,13,7,1,0,2,2,2,2
+726,726,6971,Bags | Bags | Bags | Bags | Bags | Bags,13,9,2,0,4,7,3,6
+873,873,881,Addons | Addons | Addons | Addons | Addons | Furnitures,13,4,1,0,5,5,1,1
+912,912,4091,reset | Reset | Items,13,10,3,0,10,26,10,27
+932,931,1283,,13,13,1,0,4,4,2,2
+1274,1273,5532,Bags,13,13,1,0,7,7,10,10
+1460,1460,1599,Addons | Bags | Bags | Bags | Furnitures | Furnitures,13,12,1,0,6,6,3,3
+2500,2500,907,,13,4,2,0,28,30,27,27
+62,62,1285,Items | tgAgathau | tgAgathau | tgAgathau | tgAgathau | tgAgathau,12,1,1,0,25,25,33,33
+160,160,3080,,12,12,1,0,6,6,7,7
+939,939,570,Bags | Bags,12,1,1,0,1,1,1,1
+1187,1186,3292,Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones,12,1,1,0,16,16,17,17
+1478,1478,1340,Bags,12,6,1,0,9,9,9,9
+1495,1495,2741,,12,2,2,0,10,12,6,6
+1508,1508,1036,,12,12,1,0,32,32,32,32
+1571,1571,5783,,12,2,2,0,15,15,10,12
+1614,1614,4298,,12,2,2,0,23,23,12,13
+1938,1938,1239,,12,12,1,0,31,31,31,31
+2044,2043,336,,12,4,1,0,25,25,25,25
+2135,2134,1267,,12,5,2,0,26,27,20,20
+2170,2170,260,,12,1,3,0,28,32,19,19
+2332,2332,796,,12,2,2,0,11,11,11,12
+2411,2411,2042,,12,3,3,0,23,23,17,19
+2468,2468,701,,12,1,2,0,14,16,10,10
+2518,2517,1490,,12,3,3,0,28,28,20,26
+2584,2584,1040,,12,9,1,0,29,29,30,30
+2616,2616,1077,,12,12,3,0,8,10,25,25
+2939,2938,3271,0.42 | 0.42,12,2,2,0,7,9,8,8
+82,81,3169,items/fired | items/fired | Bags | Bags | Furnitures | Furnitures | Utilities,11,11,1,0,7,7,3,3
+343,343,1696,items/clonetubed | Toys,11,8,2,0,1,5,2,8
+486,485,1228,items/torchd | items/electricityd | items/electricityd | items/electricityd,11,10,1,0,4,4,6,6
+487,486,1602,Bags | Bags,11,1,1,0,10,10,27,27
+624,624,1724,Toys | Toys | Addons,11,1,1,0,3,3,3,3
+629,629,1395,items/clonetubed,11,8,2,0,5,5,2,5
+659,659,1314,Stones,11,5,1,0,10,10,10,10
+859,858,3200,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Bags | Bags | Addons | Furnitures | Furnitures,11,1,1,0,46,46,44,44
+1110,1110,4255,Utilities | Utilities,11,8,2,0,7,7,9,11
+1128,1128,4717,items/powerGenerator,11,9,2,0,11,26,2,9
+1186,1185,3284,Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones | Stones,11,8,2,0,2,7,5,7
+1941,1939,213,,11,4,2,0,31,32,30,30
+2004,2004,679,,11,11,2,0,22,23,24,24
+2354,2354,916,,11,1,1,0,25,25,30,30
+2824,2824,1311,,11,3,1,0,11,11,14,14
+2870,2870,2317,,11,11,1,0,24,24,24,24
+2900,2899,1954,,11,4,1,0,2,2,3,3
+2922,2922,1769,0.42 | 0.42,11,2,1,0,4,4,3,3
+2923,2923,2241,0.42 | 0.36 | 0.75 | 0.42 | 0.42 | 0.42 | 0.42 | 0.75 | 0.37 | 0.42,11,2,1,0,4,4,3,3
+2948,2948,2836,,11,2,1,0,4,4,3,3
+14,14,686,Utilities | Utilities,10,10,1,0,6,6,6,6
+48,48,2625,Pokemon | Pokemon | Diamonds | Poke Balls,10,2,1,0,31,31,2,2
+77,77,3194,Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon | Pokemon,10,6,2,0,7,12,7,12
+303,302,2515,Items,10,10,2,0,1,5,1,5
+355,355,1621,Furnitures | Furnitures | Utilities | Utilities | Utilities | Utilities | Furnitures | Furnitures | Furnitures,10,10,2,0,6,23,6,23
+553,552,2994,Held Items | Held Items | Held Items | Held Items | Held Items | Held Items | Held Items,10,10,1,0,23,23,22,22
+778,777,3574,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures,10,8,1,0,5,5,6,6
+788,788,3817,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Utilities | Utilities | Utilities | Utilities | Utilities | Items,10,9,2,0,6,29,3,6
+1170,1170,735,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Outfits | Bags,10,9,1,0,21,21,17,17
+1248,1247,1691,Addons | Items | Items,10,10,1,0,31,31,28,28
+1380,1379,988,,10,4,1,0,7,7,9,9
+1386,1385,973,,10,10,1,0,9,9,7,7
+1547,1547,2497,,10,10,2,0,30,31,30,31
+2047,2047,362,,10,4,2,0,14,15,20,21
+2048,2047,362,,10,4,2,0,14,15,20,22
+2086,2086,311,,10,10,1,0,29,29,29,29
+2102,2102,1181,,10,5,1,0,25,25,25,25
+2553,2553,3226,,10,5,2,0,29,41,28,33
+2636,2636,986,,10,6,2,0,1,12,1,2
+2877,2877,1289,,10,10,1,0,36,36,33,33
+425,424,3846,,9,5,1,0,11,11,8,8
+481,481,5384,Toys | Toys | Toys | Toys | Outfits | Outfits | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Bags,9,7,2,0,6,9,1,7
+500,499,1664,,9,5,1,0,14,14,7,7
+545,544,2024,Bags | Utilities | Items | Utilities | Utilities | Utilities,9,8,1,0,3,3,6,6
+879,878,829,Utilities,9,1,1,0,6,6,5,5
+935,935,1273,Stones | Pokemon | Pokemon | items/waterf,9,1,1,0,6,6,6,6
+1198,1197,1276,Outfits | Bags | Outfits | Bags | Outfits | Bags,9,8,2,0,2,6,1,1
+1230,1229,1021,Bags | Items,9,9,1,0,7,7,10,10
+1337,1337,2099,Addons | Addons,9,4,1,0,2,2,5,5
+1374,1374,1918,Addons | Furnitures | Furnitures | Furnitures | Furnitures | Bags | Bags,9,6,1,0,13,13,31,31
+1482,1482,700,Bags | Bags,9,9,1,0,7,7,10,10
+1542,1542,2931,,9,9,1,0,1,1,1,1
+1657,1657,992,,9,3,2,0,25,30,15,26
+1940,1939,213,,9,4,1,0,31,31,30,30
+2045,2044,494,,9,4,2,0,13,13,23,24
+2737,2737,547,,9,6,2,0,29,29,55,59
+2863,2862,54184,,9,5,1,0,31,31,27,27
+2907,2906,1529,,9,1,1,0,14,14,17,17
+15,15,872,,8,2,1,0,12,12,14,14
+177,177,2183,Pokemon | Pokemon | Pokemon,8,6,1,0,23,23,24,24
+191,191,2563,,8,8,1,0,14,14,26,26
+985,985,623,Outfits | Furnitures | Furnitures,8,2,1,0,20,20,9,9
+1112,1112,1551,,8,4,2,0,9,12,9,12
+1113,1113,1298,,8,7,1,0,7,7,26,26
+1195,1195,1722,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures,8,6,2,0,11,29,11,29
+1481,1480,1304,items/fired | items/fired,8,8,1,0,7,7,10,10
+1491,1490,315,,8,8,1,0,36,36,16,16
+1530,1530,2660,,8,8,1,0,1,1,1,1
+1541,1541,2843,,8,2,2,0,10,12,6,6
+1769,1769,454,,8,2,2,0,25,30,16,26
+1877,1877,1270,,8,2,1,0,10,10,4,4
+1909,1908,757,,8,6,1,0,4,4,3,3
+1977,1977,1474,,8,8,1,0,32,32,32,32
+2169,2169,265,,8,8,1,0,1,1,1,1
+2297,2296,300,,8,3,1,0,1,1,31,31
+2418,2418,1398,,8,3,2,0,23,23,7,14
+2427,2426,567,,8,2,2,0,3,3,28,29
+2479,2479,794,,8,3,2,0,21,22,27,27
+2498,2498,486,,8,4,1,0,29,29,26,26
+2552,2552,7670,,8,6,1,0,8,8,7,7
+2558,2558,2651,,8,3,2,0,38,39,19,19
+2621,2621,2171,,8,6,1,0,24,24,5,5
+2749,2748,5846,,8,3,2,0,6,9,10,10
+2871,2871,1056,,8,8,1,0,3,3,3,3
+2918,2918,1712,,8,4,2,0,12,13,12,13
+2944,2944,3250,,8,4,1,0,12,12,13,13
+44,44,2616,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures,7,7,1,0,1,1,4,4
+180,180,1790,Furnitures | Furnitures,7,7,1,0,4,4,1,1
+185,184,2761,Pokemon | Pokemon | Pokemon | Pokemon,7,2,1,0,1,1,1,1
+522,521,1251,,7,4,1,0,5,5,4,4
+619,619,1408,Addons | Addons | Addons | Utilities,7,7,1,0,5,5,4,4
+713,713,4991,Stones | Bags | Bags,7,6,1,0,4,4,4,4
+781,781,3428,,7,7,1,0,6,6,4,4
+878,878,829,Utilities,7,4,1,0,27,27,27,27
+1042,1042,3518,Furnitures | Outfits | Addons | Addons | Pokemon | Furnitures | Furnitures | Furnitures | Addons | Utilities | Bags | Outfits | Outfits | Bags | Furnitures | Outfits | Addons | Outfits | Items,7,5,1,0,9,9,9,9
+1045,1044,2651,Outfits | Furnitures | Furnitures | Addons | Stones | Furnitures,7,7,1,0,6,6,6,6
+1233,1232,1225,,7,7,1,0,7,7,10,10
+1295,1295,499,,7,7,1,0,1,1,2,2
+1333,1332,2406,Held Items | Held Items,7,6,1,0,9,9,9,9
+1457,1457,1600,Outfits | Outfits | Outfits,7,1,1,0,9,9,22,22
+1604,1603,228,,7,2,1,0,27,27,29,29
+1629,1629,1484,,7,2,1,0,11,11,16,16
+1722,1721,235,,7,2,1,0,9,9,10,10
+1768,1767,532,,7,2,1,0,26,26,25,25
+1816,1816,1898,,7,7,1,0,27,27,10,10
+1945,1944,102,,7,2,1,0,31,31,32,32
+1946,1946,209,,7,2,1,0,33,33,30,30
+1953,1953,1370,,7,7,1,0,27,27,10,10
+2196,2196,923,,7,7,1,0,31,31,31,31
+2209,2209,470,,7,7,1,0,30,30,30,30
+2220,2219,832,,7,2,1,0,1,1,1,1
+2484,2483,671,,7,2,1,0,29,29,20,20
+2630,2630,1303,,7,1,1,0,31,31,41,41
+2906,2905,1180,,7,1,1,0,18,18,12,12
+2917,2917,1487,,7,7,1,0,9,9,9,9
+2957,2957,3230,,7,7,1,0,9,9,9,9
+484,484,6560,Bags | Bags | Bags | Bags | Bags | Supplies | Bags | Bags | Bags,6,6,1,0,2,2,2,2
+570,570,2945,,6,5,1,0,14,14,5,5
+611,611,1451,Outfits | Outfits | Bags | Utilities | Bags | Addons | Addons | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Bags | Furnitures | Furnitures,6,3,1,0,46,46,64,64
+706,706,2382,Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons,6,4,1,0,3,3,5,5
+866,866,1664,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Bags | Furnitures,6,6,1,0,16,16,16,16
+872,872,793,Addons | Addons | Addons | Addons | Addons | Addons | Addons | Utilities | Bags | Addons | Addons | Addons,6,6,1,0,2,2,2,2
+961,961,1347,Bags,6,2,1,0,32,32,35,35
+1111,1111,1339,,6,6,1,0,23,23,23,23
+1204,1204,2258,Addons | Furnitures | Furnitures | Furnitures | Furnitures,6,4,1,0,8,8,7,7
+1301,1301,939,Berries | Berries | Berries | Berries | Berries | Berries | Berries | Berries | Berries | Berries | Berries | Berries | Berries | Berries | Berrie,6,6,1,0,7,7,10,10
+1420,1420,1513,,6,4,1,0,19,19,19,19
+1643,1642,778,,6,1,1,0,14,14,10,10
+2166,2166,662,,6,2,1,0,13,13,13,13
+2556,2556,2157,,6,6,1,0,31,31,29,29
+2897,2896,2445,,6,1,1,0,14,14,17,17
+11,10,532,items/headbuttreed,5,3,1,0,2,2,1,1
+12,12,1060,Furnitures | Addons | Addons | Addons | Addons | Addons,5,3,1,0,17,17,18,18
+83,83,869,,5,1,1,0,40,40,42,42
+306,305,1785,Furnitures | Furnitures | Addons | Addons,5,3,1,0,2,2,10,10
+411,411,1377,,5,3,1,0,23,23,23,23
+792,791,3607,"Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Utilities | Utilities | Once used, it will be an unique item. | Utilities | boost max | Boost max | boost max | Boost max",5,3,1,0,29,29,1,1
+844,844,4977,,5,4,1,0,5,5,5,5
+850,850,2198,Items,5,5,1,0,24,24,24,24
+902,902,596,,5,5,1,0,3,3,4,4
+1089,1089,1915,Addons | Addons,5,3,1,0,18,18,26,26
+1141,1141,3141,Addons,5,3,1,0,7,7,6,6
+1171,1171,2053,Bags | Bags | Furnitures | Furnitures,5,5,1,0,7,7,2,2
+1238,1238,2954,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | items/fired | items/fired | items/fired | items/fired | items/fired,5,1,1,0,12,12,22,22
+1376,1375,2034,Furnitures | Items | Bags | Utilities,5,5,1,0,7,7,9,9
+1385,1384,1453,,5,4,1,0,1,1,1,1
+1686,1686,1720,,5,5,1,0,32,32,32,32
+1771,1770,596,,5,2,1,0,25,25,15,15
+2230,2230,1587,,5,5,1,0,29,29,29,29
+2563,2563,3714,,5,5,1,0,31,31,30,30
+2721,2720,899,,5,2,1,0,20,20,13,13
+2723,2722,898,,5,2,1,0,20,20,13,13
+2732,2731,1739,,5,5,1,0,20,20,27,27
+2747,2747,1227,,5,5,1,0,23,23,20,20
+2883,2882,2040,,5,5,1,0,24,24,24,24
+28,28,2881,,4,4,1,0,2,2,3,3
+70,70,3194,Addons | Utilities,4,4,1,0,1,1,8,8
+312,312,2735,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures,4,3,1,0,17,17,28,28
+409,409,1241,natal2019Rv | natal2019Sv | natal2019Tv | halloweenEvent | natal2019Uv | natal2019Vv | natal2019Wv | natal2019Xv | halloweenEvent | natal2019Yv | natal2019Zv | natal2019[v | natal2019|v | halloweenEvent | natal2019}v | natal2019~v | natal2019,4,1,1,0,15,15,15,15
+450,449,18883,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Furnitures | Furnitures | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Bags | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Held Items | Held Items | Held Items | Held Items | Outfits | Furnitures | Furnitures | Furnitures | Furnitures | Bags | Outfits | Outfits | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Items | Items | Addons | Addons | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures,4,1,1,0,8,8,5,5
+492,492,1303,,4,4,1,0,1,1,8,8
+574,574,2991,tgAgatha | tgAgatha | tgAgatha | tgAgatha | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons | Addons,4,1,1,0,1,1,16,16
+610,610,2809,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Addons | Addons | Addons | Utilities | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Outfits | Outfits,4,4,1,0,24,24,22,22
+653,653,1461,,4,2,1,0,12,12,14,14
+654,653,1461,,4,2,1,0,12,12,14,14
+771,770,681,Furnitures | Furnitures | Furnitures | Furnitures | Addons,4,1,1,0,4,4,12,12
+786,786,3949,Supplies | Supplies | Supplies | Supplies | Supplies | Supplies | Bags | Bags | Addons | Addons | Addons | Utilities,4,4,1,0,9,9,11,11
+865,865,2874,Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Furnitures | Bags | Furnitures | Utilities | Bags | Furnitures | Furnitures,4,1,1,0,3,3,8,8
+1143,1143,3417,Pokemon | Pokemon | Pokemon | Pokemon | halloweenEventS | halloweenEventT | halloweenEventU | halloweenEventV | halloweenEventW | halloweenEventX | halloweenEventY | halloweenEventZ | halloweenEvent[ | halloweenEvent\ | halloweenEvent] | halloweenEvent^ | Utilities,4,4,1,0,1,1,4,4
+1229,1228,1104,Bags | Utilities | Bags | Bags,4,1,1,0,1,1,1,1
+1247,1247,1691,Addons | Items | Items,4,4,1,0,31,31,28,28
+1257,1257,1567,change totem | Change Totem | Items | change totem | Change Totem | Items,4,4,1,0,1,1,1,1
+1262,1262,739,Bags,4,4,1,0,1,1,1,1
+1330,1329,2652,Bags | Utilities,4,1,1,0,24,24,6,6
+1451,1451,1603,Furnitures,4,4,1,0,31,31,3,3
+1459,1458,1609,Bags | Utilities | Bags | Bags | Utilities | Bags,4,4,1,0,4,4,4,4
+1499,1498,2625,,4,4,1,0,5,5,9,9
+1528,1528,2484,,4,4,1,0,2,2,16,16
+1653,1653,757,,4,4,1,0,10,10,14,14
+1659,1658,918,,4,1,1,0,25,25,16,16
+1660,1659,268,,4,1,1,0,25,25,16,16
+1673,1673,1295,,4,2,1,0,3,3,3,3
+1775,1775,359,,4,1,1,0,25,25,16,16
+1790,1789,482,,4,1,1,0,3,3,28,28
+1809,1809,890,,4,1,1,0,3,3,28,28
+1854,1854,485,,4,2,1,0,2,2,2,2
+1859,1859,838,,4,2,1,0,9,9,15,15
+1889,1889,182,,4,4,1,0,4,4,3,3
+2046,2045,226,,4,2,1,0,14,14,20,20
+2181,2181,518,,4,4,1,0,5,5,9,9
+2254,2253,1118,,4,1,1,0,15,15,16,16
+2255,2254,224,,4,3,1,0,15,15,16,16
+2263,2263,1891,,4,4,1,0,32,32,32,32
+2277,2277,335,,4,4,1,0,29,29,29,29
+2300,2299,274,,4,2,1,0,31,31,31,31
+2317,2316,309,,4,1,1,0,34,34,30,30
+2327,2326,188,,4,1,1,0,16,16,10,10
+2365,2365,2071,,4,2,1,0,20,20,12,12
+2428,2427,549,,4,1,1,0,32,32,31,31
+2490,2490,2626,,4,2,1,0,17,17,16,16
+2497,2496,1182,,4,1,1,0,13,13,26,26
+2512,2511,691,tower/fl_rock_following,4,2,1,0,13,13,12,12
+2545,2545,8908,,4,4,1,0,18,18,12,12
+2572,2572,2089,,4,4,1,0,22,22,25,25
+2585,2585,463,,4,3,1,0,29,29,30,30
+2624,2623,2195,,4,4,1,0,10,10,3,3
+2657,2657,1243,,4,3,1,0,61,61,54,54
+2669,2669,1714,,4,1,1,0,34,34,39,39
+2690,2689,1408,,4,3,1,0,29,29,30,30
+2710,2710,1641,,4,3,1,0,15,15,7,7
+2739,2739,893,,4,1,1,0,29,29,55,55
+2780,2780,1946,,4,4,1,0,15,15,31,31
+2875,2875,752,,4,4,1,0,13,13,15,15
+2898,2898,197,,4,1,1,0,7,7,5,5
+2925,2924,1727,0.36,4,2,1,0,9,9,8,8
+2926,2926,1771,,4,2,1,0,2,2,3,3

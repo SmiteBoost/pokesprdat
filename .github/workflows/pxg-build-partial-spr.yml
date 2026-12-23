@@ -1,0 +1,130 @@
+name: Build partial Redemption 10.98 SPR
+
+on:
+  push:
+    paths:
+      - "pxg_build_redemption_partial_spr.py"
+      - "pxg_export_corrected_kdat_sprite_refs.py"
+      - "pxg_audit_kdat_attribute_suffixes.py"
+      - "pxg_audit_kdat_unframed_preamble_refs.py"
+      - "pxg_audit_kdat_object_clientid_crosswalk.py"
+      - "pxg_write_redemption_1098_dat.py"
+      - "pxg_validate_redemption_tile_crosswalk.py"
+      - "pxg_audit_kdat_group_id_range_collisions.py"
+      - "pxg_salsa20_8.py"
+      - "Saidas/pxg_kdat_decrypted/**"
+      - "Saidas/pxg_kdat_object_segments.csv"
+      - "Saidas/pxg_clientid_old_to_new_20261223.csv"
+      - "Saidas/pxg_kidx_all_shards_analysis/**"
+      - "Saidas/pxg_spr_full_validation_20261222.csv"
+      - "assets/sounds/items/**"
+      - "Saidas/pxg_sprite_decrypted/**"
+      - ".github/workflows/pxg-build-partial-spr.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: pxg-redemption-partial-spr
+  cancel-in-progress: false
+
+jobs:
+  build-partial-spr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile conversion tools
+        run: |
+          python -m py_compile \
+            pxg_export_corrected_kdat_sprite_refs.py \
+            pxg_audit_kdat_attribute_suffixes.py \
+            pxg_build_redemption_partial_spr.py \
+            pxg_validate_redemption_spr_artifact.py \
+            pxg_validate_redemption_tile_crosswalk.py \
+            pxg_salsa20_8.py \
+            pxg_extract_clientid_mappings.py \
+            pxg_audit_kdat_object_clientid_crosswalk.py \
+            pxg_audit_kdat_group_id_range_collisions.py \
+            pxg_write_redemption_1098_dat.py
+
+      - name: Run SPR writer self-test
+        run: python pxg_build_redemption_partial_spr.py --self-test
+
+      - name: Run Redemption 10.98 DAT writer self-test
+        run: python pxg_write_redemption_1098_dat.py --self-test
+
+      - name: Extract and validate client ID crosswalk
+        run: python pxg_extract_clientid_mappings.py
+
+      - name: Audit KDAT object/ClientID sound crosswalk
+        run: python pxg_audit_kdat_object_clientid_crosswalk.py
+
+      - name: Export corrected KDAT references
+        run: python pxg_export_corrected_kdat_sprite_refs.py
+
+      - name: Audit 10.98 attribute suffixes
+        run: python pxg_audit_kdat_attribute_suffixes.py
+
+      - name: Audit unframed KDAT preamble references
+        run: python pxg_audit_kdat_unframed_preamble_refs.py
+
+      - name: Test KDAT group ID allocation hypothesis
+        run: python pxg_audit_kdat_group_id_range_collisions.py
+
+      - name: Build partial Redemption SPR and tile crosswalk
+        run: python pxg_build_redemption_partial_spr.py --signature 0x57BBD603
+
+      - name: Independently validate generated SPR
+        run: |
+          python pxg_validate_redemption_spr_artifact.py \
+            Saidas/redemption_1098_partial/things.spr \
+            --expected-count 68906 \
+            --json Saidas/redemption_1098_partial/independent_spr_validation.json
+
+      - name: Validate parent and KDAT reference tile crosswalks
+        run: |
+          python pxg_validate_redemption_tile_crosswalk.py \
+            --parent-map Saidas/redemption_1098_partial/native_parent_to_redemption_tiles.csv \
+            --reference-map Saidas/redemption_1098_partial/kdat_reference_to_redemption_tiles.csv \
+            --json Saidas/redemption_1098_partial/tile_crosswalk_validation.json
+
+      - name: Upload partial SPR and reproducibility manifests
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-redemption-1098-partial-spr
+          path: |
+            Saidas/redemption_1098_partial/things.spr
+            Saidas/redemption_1098_partial/native_parent_to_redemption_tiles.csv
+            Saidas/redemption_1098_partial/kdat_reference_to_redemption_tiles.csv
+            Saidas/redemption_1098_partial/spr_export_report.json
+            Saidas/redemption_1098_partial/independent_spr_validation.json
+            Saidas/redemption_1098_partial/tile_crosswalk_validation.json
+            Saidas/pxg_clientid_old_to_new_20261223.csv
+            Saidas/pxg_clientid_new_to_old_20261223.csv
+            Saidas/pxg_clientid_mapping_audit_20261223.md
+            Saidas/pxg_clientid_mapping_summary_20261223.json
+            Saidas/pxg_kdat_object_clientid_candidate_20261223.csv
+            Saidas/pxg_kdat_object_clientid_sound_crosswalk_20261223.csv
+            Saidas/pxg_kdat_object_clientid_crosswalk_audit_20261223.md
+            Saidas/pxg_kdat_physical_groups_20261223.csv
+            Saidas/pxg_kdat_physical_refs_20261223.csv
+            Saidas/pxg_kdat_physical_export_audit_20261223.md
+            Saidas/pxg_kdat_attribute_suffixes_20261223.csv
+            Saidas/pxg_kdat_attribute_suffix_summary_20261223.csv
+            Saidas/pxg_kdat_attribute_suffix_audit_20261223.md
+            Saidas/pxg_kdat_unframed_preamble_refs_20261223.csv
+            Saidas/pxg_kdat_unframed_preamble_objects_20261223.csv
+            Saidas/pxg_kdat_unframed_preamble_reference_audit_20261223.md
+            Saidas/pxg_kdat_group_id_range_collisions_20261223.csv
+            Saidas/pxg_kdat_group_id_range_collision_audit_20261223.md
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

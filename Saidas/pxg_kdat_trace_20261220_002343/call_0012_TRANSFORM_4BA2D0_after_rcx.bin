@@ -1,0 +1,8 @@
+TextWindow < MainWindowThin
+  id: textWindow
+  width: 320sp
+  layout: anchor
+    fit-vertical-children: true
+
+  PlainItem
+    id

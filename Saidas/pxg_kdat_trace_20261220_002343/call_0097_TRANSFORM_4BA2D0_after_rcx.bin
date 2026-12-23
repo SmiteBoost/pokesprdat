@@ -1,0 +1,7 @@
+RanksWindow < MainWindowThin
+  size: 300sp 380sp
+  visible: false
+  padding-top: 22sp
+  @slot onEscape: closeRankWindow()
+
+  Sma

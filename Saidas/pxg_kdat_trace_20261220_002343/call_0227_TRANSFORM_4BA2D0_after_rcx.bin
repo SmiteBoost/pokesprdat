@@ -1,0 +1,5 @@
+DetailsTableContentRow < TGTableRow
+  TGTableLabel
+    id: image
+    anchors.left: parent.horizontalGrid-0/17
+    anchors.right:
