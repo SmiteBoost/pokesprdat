@@ -77,6 +77,8 @@ Check the current branch head and workflow run status before relying on an artif
 - [Runtime pointer-array audit](../Saidas/pxg_getthingtypes_runtime_pointer_array_audit_20261223.md)
 
 ## Runtime ThingType ID recovery
+- [KDAT → native Item ID range-consistency candidate crosswalk](../Saidas/pxg_kdat_native_item_id_candidate_crosswalk_20261223.md)
+- [KDAT/native Item candidate crosswalk builder](../pxg_build_kdat_native_item_id_candidate_crosswalk.py)
 - [Attempt-4 complete 89,157-slot native vector inventory](../Saidas/pxg_getthingtypes_runtime_attempt4_full_vector_inventory_20261223.md)
 - [Reproducible native ID inventory builder](../pxg_build_getthingtypes_id_inventory.py)
 
