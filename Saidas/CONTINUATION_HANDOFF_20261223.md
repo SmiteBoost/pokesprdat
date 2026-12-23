@@ -198,3 +198,10 @@ The helper used Memory.readByteArray(address, count). Current Frida JavaScript A
 New script commit: ca12f16a98a6497033ec875c19327f69b55d30dd.
 
 User should download the updated script from the canonical main branch and rerun. Do not change the getter RVA or expected 20-byte signature unless the new diagnostic returns actual bytes that differ from the audited artifact. The prior log had no ready event and no getter events; it contains no runtime inventory.
+
+
+---
+
+## Frida InvocationContext threadId assignment fix (2026-12-23)
+
+The user's second run passed native signature validation and hit the getter: category Creature (1), with RAX matching manager + 0x60 + 1*0x18. The runtime then emitted TypeError: no setter for property from the probe's onEnter callback. Cause: the script assigned to Frida's built-in read-only InvocationContext.threadId property. Removed the assignment; onLeave now reads the built-in threadId value. The successful category=1 event in the user's output is a valid observation despite the callback error. New script commit: 2c03f4874fc794bf0e7e2694c8395f6bf95bbacd. Download latest script and rerun to collect all calls without the callback exception.
