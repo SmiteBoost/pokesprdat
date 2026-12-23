@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 from collections import Counter
 from pathlib import Path
@@ -25,7 +26,53 @@ def category_info(value: Any) -> tuple[str | None, int | None, int | None]:
     return CATEGORIES.get(value, (None, None, None))
 
 
-def build_rows(events: list[dict[str, Any]]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+
+def find_kdat_match(kdat_data: bytes | None, raw_hex: Any) -> dict[str, Any]:
+    result = {"status": "not_checked", "match_count": None, "match_offsets": [], "match_bytes": 0}
+    if kdat_data is None:
+        return result
+    if not isinstance(raw_hex, str):
+        result["status"] = "no_fast_buffer_window"
+        return result
+    try:
+        window = bytes.fromhex(raw_hex)
+    except ValueError:
+        result["status"] = "invalid_window_hex"
+        return result
+    if len(window) < 32:
+        result["status"] = "window_too_short"
+        return result
+    lengths = []
+    for length in (len(window), min(128, len(window)), min(64, len(window)), 32):
+        if length >= 32 and length not in lengths:
+            lengths.append(length)
+    for length in lengths:
+        needle = window[:length]
+        offsets = []
+        count = 0
+        start = 0
+        while True:
+            offset = kdat_data.find(needle, start)
+            if offset < 0:
+                break
+            count += 1
+            if len(offsets) < 20:
+                offsets.append(offset)
+            start = offset + 1
+        if count:
+            result.update({
+                "status": "unique_match" if count == 1 else "ambiguous_match",
+                "match_count": count,
+                "match_offsets": offsets,
+                "match_bytes": length,
+            })
+            return result
+    result["status"] = "no_match"
+    result["match_count"] = 0
+    return result
+
+
+def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     enters: dict[int, dict[str, Any]] = {}
     leaves: dict[int, dict[str, Any]] = {}
     for event in events:
@@ -90,6 +137,18 @@ def build_rows(events: list[dict[str, Any]]) -> tuple[dict[str, Any], list[dict[
         else:
             status = "native_arguments_entry_only"
 
+        kdat_match = find_kdat_match(
+            kdat_data,
+            input_before.get("bytes_at_cursor_hex")
+            if input_before.get("mode_flag") == 0 else None,
+        )
+        match_offsets = kdat_match.get("match_offsets") or []
+        buffer_base_offsets = [
+            offset - cursor_before
+            for offset in match_offsets
+            if isinstance(cursor_before, int)
+        ]
+
         rows.append({
             "sequence": sequence,
             "thread_id": event.get("thread_id"),
@@ -116,6 +175,11 @@ def build_rows(events: list[dict[str, Any]]) -> tuple[dict[str, Any], list[dict[
             "input_remaining_bytes": input_before.get("remaining_bytes"),
             "input_bytes_at_cursor_hex": input_before.get("bytes_at_cursor_hex"),
             "input_after_bytes_at_cursor_hex": input_after.get("bytes_at_cursor_hex"),
+            "kdat_window_match_status": kdat_match.get("status"),
+            "kdat_window_match_count": kdat_match.get("match_count"),
+            "kdat_window_match_bytes": kdat_match.get("match_bytes"),
+            "kdat_window_match_offsets": ";".join(str(value) for value in match_offsets),
+            "kdat_input_buffer_base_offsets": ";".join(str(value) for value in buffer_base_offsets),
             "status": status,
         })
 
@@ -138,6 +202,15 @@ def build_rows(events: list[dict[str, Any]]) -> tuple[dict[str, Any], list[dict[
             str(row["input_cursor_delta"]) for row in rows
             if row["input_cursor_delta"] is not None
         )),
+        "kdat_window_match_status_counts": dict(Counter(
+            row["kdat_window_match_status"] for row in rows
+        )),
+        "kdat_unique_window_match_event_count": sum(
+            row["kdat_window_match_status"] == "unique_match" for row in rows
+        ),
+        "kdat_ambiguous_window_match_event_count": sum(
+            row["kdat_window_match_status"] == "ambiguous_match" for row in rows
+        ),
         "caller_return_addresses": dict(Counter(row["return_address"] for row in rows)),
         "interpretation_limits": [
             "Parser ABI arguments directly identify the destination pointer, category and category-local ID.",
@@ -150,7 +223,8 @@ def build_rows(events: list[dict[str, Any]]) -> tuple[dict[str, Any], list[dict[
     return summary, rows
 
 
-def analyze(path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def analyze(path: Path, kdat_path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    kdat_data = kdat_path.read_bytes() if kdat_path.is_file() else None
     events: list[dict[str, Any]] = []
     with path.open("r", encoding="utf-8") as handle:
         for line_number, line in enumerate(handle, 1):
@@ -163,8 +237,13 @@ def analyze(path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
             if event.get("kind") in ("thingtype_parser_enter", "thingtype_parser_leave"):
                 event["_line_number"] = line_number
                 events.append(event)
-    summary, rows = build_rows(events)
+    summary, rows = build_rows(events, kdat_data=kdat_data)
     summary["input"] = str(path)
+    summary["kdat_path"] = str(kdat_path)
+    summary["kdat_found"] = kdat_data is not None
+    if kdat_data is not None:
+        summary["kdat_size_bytes"] = len(kdat_data)
+        summary["kdat_sha256"] = hashlib.sha256(kdat_data).hexdigest()
     return summary, rows
 
 
@@ -184,12 +263,12 @@ def self_test() -> None:
         "input_message_before": {
             "input_message_ptr": "0x4000",
             "mode_flag": 0,
-            "cursor": 64,
-            "buffer_length": 4096,
+            "cursor": 0,
+            "buffer_length": 64,
             "data_ptr": "0x5000",
-            "current_data_ptr": "0x5040",
-            "remaining_bytes": 4032,
-            "bytes_at_cursor_hex": "a40001006400",
+            "current_data_ptr": "0x5000",
+            "remaining_bytes": 64,
+            "bytes_at_cursor_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
         },
         "memory": {"rcx": "00" * 0x80},
     }
@@ -200,12 +279,17 @@ def self_test() -> None:
         "id_field_after": 123,
         "input_message_after": {"cursor": 128},
     }
-    summary, rows = build_rows([enter, leave])
+    synthetic_window = bytes(range(64))
+    summary, rows = build_rows([enter, leave], kdat_data=b"prefix" + synthetic_window + b"suffix")
     row = rows[0]
     if row["status"] != "verified_parser_arguments_and_object_fields":
         raise ValueError("native parser ABI self-test failed")
     if row["input_cursor_delta"] != 64 or row["thingtype_id"] != 123:
         raise ValueError("InputMessage cursor/ThingType ID self-test failed")
+    if row["kdat_window_match_status"] != "unique_match":
+        raise ValueError("KDAT byte-window matching self-test failed")
+    if row["kdat_window_match_offsets"] != "6" or row["kdat_input_buffer_base_offsets"] != "6":
+        raise ValueError("KDAT source offset self-test failed")
 
     legacy = {
         "kind": "thingtype_parser_enter",
@@ -221,6 +305,7 @@ def self_test() -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=DEFAULT_INPUT)
+    parser.add_argument("--kdat", type=Path, default=Path("assets/things/things.kdat"))
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
@@ -229,7 +314,7 @@ def main() -> int:
             self_test()
             print(json.dumps({"status": "PASS", "self_test": "native parser ABI and InputMessage cursor"}, indent=2))
             return 0
-        summary, rows = analyze(args.input.resolve())
+        summary, rows = analyze(args.input.resolve(), args.kdat.resolve())
         args.output_dir.mkdir(parents=True, exist_ok=True)
         (args.output_dir / "parser_capture_summary.json").write_text(
             json.dumps(summary, indent=2) + "\n", encoding="utf-8"
