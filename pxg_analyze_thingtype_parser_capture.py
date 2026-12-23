@@ -27,6 +27,47 @@ def category_info(value: Any) -> tuple[str | None, int | None, int | None]:
 
 
 
+
+def load_segments(path: Path) -> list[dict[str, Any]] | None:
+    if not path.is_file():
+        return None
+    segments: list[dict[str, Any]] = []
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        for row in csv.DictReader(handle):
+            try:
+                record_offset = int(row["kdat_record_offset"])
+                local_start = int(row["local_start"])
+                local_end = int(row["local_end"])
+                object_index = int(row["kidx_object_index"])
+                record_index = int(row["kdat_record_index"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            segments.append({
+                "object_index": object_index,
+                "record_index": record_index,
+                "absolute_start": record_offset + local_start,
+                "absolute_end": record_offset + local_end,
+            })
+    return segments
+
+
+def find_segment_matches(offsets: list[int], segments: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+    if segments is None:
+        return []
+    matches = []
+    for offset in offsets:
+        for segment in segments:
+            if segment["absolute_start"] <= offset < segment["absolute_end"]:
+                matches.append({
+                    "offset": offset,
+                    "object_index": segment["object_index"],
+                    "record_index": segment["record_index"],
+                    "start": segment["absolute_start"],
+                    "end": segment["absolute_end"],
+                })
+    return matches
+
+
 def find_kdat_match(kdat_data: bytes | None, raw_hex: Any) -> dict[str, Any]:
     result = {"status": "not_checked", "match_count": None, "match_offsets": [], "match_bytes": 0}
     if kdat_data is None:
@@ -72,7 +113,7 @@ def find_kdat_match(kdat_data: bytes | None, raw_hex: Any) -> dict[str, Any]:
     return result
 
 
-def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, segments: list[dict[str, Any]] | None = None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     enters: dict[int, dict[str, Any]] = {}
     leaves: dict[int, dict[str, Any]] = {}
     for event in events:
@@ -148,6 +189,19 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None) -> 
             for offset in match_offsets
             if isinstance(cursor_before, int)
         ]
+        segment_matches = find_segment_matches(match_offsets, segments)
+        object_indices = sorted({item["object_index"] for item in segment_matches})
+        record_indices = sorted({item["record_index"] for item in segment_matches})
+        if segments is None:
+            segment_mapping_status = "segments_not_loaded"
+        elif kdat_match.get("status") != "unique_match":
+            segment_mapping_status = "requires_unique_kdat_window"
+        elif len(segment_matches) == 1 and len(object_indices) == 1:
+            segment_mapping_status = "unique_segment"
+        elif segment_matches:
+            segment_mapping_status = "ambiguous_segments"
+        else:
+            segment_mapping_status = "outside_known_segments"
 
         rows.append({
             "sequence": sequence,
@@ -180,6 +234,14 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None) -> 
             "kdat_window_match_bytes": kdat_match.get("match_bytes"),
             "kdat_window_match_offsets": ";".join(str(value) for value in match_offsets),
             "kdat_input_buffer_base_offsets": ";".join(str(value) for value in buffer_base_offsets),
+            "kdat_segment_mapping_status": segment_mapping_status,
+            "kdat_segment_match_count": len(segment_matches),
+            "kdat_segment_object_indices": ";".join(str(value) for value in object_indices),
+            "kdat_segment_record_indices": ";".join(str(value) for value in record_indices),
+            "kdat_segment_ranges": ";".join(
+                "{}:{}:{}-{}".format(item["offset"], item["object_index"], item["start"], item["end"])
+                for item in segment_matches
+            ),
             "status": status,
         })
 
@@ -211,6 +273,12 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None) -> 
         "kdat_ambiguous_window_match_event_count": sum(
             row["kdat_window_match_status"] == "ambiguous_match" for row in rows
         ),
+        "kdat_unique_segment_mapping_event_count": sum(
+            row["kdat_segment_mapping_status"] == "unique_segment" for row in rows
+        ),
+        "kdat_segment_mapping_status_counts": dict(Counter(
+            row["kdat_segment_mapping_status"] for row in rows
+        )),
         "caller_return_addresses": dict(Counter(row["return_address"] for row in rows)),
         "interpretation_limits": [
             "Parser ABI arguments directly identify the destination pointer, category and category-local ID.",
@@ -223,8 +291,9 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None) -> 
     return summary, rows
 
 
-def analyze(path: Path, kdat_path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def analyze(path: Path, kdat_path: Path, segments_path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     kdat_data = kdat_path.read_bytes() if kdat_path.is_file() else None
+    segments = load_segments(segments_path)
     events: list[dict[str, Any]] = []
     with path.open("r", encoding="utf-8") as handle:
         for line_number, line in enumerate(handle, 1):
@@ -237,9 +306,12 @@ def analyze(path: Path, kdat_path: Path) -> tuple[dict[str, Any], list[dict[str,
             if event.get("kind") in ("thingtype_parser_enter", "thingtype_parser_leave"):
                 event["_line_number"] = line_number
                 events.append(event)
-    summary, rows = build_rows(events, kdat_data=kdat_data)
+    summary, rows = build_rows(events, kdat_data=kdat_data, segments=segments)
     summary["input"] = str(path)
     summary["kdat_path"] = str(kdat_path)
+    summary["segments_path"] = str(segments_path)
+    summary["segments_loaded"] = segments is not None
+    summary["segment_row_count"] = len(segments) if segments is not None else 0
     summary["kdat_found"] = kdat_data is not None
     if kdat_data is not None:
         summary["kdat_size_bytes"] = len(kdat_data)
@@ -280,7 +352,7 @@ def self_test() -> None:
         "input_message_after": {"cursor": 128},
     }
     synthetic_window = bytes(range(64))
-    summary, rows = build_rows([enter, leave], kdat_data=b"prefix" + synthetic_window + b"suffix")
+    summary, rows = build_rows([enter, leave], kdat_data=b"prefix" + synthetic_window + b"suffix", segments=[{"object_index": 42, "record_index": 41, "absolute_start": 0, "absolute_end": 64}])
     row = rows[0]
     if row["status"] != "verified_parser_arguments_and_object_fields":
         raise ValueError("native parser ABI self-test failed")
@@ -290,6 +362,8 @@ def self_test() -> None:
         raise ValueError("KDAT byte-window matching self-test failed")
     if row["kdat_window_match_offsets"] != "6" or row["kdat_input_buffer_base_offsets"] != "6":
         raise ValueError("KDAT source offset self-test failed")
+    if row["kdat_segment_mapping_status"] != "unique_segment" or row["kdat_segment_object_indices"] != "42":
+        raise ValueError("KDAT physical segment lookup self-test failed")
 
     legacy = {
         "kind": "thingtype_parser_enter",
@@ -306,6 +380,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=DEFAULT_INPUT)
     parser.add_argument("--kdat", type=Path, default=Path("assets/things/things.kdat"))
+    parser.add_argument("--segments", type=Path, default=Path("Saidas/pxg_kdat_object_segments.csv"))
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
@@ -314,7 +389,7 @@ def main() -> int:
             self_test()
             print(json.dumps({"status": "PASS", "self_test": "native parser ABI and InputMessage cursor"}, indent=2))
             return 0
-        summary, rows = analyze(args.input.resolve(), args.kdat.resolve())
+        summary, rows = analyze(args.input.resolve(), args.kdat.resolve(), args.segments.resolve())
         args.output_dir.mkdir(parents=True, exist_ok=True)
         (args.output_dir / "parser_capture_summary.json").write_text(
             json.dumps(summary, indent=2) + "\n", encoding="utf-8"
