@@ -34,6 +34,7 @@ const HOOK_RVA = ptr('0x285070');
 const SIGNATURE_RVA = ptr('0x28507a');
 const EXPECTED_SIGNATURE = '__EXPECTED_SIGNATURE__';
 let eventCount = 0;
+let inventoryCaptured = false;
 
 function bytesToHex(buffer) {
     if (buffer === null) return null;
@@ -92,6 +93,73 @@ function safeHex(address, length) {
     return inspectMemory(address, length).hex;
 }
 
+function captureVector(manager, category) {
+    const header = manager.add(0x60 + category * 0x18);
+    const begin = header.readPointer();
+    const end = header.add(Process.pointerSize).readPointer();
+    const capacity = header.add(Process.pointerSize * 2).readPointer();
+
+    const result = {
+        category: category,
+        category_name: ['Item', 'Creature', 'Effect', 'Missile'][category],
+        header_address: header.toString(),
+        begin: begin.toString(),
+        end: end.toString(),
+        capacity_end: capacity.toString(),
+        element_size: Process.pointerSize,
+        element_count: null,
+        data_bytes: null,
+        elements_hex: null,
+        error: null
+    };
+
+    try {
+        if (end.compare(begin) < 0) {
+            result.error = 'end pointer precedes begin pointer';
+            return result;
+        }
+        if (capacity.compare(end) < 0) {
+            result.error = 'capacity pointer precedes end pointer';
+            return result;
+        }
+
+        const byteLength = end.sub(begin).toUInt32();
+        const capacityBytes = capacity.sub(begin).toUInt32();
+        result.data_bytes = byteLength;
+        result.element_count = byteLength / Process.pointerSize;
+
+        if (byteLength % Process.pointerSize !== 0) {
+            result.error = 'vector byte length is not aligned to pointer size';
+            return result;
+        }
+        if (byteLength > 0x1000000 || capacityBytes > 0x2000000) {
+            result.error = 'vector exceeds the conservative capture size limit';
+            return result;
+        }
+        if (byteLength === 0) {
+            result.elements_hex = '';
+            return result;
+        }
+
+        const range = Process.findRangeByAddress(begin);
+        if (range === null || range.protection.indexOf('r') === -1) {
+            result.error = 'vector element range is not readable';
+            return result;
+        }
+        const dataEnd = begin.add(byteLength);
+        if (range.base.add(range.size).compare(dataEnd) < 0) {
+            result.error = 'vector data crosses the readable memory range';
+            return result;
+        }
+
+        result.elements_hex = bytesToHex(begin.readByteArray(byteLength));
+        return result;
+    } catch (e) {
+        result.error = e.message || String(e);
+        return result;
+    }
+}
+
 const mod = Process.findModuleByName('pxgme.exe');
 if (mod === null) {
     send({kind: 'fatal', error: 'Module pxgme.exe not found'});
@@ -137,6 +205,23 @@ if (mod === null) {
 
                 const offset = 0x60 + this.category * 0x18;
                 const expectedReturn = this.manager.add(offset);
+
+                if (!inventoryCaptured) {
+                    inventoryCaptured = true;
+                    const vectors = [];
+                    for (let category = 0; category < 4; category++)
+                        vectors.push(captureVector(this.manager, category));
+                    send({
+                        kind: 'getthingtypes_inventory',
+                        sequence: this.captureSequence,
+                        thread_id: Process.getCurrentThreadId(),
+                        manager_ptr: this.manager.toString(),
+                        vector_header_bytes: 0x60,
+                        vector_header_stride: 0x18,
+                        vectors: vectors
+                    });
+                }
+
                 send({
                     kind: 'getthingtypes_return',
                     sequence: this.captureSequence,
