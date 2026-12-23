@@ -234,3 +234,31 @@ py pxg_analyze_getthingtypes_runtime_capture.py --input Saidas/pxg_getthingtypes
 ~~~
 
 Send the JSONL and/or the generated getthingtypes_object_pointers.csv plus summary JSON. These rows will be native object addresses, not ThingType numeric IDs. Next agent must inspect the ThingType object layout/ID field and only then join to KDAT/KIDX. Do not equate vector index with final DAT ID.
+
+
+---
+
+## Runtime pointer-array capture complete: next verify category index versus ThingType ID
+
+The attempt-3 capture and outputs are now in the repo:
+- Saidas/pxg_getthingtypes_runtime_capture_attempt3.jsonl
+- Saidas/pxg_getthingtypes_runtime_analysis_attempt3/getthingtypes_object_pointers.csv
+- Saidas/pxg_getthingtypes_runtime_analysis_attempt3/getthingtypes_pointer_summary.json
+- Audit: Saidas/pxg_getthingtypes_runtime_pointer_array_audit_20261223.md
+
+Confirmed: 89,157 vector slots; Item 70,401, Creature 11,421, Effect 6,544, Missile 791. There are 89,055 unique pointers globally, including one shared placeholder pointer; 89,054 unique non-sentinel pointers. No null pointers. All distinct pointers are 16-byte aligned.
+
+Placeholder pointer 0x0000021D274F2640 appears at Item indices 0..99 and index 0 of Creature/Effect/Missile. All other entries are unique within their own category.
+
+This is strong evidence for a direct ID-indexed category vector:
+- Item IDs may begin at 100 (indices 0..99 are placeholders).
+- Creature/Effect/Missile may begin at 1 (index 0 placeholder).
+But this is still a hypothesis. Do not equate vector indices with native IDs until object fields or insertion/lookup code confirm it.
+
+Next technical action: extend the Frida probe to include bounded memory snapshots (first 0x100 bytes) of representative objects at:
+- Item: 99, 100, 101, 102, 1000, middle, last.
+- Creature: 0, 1, 2, 100, 101, middle, last.
+- Effect: 0, 1, 2, 100, middle, last.
+- Missile: 0, 1, 2, 100, middle, last.
+
+Use these to discover the numeric ID field or validate direct index identity. Do not dump every object body yet; pointer rows suffice for the category inventory and a small sample avoids excessive reads. The repeated placeholder is sampled separately. Full reasoning: Saidas/pxg_getthingtypes_runtime_pointer_array_audit_20261223.md.
