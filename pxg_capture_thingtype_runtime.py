@@ -86,6 +86,8 @@ function inspectInputMessage(wrapper, dumpBytes) {
         alternate_reader_ptr: null,
         input_message_header_hex: null,
         bytes_at_cursor_hex: null,
+        candidate_bytes_at_data_ptr_cursor_hex: null,
+        candidate_data_ptr_cursor: null,
         error: null
     };
     try {
@@ -112,13 +114,19 @@ function inspectInputMessage(wrapper, dumpBytes) {
             result.buffer_length >= result.cursor) {
             result.remaining_bytes = result.buffer_length - result.cursor;
         }
-        if (result.mode_flag === 0 && dataPointer !== null && !dataPointer.isNull() &&
+        if (dataPointer !== null && !dataPointer.isNull() &&
             result.remaining_bytes !== null) {
             const current = dataPointer.add(result.cursor);
-            result.current_data_ptr = current.toString();
+            result.candidate_data_ptr_cursor = current.toString();
             const count = Math.min(dumpBytes, result.remaining_bytes);
-            if (count > 0)
-                result.bytes_at_cursor_hex = hexBytes(current, count);
+            if (count > 0) {
+                const candidateHex = hexBytes(current, count);
+                result.candidate_bytes_at_data_ptr_cursor_hex = candidateHex;
+                if (result.mode_flag === 0) {
+                    result.current_data_ptr = current.toString();
+                    result.bytes_at_cursor_hex = candidateHex;
+                }
+            }
         }
         return result;
     } catch (e) {
