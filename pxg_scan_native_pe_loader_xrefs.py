@@ -521,7 +521,7 @@ def find_direct_callers(image: PEImage, target_rva: int, functions: list[tuple[i
 
 def write_parser_caller_outputs(output_dir: Path, callers: list[dict[str, Any]]) -> None:
     (output_dir / "thingtype_parser_callers.json").write_text(
-        json.dumps(callers, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(callers, indent=2) + "\n", encoding="utf-8"
     )
     rows = []
     for item in callers:
