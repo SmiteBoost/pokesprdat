@@ -7,7 +7,7 @@ Committed generated crosswalk outputs for the 2,966 KDAT object rows: `Saidas/px
 
 ## KDAT/clientid to native Item range check (2026-12-23)
 
-A new deterministic crosswalk builder checks the existing candidate KDAT object-index == OldClientId join through the verified clientid.klua map against the live native Item vector. All 2,834 mapped KDAT new/server IDs fall inside the ordinary native Item index range 100–70,400 (zero outside); the clientid map remains one-to-one. This is only numeric range consistency. It does not prove KDAT-object-to-ThingType identity or category assignment; CSV flags both as unproven.
+A new deterministic crosswalk builder checks the existing candidate KDAT object-index == OldClientId join through the verified clientid.klua map against the live native Item vector. All 51,242 new/server IDs in the one-to-one clientid map fall inside the ordinary native Item index range 100–70,400 (zero outside); the KDAT subset contributes 2,834 mapped rows, also zero outside. This is only numeric range consistency. It does not prove KDAT-object-to-ThingType identity or category assignment; CSV flags both as unproven.
 
 - Report: `Saidas/pxg_kdat_native_item_id_candidate_crosswalk_20261223.md`
 - Builder: `pxg_build_kdat_native_item_id_candidate_crosswalk.py`
