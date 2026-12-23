@@ -1,3 +1,16 @@
+## Parser capture now performs exact KDAT byte-window lookup (2026-12-23)
+
+The parser analyzer now searches each fast-path `bytes_at_cursor_hex` window directly in `assets/things/things.kdat`. It tries the longest captured window first (up to 0x100 bytes), then 128/64/32-byte prefixes if needed. The CSV records match status/count, source offset candidates and candidate InputMessage buffer-base offsets (`KDAT offset - InputMessage cursor`). The summary records the KDAT input size and SHA-256.
+
+This is a deterministic offline join step; it does not invent a match when the reader is in alternate mode or the captured window is too short. A production mapping still requires a unique match within a validated physical KDAT segment and consistent cursor progression.
+
+Updated analyzer: `pxg_analyze_thingtype_parser_capture.py`; run with:
+`py pxg_analyze_thingtype_parser_capture.py --input Saidas/pxg_thingtype_parser_kdat_join_attempt1.jsonl --kdat assets/things/things.kdat --output-dir Saidas/pxg_thingtype_parser_kdat_join_attempt1_analysis`.
+
+CI run #32 (head `35d7472d8f20520b97e37df7b3ba3c1ea0c75468`) is queued to validate syntax and the synthetic exact-offset self-test.
+
+---
+
 ## Native ThingType parser ABI and InputMessage cursor mapped (2026-12-23)
 
 Static analysis of native PE artifact `17706673265` / workflow run [51438099738](https://github.com/SmiteBoost/pokesprdat/actions/runs/51438099738) established the parser contract at RVA `0x28ECD0`:
