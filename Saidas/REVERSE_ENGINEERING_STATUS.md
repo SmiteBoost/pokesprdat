@@ -2273,3 +2273,36 @@ This first failed capture does not show a client-binary mismatch. Wait for the n
 ## Native getter reached in user process; Frida threadId write fixed (2026-12-23)
 
 User run attached to pxgme.exe, passed the exact native getter code signature check, and captured a Creature (category 1) return. Its return address matched manager + 0x60 + category*0x18, independently confirming the runtime object and static formula. Frida then emitted TypeError: no setter for property because the probe assigned to the built-in read-only InvocationContext.threadId field. Removed that assignment; the latest probe records the callback thread using Process.getCurrentThreadId() without accessing InvocationContext.threadId. The run yielded one useful event but is not a complete category inventory. Corrected script commit: 2c03f4874fc794bf0e7e2694c8395f6bf95bbacd. Next request: rerun updated script and collect events while opening the animation/effect/missile preview UI.
+
+
+---
+
+## First live getThingTypes vector snapshot decoded (2026-12-23)
+
+The user's Frida output successfully attached to pxgme.exe, passed the getter code signature, and intercepted the Creature (category 1) call. RCX was 0x7FF76BDD6C40 and RAX was 0x7FF76BDD6CB8, exactly matching manager + 0x60 + 1*0x18. The same event exposed the 96-byte block containing all four 24-byte category vector headers.
+
+The decoded begin/end/capacity triples imply 8-byte elements and these category counts:
+
+| Category | begin | end | capacity_end | Data bytes | Count |
+|---|---|---|---|---:|---:|
+| Item | 0x000001F1B0771FF0 | 0x000001F1B07FB7F8 | 0x000001F1B07FB7F8 | 563,208 | 70,401 |
+| Creature | 0x000001F126350080 | 0x000001F126366568 | 0x000001F126366568 | 91,368 | 11,421 |
+| Effect | 0x000001F125B7C330 | 0x000001F125B88FB0 | 0x000001F125B88FB0 | 52,352 | 6,544 |
+| Missile | 0x000001F126B9A050 | 0x000001F126B9B908 | 0x000001F126B9B908 | 6,328 | 791 |
+| **Total** | | | | **713,256** | **89,157** |
+
+All four capacity_end pointers equal end. The native type string identifies a vector of stdext::shared_object_ptr<ThingType>; the OTClient reference implementation stores one T* in shared_object_ptr, and Microsoft's STL vector stores begin/end/capacity as three pointers. These source/layout references strongly support the 8-byte stride; the next raw pointer-array capture will validate the actual PXG contents directly.
+
+Correction to an earlier in-conversation arithmetic statement: Creature is 11,421 (not 11,445), and the corrected total is 89,157 (not 89,181).
+
+Raw 96-byte header block SHA-256: 93673fefeca0edb99fdd7141a29bffb774e34590d158a13d250bf35b293523f4.
+
+The element addresses have not yet been captured in this first user log, and none of these counts are numeric ThingType IDs. The ID member offset, object-to-KDAT crosswalk and final DAT IDs remain unresolved.
+
+Added/updated:
+- Saidas/pxg_getthingtypes_runtime_pointer_inventory_20261223.md
+- pxg_capture_thingtypes_getter.py now captures each vector's raw element pointer array after validating bounds.
+- pxg_analyze_getthingtypes_runtime_capture.py exports category/index/object-pointer CSV and a duplicate/overlap summary.
+- Python CI compiles and self-tests the analyzer.
+
+Next step: ask the user for one more capture with the updated probe. Then analyze unique object pointers and recover the numeric ThingType ID field from the native class layout.
