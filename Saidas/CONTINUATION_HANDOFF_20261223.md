@@ -1,3 +1,11 @@
+## Parser instrumentation CI notes
+
+The parser probe compilation passed in Python run #30, and the ABI-aware analyzer/self-test passed in run #31. Runs #32/#33 exposed only a synthetic cursor fixture mismatch (before=0, after=128 but expected delta=64); corrected to after=64 in commit `5fb8a47a628ddc6840794b75eac4eb49e9e000ee`, with run #36 pending.
+
+The native direct-caller scanner was added to the PE scan. Run #12 found a missing closing parenthesis in the report builder; corrected in commit `9a08fc4235075eadf86608bd00b50953f76d51dd`. Follow-up native PE run #15 and Python run #37 are pending. Do not rely on direct-caller results until that workflow completes successfully.
+
+---
+
 ## Physical KDAT segment resolution added to parser analyzer
 
 The analyzer now maps unique absolute KDAT byte-window matches into `Saidas/pxg_kdat_object_segments.csv` using each row's `kdat_record_offset + local_start/local_end`. It records the KDAT object index, physical record index, absolute segment bounds, and buffer-base offset. The synthetic self-test verifies a unique byte-window → physical segment → object-index mapping.
