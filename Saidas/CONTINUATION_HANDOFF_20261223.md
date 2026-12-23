@@ -1,3 +1,14 @@
+## Physical KDAT segment resolution added to parser analyzer
+
+The analyzer now maps unique absolute KDAT byte-window matches into `Saidas/pxg_kdat_object_segments.csv` using each row's `kdat_record_offset + local_start/local_end`. It records the KDAT object index, physical record index, absolute segment bounds, and buffer-base offset. The synthetic self-test verifies a unique byte-window → physical segment → object-index mapping.
+
+The live acceptance condition remains strict: a parser event is promoted only when its longest available byte window matches uniquely in the decrypted KDAT file, that offset falls in exactly one validated physical segment, and the post-return category/ID fields match the parser arguments. No runtime KDAT → ThingType mapping has been captured yet.
+
+Updated analyzer invocation:
+`py pxg_analyze_thingtype_parser_capture.py --input Saidas/pxg_thingtype_parser_kdat_join_attempt1.jsonl --kdat assets/things/things.kdat --segments Saidas/pxg_kdat_object_segments.csv --output-dir Saidas/pxg_thingtype_parser_kdat_join_attempt1_analysis`.
+
+---
+
 ## Offline KDAT byte-window join added
 
 The parser analyzer now compares the captured InputMessage cursor window directly with the decrypted repository file `assets/things/things.kdat`. It tries the full available window first (up to 0x100 bytes), then shorter 128/64/32-byte prefixes. Each parser event reports:
