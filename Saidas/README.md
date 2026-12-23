@@ -14,8 +14,9 @@ This is the canonical location for PXG reverse-engineering evidence. The existin
 1. [Rolling reverse-engineering status](REVERSE_ENGINEERING_STATUS.md)
 2. [Continuation handoff](CONTINUATION_HANDOFF_20261223.md)
 3. [Final SPR/DAT blockers and execution plan](FINAL_DAT_SPR_BLOCKERS_AND_EXECUTION_PLAN_20261223.md)
-4. [Repository structure and migration policy](../docs/REPOSITORY_STRUCTURE.md)
-5. [Project evidence index](../docs/PROJECT_INDEX.md)
+4. [Native ThingType parser arguments and InputMessage cursor](pxg_thingtype_parser_input_cursor_20261223.md)
+5. [Repository structure and migration policy](../docs/REPOSITORY_STRUCTURE.md)
+6. [Project evidence index](../docs/PROJECT_INDEX.md)
 
 ## Rules for new files
 
