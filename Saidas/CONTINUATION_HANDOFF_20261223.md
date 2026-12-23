@@ -1,3 +1,18 @@
+## Latest updated-executable capture and immediate next step
+
+Reviewed commit `8c603e54922bd7e74f4ffab4bc73b4e3ede22d8d`. The new client logs show x86_64 build timestamp Fri Dec 18 07:30:03 2026 and runtime module size 21,606,400 bytes. The parser hook at RVA `0x28ECD0` still fires; observed caller return address is RVA `0x28ACE1` relative to module base. Do not assume other RVAs from the previous 20,762,624-byte static PE artifact are unchanged.
+
+The capture contains 5,963 matched parser calls, all Item category, IDs 100–6062. 5,956 post-return category/ID fields match ABI arguments; 7 do not and remain excluded. InputMessage mode is 1; cursor covers only 300–256,025 of 5,702,091 bytes (~4.5%). No KDAT windows were captured because the old probe only dumped bytes in mode 0. The new probe/analyzer now capture and test a separately labelled diagnostic `data_ptr + cursor` window in nonzero mode. A successful unique KDAT byte match and exactly one physical segment are still required; no production mapping exists yet.
+
+Report: `Saidas/pxg_updated_exe_parser_capture_findings_20261223.md`.
+
+Next capture command (use a new path):
+
+```powershell
+py pxg_capture_thingtype_runtime.py --spawn --duration 300 --max-events 7000 --dump-bytes 0x100 --output Saidas/pxg_thingtype_parser_kdat_join_attempt2.jsonl
+py pxg_analyze_thingtype_parser_capture.py --input Saidas/pxg_thingtype_parser_kdat_join_attempt2.jsonl --kdat assets/things/things.kdat --segments Saidas/pxg_kdat_object_segments.csv --output-dir Saidas/pxg_thingtype_parser_kdat_join_attempt2_analysis
+```
+
 ## Parser instrumentation CI notes
 
 The parser probe compilation passed in Python run #30, and the ABI-aware analyzer/self-test passed in run #31. Runs #32/#33 exposed only a synthetic cursor fixture mismatch (before=0, after=128 but expected delta=64); corrected to after=64 in commit `5fb8a47a628ddc6840794b75eac4eb49e9e000ee`, with run #36 pending.
