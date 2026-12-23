@@ -15,9 +15,26 @@ DEFAULT_REPORT = ROOT / "Saidas/pxg_kdat_direct_reader_case_candidates_20261223.
 # These widths come from the native ThingType parser reader helpers:
 # case 100: U8 (0x46FFB0), case 128: U32 (0x470130), case 174: U64 (0x470240).
 CASES = {
+    0: {"tag": 0x0000, "payload_width": 2, "reader": "U16", "target_rva": "see-native-fingerprint"},
+    9: {"tag": 0x0009, "payload_width": 2, "reader": "U16", "target_rva": "see-native-fingerprint"},
+    10: {"tag": 0x000A, "payload_width": 2, "reader": "U16", "target_rva": "see-native-fingerprint"},
+    22: {"tag": 0x0016, "payload_width": 4, "reader": "U16x2", "target_rva": "see-native-fingerprint"},
+    25: {"tag": 0x0019, "payload_width": 4, "reader": "U16x2", "target_rva": "see-native-fingerprint"},
+    26: {"tag": 0x001A, "payload_width": 2, "reader": "U16", "target_rva": "see-native-fingerprint"},
+    29: {"tag": 0x001D, "payload_width": 2, "reader": "U16", "target_rva": "see-native-fingerprint"},
+    33: {"tag": 0x0021, "payload_width": 2, "reader": "U16", "target_rva": "see-native-fingerprint"},
     100: {"tag": 0x0064, "payload_width": 1, "reader": "U8", "target_rva": "0x28F0D3"},
+    104: {"tag": 0x0068, "payload_width": 4, "reader": "U16x2", "target_rva": "see-native-fingerprint"},
     128: {"tag": 0x0080, "payload_width": 4, "reader": "U32", "target_rva": "0x290170"},
+    132: {"tag": 0x0084, "payload_width": 4, "reader": "U16x2", "target_rva": "see-native-fingerprint"},
+    133: {"tag": 0x0085, "payload_width": 4, "reader": "U16x2", "target_rva": "see-native-fingerprint"},
+    156: {"tag": 0x009C, "payload_width": 2, "reader": "U16", "target_rva": "see-native-fingerprint"},
+    162: {"tag": 0x00A2, "payload_width": 2, "reader": "U8x2", "target_rva": "see-native-fingerprint"},
+    164: {"tag": 0x00A4, "payload_width": 4, "reader": "U8+bool-U8+U16", "target_rva": "0x28F997"},
+    168: {"tag": 0x00A8, "payload_width": 1, "reader": "U8", "target_rva": "see-native-fingerprint"},
+    173: {"tag": 0x00AD, "payload_width": 4, "reader": "U16x2", "target_rva": "see-native-fingerprint"},
     174: {"tag": 0x00AE, "payload_width": 8, "reader": "U64", "target_rva": "0x290C07"},
+    177: {"tag": 0x00B1, "payload_width": 2, "reader": "U16", "target_rva": "see-native-fingerprint"},
 }
 PICKUPABLE = b"\x11\x00"
 
@@ -58,20 +75,25 @@ def find_occurrences(gap: bytes, case_value: int, object_index: int,
 
 
 def self_test() -> int:
-    # Case 100: U8 payload, exact tail.
+    # Existing candidates: U8, U32 and U64 exact-tail/truncation cases.
     a = find_occurrences(bytes.fromhex("11 00 64 00 7f"), 100, 1, 2, 3)
     assert len(a) == 1 and a[0]["payload_value"] == 127
     assert a[0]["exact_gap_tail"] == 1 and a[0]["pickupable_then_exact_tail"] == 1
-    # Case 128: U32 payload with bytes after it.
     b = find_occurrences(bytes.fromhex("80 00 78 56 34 12 aa"), 128, 1, 2, 3)
     assert len(b) == 1 and b[0]["payload_value"] == 0x12345678
     assert b[0]["exact_gap_tail"] == 0
-    # Case 174: truncated U64 payload must not be read as a value.
     c = find_occurrences(bytes.fromhex("ae 00 01 02"), 174, 1, 2, 3)
     assert len(c) == 1 and c[0]["payload_fits"] == 0 and c[0]["payload_value"] == ""
+
+    # Newly covered simple direct-reader fingerprints.
+    d = find_occurrences(bytes.fromhex("a8 00 50"), 168, 1, 2, 3)
+    assert len(d) == 1 and d[0]["payload_value"] == 80 and d[0]["exact_gap_tail"] == 1
+    e = find_occurrences(bytes.fromhex("a2 00 01 02"), 162, 1, 2, 3)
+    assert len(e) == 1 and e[0]["payload_value"] == 0x0201 and e[0]["exact_gap_tail"] == 1
+    f = find_occurrences(bytes.fromhex("16 00 34 12 78 56"), 22, 1, 2, 3)
+    assert len(f) == 1 and f[0]["payload_value"] == 0x56781234 and f[0]["exact_gap_tail"] == 1
     print("Native direct-reader KDAT candidate audit self-test passed")
     return 0
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -119,14 +141,14 @@ def main() -> int:
     lines = [
         "# Native direct-reader case candidates in physical KDAT gaps", "",
         "Date: 2026-12-23", "",
-        "The native switch table identifies the reader widths below. This audit tests the same-numbered KDAT U16 byte-pairs as candidates; numeric equality alone is not proof of tag identity.", "",
-        "| Native case | Candidate tag | Reader | Occurrences | Payload fits | Exact gap tail | Preceded by Pickupable | Pickupable + exact tail | Distinct object/group pairs |",
+        "This audit tests same-numbered KDAT U16 byte-pairs against fixed-width payload estimates from native direct-reader fingerprints. Numeric equality and exact gap-tail alignment are triage evidence, not proof of tag identity.", "",
+        "| Native case | Candidate tag | Reader | Width | Occurrences | Payload fits | Exact gap tail | Pickupable + exact tail | Distinct object/group pairs |",
         "|---:|---:|---|---:|---:|---:|---:|---:|---:|",
     ]
     for case_value, info in CASES.items():
         c = totals[case_value]
         lines.append(
-            f"| {case_value} | 0x{int(info['tag']):04x} | {info['reader']} | "
+            f"| {case_value} | 0x{int(info['tag']):04x} | {info['reader']} | {info['payload_width']} | "
             f"{c['occurrences']:,} | {c['payload_fits']:,} | {c['exact_gap_tail']:,} | "
             f"{c['preceded_by_pickupable']:,} | {c['pickupable_then_exact_tail']:,} | "
             f"{len(pairs[case_value]):,} |"
@@ -143,7 +165,7 @@ def main() -> int:
         lines.append("")
     lines.extend([
         "## Interpretation boundary", "",
-        "An exact gap-tail match means the candidate tag plus the native reader width ends at the next accepted FF FF group boundary. This is stronger than finding the two bytes anywhere in a gap, but remains a candidate association until corroborated by native object layout/consumer evidence and repeated KDAT patterns. Do not map any field to a Redemption attribute from this report alone.", "",
+        "An exact gap-tail match means the candidate tag plus the fixed-width estimate ends at the next accepted FF FF group boundary. Cases with multiple reader calls are represented by an aggregate fixed-width estimate; conditional branches and nested payload semantics may make that estimate incomplete. Treat this report as a prioritization aid only. Do not map any field to a Redemption attribute from this report alone.", "",
         "Reproduction:", "",
         "```powershell",
         "py pxg_audit_kdat_true_intergroup_gaps.py",
