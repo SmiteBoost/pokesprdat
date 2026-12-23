@@ -16,6 +16,25 @@ The Frida probe now records named parser arguments, InputMessage state and bytes
 
 Probe: `pxg_capture_thingtype_runtime.py`; analyzer: `pxg_analyze_thingtype_parser_capture.py`. CI verification of the latest probe/analyzer commits is pending.
 
+## Expanded native direct-reader KDAT candidate scan (2026-12-23)
+
+The fixed-width candidate audit now covers 20 native direct-reader cases instead of only cases 100, 128 and 174. It searched the existing 20,006 physical inter-group gaps from artifact `17711371952` (source manifest SHA-256 `c1500d8fc88e4e32d7f70489d450a0a60adf1cf3c2f1d0eb2e5afe5a4d40dc67`).
+
+New exact-tail candidate counts:
+- Case 29 / `0x001D`, U16 estimate: 1,245 exact tails across 173 object indices.
+- Case 26 / `0x001A`, U16 estimate: 764 across 96 objects.
+- Case 25 / `0x0019`, U16x2 aggregate estimate: 402 across 90 objects.
+- Case 104 / `0x0068`, U16x2 aggregate estimate: 368 across 120 objects.
+- Case 22 / `0x0016`, U16x2 aggregate estimate: 76 across 29 objects.
+- Existing case 100: 246; case 164: 1,369. The latter is independently matched to the native U8/bool-U8/U16 payload layout.
+
+Case 0 / `0x0000` has 2,887 exact tails but is a high-noise control because the tag occurs 181,566 times and most payloads are zero. Cases 9, 10, 33 and 162 have only 2–15 exact tails. Cases 128, 132, 133, 156, 168, 173, 174 and 177 have no exact-tail matches under the tested widths.
+
+These are tag/width candidates only, not semantic mappings. Multi-reader widths are aggregate estimates; sequential parsing and native destination-field tracing are required. Do not add them to the production DAT manifest or writer yet.
+
+Report: `Saidas/pxg_kdat_direct_reader_expanded_case_scan_20261223.md`. Audit: `pxg_audit_kdat_direct_reader_case_candidates.py`.
+
+---
 ---
 
 ## CI: full client-ID map remains range-consistent with native Item vector (2026-12-23)
