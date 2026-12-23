@@ -23,6 +23,7 @@ This index points to the current evidence rather than duplicating every report.
 Native enum values are known: Item=0, Creature=1, Effect=2, Missile=3, Invalid=4. The per-ID category table is not yet proven; do not mistake the enum table for a complete assignment manifest.
 - [Runtime category enumeration path and partial SPR artifact evidence](../Saidas/pxg_getthingtypes_category_enumeration_path_20261223.md)
 - [Exact native getThingTypes registration site](../Saidas/pxg_getthingtypes_native_registration_audit_20261223.md)
+- [Native getThingTypes getter implementation and category vector offsets](../Saidas/pxg_getthingtypes_getter_implementation_20261223.md)
 
 
 ## KDAT structures and attributes
@@ -49,7 +50,8 @@ A partial SPR is not a complete output. The final DAT must reference the reindex
 ## Runtime instrumentation
 
 - [ThingType Frida capture probe](../pxg_capture_thingtype_runtime.py)
-- [getThingTypes bound-object PE audit](../pxg_audit_getthingtypes_binding_target.py)
+- [getThingTypes native getter audit (historical script filename)](../pxg_audit_getthingtypes_binding_target.py)
+- [Native getThingTypes implementation report](../Saidas/pxg_getthingtypes_getter_implementation_20261223.md)
 - [Native getThingTypes registration evidence](../Saidas/pxg_getthingtypes_native_registration_audit_20261223.md)
 - [Native PE loader/xref scanner](../pxg_scan_native_pe_loader_xrefs.py)
 
