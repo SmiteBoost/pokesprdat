@@ -53,7 +53,14 @@ The retail PXG client may not expose an interactive Lua terminal. Do not assume 
 
 If more than one PXG process is open, obtain its PID with Get-Process pxgme and pass --pid <PID>. If attachment is denied, close PXG and retry PowerShell as Administrator.
 
-The updated probe records the four 24-byte MSVC-style vector headers and reads the raw 8-byte element pointer arrays after validating pointer order, alignment, size limits, and readable memory bounds. Save to an explicit attempt file so earlier successful logs are not overwritten. Then run pxg_analyze_getthingtypes_runtime_capture.py to export category/index/object-pointer CSV rows. These are object addresses, not numeric ThingType IDs; their ID field still needs native layout analysis. A log with no getthingtypes_inventory event or incomplete vectors is not a successful inventory.
+The updated probe records the four 24-byte MSVC-style vector headers and reads the raw 8-byte element pointer arrays after validating pointer order, alignment, size limits, and readable memory bounds. Save to an explicit attempt file so earlier successful logs are not overwritten. For a clean repeat capture and analysis, run:
+
+~~~powershell
+py pxg_capture_thingtypes_getter.py --process pxgme.exe --duration 300 --output Saidas/pxg_getthingtypes_runtime_capture_attempt3.jsonl
+py pxg_analyze_getthingtypes_runtime_capture.py --input Saidas/pxg_getthingtypes_runtime_capture_attempt3.jsonl
+~~~
+
+The analyzer exports category/index/object-pointer CSV rows. These are object addresses, not numeric ThingType IDs; their ID field still needs native layout analysis. A log with no getthingtypes_inventory event or incomplete vectors is not a successful inventory.
 
 ## Working rules
 
