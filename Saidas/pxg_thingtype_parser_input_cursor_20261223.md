@@ -78,12 +78,15 @@ Do not use event order alone. Match the captured byte window to the raw KDAT byt
 
 ## Implementation status and next action
 
-The implementation is now committed:
-- `pxg_capture_thingtype_runtime.py` captures the named parser arguments, caller, InputMessage wrapper/state, a bounded cursor byte window, and post-return ThingType category/ID fields.
-- `pxg_analyze_thingtype_parser_capture.py` pairs enter/leave events, validates post-return fields and cursor movement, and searches the captured fast-path window in `assets/things/things.kdat`. It reports unique/ambiguous match counts, source offsets, candidate buffer-base offsets, and the KDAT SHA-256.
-- The parser ABI/cursor probe and analyzer self-tests passed Python workflow #29 (`51449797242`). The follow-up exact KDAT byte-window matcher was added in commit `35d7472d8f20520b97e37df7b3ba3c1ea0c75468`; workflow #32 (`51450323854`) is pending.
+The capture/analyzer tooling is committed:
 
-Next action: collect one fresh runtime capture using a new attempt-specific JSONL path. A production crosswalk still requires a unique KDAT byte-window match inside a validated physical segment, consistent cursor progression, matching post-return ThingType fields, and no conflicting assignments. Preserve the raw capture unchanged.
+- `pxg_capture_thingtype_runtime.py` captures the named parser arguments, caller, InputMessage wrapper/state, a bounded cursor byte window, and post-return ThingType category/ID fields.
+- `pxg_analyze_thingtype_parser_capture.py` pairs enter/leave events, validates post-return fields and cursor movement, searches the captured fast-path window in `assets/things/things.kdat`, then maps unique absolute offsets into `Saidas/pxg_kdat_object_segments.csv`. It reports KDAT object/record indices, segment bounds, buffer-base candidates and KDAT SHA-256.
+- Python workflow #30 (probe compile) and #31 (ABI-aware analyzer/self-test) succeeded. Runs #32/#33 exposed a synthetic cursor-fixture mismatch; corrected in commit `5fb8a47a628ddc6840794b75eac4eb49e9e000ee`, with follow-up run #36 pending.
+- `pxg_scan_native_pe_loader_xrefs.py` now searches direct CALL sites to parser RVA `0x28ECD0` and exports caller instruction context. Its report syntax was corrected in commit `9a08fc4235075eadf86608bd00b50953f76d51dd`; follow-up native PE run #15 is pending.
+
+Next action: collect one fresh runtime capture using a new attempt-specific JSONL path. A production crosswalk still requires a unique KDAT byte-window match inside exactly one validated physical segment, consistent cursor progression, matching post-return ThingType fields, and no conflicting assignments. Preserve the raw capture unchanged.
+
 
 ## Limits
 
