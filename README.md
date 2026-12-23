@@ -76,4 +76,4 @@ If the probe reports actual_signature: null, download the latest pxg_capture_thi
 
 ### Frida capture: TypeError no setter for property
 
-If a run passes signature validation and captures at least one getThingTypes return but logs TypeError: no setter for property, download the latest probe. Earlier versions assigned to Frida's built-in read-only InvocationContext.threadId property. The current script no longer writes that property; it reads the built-in threadId value when logging the event.
+If a run passes signature validation and captures at least one getThingTypes return but logs TypeError: no setter for property, download the latest probe. Earlier versions assigned to Frida's built-in read-only InvocationContext.threadId property. The latest script does not access InvocationContext.threadId; it records the callback thread using Process.getCurrentThreadId().
