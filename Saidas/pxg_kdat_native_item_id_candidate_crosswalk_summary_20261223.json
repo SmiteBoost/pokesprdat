@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "kdat_object_rows": 2966,
+  "clientid_mapping_pairs": 51242,
+  "kdat_candidate_old_to_new_joins": 2834,
+  "mapped_ids_inside_native_item_ordinary_range": 2834,
+  "mapped_ids_outside_native_item_ordinary_range": 0,
+  "native_item_vector_slots": 70401,
+  "native_item_ordinary_id_range": [
+    100,
+    70400
+  ],
+  "unmapped_kdat_object_rows": 132,
+  "duplicate_old_ids": 0,
+  "duplicate_new_ids": 0,
+  "interpretation_limits": [
+    "The KDAT object index == OldClientId relation remains a candidate crosswalk, supported independently for the sound-labeled subset but not proven for every object.",
+    "All mapped new/server IDs fall inside the ordinary native Item vector index range. This is a range-consistency check, not proof that the KDAT object resolves to that exact native ThingType object.",
+    "Native category assignment and KDAT-object-to-ThingType identity remain unproven; the output labels Item as a candidate only.",
+    "Do not feed this candidate CSV directly to the production DAT writer."
+  ]
+}
