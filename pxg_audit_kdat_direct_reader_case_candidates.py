@@ -12,29 +12,29 @@ DEFAULT_MANIFEST = ROOT / "Saidas/pxg_kdat_true_group_gap_manifest_20261223.csv"
 DEFAULT_OUTPUT = ROOT / "Saidas/pxg_kdat_direct_reader_case_candidates_20261223.csv"
 DEFAULT_REPORT = ROOT / "Saidas/pxg_kdat_direct_reader_case_candidates_20261223.md"
 
-# These widths come from the native ThingType parser reader helpers:
-# case 100: U8 (0x46FFB0), case 128: U32 (0x470130), case 174: U64 (0x470240).
+# Fixed-width estimates come from verified native ThingType parser fingerprints.
+# Blank target RVAs mean the individual handler address is not exported in this audit.
 CASES = {
-    0: {"tag": 0x0000, "payload_width": 2, "reader": "U16", "target_rva": "see-native-fingerprint"},
-    9: {"tag": 0x0009, "payload_width": 2, "reader": "U16", "target_rva": "see-native-fingerprint"},
-    10: {"tag": 0x000A, "payload_width": 2, "reader": "U16", "target_rva": "see-native-fingerprint"},
-    22: {"tag": 0x0016, "payload_width": 4, "reader": "U16x2", "target_rva": "see-native-fingerprint"},
-    25: {"tag": 0x0019, "payload_width": 4, "reader": "U16x2", "target_rva": "see-native-fingerprint"},
-    26: {"tag": 0x001A, "payload_width": 2, "reader": "U16", "target_rva": "see-native-fingerprint"},
-    29: {"tag": 0x001D, "payload_width": 2, "reader": "U16", "target_rva": "see-native-fingerprint"},
-    33: {"tag": 0x0021, "payload_width": 2, "reader": "U16", "target_rva": "see-native-fingerprint"},
+    0: {"tag": 0x0000, "payload_width": 2, "reader": "U16", "target_rva": ""},
+    9: {"tag": 0x0009, "payload_width": 2, "reader": "U16", "target_rva": ""},
+    10: {"tag": 0x000A, "payload_width": 2, "reader": "U16", "target_rva": ""},
+    22: {"tag": 0x0016, "payload_width": 4, "reader": "U16x2", "target_rva": ""},
+    25: {"tag": 0x0019, "payload_width": 4, "reader": "U16x2", "target_rva": ""},
+    26: {"tag": 0x001A, "payload_width": 2, "reader": "U16", "target_rva": ""},
+    29: {"tag": 0x001D, "payload_width": 2, "reader": "U16", "target_rva": ""},
+    33: {"tag": 0x0021, "payload_width": 2, "reader": "U16", "target_rva": ""},
     100: {"tag": 0x0064, "payload_width": 1, "reader": "U8", "target_rva": "0x28F0D3"},
-    104: {"tag": 0x0068, "payload_width": 4, "reader": "U16x2", "target_rva": "see-native-fingerprint"},
+    104: {"tag": 0x0068, "payload_width": 4, "reader": "U16x2", "target_rva": ""},
     128: {"tag": 0x0080, "payload_width": 4, "reader": "U32", "target_rva": "0x290170"},
-    132: {"tag": 0x0084, "payload_width": 4, "reader": "U16x2", "target_rva": "see-native-fingerprint"},
-    133: {"tag": 0x0085, "payload_width": 4, "reader": "U16x2", "target_rva": "see-native-fingerprint"},
-    156: {"tag": 0x009C, "payload_width": 2, "reader": "U16", "target_rva": "see-native-fingerprint"},
-    162: {"tag": 0x00A2, "payload_width": 2, "reader": "U8x2", "target_rva": "see-native-fingerprint"},
+    132: {"tag": 0x0084, "payload_width": 4, "reader": "U16x2", "target_rva": ""},
+    133: {"tag": 0x0085, "payload_width": 4, "reader": "U16x2", "target_rva": ""},
+    156: {"tag": 0x009C, "payload_width": 2, "reader": "U16", "target_rva": ""},
+    162: {"tag": 0x00A2, "payload_width": 2, "reader": "U8x2", "target_rva": ""},
     164: {"tag": 0x00A4, "payload_width": 4, "reader": "U8+bool-U8+U16", "target_rva": "0x28F997"},
-    168: {"tag": 0x00A8, "payload_width": 1, "reader": "U8", "target_rva": "see-native-fingerprint"},
-    173: {"tag": 0x00AD, "payload_width": 4, "reader": "U16x2", "target_rva": "see-native-fingerprint"},
+    168: {"tag": 0x00A8, "payload_width": 1, "reader": "U8", "target_rva": ""},
+    173: {"tag": 0x00AD, "payload_width": 4, "reader": "U16x2", "target_rva": ""},
     174: {"tag": 0x00AE, "payload_width": 8, "reader": "U64", "target_rva": "0x290C07"},
-    177: {"tag": 0x00B1, "payload_width": 2, "reader": "U16", "target_rva": "see-native-fingerprint"},
+    177: {"tag": 0x00B1, "payload_width": 2, "reader": "U16", "target_rva": ""},
 }
 PICKUPABLE = b"\x11\x00"
 
