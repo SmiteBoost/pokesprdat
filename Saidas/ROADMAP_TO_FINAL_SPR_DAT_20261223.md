@@ -19,6 +19,10 @@ The project has recovered most of the container formats and several important ma
 - The Redemption 10.98 DAT writer and structural round-trip validator exist and pass their own golden-fixture self-tests. It requires a normalized, complete, category-correct manifest.
 - A partial Redemption SPR exists: signature `0x57BBD603`, 68,906 slots, 64,013 valid RLE records, 4,893 blank slots, and zero structural errors in an independent validator. Its current parent tiling/alignment is provisional, so it is not the final sprite output.
 
+## Latest runtime capture update (2026-12-23)
+
+A runtime capture from the updated client build is now available: [updated executable/parser capture findings](pxg_updated_exe_parser_capture_findings_20261223.md). It records 5,963 matched parser enter/leave pairs, all Item IDs 100–6062. The parser hook at RVA `0x28ECD0` still fires in this build. However, the capture only advances the InputMessage cursor from 300 to 256,025 of 5,702,091 bytes, and `mode_flag=1`; the previous probe therefore captured no cursor bytes and produced zero KDAT matches. Seven post-parse field mismatches remain excluded. A follow-up probe now records a separate diagnostic `data_ptr + cursor` window for nonzero mode; it must produce unique KDAT byte and physical-segment matches before any KDAT→ThingType mapping is accepted. This is partial runtime evidence, not a production crosswalk.
+
 ## Critical path (ordered)
 
 ### P0 — Establish a trustworthy KDAT object/group → native ThingType mapping
