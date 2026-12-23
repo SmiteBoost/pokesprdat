@@ -364,3 +364,11 @@ The Python Actions workflow now runs the analyzer on the tracked attempt-4 captu
 - RTTI research confirms native case 164 creates `holder<Animation>` (not merely a likely animation-related payload); case 144 creates `holder<MarketData>`; cases 103/134 create `holder<bool>`. This identifies native C++ storage types, not field semantics or Redemption mappings. Case 100's U8 × 0.01 value is strongly identified as opacity; stock Redemption 10.98 needs a patched reader or external representation to consume it.
 - CI #21 and #22 failed because the analyzer output dictionary had literal `\\n` characters. Fixed in commit `0d2d500031a87c73812ca37698950a729bdf1c9c`. Workflow #23 (`51449346133`) is running; verify before marking the incident closed.
 - Important next capture path is the parser hook at RVA `0x28ECD0`. Its current probe captures entry registers and bounded memory but has not yet established the argument layout. The needed correlation is parser invocation → physical KDAT segment/group → destination ThingType pointer/category/ID, not just a call count or numeric range join.
+
+
+## Native parser-to-ThingType capture tooling (2026-12-23)
+
+- Updated `pxg_capture_thingtype_runtime.py` to record the native caller return address for each parser entry at RVA `0x28ECD0` (commit `21b273a2584e11a4fbc0f3e64290021bb88df7f2`).
+- Added `pxg_analyze_thingtype_parser_capture.py` to test whether RCX snapshots contain the known native ThingType category/ID fields at `+0x1C/+0x20`, validate values against the complete category-vector ranges, preserve RDX stream-context bytes, and summarize caller return-address clusters (commit `30c5d7597d1d0d199019f89610cec19ce55f4f29`). This is a candidate detector, not proof of the parser ABI or KDAT ownership.
+- Added `Saidas/pxg_thingtype_parser_capture_experiment_20261223.md` with the exact command and expected evidence (commit `0195ddbf8ee3a3ee97c4913396b39c75db82fe43`).
+- Updated Python CI to compile both scripts and run the analyzer self-test (commit `c469dd9954ec3e015d08dd8cdcd7af993fe08e01`). Runs #27–#29 were triggered by the concurrent pushes and are still in progress at the last check; verify the newest run before treating the checks as green.
