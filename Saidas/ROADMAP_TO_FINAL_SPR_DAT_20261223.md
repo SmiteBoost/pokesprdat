@@ -31,8 +31,8 @@ Already available:
 - Candidate KDAT ↔ ClientId crosswalks, explicitly marked as candidates and not production truth.
 
 Still required:
-1. Trace the native ThingType parser (`RVA 0x28ECD0`) and its caller/arguments during real resource loading. Determine whether the parser receives the KDAT object, a destination ThingType pointer, category, ID, or an intermediate wrapper.
-2. Trace the native object insertion/lookup path that places each parsed object into `g_things` vectors. Capture the actual destination pointer and its category/ID fields at the point of insertion.
+1. Trace the native ThingType parser (`RVA 0x28ECD0`) and its caller/arguments during real resource loading. A new capture probe records the caller return address and snapshots RCX/RDX/R8/R9; `pxg_analyze_thingtype_parser_capture.py` tests whether RCX contains the validated category/ID fields at `+0x1C/+0x20`. See `Saidas/pxg_thingtype_parser_capture_experiment_20261223.md` for the exact runtime command. Determine whether the parser receives the KDAT object, a destination ThingType pointer, category, ID, or an intermediate wrapper.
+2. Trace the native object insertion/lookup path that places each parsed object into `g_things` vectors. Use parser `return_address` clusters to identify the caller/initializer, then trace the resulting pointer into the category vector. Capture the actual destination pointer and its category/ID fields at the point of insertion.
 3. Correlate the parser event with physical KDAT segment start/end, object index, group boundaries, and resulting native ThingType pointer. Do not use temporal order alone if parsing is parallel or reordered.
 4. Produce a full crosswalk with columns for KDAT segment/object, group offsets, native category, native ID, evidence source, confidence and ambiguity. Reject duplicate/conflicting assignments.
 5. Verify category counts and ordering against the complete native vectors; preserve the shared sentinel separately.
@@ -141,6 +141,7 @@ Workflows #21 and #22 failed at Python compilation because a generated dictionar
 - `Saidas/pxg_native_parser_itanium_rtti_audit_20261223.md` (confirms `MarketData`, `Animation`, and `bool` holder types)
 - `Saidas/pxg_getthingtypes_runtime_attempt4_full_vector_inventory_20261223.md`
 - `Saidas/pxg_getthingtypes_runtime_attempt4_field_audit_20261223.md`
+- `Saidas/pxg_thingtype_parser_capture_experiment_20261223.md`
 - `Saidas/pxg_redemption_1098_dat_writer_contract_20261223.md`
 - `Saidas/pxg_redemption_1098_partial_spr_independent_audit_20261223.md`
 - `pxg_capture_thingtype_runtime.py`
