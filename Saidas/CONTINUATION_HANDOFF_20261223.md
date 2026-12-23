@@ -1,5 +1,22 @@
 # PXG SPR/DAT continuation handoff
 
+## Final SPR/DAT execution roadmap
+
+Shared blocker/priority document: `Saidas/FINAL_DAT_SPR_BLOCKERS_AND_EXECUTION_PLAN_20261223.md`.
+
+Critical path:
+1. Prove KDAT object/group → native ThingType pointer/category/ID.
+2. Resolve KIDX interior-DEFLATE offsets into exact sprite crops and validate A/B placement.
+3. Decode KDAT group ownership/count/type, wrapper prefixes, extensions and remaining attribute cases.
+4. Convert PXG Animation holder state to the Redemption Animator contract.
+5. Generate a small golden SPR/DAT pair, load it in Redemption 10.98 with RGBA support, then scale.
+
+Do not use the 2,834-row candidate ClientID crosswalk as a production DAT manifest. The partial SPR is structurally valid but crop/alignment is provisional. The DAT writer is ready for a normalized complete manifest, which does not exist yet.
+
+A live Frida capture on the PXG machine is likely to be needed for the native parser/decompressor identity link. Continue static narrowing before asking the user to run it.
+
+---
+
 ## CI run for native ThingType inventory pipeline
 
 GitHub Actions run #18 succeeded (run ID `51446908154`, commit `c055eeaf8529a063d0e91e0aaae1b49cda6ccd5a`). It compiled both new scripts, passed the ID inventory self-test, generated the full inventory and KDAT/native Item candidate crosswalk, and completed the later native KDAT audit stages. Artifact `pxg-native-thingtype-id-crosswalk` (ID `17709942807`) contains the generated outputs.
