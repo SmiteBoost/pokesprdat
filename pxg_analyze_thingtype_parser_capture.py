@@ -349,7 +349,7 @@ def self_test() -> None:
         "sequence": 7,
         "category_field_after": 2,
         "id_field_after": 123,
-        "input_message_after": {"cursor": 128},
+        "input_message_after": {"cursor": 64},
     }
     synthetic_window = bytes(range(64))
     summary, rows = build_rows([enter, leave], kdat_data=b"prefix" + synthetic_window + b"suffix", segments=[{"object_index": 42, "record_index": 41, "absolute_start": 0, "absolute_end": 64}])
