@@ -2334,3 +2334,9 @@ One shared object pointer 0x0000021D274F2640 appears at Item indices 0..99 and a
 The leading-placeholder pattern strongly suggests, but does not prove, that vector index is the category-local ThingType ID: Item indices 0..99 share the placeholder, with unique objects starting at index 100; other categories have only index 0 as the placeholder. Do not publish a final numeric ID manifest until this is checked against object memory fields or the native vector insertion/lookup code.
 
 Next: add sampled object-memory snapshots for representative indices to the Frida capture. Test whether a field inside each ThingType object equals its category vector index, especially Item 99/100/101 and the first entries of each other category. Preserve the shared placeholder separately.
+
+## Runtime getThingTypes pointer inventory — attempt 3 (2026-12-23)
+
+The user's attempt-3 Frida capture and analyzer outputs are now committed under `Saidas/`. All four live vectors were decoded: Item 70,401; Creature 11,421; Effect 6,544; Missile 791; total 89,157 8-byte entries. All entries are non-null and every vector has `end == capacity_end`. There are 89,055 unique pointers across categories. The only repeated pointer is `0x21D274F2640`: Item indices 0..99 and index 0 of Creature/Effect/Missile. This gives 99 repeated Item entries and one shared object across all four categories. It is likely a shared placeholder/default object, but that meaning is not yet proven. Do not equate vector index with serialized ThingType ID without validating object fields or native lookup/insertion code. Full evidence and exact counts: `Saidas/pxg_getthingtypes_runtime_attempt3_findings_20261223.md`.
+
+The attempt-3 capture predates the sampled-object-memory addition to `pxg_capture_thingtypes_getter.py`; repeat capture with the current script to obtain 0x100-byte samples for representative indices and identify/validate the ID field.
