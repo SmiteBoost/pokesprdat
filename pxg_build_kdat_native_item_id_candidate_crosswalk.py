@@ -63,6 +63,10 @@ def main() -> int:
         old_to_new[old_id] = new_id
         new_to_old[new_id] = old_id
 
+    all_mapping_outside = [new_id for new_id in new_to_old if not (first_ordinary_item_id <= new_id < item_count)]
+    if all_mapping_outside:
+        raise ValueError("clientid new IDs outside ordinary native Item range: {}".format(all_mapping_outside[:10]))
+
     output = []
     mapped = 0
     in_range = 0
@@ -111,6 +115,8 @@ def main() -> int:
         "status": "PASS",
         "kdat_object_rows": len(kdat_rows),
         "clientid_mapping_pairs": len(mapping_rows),
+        "clientid_new_ids_inside_native_item_ordinary_range": len(new_to_old) - len(all_mapping_outside),
+        "clientid_new_ids_outside_native_item_ordinary_range": len(all_mapping_outside),
         "kdat_candidate_old_to_new_joins": mapped,
         "mapped_ids_inside_native_item_ordinary_range": in_range,
         "mapped_ids_outside_native_item_ordinary_range": len(outside),
