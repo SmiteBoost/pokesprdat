@@ -1,3 +1,14 @@
+## CI verification and tooling corrections for parser mapping (2026-12-23)
+
+- Python workflow run #30 succeeded: parser Frida probe compiles.
+- Python workflow run #31 succeeded: ABI-aware parser analyzer compiles and its native-argument/entry-leave self-test passes.
+- Runs #32 and #33 failed only in the synthetic analyzer fixture: the fixture set cursor-before to 0 and cursor-after to 128 while asserting a 64-byte delta. The analyzer code reached the self-test; the fixture was corrected to cursor-after 64 in commit `5fb8a47a628ddc6840794b75eac4eb49e9e000ee`. Follow-up run #36 is pending.
+- Native PE workflow run #12 exposed a missing closing parenthesis in the new parser-caller report list. The report list was corrected in commit `9a08fc4235075eadf86608bd00b50953f76d51dd`; follow-up native PE run #15 and Python syntax run #37 are pending.
+
+These were tooling/test-fixture issues, not failures of the native ABI evidence or a runtime KDAT capture. Do not treat the new direct-caller scan as validated until the follow-up native workflow passes.
+
+---
+
 ## Parser byte-window matches now resolve to physical KDAT object segments
 
 The analyzer now takes both `assets/things/things.kdat` and the existing 2,966-row `Saidas/pxg_kdat_object_segments.csv`. For every byte-window match it computes the physical segment range as `kdat_record_offset + local_start/local_end` and reports candidate KDAT object index, physical record index, absolute segment bounds and candidate InputMessage buffer-base offset.
