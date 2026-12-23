@@ -44,32 +44,72 @@ function bytesToHex(buffer) {
     return output;
 }
 
-function safeHex(address, length) {
+function inspectMemory(address, length) {
+    const result = {
+        address: address.toString(),
+        requested_length: length,
+        range_base: null,
+        range_size: null,
+        protection: null,
+        bytes_read: 0,
+        hex: null,
+        error: null
+    };
     try {
-        if (address.isNull()) return null;
+        if (address.isNull()) {
+            result.error = 'null pointer';
+            return result;
+        }
         const range = Process.findRangeByAddress(address);
-        if (range === null || range.protection.indexOf('r') === -1)
-            return null;
+        if (range === null) {
+            result.error = 'Process.findRangeByAddress returned null';
+            return result;
+        }
+        result.range_base = range.base.toString();
+        result.range_size = range.size;
+        result.protection = range.protection;
+        if (range.protection.indexOf('r') === -1) {
+            result.error = 'memory range is not readable';
+            return result;
+        }
         const available = range.base.add(range.size).sub(address).toInt32();
         const count = Math.max(0, Math.min(length, available));
-        if (count === 0) return null;
-        return bytesToHex(Memory.readByteArray(address, count));
+        if (count === 0) {
+            result.error = 'zero readable bytes in containing range';
+            return result;
+        }
+        // Frida exposes byte-array reads on NativePointer.
+        result.hex = bytesToHex(address.readByteArray(count));
+        result.bytes_read = count;
+        return result;
     } catch (e) {
-        return null;
+        result.error = e.message || String(e);
+        return result;
     }
+}
+
+function safeHex(address, length) {
+    return inspectMemory(address, length).hex;
 }
 
 const mod = Process.findModuleByName('pxgme.exe');
 if (mod === null) {
     send({kind: 'fatal', error: 'Module pxgme.exe not found'});
 } else {
-    const actualSignature = safeHex(mod.base.add(SIGNATURE_RVA), 20);
+    const signatureAddress = mod.base.add(SIGNATURE_RVA);
+    const signatureRead = inspectMemory(signatureAddress, 20);
+    const actualSignature = signatureRead.hex;
     if (actualSignature !== EXPECTED_SIGNATURE) {
         send({
             kind: 'fatal',
             error: 'Native getter code signature mismatch; refusing to hook',
+            module: mod.name,
+            module_base: mod.base.toString(),
+            module_size: mod.size,
+            signature_rva: SIGNATURE_RVA.toString(),
             actual_signature: actualSignature,
-            expected_signature: EXPECTED_SIGNATURE
+            expected_signature: EXPECTED_SIGNATURE,
+            read_diagnostic: signatureRead
         });
     } else {
         const target = mod.base.add(HOOK_RVA);
