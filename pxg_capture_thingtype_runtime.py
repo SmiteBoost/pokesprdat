@@ -93,6 +93,7 @@ if (mod === null) {
                 sequence: eventCount,
                 thread_id: Process.getCurrentThreadId(),
                 pc: ptrText(c.rip),
+                return_address: ptrText(this.returnAddress),
                 rsp: ptrText(rsp),
                 args: {
                     rcx: ptrText(rcx),
