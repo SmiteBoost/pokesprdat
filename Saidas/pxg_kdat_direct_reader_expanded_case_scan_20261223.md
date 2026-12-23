@@ -11,6 +11,7 @@ This scan extends the earlier native cases 100, 128 and 174 audit to 20 direct-r
 
 Source evidence:
 - GitHub Actions artifact `pxg-kdat-native-case-attribute-audit`, ID `17711371952`, from successful workflow run `51447230859`.
+- Expanded scan reproduced by Python workflow run [#26 / 51449763779](https://github.com/SmiteBoost/pokesprdat/actions/runs/51449763779), commit `a35e16a6800a9e3f1efa31074450067b6dd9d0f4`; artifact `pxg-kdat-native-case-attribute-audit`, ID `17711557161` (contains the regenerated 20-case CSV and report).
 - Input manifest: `pxg_kdat_true_group_gap_manifest_20261223.csv` (7,759,574 bytes; SHA-256 `c1500d8fc88e4e32d7f70489d450a0a60adf1cf3c2f1d0eb2e5afe5a4d40dc67`).
 - Native reader fingerprints: `Saidas/pxg_native_thingtype_case_reader_fingerprints_20261223.md`.
 - Reproduction code: `pxg_audit_kdat_direct_reader_case_candidates.py` (expanded candidate set and self-tests).
