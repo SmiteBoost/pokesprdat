@@ -67,3 +67,8 @@ This first capture records the native manager pointer, category, returned vector
 ## Scope
 
 The immediate goal is a complete, validated `things.spr` and `things.dat` pair for the pinned Redemption 10.98 target, including a correct contiguous sprite-ID map, ThingType IDs/categories, attributes, frame groups and animation conversion.
+
+
+### Frida capture troubleshooting
+
+If the probe reports actual_signature: null, download the latest pxg_capture_thingtypes_getter.py from the repository. The current script uses Frida's NativePointer readByteArray API and includes a read_diagnostic in signature failures. A null signature is a memory-read failure, not proof of a different PXG build. Do not edit the RVA or expected signature based only on a null result.
