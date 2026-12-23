@@ -1,5 +1,21 @@
 # PXG SPR/DAT continuation handoff
 
+## Complete runtime category-vector inventory (2026-12-23)
+
+The attempt-4 vector arrays are now fully decoded by a reproducible repository script. Counts: Item 70,401; Creature 11,421; Effect 6,544; Missile 791; total 89,157. There are zero null pointers and 89,055 unique pointer values. Exactly one pointer (`0x14EEDBA2290`) repeats 103 times: Item indices 0–99 plus index 0 in each other category. This leaves 89,054 ordinary slots.
+
+The category-local vector index is a strong candidate ThingType ID for ordinary slots, supported by 75 direct object-memory samples with category at +0x1C and ID at +0x20, all matching category/index. This is not exhaustive direct field validation of all 89,054 objects; preserve that qualification.
+
+- Report: `Saidas/pxg_getthingtypes_runtime_attempt4_full_vector_inventory_20261223.md`
+- Builder: `pxg_build_getthingtypes_id_inventory.py`
+- Run: `py pxg_build_getthingtypes_id_inventory.py --input Saidas/pxg_getthingtypes_runtime_capture_attempt4.jsonl`
+- Outputs: `Saidas/pxg_getthingtypes_id_inventory_20261223/`
+
+Next: crosswalk ordinary native category IDs against KDAT/KIDX/OldClientId, keeping ambiguous joins explicit. Do not serialize the shared sentinel or assume native IDs equal final Redemption DAT IDs.
+
+---
+
+
 Date: 2026-12-23
 
 This note is a coordination checkpoint for parallel work in this repository. It records the verified state found while reviewing the current main branch; it does not claim that final PXG things.spr or things.dat files exist.
