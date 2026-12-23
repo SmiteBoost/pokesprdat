@@ -88,3 +88,8 @@ Check the current branch head and workflow run status before relying on an artif
 - [Reproducible native ID inventory builder](../pxg_build_getthingtypes_id_inventory.py)
 
 - [Attempt-4 runtime ThingType category and numeric ID field discovery](../Saidas/pxg_getthingtypes_runtime_attempt4_id_field_20261223.md)
+
+
+## Automated native ThingType field validation
+
+- [Attempt-4 sampled category/ID field audit](../Saidas/pxg_getthingtypes_runtime_attempt4_field_audit_20261223.md)
