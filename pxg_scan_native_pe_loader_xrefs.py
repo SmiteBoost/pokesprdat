@@ -1134,7 +1134,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         "",
         "| RVA | Encoding | Section | String |",
         "|---:|---|---|---|",
-    ]
+    ])
     for item in strings:
         report_lines.append("| 0x{:X} | {} | {} | {} |".format(
             item["rva"], item["encoding"], item["section"],
