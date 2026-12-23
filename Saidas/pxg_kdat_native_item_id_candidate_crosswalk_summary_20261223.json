@@ -18,5 +18,7 @@
     "All mapped new/server IDs fall inside the ordinary native Item vector index range. This is a range-consistency check, not proof that the KDAT object resolves to that exact native ThingType object.",
     "Native category assignment and KDAT-object-to-ThingType identity remain unproven; the output labels Item as a candidate only.",
     "Do not feed this candidate CSV directly to the production DAT writer."
-  ]
+  ],
+  "clientid_new_ids_inside_native_item_ordinary_range": 51242,
+  "clientid_new_ids_outside_native_item_ordinary_range": 0
 }
