@@ -54,6 +54,8 @@ A partial SPR is not a complete output. The final DAT must reference the reindex
 
 ## Runtime instrumentation
 
+- [Native parser capture correlation experiment](../Saidas/pxg_thingtype_parser_capture_experiment_20261223.md)
+
 - [ThingType parser Frida capture probe](../pxg_capture_thingtype_runtime.py)
 - [Native getThingTypes vector Frida capture probe](../pxg_capture_thingtypes_getter.py)
 - [Native getThingTypes pointer-array analyzer](../pxg_analyze_getthingtypes_runtime_capture.py)
