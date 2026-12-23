@@ -2306,3 +2306,31 @@ Added/updated:
 - Python CI compiles and self-tests the analyzer.
 
 Next step: ask the user for one more capture with the updated probe. Then analyze unique object pointers and recover the numeric ThingType ID field from the native class layout.
+
+
+---
+
+## Full getThingTypes pointer arrays captured and audited (2026-12-23)
+
+The user committed a complete runtime capture and analyzer outputs:
+- Capture: Saidas/pxg_getthingtypes_runtime_capture_attempt3.jsonl.
+- CSV: Saidas/pxg_getthingtypes_runtime_analysis_attempt3/getthingtypes_object_pointers.csv.
+- Summary: Saidas/pxg_getthingtypes_runtime_analysis_attempt3/getthingtypes_pointer_summary.json.
+- Detailed audit: Saidas/pxg_getthingtypes_runtime_pointer_array_audit_20261223.md.
+
+Integrity: 89,157 pointer entries across the four vectors, 8-byte elements, zero null pointers, all four vectors fully captured, and one successful runtime return from getThingTypes(Creature) matching manager + 0x78.
+
+| Category | Entries | Unique within category | Duplicate entries | Unique non-sentinel |
+|---|---:|---:|---:|---:|
+| Item | 70,401 | 70,302 | 99 | 70,301 |
+| Creature | 11,421 | 11,421 | 0 | 11,420 |
+| Effect | 6,544 | 6,544 | 0 | 6,543 |
+| Missile | 791 | 791 | 0 | 790 |
+
+There are 89,055 distinct pointer values globally and 89,054 distinct non-sentinel pointers. Every unique pointer is 16-byte aligned.
+
+One shared object pointer 0x0000021D274F2640 appears at Item indices 0..99 and at index 0 of Creature, Effect and Missile. No other duplicates or category overlaps were found. It is a strong candidate for the shared invalid/empty ThingType placeholder, but its name/semantics are still unproven.
+
+The leading-placeholder pattern strongly suggests, but does not prove, that vector index is the category-local ThingType ID: Item indices 0..99 share the placeholder, with unique objects starting at index 100; other categories have only index 0 as the placeholder. Do not publish a final numeric ID manifest until this is checked against object memory fields or the native vector insertion/lookup code.
+
+Next: add sampled object-memory snapshots for representative indices to the Frida capture. Test whether a field inside each ThingType object equals its category vector index, especially Item 99/100/101 and the first entries of each other category. Preserve the shared placeholder separately.
