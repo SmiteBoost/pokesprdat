@@ -1,3 +1,15 @@
+## CI: full client-ID map remains range-consistent with native Item vector (2026-12-23)
+
+Python workflow run #19 succeeded: https://github.com/SmiteBoost/pokesprdat/actions/runs/51447230859
+
+The extended crosswalk builder now checks all 51,242 new/server IDs from the complete one-to-one clientid map against the ordinary native Item vector range 100–70,400, not only the 2,834 KDAT candidate rows. All 51,242 fall inside the range; zero are outside. The KDAT candidate subset remains 2,834/2,834 in range.
+
+This is a CI-reproduced numeric range-consistency check only. It does not prove KDAT-object-to-native-ThingType identity or Item category assignment. The output retains `category_assignment_proven=0` and `object_to_thingtype_identity_proven=0`.
+
+Artifact `pxg-native-thingtype-id-crosswalk`: ID `17710838255`.
+
+---
+
 ## Final SPR/DAT blocker roadmap published (2026-12-23)
 
 Created `Saidas/FINAL_DAT_SPR_BLOCKERS_AND_EXECUTION_PLAN_20261223.md` as a shared handoff for parallel chats. It separates completed decryption/serialization infrastructure from the remaining semantic blockers and defines a dependency-ordered path to a small golden pair and then a complete output.
