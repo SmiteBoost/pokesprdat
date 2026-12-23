@@ -1,0 +1,126 @@
+16:27:08: Initializing... 
+16:27:08: PokeXGames - Repair Mode -  (pxgme x86_64) 
+16:27:08: Built with mingw-14-posix x86_64 
+16:27:08: Built for Windows on Mon May 18 21:41:48 2026 
+16:27:08: Revision 0 (production) 
+16:27:08: Clock precision: 0.001000 us 
+16:27:08: Language: pt_BR 
+16:27:08: Loading settings from C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+16:27:08: Settings loaded (180.53 ms) 
+16:27:08: OpenGL Window: 1 
+16:27:08: Window DPI: 96.00 
+16:27:08: Created window with size 640x480 
+16:27:08: Changing painter to OGL2... 
+16:27:08: GLES: NO 
+16:27:08: MSAA: 0x 
+16:27:08: GL color sizes: 8 8 8 8 
+16:27:08: GL drawable size: 640 480 
+16:27:08: GL stencil size: 8 
+16:27:08: GL max texture size: 32768 
+16:27:08: GL Vendor: NVIDIA Corporation 
+16:27:08: GL Renderer: NVIDIA GeForce RTX 5060 Ti/PCIe/SSE2 
+16:27:08: GL Version: 4.6.0 NVIDIA 595.59 
+16:27:08: Painter changed to OGL2 
+16:27:08: Initializing audio... 
+16:27:08: All available audio devices: 
+16:27:08:   OpenAL Soft on Fones de ouvido (H510-PRO Wireless headset) 
+16:27:08:   OpenAL Soft on Z PRO 240H (NVIDIA High Definition Audio) 
+16:27:08:   OpenAL Soft on SA300/SA350 (NVIDIA High Definition Audio) 
+16:27:08:   OpenAL Soft on Fones de ouvido (H510-PRO USB Gaming Headset) 
+16:27:08: Open AL Version 1.1 ALSOFT 1.24.2 
+16:27:08: Audio Device: OpenAL Soft 
+16:27:08: Opened audio at 48000 Hz, 255 mono sources, 1 stereo sources 
+16:27:08: Enumeration enabled: 1, Reopen device enabled: 1 
+16:27:08: Audio Device Name: OpenAL Soft on Fones de ouvido (H510-PRO Wireless headset) 
+16:27:10: Running... 
+16:28:47: Saving settings to /.lam 
+16:28:47: Settings saved (21.08 ms) 
+16:28:51: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/.lam 
+16:28:51: Settings saved (93.75 ms) 
+16:28:54: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/.lam 
+16:28:54: Settings saved (23.54 ms) 
+16:28:55: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/.lam 
+16:28:56: Settings saved (18.50 ms) 
+16:28:58: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/.lam 
+16:28:58: Settings saved (105.36 ms) 
+16:28:59: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/.lam 
+16:28:59: Settings saved (20.18 ms) 
+16:29:01: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/.lam 
+16:29:02: Settings saved (385.43 ms) 
+16:29:04: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/.lam 
+16:29:04: Settings saved (19.27 ms) 
+16:29:07: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/.lam 
+16:29:07: Settings saved (86.18 ms) 
+16:29:11: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/.lam 
+16:29:11: Settings saved (21.74 ms) 
+16:29:16: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/.lam 
+16:29:16: Settings saved (28.39 ms) 
+16:29:16: Could not remove '//pxgme.exe.old'. Reason (21) permission denied 
+16:29:20: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/.lam 
+16:29:20: Settings saved (63.68 ms) 
+16:29:32: Stopping with code 0... 
+16:29:32: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/.lam 
+16:29:32: Settings saved (31.45 ms) 
+16:29:32: Terminating... 
+16:29:32: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+16:29:32: Settings saved (104.88 ms) 
+16:27:08: Initializing... 
+16:27:08: PokeXGames -  (pxgme x86_64) 
+16:27:08: Built with mingw-14-posix x86_64 
+16:27:08: Built for Windows on Mon May 18 21:41:48 2026 
+16:27:08: Revision 0 (production) 
+16:27:08: Clock precision: 0.001000 us 
+16:27:08: Language: pt_BR 
+16:27:08: Loading settings from C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+16:27:08: Settings loaded (173.36 ms) 
+16:27:08: OpenGL Window: 1 
+16:27:08: Window DPI: 96.00 
+16:27:08: Created window with size 640x480 
+16:27:08: Changing painter to OGL2... 
+16:27:08: GLES: NO 
+16:27:08: MSAA: 0x 
+16:27:08: GL color sizes: 8 8 8 8 
+16:27:08: GL drawable size: 640 480 
+16:27:08: GL stencil size: 8 
+16:27:08: GL max texture size: 32768 
+16:27:08: GL Vendor: NVIDIA Corporation 
+16:27:08: GL Renderer: NVIDIA GeForce RTX 5060 Ti/PCIe/SSE2 
+16:27:08: GL Version: 4.6.0 NVIDIA 595.59 
+16:27:08: Painter changed to OGL2 
+16:27:08: Initializing audio... 
+16:27:08: All available audio devices: 
+16:27:08:   OpenAL Soft on Fones de ouvido (H510-PRO Wireless headset) 
+16:27:08:   OpenAL Soft on Z PRO 240H (NVIDIA High Definition Audio) 
+16:27:08:   OpenAL Soft on SA300/SA350 (NVIDIA High Definition Audio) 
+16:27:08:   OpenAL Soft on Fones de ouvido (H510-PRO USB Gaming Headset) 
+16:27:08: Open AL Version 1.1 ALSOFT 1.24.2 
+16:27:08: Audio Device: OpenAL Soft 
+16:27:08: Opened audio at 48000 Hz, 255 mono sources, 1 stereo sources 
+16:27:08: Enumeration enabled: 1, Reopen device enabled: 1 
+16:27:08: Audio Device Name: OpenAL Soft on Fones de ouvido (H510-PRO Wireless headset) 
+16:27:08: Loading settings from C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+16:27:08: Settings loaded (174.35 ms) 
+16:27:08: Loading modules...
+16:27:09: Loaded module loading (178.45 ms) 
+16:27:09: Loaded cursors (22.25 ms)
+16:27:12: Loaded ui images (3548.70 ms)
+16:27:12: Loaded sprites (0.10 ms)
+16:27:12: Loaded fonts (2.28 ms)
+16:27:13: Loaded styles (487.25 ms)
+16:27:14: Loaded shaders (964.94 ms)
+16:27:14: Loaded sounds (0.05 ms)
+16:27:14: Resources load completed (5026.08 ms)
+16:27:15: Discovered 116 modules 
+16:27:15: Using locale: pt-BR
+16:27:16: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+16:27:16: Settings saved (48.54 ms) 
+16:27:16: Using locale: pt-BR
+16:27:16: Asynchronous rendering: ON 
+16:27:16: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+16:27:16: Settings saved (49.34 ms) 
+16:27:20: Loaded Spr (3166.57 ms) 
+16:27:20: Loaded Dat (250.07 ms) 
+16:27:23: Loading minimap from C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/minimap.otmm 
+16:27:24: Minimap loaded (1038.81 ms) 
+16:27:31: Realtime Lua GC: ON 
+16:27:31: Unable to remove integrity check file.

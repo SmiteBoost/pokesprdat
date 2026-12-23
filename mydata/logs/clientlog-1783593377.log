@@ -1,0 +1,1113 @@
+07:36:17: Initializing... 
+07:36:17: PokeXGames -  (pxgme x86_64) 
+07:36:17: Built with mingw-14-posix x86_64 
+07:36:17: Built for Windows on Thu Jul  9 07:31:06 2026 
+07:36:17: Revision 0 (production) 
+07:36:17: Clock precision: 0.001000 us 
+07:36:17: Language: pt_BR 
+07:36:17: Loading settings from C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+07:36:17: Settings loaded (148.73 ms) 
+07:36:18: OpenGL Window: 1 
+07:36:18: Window DPI: 96.00 
+07:36:18: Created window with size 640x480 
+07:36:18: Changing painter to OGL2... 
+07:36:18: GLES: NO 
+07:36:18: MSAA: 0x 
+07:36:18: GL color sizes: 8 8 8 8 
+07:36:18: GL drawable size: 640 480 
+07:36:18: GL stencil size: 8 
+07:36:18: GL max texture size: 32768 
+07:36:18: GL Vendor: NVIDIA Corporation 
+07:36:18: GL Renderer: NVIDIA GeForce RTX 5060 Ti/PCIe/SSE2 
+07:36:18: GL Version: 4.6.0 NVIDIA 610.74 
+07:36:18: Painter changed to OGL2 
+07:36:18: Initializing audio... 
+07:36:18: All available audio devices: 
+07:36:18:   OpenAL Soft on Fones de ouvido (H510-PRO Wireless headset) 
+07:36:18:   OpenAL Soft on SA300/SA350 (NVIDIA High Definition Audio) 
+07:36:18:   OpenAL Soft on Fones de ouvido (H510-PRO USB Gaming Headset) 
+07:36:18:   OpenAL Soft on Z PRO 240H (NVIDIA High Definition Audio) 
+07:36:18: Open AL Version 1.1 ALSOFT 1.24.2 
+07:36:18: Audio Device: OpenAL Soft 
+07:36:18: Opened audio at 48000 Hz, 255 mono sources, 1 stereo sources 
+07:36:18: Enumeration enabled: 1, Reopen device enabled: 1 
+07:36:18: Audio Device Name: OpenAL Soft on Fones de ouvido (H510-PRO Wireless headset) 
+07:36:18: Loading settings from C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+07:36:18: Settings loaded (144.68 ms) 
+07:36:18: Loading modules...
+07:36:18: Loaded module loading (168.95 ms) 
+07:36:18: Loaded cursors (20.28 ms)
+07:36:22: Loaded ui images (3472.76 ms)
+07:36:22: Loaded sprites (0.24 ms)
+07:36:22: Loaded fonts (68.48 ms)
+07:36:22: Loaded styles (446.94 ms)
+07:36:23: Loaded shaders (921.25 ms)
+07:36:23: Loaded sounds (0.05 ms)
+07:36:23: Resources load completed (4930.51 ms)
+07:36:24: Discovered 116 modules 
+07:36:25: Using locale: pt-BR
+07:36:25: Using locale: pt-BR
+07:36:25: Asynchronous rendering: ON 
+07:36:28: Loaded Spr from /assets/things/things.kidx (2041.25 ms) 
+07:36:28: Loaded Dat from /assets/things/things.kdat (195.73 ms) 
+07:36:30: Loading minimap from C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/minimap.otmm 
+07:36:31: Minimap loaded (794.25 ms) 
+07:36:38: Realtime Lua GC: ON 
+07:36:38: Loaded module stdlib (221.67 ms) 
+07:36:38: Loaded module netlib (22.18 ms) 
+07:36:38: Loaded module uilib (396.88 ms) 
+07:36:38: Loaded module scenelib (15.55 ms) 
+07:36:38: Loaded module locales (25.73 ms) 
+07:36:38: Loaded module uikit (71.08 ms) 
+07:36:38: Loaded module menu_options (173.09 ms) 
+07:36:38: Loaded module gamelib (184.89 ms) 
+07:36:38: Loaded module gameui (557.61 ms) 
+07:36:38: Loaded module stats (32.40 ms) 
+07:36:38: Loaded module menu_background (58.73 ms) 
+07:36:38: Loaded module menu_status (20.92 ms) 
+07:36:38: Loaded module menu_login (49.72 ms) 
+07:36:38: Loaded module menu_navbar (82.19 ms) 
+07:36:38: Loaded module menu_news (94.92 ms) 
+07:36:38: Loaded module menu_createaccount (30.93 ms) 
+07:36:38: Loaded module menu_characters (285.90 ms) 
+07:36:38: Loaded module menu_createcharacter (36.87 ms) 
+07:36:38: Loaded module menu_community (259.96 ms) 
+07:36:38: Loaded module menu_updater (25.82 ms) 
+07:36:38: Loaded module menu_watch (241.02 ms) 
+07:36:38: Loaded module menu_gamewatch (61.50 ms) 
+07:36:38: Loaded module menu_game (150.05 ms) 
+07:36:38: Loaded module menu_streamstore (94.89 ms) 
+07:36:38: Loaded module game_resources (35.79 ms) 
+07:36:38: Loaded module game_autoloot (60.17 ms) 
+07:36:38: Loaded module game_topmenu (42.13 ms) 
+07:36:38: Loaded module game_notification (30.60 ms) 
+07:36:38: Loaded module game_console (102.77 ms) 
+07:36:38: Loaded module game_pokemon (148.87 ms) 
+07:36:38: Loaded module game_minimap (1784.07 ms) 
+07:36:38: Loaded module game_questlog (2043.95 ms) 
+07:36:38: Loaded module game_containers (30.58 ms) 
+07:36:38: Loaded module game_viplist (76.97 ms) 
+07:36:38: Loaded module game_battle (58.28 ms) 
+07:36:38: Loaded module game_textmessage (27.16 ms) 
+07:36:38: Loaded module game_playerdeath (56.15 ms) 
+07:36:38: Loaded module game_pokemon_legacy (34.37 ms) 
+07:36:38: Loaded module game_actionbar (314.10 ms) 
+07:36:38: Loaded module game_pokemoves (367.81 ms) 
+07:36:38: Loaded module game_npctrade (58.68 ms) 
+07:36:38: Loaded module game_npcchat (51.71 ms) 
+07:36:38: Loaded module game_outfit (93.12 ms) 
+07:36:38: Loaded module game_profile (529.59 ms) 
+07:36:38: Loaded module game_shop (73.19 ms) 
+07:36:38: Loaded module game_ruleviolation (20.53 ms) 
+07:36:38: Loaded module game_playertrade (23.99 ms) 
+07:36:38: Loaded module game_pokedex (207.34 ms) 
+07:36:38: Loaded module game_usedballs (263.25 ms) 
+07:36:38: Loaded module game_tutorial (70.22 ms) 
+07:36:38: Loaded module game_market (305.01 ms) 
+07:36:38: Loaded module game_tv (101.78 ms) 
+07:36:38: Loaded module game_mentoring (74.38 ms) 
+07:36:38: Loaded module game_crafting (67.12 ms) 
+07:36:38: Loaded module game_house (164.48 ms) 
+07:36:38: Loaded module game_house_floor (22.36 ms) 
+07:36:38: Loaded module game_slotmachine (47.50 ms) 
+07:36:38: Loaded module game_textwindow (18.43 ms) 
+07:36:38: Loaded module game_guild (8.38 ms) 
+07:36:38: Loaded module game_arena (19.24 ms) 
+07:36:38: Loaded module game_hints (93.10 ms) 
+07:36:38: Loaded module game_depot (28.58 ms) 
+07:36:38: Loaded module game_story (61.43 ms) 
+07:36:38: Loaded module game_berryinfo (19.94 ms) 
+07:36:38: Loaded module game_catch (16.78 ms) 
+07:36:38: Loaded module game_chronometer (54.58 ms) 
+07:36:38: Loaded module game_computer (137.07 ms) 
+07:36:38: Loaded module game_dungeon (81.69 ms) 
+07:36:38: Loaded module game_picklock (60.65 ms) 
+07:36:38: Loaded module game_poke_album (48.75 ms) 
+07:36:38: Loaded module game_poll (64.68 ms) 
+07:36:38: Loaded module game_management (93.86 ms) 
+07:36:38: Loaded module game_mail (32.69 ms) 
+07:36:38: Loaded module game_safe (35.63 ms) 
+07:36:38: Loaded module game_tower (54.09 ms) 
+07:36:38: Loaded module game_warning_system (22.24 ms) 
+07:36:38: Loaded module game_duel (249.97 ms) 
+07:36:38: Loaded module game_tg (377.09 ms) 
+07:36:38: Loaded module game_battlegrounds (48.44 ms) 
+07:36:38: Loaded module game_worldcup_album (49.61 ms) 
+07:36:38: Loaded module game_brotherhood (52.86 ms) 
+07:36:38: Loaded module game_calendar (109.69 ms) 
+07:36:38: Loaded module game_confirmation (227.72 ms) 
+07:36:38: Loaded module game_improvedduel (50.42 ms) 
+07:36:38: Loaded module game_login_rewards (39.48 ms) 
+07:36:38: Loaded module game_lugia_fortress (48.86 ms) 
+07:36:38: Loaded module game_party (156.82 ms) 
+07:36:38: Loaded module game_nightmare (179.01 ms) 
+07:36:38: Loaded module game_twitch (23.37 ms) 
+07:36:38: Loaded module game_shaders (33.53 ms) 
+07:36:38: Loaded module game_sounds (72.85 ms) 
+07:36:38: Loaded module game_image (18.19 ms) 
+07:36:38: Loaded module game_report (57.04 ms) 
+07:36:38: Loaded module game_community (65.93 ms) 
+07:36:38: Loaded module game_cinematics (34.15 ms) 
+07:36:38: Loaded module game_groupcooldown (25.26 ms) 
+07:36:38: Loaded module game_nightmare_gauntlet (47.09 ms) 
+07:36:38: Loaded module game_gamepass (109.84 ms) 
+07:36:38: Loaded module game_join_dungeon (132.35 ms) 
+07:36:38: Loaded module game_creature (63.49 ms) 
+07:36:38: Loaded module game_localplayer (63.46 ms) 
+07:36:38: Loaded module game_collection (21.99 ms) 
+07:36:38: Loaded module game_mtsilver (120.44 ms) 
+07:36:38: Loaded module game_talents (145.53 ms) 
+07:36:38: Loaded module discord (14.53 ms) 
+07:36:38: Loaded module game_customization (141.25 ms) 
+07:36:38: Loaded module game_hotkeys (231.38 ms) 
+07:36:38: Loaded module game_look (29.96 ms) 
+07:36:38: Running... 
+07:36:38: Total init time: 21034.00 ms
+07:36:38: Build: 200
+07:36:39: Enter state menu_login
+07:36:39: Loading settings from C:/Users/iago_/AppData/Local/Programs/PokeXGames/.lam 
+07:36:39: Settings loaded (41.85 ms) 
+07:36:40: Leave state menu_login
+07:36:41: Enter state menu_characters
+08:06:41: Account session refreshed
+08:36:41: Account session refreshed
+09:06:41: Account session refreshed
+09:36:41: Account session refreshed
+09:48:09: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+09:48:09: Settings saved (243.68 ms) 
+10:03:44: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+10:03:45: Settings saved (55.20 ms) 
+10:06:41: Account session refreshed
+10:16:15: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+10:16:15: Settings saved (63.82 ms) 
+10:28:21: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+10:28:21: Settings saved (101.18 ms) 
+10:28:22: Leave state menu_characters
+10:28:23: Enter state menu_game
+10:28:26: sound effect 'npc/chat_loop' is not preloaded, loading on the the fly, this may lag 
+10:33:25: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+10:33:25: Settings saved (65.64 ms) 
+10:36:41: Account session refreshed
+10:39:51: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+10:39:51: Settings saved (88.13 ms) 
+10:49:46: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+10:49:46: Settings saved (60.19 ms) 
+10:56:55: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+10:56:55: Settings saved (117.75 ms) 
+11:04:18: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+11:04:19: Settings saved (115.77 ms) 
+11:09:41: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+11:09:41: Settings saved (125.29 ms) 
+11:09:49: Disconnected 1236 A conexão da rede foi anulada pelo sistema local 
+11:09:49: Disconnected 1236 A conexão da rede foi anulada pelo sistema local 
+11:10:27: Account session refreshed
+11:14:47: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+11:14:47: Settings saved (46.80 ms) 
+11:20:02: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+11:20:02: Settings saved (102.23 ms) 
+11:29:00: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+11:29:00: Settings saved (85.37 ms) 
+11:36:41: Account session refreshed
+11:36:49: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+11:36:49: Settings saved (71.86 ms) 
+11:41:59: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+11:41:59: Settings saved (76.73 ms) 
+11:47:35: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+11:47:35: Settings saved (53.46 ms) 
+11:48:43: Leave state menu_game
+11:48:43: Saving minimap to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/minimap.otmm 
+11:48:45: Minimap saved (1566.85 ms) 
+11:48:45: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+11:48:45: Settings saved (76.14 ms) 
+11:48:45: Enter state menu_characters
+11:48:45: Leave state menu_characters
+11:48:46: Enter state menu_game
+11:54:54: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+11:54:54: Settings saved (72.31 ms) 
+12:00:09: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+12:00:09: Settings saved (59.36 ms) 
+12:05:26: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+12:05:26: Settings saved (54.72 ms) 
+12:06:41: Account session refreshed
+12:10:46: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+12:10:46: Settings saved (57.11 ms) 
+12:12:22: Leave state menu_game
+12:12:23: Enter state menu_characters
+12:12:23: Leave state menu_characters
+12:12:24: Enter state menu_game
+12:12:36: Unable to translate: "Already purchased"
+12:12:36: Unable to translate: "Restocks in %s"
+12:12:36: Unable to translate: "Already purchased"
+12:12:36: Unable to translate: "Restocks in %s"
+12:12:36: Unable to translate: "Already purchased"
+12:12:36: Unable to translate: "Restocks in %s"
+12:12:36: Unable to translate: "Already purchased"
+12:12:36: Unable to translate: "Restocks in %s"
+12:12:36: Unable to translate: "Already purchased"
+12:12:36: Unable to translate: "Restocks in %s"
+12:12:36: Unable to translate: "Already purchased"
+12:12:36: Unable to translate: "Restocks in %s"
+12:12:36: Unable to translate: "Already purchased"
+12:12:36: Unable to translate: "Restocks in %s"
+12:12:36: Unable to translate: "Already purchased"
+12:12:36: Unable to translate: "Restocks in %s"
+12:12:36: Unable to translate: "Already purchased"
+12:12:36: Unable to translate: "Restocks in %s"
+12:12:36: Unable to translate: "Already purchased"
+12:12:36: Unable to translate: "Restocks in %s"
+12:12:36: Unable to translate: "Already purchased"
+12:12:36: Unable to translate: "Restocks in %s"
+12:12:36: Unable to translate: "Already purchased"
+12:12:36: Unable to translate: "Restocks in %s"
+12:12:36: Unable to translate: "Already purchased"
+12:12:36: Unable to translate: "Restocks in %s"
+12:12:36: Unable to translate: "Already purchased"
+12:12:36: Unable to translate: "Restocks in %s"
+12:12:36: Unable to translate: "Already purchased"
+12:12:36: Unable to translate: "Restocks in %s"
+12:12:36: Unable to translate: "Already purchased"
+12:12:36: Unable to translate: "Restocks in %s"
+12:12:36: Unable to translate: "Already purchased"
+12:12:36: Unable to translate: "Restocks in %s"
+12:12:37: Unable to translate: "Already purchased"
+12:12:37: Unable to translate: "Restocks in %s"
+12:12:37: Unable to translate: "Already purchased"
+12:12:37: Unable to translate: "Restocks in %s"
+12:12:37: Unable to translate: "Already purchased"
+12:12:37: Unable to translate: "Restocks in %s"
+12:12:37: Unable to translate: "Already purchased"
+12:12:37: Unable to translate: "Restocks in %s"
+12:12:37: Unable to translate: "Already purchased"
+12:12:37: Unable to translate: "Restocks in %s"
+12:12:37: Unable to translate: "Already purchased"
+12:12:37: Unable to translate: "Restocks in %s"
+12:12:37: Unable to translate: "Already purchased"
+12:12:37: Unable to translate: "Restocks in %s"
+12:12:37: Unable to translate: "Already purchased"
+12:12:37: Unable to translate: "Restocks in %s"
+12:12:37: Unable to translate: "Already purchased"
+12:12:37: Unable to translate: "Restocks in %s"
+12:12:37: Unable to translate: "Already purchased"
+12:12:37: Unable to translate: "Restocks in %s"
+12:12:37: Unable to translate: "Already purchased"
+12:12:37: Unable to translate: "Restocks in %s"
+12:12:37: Unable to translate: "Already purchased"
+12:12:37: Unable to translate: "Restocks in %s"
+12:12:37: Unable to translate: "Already purchased"
+12:12:37: Unable to translate: "Restocks in %s"
+12:12:37: Unable to translate: "Already purchased"
+12:12:37: Unable to translate: "Restocks in %s"
+12:12:37: Unable to translate: "Already purchased"
+12:12:37: Unable to translate: "Restocks in %s"
+12:12:37: Unable to translate: "Already purchased"
+12:12:37: Unable to translate: "Restocks in %s"
+12:12:37: Unable to translate: "Already purchased"
+12:12:37: Unable to translate: "Restocks in %s"
+12:12:37: Unable to translate: "Already purchased"
+12:12:37: Unable to translate: "Restocks in %s"
+12:12:37: Unable to translate: "Already purchased"
+12:12:37: Unable to translate: "Restocks in %s"
+12:12:37: Unable to translate: "Already purchased"
+12:12:37: Unable to translate: "Restocks in %s"
+12:12:37: Unable to translate: "Already purchased"
+12:12:37: Unable to translate: "Restocks in %s"
+12:12:39: Unable to translate: "Already purchased"
+12:12:39: Unable to translate: "Restocks in %s"
+12:12:39: Unable to translate: "Already purchased"
+12:12:39: Unable to translate: "Restocks in %s"
+12:12:39: Unable to translate: "Already purchased"
+12:12:39: Unable to translate: "Restocks in %s"
+12:12:49: Unable to translate: "Already purchased"
+12:12:49: Unable to translate: "Restocks in %s"
+12:12:49: Unable to translate: "Already purchased"
+12:12:49: Unable to translate: "Restocks in %s"
+12:12:49: Unable to translate: "Already purchased"
+12:12:49: Unable to translate: "Restocks in %s"
+12:12:50: Unable to translate: "Already purchased"
+12:12:50: Unable to translate: "Restocks in %s"
+12:12:50: Unable to translate: "Already purchased"
+12:12:50: Unable to translate: "Restocks in %s"
+12:12:50: Unable to translate: "Already purchased"
+12:12:50: Unable to translate: "Restocks in %s"
+12:12:50: Unable to translate: "Already purchased"
+12:12:50: Unable to translate: "Restocks in %s"
+12:12:50: Unable to translate: "Already purchased"
+12:12:50: Unable to translate: "Restocks in %s"
+12:12:50: Unable to translate: "Already purchased"
+12:12:50: Unable to translate: "Restocks in %s"
+12:12:50: Unable to translate: "Already purchased"
+12:12:50: Unable to translate: "Restocks in %s"
+12:12:50: Unable to translate: "Already purchased"
+12:12:50: Unable to translate: "Restocks in %s"
+12:12:50: Unable to translate: "Already purchased"
+12:12:50: Unable to translate: "Restocks in %s"
+12:12:51: Unable to translate: "Already purchased"
+12:12:51: Unable to translate: "Restocks in %s"
+12:12:51: Unable to translate: "Already purchased"
+12:12:51: Unable to translate: "Restocks in %s"
+12:12:51: Unable to translate: "Already purchased"
+12:12:51: Unable to translate: "Restocks in %s"
+12:12:51: Unable to translate: "Already purchased"
+12:12:51: Unable to translate: "Restocks in %s"
+12:12:51: Unable to translate: "Already purchased"
+12:12:51: Unable to translate: "Restocks in %s"
+12:12:58: Unable to translate: "Already purchased"
+12:12:58: Unable to translate: "Restocks in %s"
+12:12:58: Unable to translate: "Already purchased"
+12:12:58: Unable to translate: "Restocks in %s"
+12:12:58: Unable to translate: "Already purchased"
+12:12:58: Unable to translate: "Restocks in %s"
+12:12:58: Unable to translate: "Already purchased"
+12:12:58: Unable to translate: "Restocks in %s"
+12:12:58: Unable to translate: "Already purchased"
+12:12:58: Unable to translate: "Restocks in %s"
+12:12:58: Unable to translate: "Already purchased"
+12:12:58: Unable to translate: "Restocks in %s"
+12:12:58: Unable to translate: "Already purchased"
+12:12:58: Unable to translate: "Restocks in %s"
+12:12:58: Unable to translate: "Already purchased"
+12:12:58: Unable to translate: "Restocks in %s"
+12:12:58: Unable to translate: "Already purchased"
+12:12:58: Unable to translate: "Restocks in %s"
+12:12:58: Unable to translate: "Already purchased"
+12:12:58: Unable to translate: "Restocks in %s"
+12:12:58: Unable to translate: "Already purchased"
+12:12:58: Unable to translate: "Restocks in %s"
+12:12:58: Unable to translate: "Already purchased"
+12:12:58: Unable to translate: "Restocks in %s"
+12:12:58: Unable to translate: "Already purchased"
+12:12:58: Unable to translate: "Restocks in %s"
+12:12:58: Unable to translate: "Already purchased"
+12:12:58: Unable to translate: "Restocks in %s"
+12:12:58: Unable to translate: "Already purchased"
+12:12:58: Unable to translate: "Restocks in %s"
+12:12:58: Unable to translate: "Already purchased"
+12:12:58: Unable to translate: "Restocks in %s"
+12:12:58: Unable to translate: "Already purchased"
+12:12:58: Unable to translate: "Restocks in %s"
+12:12:58: Unable to translate: "Already purchased"
+12:12:58: Unable to translate: "Restocks in %s"
+12:15:30: Leave state menu_game
+12:15:31: Enter state menu_characters
+12:15:47: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+12:15:47: Settings saved (65.34 ms) 
+12:15:59: Leave state menu_characters
+12:16:00: Enter state menu_game
+12:16:18: Leave state menu_game
+12:16:18: Enter state menu_characters
+12:16:20: Leave state menu_characters
+12:16:21: Enter state menu_game
+12:18:07: Leave state menu_game
+12:18:07: Enter state menu_characters
+12:18:10: Leave state menu_characters
+12:18:10: Enter state menu_game
+12:19:17: Leave state menu_game
+12:19:17: Enter state menu_characters
+12:19:21: Leave state menu_characters
+12:19:21: Enter state menu_game
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:33: Unable to translate: "Already purchased"
+12:19:33: Unable to translate: "Restocks in %s"
+12:19:34: Unable to translate: "Already purchased"
+12:19:34: Unable to translate: "Restocks in %s"
+12:19:34: Unable to translate: "Already purchased"
+12:19:34: Unable to translate: "Restocks in %s"
+12:19:34: Unable to translate: "Already purchased"
+12:19:34: Unable to translate: "Restocks in %s"
+12:20:35: Disconnected 10060 Uma tentativa de conexão falhou porque o componente conectado não respondeu
+corretamente após um período de tempo ou a conexão estabelecida falhou
+porque o host conectado não respondeu 
+12:24:40: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+12:24:40: Settings saved (61.29 ms) 
+12:30:27: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+12:30:27: Settings saved (70.68 ms) 
+12:35:43: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+12:35:43: Settings saved (65.46 ms) 
+12:36:41: Account session refreshed
+12:41:59: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+12:41:59: Settings saved (60.54 ms) 
+12:47:51: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+12:47:51: Settings saved (55.51 ms) 
+12:57:44: Leave state menu_game
+12:57:44: Saving minimap to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/minimap.otmm 
+12:57:45: Minimap saved (1388.14 ms) 
+12:57:45: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+12:57:45: Settings saved (56.75 ms) 
+12:57:46: Enter state menu_characters
+13:06:41: Account session refreshed
+13:14:54: Leave state menu_characters
+13:14:54: Enter state menu_game
+13:15:08: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+13:15:08: Settings saved (62.05 ms) 
+13:24:59: Leave state menu_game
+13:25:00: Enter state menu_characters
+13:38:59: Account session refreshed
+13:41:18: Leave state menu_characters
+13:41:18: Enter state menu_game
+13:41:25: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+13:41:26: Settings saved (61.80 ms) 
+13:43:47: Not found creature with id to update fake invisible: 2147543333
+13:43:47: Not found creature with id to update fake invisible: 2147543334
+13:49:31: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+13:49:32: Settings saved (137.63 ms) 
+13:54:59: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+13:54:59: Settings saved (58.07 ms) 
+14:00:54: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+14:00:54: Settings saved (56.71 ms) 
+14:06:41: Account session refreshed
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:02: Unable to translate: "Already purchased"
+14:11:02: Unable to translate: "Restocks in %s"
+14:11:03: Unable to translate: "Already purchased"
+14:11:03: Unable to translate: "Restocks in %s"
+14:11:03: Unable to translate: "Already purchased"
+14:11:03: Unable to translate: "Restocks in %s"
+14:11:03: Unable to translate: "Already purchased"
+14:11:03: Unable to translate: "Restocks in %s"
+14:11:03: Unable to translate: "Already purchased"
+14:11:03: Unable to translate: "Restocks in %s"
+14:11:03: Unable to translate: "Already purchased"
+14:11:03: Unable to translate: "Restocks in %s"
+14:11:03: Unable to translate: "Already purchased"
+14:11:03: Unable to translate: "Restocks in %s"
+14:11:03: Unable to translate: "Already purchased"
+14:11:03: Unable to translate: "Restocks in %s"
+14:11:03: Unable to translate: "Already purchased"
+14:11:03: Unable to translate: "Restocks in %s"
+14:11:10: Unable to translate: "Already purchased"
+14:11:10: Unable to translate: "Restocks in %s"
+14:11:10: Unable to translate: "Already purchased"
+14:11:10: Unable to translate: "Restocks in %s"
+14:11:10: Unable to translate: "Already purchased"
+14:11:10: Unable to translate: "Restocks in %s"
+14:11:10: Unable to translate: "Already purchased"
+14:11:10: Unable to translate: "Restocks in %s"
+14:11:10: Unable to translate: "Already purchased"
+14:11:10: Unable to translate: "Restocks in %s"
+14:11:10: Unable to translate: "Already purchased"
+14:11:10: Unable to translate: "Restocks in %s"
+14:11:10: Unable to translate: "Already purchased"
+14:11:10: Unable to translate: "Restocks in %s"
+14:11:10: Unable to translate: "Already purchased"
+14:11:10: Unable to translate: "Restocks in %s"
+14:11:10: Unable to translate: "Already purchased"
+14:11:10: Unable to translate: "Restocks in %s"
+14:11:11: Unable to translate: "Already purchased"
+14:11:11: Unable to translate: "Restocks in %s"
+14:11:11: Unable to translate: "Already purchased"
+14:11:11: Unable to translate: "Restocks in %s"
+14:11:11: Unable to translate: "Already purchased"
+14:11:11: Unable to translate: "Restocks in %s"
+14:11:11: Unable to translate: "Already purchased"
+14:11:11: Unable to translate: "Restocks in %s"
+14:11:11: Unable to translate: "Already purchased"
+14:11:11: Unable to translate: "Restocks in %s"
+14:11:11: Unable to translate: "Already purchased"
+14:11:11: Unable to translate: "Restocks in %s"
+14:11:11: Unable to translate: "Already purchased"
+14:11:11: Unable to translate: "Restocks in %s"
+14:11:11: Unable to translate: "Already purchased"
+14:11:11: Unable to translate: "Restocks in %s"
+14:13:12: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+14:13:12: Settings saved (73.72 ms) 
+14:22:29: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+14:22:29: Settings saved (115.03 ms) 
+14:28:11: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+14:28:11: Settings saved (204.84 ms) 
+14:35:35: Leave state menu_game
+14:35:35: Saving minimap to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/minimap.otmm 
+14:35:37: Minimap saved (1674.88 ms) 
+14:35:37: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+14:35:37: Settings saved (69.64 ms) 
+14:35:37: Enter state menu_characters
+14:36:41: Account session refreshed
+14:38:59: Leave state menu_characters
+14:39:00: Enter state menu_game
+14:39:00: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+14:39:00: Settings saved (68.73 ms) 
+14:49:01: Leave state menu_game
+14:49:01: Enter state menu_characters
+14:56:57: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+14:56:57: Settings saved (65.48 ms) 
+15:06:41: Account session refreshed
+15:36:29: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+15:36:29: Settings saved (63.80 ms) 
+15:36:41: Account session refreshed
+15:52:39: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+15:52:39: Settings saved (60.71 ms) 
+16:06:41: Account session refreshed
+16:10:25: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+16:10:26: Settings saved (65.34 ms) 
+16:28:23: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+16:28:23: Settings saved (56.03 ms) 
+16:36:41: Account session refreshed
+16:38:36: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+16:38:36: Settings saved (49.87 ms) 
+16:52:42: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+16:52:42: Settings saved (132.98 ms) 
+16:59:30: Leave state menu_characters
+16:59:31: Enter state menu_game
+17:03:08: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+17:03:08: Settings saved (112.37 ms) 
+17:06:41: Account session refreshed
+17:08:44: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+17:08:45: Settings saved (46.34 ms) 
+17:14:00: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+17:14:00: Settings saved (51.46 ms) 
+17:19:05: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+17:19:05: Settings saved (41.86 ms) 
+17:25:08: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+17:25:08: Settings saved (48.31 ms) 
+17:30:18: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+17:30:18: Settings saved (48.53 ms) 
+17:35:43: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+17:35:43: Settings saved (44.93 ms) 
+17:36:41: Account session refreshed
+17:40:53: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+17:40:53: Settings saved (43.28 ms) 
+17:45:57: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+17:45:57: Settings saved (46.23 ms) 
+17:51:13: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+17:51:13: Settings saved (63.92 ms) 
+18:02:33: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+18:02:33: Settings saved (57.54 ms) 
+18:06:41: Account session refreshed
+18:07:57: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+18:07:57: Settings saved (53.46 ms) 
+18:13:11: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+18:13:11: Settings saved (44.96 ms) 
+18:19:04: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+18:19:04: Settings saved (56.56 ms) 
+18:24:18: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+18:24:18: Settings saved (41.90 ms) 
+18:29:23: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+18:29:23: Settings saved (57.67 ms) 
+18:36:41: Account session refreshed
+18:37:54: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+18:37:55: Settings saved (47.14 ms) 
+18:44:08: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+18:44:08: Settings saved (44.40 ms) 
+18:49:37: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+18:49:38: Settings saved (44.39 ms) 
+18:58:30: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+18:58:30: Settings saved (135.41 ms) 
+19:04:54: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+19:04:54: Settings saved (71.89 ms) 
+19:06:41: Account session refreshed
+19:18:41: Leave state menu_game
+19:18:42: Saving minimap to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/minimap.otmm 
+19:18:43: Minimap saved (1361.45 ms) 
+19:18:43: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+19:18:43: Settings saved (46.29 ms) 
+19:18:43: Enter state menu_characters
+19:27:33: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+19:27:33: Settings saved (65.66 ms) 
+19:34:20: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+19:34:20: Settings saved (52.84 ms) 
+19:36:41: Account session refreshed
+19:37:40: Leave state menu_characters
+19:37:41: Enter state menu_game
+19:44:44: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+19:44:44: Settings saved (55.79 ms) 
+19:50:29: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+19:50:29: Settings saved (63.95 ms) 
+20:00:28: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+20:00:28: Settings saved (241.65 ms) 
+20:06:41: Account session refreshed
+20:07:06: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+20:07:06: Settings saved (122.05 ms) 
+20:15:08: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+20:15:08: Settings saved (67.15 ms) 
+20:25:59: Disconnected 10060 Uma tentativa de conexão falhou porque o componente conectado não respondeu
+corretamente após um período de tempo ou a conexão estabelecida falhou
+porque o host conectado não respondeu 
+20:27:35: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+20:27:35: Settings saved (51.21 ms) 
+20:34:38: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+20:34:38: Settings saved (47.26 ms) 
+20:36:41: Account session refreshed
+20:46:29: Leave state menu_game
+20:46:33: Saving minimap to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/minimap.otmm 
+20:46:34: Minimap saved (1301.16 ms) 
+20:46:34: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+20:46:34: Settings saved (47.60 ms) 
+20:46:34: Enter state menu_characters
+21:06:41: Account session refreshed
+21:15:17: Leave state menu_characters
+21:15:17: Enter state menu_game
+21:15:35: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+21:15:35: Settings saved (55.37 ms) 
+21:23:54: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+21:23:54: Settings saved (55.10 ms) 
+21:29:09: Disconnected 2 End of file 
+21:33:49: Leave state menu_game
+21:33:51: Enter state menu_characters
+21:36:41: Account session refreshed
+22:01:14: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+22:01:14: Settings saved (77.21 ms) 
+22:06:41: Account session refreshed
+22:14:13: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+22:14:13: Settings saved (79.34 ms) 
+22:32:11: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+22:32:11: Settings saved (57.72 ms) 
+22:36:41: Account session refreshed
+22:38:01: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+22:38:01: Settings saved (76.20 ms) 
+22:43:34: Leave state menu_characters
+22:43:35: Enter state menu_game
+22:43:35: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+22:43:35: Settings saved (52.85 ms) 
+22:50:13: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+22:50:13: Settings saved (53.56 ms) 
+22:56:05: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+22:56:05: Settings saved (55.81 ms) 
+23:03:12: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+23:03:12: Settings saved (62.15 ms) 
+23:06:41: Account session refreshed
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:08: Unable to translate: "Already purchased"
+23:07:08: Unable to translate: "Restocks in %s"
+23:07:14: Unable to translate: "Already purchased"
+23:07:14: Unable to translate: "Restocks in %s"
+23:07:14: Unable to translate: "Already purchased"
+23:07:14: Unable to translate: "Restocks in %s"
+23:07:14: Unable to translate: "Already purchased"
+23:07:14: Unable to translate: "Restocks in %s"
+23:07:15: Unable to translate: "Already purchased"
+23:07:15: Unable to translate: "Restocks in %s"
+23:07:15: Unable to translate: "Already purchased"
+23:07:15: Unable to translate: "Restocks in %s"
+23:07:15: Unable to translate: "Already purchased"
+23:07:15: Unable to translate: "Restocks in %s"
+23:07:15: Unable to translate: "Already purchased"
+23:07:15: Unable to translate: "Restocks in %s"
+23:07:15: Unable to translate: "Already purchased"
+23:07:15: Unable to translate: "Restocks in %s"
+23:07:15: Unable to translate: "Already purchased"
+23:07:15: Unable to translate: "Restocks in %s"
+23:07:15: Unable to translate: "Already purchased"
+23:07:15: Unable to translate: "Restocks in %s"
+23:07:15: Unable to translate: "Already purchased"
+23:07:15: Unable to translate: "Restocks in %s"
+23:07:15: Unable to translate: "Already purchased"
+23:07:15: Unable to translate: "Restocks in %s"
+23:07:16: Unable to translate: "Already purchased"
+23:07:16: Unable to translate: "Restocks in %s"
+23:07:16: Unable to translate: "Already purchased"
+23:07:16: Unable to translate: "Restocks in %s"
+23:07:16: Unable to translate: "Already purchased"
+23:07:16: Unable to translate: "Restocks in %s"
+23:07:16: Unable to translate: "Already purchased"
+23:07:16: Unable to translate: "Restocks in %s"
+23:07:16: Unable to translate: "Already purchased"
+23:07:16: Unable to translate: "Restocks in %s"
+23:07:16: Unable to translate: "Already purchased"
+23:07:16: Unable to translate: "Restocks in %s"
+23:07:16: Unable to translate: "Already purchased"
+23:07:16: Unable to translate: "Restocks in %s"
+23:07:16: Unable to translate: "Already purchased"
+23:07:16: Unable to translate: "Restocks in %s"
+23:07:17: Unable to translate: "Already purchased"
+23:07:17: Unable to translate: "Restocks in %s"
+23:07:17: Unable to translate: "Already purchased"
+23:07:17: Unable to translate: "Restocks in %s"
+23:07:17: Unable to translate: "Already purchased"
+23:07:17: Unable to translate: "Restocks in %s"
+23:07:17: Unable to translate: "Already purchased"
+23:07:17: Unable to translate: "Restocks in %s"
+23:07:17: Unable to translate: "Already purchased"
+23:07:17: Unable to translate: "Restocks in %s"
+23:07:17: Unable to translate: "Already purchased"
+23:07:17: Unable to translate: "Restocks in %s"
+23:07:17: Unable to translate: "Already purchased"
+23:07:17: Unable to translate: "Restocks in %s"
+23:07:17: Unable to translate: "Already purchased"
+23:07:17: Unable to translate: "Restocks in %s"
+23:07:17: Unable to translate: "Already purchased"
+23:07:17: Unable to translate: "Restocks in %s"
+23:07:18: Unable to translate: "Already purchased"
+23:07:18: Unable to translate: "Restocks in %s"
+23:07:18: Unable to translate: "Already purchased"
+23:07:18: Unable to translate: "Restocks in %s"
+23:07:18: Unable to translate: "Already purchased"
+23:07:18: Unable to translate: "Restocks in %s"
+23:07:18: Unable to translate: "Already purchased"
+23:07:18: Unable to translate: "Restocks in %s"
+23:07:18: Unable to translate: "Already purchased"
+23:07:18: Unable to translate: "Restocks in %s"
+23:07:18: Unable to translate: "Already purchased"
+23:07:18: Unable to translate: "Restocks in %s"
+23:07:18: Unable to translate: "Already purchased"
+23:07:18: Unable to translate: "Restocks in %s"
+23:07:18: Unable to translate: "Already purchased"
+23:07:18: Unable to translate: "Restocks in %s"
+23:07:18: Unable to translate: "Already purchased"
+23:07:18: Unable to translate: "Restocks in %s"
+23:20:45: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+23:20:45: Settings saved (43.49 ms) 
+23:36:41: Account session refreshed
+23:44:18: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+23:44:18: Settings saved (45.76 ms) 
+23:46:04: Not found creature with id to update fake invisible: 2147541810
+23:50:12: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+23:50:12: Settings saved (50.54 ms) 
+23:59:17: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+23:59:17: Settings saved (43.26 ms) 
+00:04:31: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+00:04:31: Settings saved (38.43 ms) 
+00:06:41: Account session refreshed
+00:13:50: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+00:13:50: Settings saved (52.55 ms) 
+00:19:36: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+00:19:36: Settings saved (47.32 ms) 
+00:33:25: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+00:33:25: Settings saved (41.72 ms) 
+00:36:41: Account session refreshed
+00:39:05: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+00:39:05: Settings saved (41.32 ms) 
+00:46:19: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+00:46:19: Settings saved (44.78 ms) 
+00:48:43: Not found creature with id to update fake invisible: 2147543656
+00:48:43: Not found creature with id to update fake invisible: 2147543659
+00:48:45: Not found creature with id to update fake invisible: 2147543656
+00:48:45: Not found creature with id to update fake invisible: 2147543659
+00:48:51: Not found creature with id to update fake invisible: 2147540387
+00:48:51: Not found creature with id to update fake invisible: 2147540388
+00:52:15: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+00:52:15: Settings saved (41.43 ms) 
+00:59:57: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+00:59:57: Settings saved (43.17 ms) 
+01:03:27: Stopping with code 0... 
+01:03:27: Leave state menu_game
+01:03:32: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+01:03:32: Settings saved (40.98 ms) 
+01:03:32: Unloaded module game_look 
+01:03:32: Unloaded module game_hotkeys 
+01:03:32: Unloaded module game_customization 
+01:03:32: Unloaded module discord 
+01:03:32: Unloaded module game_talents 
+01:03:32: Unloaded module game_mtsilver 
+01:03:32: Unloaded module game_collection 
+01:03:32: Unloaded module game_localplayer 
+01:03:32: Unloaded module game_creature 
+01:03:32: Unloaded module game_join_dungeon 
+01:03:32: Unloaded module game_gamepass 
+01:03:32: Unloaded module game_nightmare_gauntlet 
+01:03:32: Unloaded module game_groupcooldown 
+01:03:32: Unloaded module game_cinematics 
+01:03:32: Unloaded module game_community 
+01:03:32: Unloaded module game_report 
+01:03:32: Unloaded module game_image 
+01:03:32: Unloaded module game_sounds 
+01:03:32: Unloaded module game_shaders 
+01:03:32: Unloaded module game_twitch 
+01:03:32: Unloaded module game_nightmare 
+01:03:32: Unloaded module game_party 
+01:03:32: Unloaded module game_lugia_fortress 
+01:03:32: Unloaded module game_login_rewards 
+01:03:32: Unloaded module game_improvedduel 
+01:03:32: Unloaded module game_confirmation 
+01:03:32: Unloaded module game_calendar 
+01:03:32: Unloaded module game_brotherhood 
+01:03:32: Unloaded module game_worldcup_album 
+01:03:32: Unloaded module game_battlegrounds 
+01:03:32: Unloaded module game_tg 
+01:03:32: Unloaded module game_duel 
+01:03:32: Unloaded module game_warning_system 
+01:03:32: Unloaded module game_tower 
+01:03:32: Unloaded module game_safe 
+01:03:32: Unloaded module game_mail 
+01:03:32: Unloaded module game_management 
+01:03:32: Unloaded module game_poll 
+01:03:32: Unloaded module game_poke_album 
+01:03:32: Unloaded module game_picklock 
+01:03:32: Unloaded module game_dungeon 
+01:03:32: Unloaded module game_computer 
+01:03:32: Unloaded module game_chronometer 
+01:03:32: Unloaded module game_catch 
+01:03:32: Unloaded module game_berryinfo 
+01:03:32: Unloaded module game_story 
+01:03:32: Unloaded module game_depot 
+01:03:32: Unloaded module game_hints 
+01:03:32: Unloaded module game_arena 
+01:03:32: Unloaded module game_guild 
+01:03:32: Unloaded module game_textwindow 
+01:03:32: Unloaded module game_slotmachine 
+01:03:32: Unloaded module game_house_floor 
+01:03:32: Unloaded module game_house 
+01:03:32: Unloaded module game_crafting 
+01:03:32: Unloaded module game_mentoring 
+01:03:32: Unloaded module game_tv 
+01:03:32: Unloaded module game_market 
+01:03:32: Unloaded module game_tutorial 
+01:03:32: Unloaded module game_usedballs 
+01:03:32: Unloaded module game_pokedex 
+01:03:32: Unloaded module game_playertrade 
+01:03:32: Unloaded module game_ruleviolation 
+01:03:32: Unloaded module game_shop 
+01:03:32: Unloaded module game_profile 
+01:03:32: Unloaded module game_outfit 
+01:03:32: Unloaded module game_npcchat 
+01:03:32: Unloaded module game_npctrade 
+01:03:32: Unloaded module game_pokemoves 
+01:03:32: Unloaded module game_actionbar 
+01:03:32: Unloaded module game_pokemon_legacy 
+01:03:32: Unloaded module game_playerdeath 
+01:03:32: Unloaded module game_textmessage 
+01:03:32: Unloaded module game_battle 
+01:03:32: Unloaded module game_viplist 
+01:03:32: Unloaded module game_containers 
+01:03:32: Unloaded module game_questlog 
+01:03:32: Saving minimap to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/minimap.otmm 
+01:03:33: Minimap saved (1270.50 ms) 
+01:03:33: Unloaded module game_minimap 
+01:03:33: Unloaded module game_pokemon 
+01:03:33: Unloaded module game_console 
+01:03:33: Unloaded module game_notification 
+01:03:33: Unloaded module game_topmenu 
+01:03:33: Unloaded module game_autoloot 
+01:03:33: Unloaded module game_resources 
+01:03:33: Unloaded module menu_streamstore 
+01:03:33: Unloaded module menu_game 
+01:03:33: Unloaded module menu_gamewatch 
+01:03:33: Unloaded module menu_watch 
+01:03:33: Unloaded module menu_updater 
+01:03:33: Unloaded module menu_community 
+01:03:33: Unloaded module menu_createcharacter 
+01:03:33: Unloaded module menu_characters 
+01:03:33: Unloaded module menu_createaccount 
+01:03:33: Unloaded module menu_news 
+01:03:33: Unloaded module menu_navbar 
+01:03:33: Unloaded module menu_login 
+01:03:33: Unloaded module menu_status 
+01:03:33: Unloaded module menu_background 
+01:03:33: Unloaded module stats 
+01:03:33: Unloaded module gameui 
+01:03:33: Unloaded module gamelib 
+01:03:33: Unloaded module menu_options 
+01:03:33: Unloaded module uikit 
+01:03:33: Unloaded module locales 
+01:03:33: Unloaded module scenelib 
+01:03:33: Unloaded module uilib 
+01:03:33: Unloaded module netlib 
+01:03:33: Unloaded module stdlib 
+01:03:33: Unloaded module loading 
+01:03:33: Terminating... 
+01:03:34: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+01:03:34: Settings saved (49.37 ms) 
+01:03:34: LEAKED lua references: 1 

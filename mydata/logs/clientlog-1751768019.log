@@ -1,0 +1,243 @@
+23:13:39: Initializing... 
+23:13:39: PokeXGames -  (pxgme x86_64) 
+23:13:39: Built with mingw-14-posix x86_64 
+23:13:39: Built for Windows on Thu Jul  3 07:31:13 2025 
+23:13:39: Revision 0 (production) 
+23:13:39: Clock precision: 0.001000 us 
+23:13:39: Language: zh_CN 
+23:13:39: Loading settings from C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+23:13:39: Settings loaded (0.79 ms) 
+23:13:39: OpenGL Window: 1 
+23:13:39: Window DPI: 96.00 
+23:13:39: Created window with size 640x480 
+23:13:39: Changing painter to OGLES2... 
+23:13:39: GLES: YES 
+23:13:39: MSAA: 0x 
+23:13:39: GL color sizes: 8 8 8 8 
+23:13:39: GL drawable size: 640 480 
+23:13:39: GL stencil size: 8 
+23:13:39: GL max texture size: 16384 
+23:13:39: GL Vendor: Google Inc. (NVIDIA) 
+23:13:39: GL Renderer: ANGLE (NVIDIA, NVIDIA GeForce GT 1030 Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.15.7688) 
+23:13:39: GL Version: OpenGL ES 3.0.0 (ANGLE 2.1.30352 git hash: 491eefef0aa5) 
+23:13:39: Painter changed to OGLES2 
+23:13:39: Initializing audio... 
+23:13:39: All available audio devices: 
+23:13:39:   OpenAL Soft on Headphones (High Definition Audio Device) 
+23:13:39:   OpenAL Soft on Z PRO 240H (2- NVIDIA High Definition Audio) 
+23:13:39: Open AL Version 1.1 ALSOFT 1.24.2 
+23:13:39: Audio Device: OpenAL Soft 
+23:13:39: Opened audio at 48000 Hz, 255 mono sources, 1 stereo sources 
+23:13:39: Enumeration enabled: 1, Reopen device enabled: 1 
+23:13:39: Audio Device Name: OpenAL Soft on Headphones (High Definition Audio Device) 
+23:13:39: Loading settings from C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+23:13:39: Settings loaded (0.80 ms) 
+23:13:39: Loading modules...
+23:13:39: Loaded module loading (98.65 ms) 
+23:13:39: Loaded cursors (10.29 ms)
+23:13:41: Loaded ui images (1554.30 ms)
+23:13:41: Loaded sprites (0.08 ms)
+23:13:41: Loaded fonts (27.33 ms)
+23:13:41: Loaded styles (176.35 ms)
+23:13:42: Loaded shaders (1015.50 ms)
+23:13:42: Loaded sounds (0.04 ms)
+23:13:42: Resources load completed (2784.19 ms)
+23:13:43: Discovered 115 modules 
+23:13:43: Loaded module stdlib (96.23 ms) 
+23:13:43: Loaded module netlib (10.92 ms) 
+23:13:43: Loaded module uilib (191.42 ms) 
+23:13:43: Loaded module scenelib (9.36 ms) 
+23:13:43: Loaded module locales (16.41 ms) 
+23:13:43: Using locale: pt
+23:13:43: Loaded module uikit (45.42 ms) 
+23:13:43: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+23:13:43: Settings saved (3.12 ms) 
+23:13:43: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+23:13:43: Settings saved (2.58 ms) 
+23:13:43: Loaded module menu_options (100.58 ms) 
+23:13:43: Loaded module gamelib (82.76 ms) 
+23:13:43: Loaded module gameui (268.54 ms) 
+23:13:44: Loaded Spr (514.05 ms) 
+23:13:44: Loaded Dat (110.65 ms) 
+23:13:44: Loaded module stats (15.11 ms) 
+23:13:44: Loaded module menu_background (27.38 ms) 
+23:13:44: Loaded module menu_status (6.85 ms) 
+23:13:44: Loaded module menu_login (25.22 ms) 
+23:13:44: Loaded module menu_navbar (28.75 ms) 
+23:13:44: Loaded module menu_news (39.96 ms) 
+23:13:44: Loaded module menu_createaccount (15.06 ms) 
+23:13:44: Unable to translate: "Change Comment"
+23:13:44: Loaded module menu_characters (168.25 ms) 
+23:13:44: Loaded module menu_createcharacter (17.41 ms) 
+23:13:44: Loaded module menu_community (175.36 ms) 
+23:13:44: Loaded module menu_updater (41.87 ms) 
+23:13:45: Loaded module menu_watch (196.04 ms) 
+23:13:45: Loaded module menu_gamewatch (49.91 ms) 
+23:13:45: Loaded module menu_game (89.49 ms) 
+23:13:45: Loaded module menu_streamstore (104.55 ms) 
+23:13:45: Loaded module game_resources (22.36 ms) 
+23:13:45: Loaded module game_autoloot (38.26 ms) 
+23:13:45: Loaded module game_topmenu (25.92 ms) 
+23:13:45: Loaded module game_notification (16.49 ms) 
+23:13:45: Loaded module game_console (43.16 ms) 
+23:13:45: Loaded module game_pokemon (71.31 ms) 
+23:13:45: Loaded module game_questlog (85.79 ms) 
+23:13:45: Loaded module game_containers (14.39 ms) 
+23:13:45: Loaded module game_viplist (87.74 ms) 
+23:13:45: Loaded module game_battle (24.67 ms) 
+23:13:45: Loaded module game_textmessage (16.33 ms) 
+23:13:45: Loaded module game_playerdeath (31.27 ms) 
+23:13:45: Loaded module game_pokemon_legacy (22.69 ms) 
+23:13:45: Loaded module game_actionbar (75.21 ms) 
+23:13:45: Loaded module game_pokemoves (116.11 ms) 
+23:13:45: Loaded module game_npctrade (36.22 ms) 
+23:13:45: Loaded module game_npcchat (28.91 ms) 
+23:13:46: Loaded module game_outfit (57.69 ms) 
+23:13:46: Unable to translate: "Inactive clan"
+23:13:46: Unable to translate: "Edit profile"
+23:13:46: Unable to translate: "Private profile"
+23:13:46: Unable to translate: "Inactive clan"
+23:13:46: Loaded module game_profile (319.58 ms) 
+23:13:46: Loaded module game_shop (40.21 ms) 
+23:13:46: Loading minimap from C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/minimap.otmm 
+23:13:46: Minimap loaded (5.58 ms) 
+23:13:46: Saving minimap to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/minimap.otmm 
+23:13:46: Minimap saved (15.73 ms) 
+23:13:46: Loaded module game_minimap (438.63 ms) 
+23:13:46: Loaded module game_ruleviolation (12.65 ms) 
+23:13:46: Loaded module game_playertrade (11.65 ms) 
+23:13:46: Loaded module game_pokedex (156.01 ms) 
+23:13:47: Loaded module game_usedballs (115.97 ms) 
+23:13:47: Loaded module game_tutorial (35.55 ms) 
+23:13:47: Loaded module game_market (156.34 ms) 
+23:13:47: Loaded module game_tv (28.24 ms) 
+23:13:47: Loaded module game_mentoring (31.58 ms) 
+23:13:47: Loaded module game_crafting (34.17 ms) 
+23:13:47: Loaded module game_house (37.59 ms) 
+23:13:47: Loaded module game_house_floor (9.88 ms) 
+23:13:47: Loaded module game_slotmachine (24.54 ms) 
+23:13:47: Loaded module game_textwindow (8.49 ms) 
+23:13:47: Loaded module game_guild (4.12 ms) 
+23:13:47: Loaded module game_arena (4.27 ms) 
+23:13:47: Loaded module game_hints (37.28 ms) 
+23:13:47: Loaded module game_depot (11.17 ms) 
+23:13:47: Loaded module game_story (24.00 ms) 
+23:13:47: Loaded module game_berryinfo (9.28 ms) 
+23:13:47: Loaded module game_catch (7.71 ms) 
+23:13:47: Loaded module game_chronometer (23.29 ms) 
+23:13:47: Loaded module game_computer (64.52 ms) 
+23:13:47: Loaded module game_dungeon (43.07 ms) 
+23:13:47: Loaded module game_picklock (36.41 ms) 
+23:13:47: Loaded module game_poke_album (32.71 ms) 
+23:13:47: Loaded module game_poll (50.33 ms) 
+23:13:47: Loaded module game_management (50.18 ms) 
+23:13:47: Loaded module game_mail (16.40 ms) 
+23:13:47: Loaded module game_safe (17.41 ms) 
+23:13:47: Loaded module game_tower (21.88 ms) 
+23:13:47: Loaded module game_warning_system (12.65 ms) 
+23:13:48: Loaded module game_duel (106.65 ms) 
+23:13:48: Loaded module game_tg (176.92 ms) 
+23:13:48: Loaded module game_battlegrounds (39.11 ms) 
+23:13:48: Loaded module game_worldcup_album (33.09 ms) 
+23:13:48: Loaded module game_brotherhood (13.81 ms) 
+23:13:48: Loaded module game_calendar (84.66 ms) 
+23:13:48: Loaded module game_confirmation (82.54 ms) 
+23:13:48: Loaded module game_improvedduel (24.54 ms) 
+23:13:48: Loaded module game_login_rewards (24.07 ms) 
+23:13:48: Loaded module game_lugia_fortress (24.01 ms) 
+23:13:48: Loaded module game_party (109.48 ms) 
+23:13:48: Loaded module game_nightmare (89.28 ms) 
+23:13:48: Loaded module game_twitch (11.10 ms) 
+23:13:48: Loaded module game_shaders (15.38 ms) 
+23:13:48: Loaded module game_sounds (33.28 ms) 
+23:13:48: Loaded module game_image (7.85 ms) 
+23:13:48: Loaded module game_report (24.88 ms) 
+23:13:48: Loaded module game_community (25.77 ms) 
+23:13:48: Loaded module game_cinematics (14.89 ms) 
+23:13:48: Loaded module game_groupcooldown (12.50 ms) 
+23:13:48: Loaded module game_nightmare_gauntlet (20.83 ms) 
+23:13:48: Loaded module game_gamepass (47.53 ms) 
+23:13:48: Loaded module game_join_dungeon (58.22 ms) 
+23:13:48: Loaded module game_creature (25.54 ms) 
+23:13:48: Loaded module game_localplayer (23.74 ms) 
+23:13:49: Loaded module game_collection (9.62 ms) 
+23:13:49: Unable to translate: "List %d"
+23:13:49: Loaded module game_mtsilver (45.64 ms) 
+23:13:49: Loaded module discord (3.90 ms) 
+23:13:49: Loaded module game_customization (71.19 ms) 
+23:13:49: Loaded module game_hotkeys (134.06 ms) 
+23:13:49: Loaded module game_look (17.30 ms) 
+23:13:49: Realtime Lua GC: ON 
+23:13:49: Running... 
+23:13:49: Total init time: 10016.36 ms
+23:13:49: Build: 200
+23:13:50: Enter state menu_login
+23:13:50: Loading settings from C:/Users/iago_/AppData/Local/Programs/PokeXGames/.lam 
+23:13:50: Settings loaded (34.26 ms) 
+23:13:51: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+23:13:51: Settings saved (3.17 ms) 
+23:13:51: Leave state menu_login
+23:13:51: Enter state menu_characters
+23:13:57: Leave state menu_characters
+23:13:57: Enter state menu_game
+23:15:03: sound effect 'npc/chat_loop' is not preloaded, loading on the the fly, this may lag 
+23:21:55: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+23:21:55: Settings saved (2.88 ms) 
+23:43:51: Account session refreshed
+23:53:27: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+23:53:27: Settings saved (3.40 ms) 
+23:59:34: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+23:59:34: Settings saved (4.14 ms) 
+00:06:23: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+00:06:23: Settings saved (4.16 ms) 
+00:12:00: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+00:12:00: Settings saved (2.45 ms) 
+00:13:51: Account session refreshed
+00:17:31: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+00:17:31: Settings saved (3.80 ms) 
+00:25:00: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+00:25:00: Settings saved (2.53 ms) 
+00:31:15: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+00:31:15: Settings saved (3.04 ms) 
+00:38:15: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+00:38:15: Settings saved (3.19 ms) 
+00:43:44: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+00:43:44: Settings saved (2.83 ms) 
+00:43:52: Account session refreshed
+00:49:51: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+00:49:51: Settings saved (3.29 ms) 
+00:55:01: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+00:55:01: Settings saved (3.61 ms) 
+01:02:08: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+01:02:08: Settings saved (2.75 ms) 
+01:08:05: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+01:08:05: Settings saved (3.18 ms) 
+01:13:51: Account session refreshed
+01:15:31: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+01:15:31: Settings saved (3.26 ms) 
+01:21:26: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+01:21:26: Settings saved (3.53 ms) 
+01:27:21: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+01:27:21: Settings saved (4.21 ms) 
+01:34:26: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+01:34:26: Settings saved (3.35 ms) 
+01:40:22: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+01:40:22: Settings saved (3.17 ms) 
+01:43:51: Account session refreshed
+01:45:34: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+01:45:34: Settings saved (2.68 ms) 
+01:50:40: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+01:50:40: Settings saved (3.15 ms) 
+01:56:24: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+01:56:24: Settings saved (2.68 ms) 
+02:02:26: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+02:02:26: Settings saved (3.84 ms) 
+02:08:26: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+02:08:26: Settings saved (3.08 ms) 
+02:13:30: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+02:13:30: Settings saved (4.02 ms) 
+02:13:51: Account session refreshed
+02:18:42: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+02:18:42: Settings saved (3.58 ms) 
+02:23:45: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+02:23:45: Settings saved (3.37 ms) 

@@ -1,0 +1,1378 @@
+Vou continuar diretamente no repositório SmiteBoost/pxgfiles, trabalhando sobre a branch main e preservando os avanços dos outros trabalhos.
+
+Já conferi o estado mais recente do GitHub.
+Estado encontrado em 23/12/2026
+Último commit
+Sincronizado
+8667dd98d60f54fe300b5c85a3d12439d03be316
+
+Último avanço importante: o gerador de DAT para Redemption 10.98 passou pelos testes automatizados.
+
+Ver último commit no GitHub
+Uma distinção importante: já temos um escritor de .dat funcional e um .spr parcial validado. Ainda não temos os dois arquivos finais correspondentes aos dados reais do PXG.
+O que falta para concluir
+Etapa	Situação
+Extrair e validar sprites	Parcial concluído
+Converter SPR para Redemption	Gerador parcial funcional
+Identificar IDs dos objetos KDAT	Parcial; 2.834 associações candidatas
+Identificar categorias dos objetos	Pendente
+Decodificar atributos e extensões	Parcial
+Resolver grupos de animação e A/B	Pendente
+Gerar DAT completo	Escritor pronto; manifesto pendente
+Validar SPR + DAT juntos	Pendente
+Minha próxima investigação
+Vou priorizar a análise do executável nativo:
+1. Atualizar a extração da tabela de 185 casos do ThingType.
+2. Identificar quais atributos cada caso lê.
+3. Cruzar os resultados com os registros reais do KDAT.
+4. Transformar os casos comprovados em regras do decodificador.
+Isso pode resolver uma parte importante da estrutura do .dat sem depender de novas capturas do computador neste primeiro momento.
+Commit realizado
+Commit confirmado
+704c989
+
+Consultar documentação de continuidade no GitHub
+
+Também deixei registrado:
+- O que já está comprovado.
+- O que ainda é hipótese.
+- Os bloqueios para gerar os arquivos.
+- A próxima sequência de execução.
+- Cuidados para os outros chats não sobrescreverem descobertas.
+Importante: não vou considerar o projeto concluído enquanto não tivermos um .spr e um .dat completos, correspondentes e testados no Redemption 10.98.
+
+o que fazer agora?
+Pensou por 5m 46s
+Agora, o melhor caminho é descobrir como o cliente PXG lê e classifica os atributos dos objetos. Essa é a ponte entre os dados que já conseguimos extrair do KDAT/SPR e a montagem de um .dat compatível com o Redemption 10.98.
+
+Não vale a pena tentar montar o .dat completo ainda: faltam regras comprovadas para associar os objetos aos IDs/categorias e interpretar parte dos atributos e metadados.
+
+Agora devemos cruzar os leitores nativos com os dados reais do KDAT. Essa é a etapa que pode transformar a análise estrutural em regras concretas para gerar o .dat.
+O que já conseguimos
+A análise do executável confirmou:
+Resultado	Quantidade
+Casos de atributos identificados	185
+Endereços de destino válidos	185
+Blocos de código distintos	39
+Casos com caminho genérico de leitura/pulo	120
+Casos com despacho virtual	19
+Casos com leitura direta	34
+Casos com leitura direta e chamada indireta	12
+Além disso, o atributo 0x00A4 foi confirmado: seu formato nativo é U8 + booleano U8 + U16. Ele corresponde aos seis bytes do registro A4 00 no KDAT.
+Próximas etapas, na ordem certa
+1. Cruzar os 46 casos com leitura direta com os registros do KDAT. Começar pelos mais simples: caso 100 (U8), 128 (U32) e 174 (U64). O caso 164 servirá como referência já validada.
+2. Investigar os 19 casos virtuais. Precisamos descobrir quais funções são chamadas indiretamente e como cada uma lê seu atributo.
+3. Entender os 120 casos genéricos. Descobrir o significado do caminho que lê um tamanho e pula os bytes correspondentes.
+4. Montar os decodificadores do KDAT. Só depois converter os atributos comprovados para o formato Redemption 10.98 e alimentar o escritor de DAT.
+5. Validar o par completo. Testar os arquivos .spr e .dat juntos no cliente Redemption.
+Registrei o avanço no GitHub
+Commit concluído
+- Commit 679abace
+- Relatório dos 185 casos
+- Script reproduzível da análise
+Minha recomendação: começar imediatamente pelo cruzamento dos casos 100, 128 e 174 com os gaps físicos do KDAT. É a maneira mais direta de transformar os leitores identificados em formatos de atributos comprovados, sem inventar regras para o .dat.
+
+continue
+Concluído
+Vou retomar pela revisão do main para não atropelar os outros chats. Depois vou cruzar os casos de leitura direta com os gaps do KDAT, começando pelos casos 100, 128 e 174, e registrar no repositório apenas o que tiver evidência reproduzível.
+Atualizou e validou commits, análises e artefatos recentes do repositório
+Executou o script
+Listados artefatos KDAT e PE nativos e inspecionados ZIPs
+Prosseguindo na análise
+Analisou auditorias, scripts e lacunas intergrupos do KDAT
+Verificou dados brutos
+Pesquisou na web
+Clonou superficialmente o repositório do GitHub
+Inspecionou execuções e artefatos do CI do commit recente
+import os, pathlib
+print(os.path.exists("/mnt/data/pxg-native-artifact/pxgme/thingtype_u16_dispatch.csv"))
+print(os.path.exists("/mnt/data/pxg-native-pe-loader-xrefs-run8.zip"))
+
+STDOUT/STDERR
+True
+True
+
+Planejou a validação
+import json, csv, pathlib, collections, re, pprint, os, textwrap, pandas as pd
+base=pathlib.Path('/mnt/data/pxg-native-artifact/pxgme')
+d=list(csv.DictReader((base/'thingtype_u16_dispatch.csv').open(encoding='utf-8-sig')))
+print(len(d), d[:3])
+xf=json.loads((base/'xref_functions.json').read_text())
+print(type(xf), len(xf))
+print(xf[0].keys() if xf else None)
+for fn in xf:
+    if fn.get('begin_rva')==0x28ECD0:
+        print(fn.keys(), fn['begin_rva'],fn['end_rva'],len(fn.get('instructions',[])))
+        for ins in fn['instructions'][:10]: print(ins)
+        break
+
+STDOUT/STDERR
+185 [{'case_value': '0', 'relative_offset': '-13983212', 'target_rva': '0x28EEE8', 'target_in_parser': 'True', 'instruction_boundary': 'True', 'target_instruction': 'mov rcx, qword ptr [rbx]', 'snippet': 'mov rcx, qword ptr [rbx] ; call 0x140470070 ; mov rdx, qword ptr [r14 + 0x28] ; mov esi, eax ; mov rax, qword ptr [r14 + 0x30] ; sub rax, rdx ; sar rax, 3 ; cmp r12, rax ; jae 0x14029180d ; mov ecx, 0x10'}, {'case_value': '1', 'relative_offset': '-13983492', 'target_rva': '0x28EDD0', 'target_in_parser': 'True', 'instruction_boundary': 'True', 'target_instruction': 'mov r9, qword ptr [rip + 0xee9bb9]', 'snippet': 'mov r9, qword ptr [rip + 0xee9bb9] ; mov rax, qword ptr [r9 + 0x210] ; test rax, rax ; je 0x14028ee38 ; lea r8, [r9 + 0x208] ; jmp 0x14028ee08 ; nop word ptr cs:[rax + rax] ; nop word ptr [rax + rax] ; mov rax, rcx ; test rax, rax'}, {'case_value': '2', 'relative_offset': '-13983492', 'target_rva': '0x28EDD0', 'target_in_parser': 'True', 'instruction_boundary': 'True', 'target_instruction': 'mov r9, qword ptr [rip + 0xee9bb9]', 'snippet': 'mov r9, qword ptr [rip + 0xee9bb9] ; mov rax, qword ptr [r9 + 0x210] ; test rax, rax ; je 0x14028ee38 ; lea r8, [r9 + 0x208] ; jmp 0x14028ee08 ; nop word ptr cs:[rax + rax] ; nop word ptr [rax + rax] ; mov rax, rcx ; test rax, rax'}]
+<class 'list'> 2
+dict_keys(['begin_rva', 'end_rva', 'size', 'decoded_bytes', 'truncated', 'instructions'])
+dict_keys(['begin_rva', 'end_rva', 'size', 'decoded_bytes', 'truncated', 'instructions']) 2682064 2695597 2956
+{'rva': 2682064, 'bytes': '41 57', 'mnemonic': 'push', 'operands': 'r15'}
+{'rva': 2682066, 'bytes': '41 56', 'mnemonic': 'push', 'operands': 'r14'}
+{'rva': 2682068, 'bytes': '41 55', 'mnemonic': 'push', 'operands': 'r13'}
+{'rva': 2682070, 'bytes': '41 54', 'mnemonic': 'push', 'operands': 'r12'}
+{'rva': 2682072, 'bytes': '55', 'mnemonic': 'push', 'operands': 'rbp'}
+{'rva': 2682073, 'bytes': '57', 'mnemonic': 'push', 'operands': 'rdi'}
+{'rva': 2682074, 'bytes': '56', 'mnemonic': 'push', 'operands': 'rsi'}
+{'rva': 2682075, 'bytes': '53', 'mnemonic': 'push', 'operands': 'rbx'}
+{'rva': 2682076, 'bytes': '48 81 ec 98 03 00 00', 'mnemonic': 'sub', 'operands': 'rsp, 0x398'}
+{'rva': 2682083, 'bytes': '0f 11 b4 24 30 03 00 00', 'mnemonic': 'movups', 'operands': 'xmmword ptr [rsp + 0x330], xmm6'}
+
+Verificado acesso aos artefatos e analisadas fingerprints nativas
+Validou correspondências nativas
+Projetou a correspondência
+Inspecionou fontes KDAT, workflows, casos nativos e mapeamentos de atributos
+import json, pathlib
+base=pathlib.Path('/mnt/data/pxg-native-artifact/pxgme')
+for name in ['switch_tables.json','thingtype_u16_dispatch.json']:
+    x=json.loads((base/name).read_text())
+    print(name,type(x),len(x) if hasattr(x,'__len__') else None)
+    print(str(x)[:1000])
+
+STDOUT/STDERR
+switch_tables.json <class 'list'> 1
+[{'compare_rva': 2682292, 'maximum_case': 184, 'entry_count': 185, 'table_base_rva': 16665812, 'base_register': 'rdi', 'index_register': 'rdi', 'value_register': 'rax', 'table_lea_rva': 2682298, 'dispatch_rva': 2682316, 'status': 'PASS', 'valid_target_count': 185, 'instruction_target_count': 185, 'unique_target_count': 39, 'cases': [{'case_value': 0, 'relative_delta': -13983212, 'target_rva': 2682600, 'target_in_function': True, 'target_instruction_found': True, 'duplicate_target_count': 7, 'first_block_instruction_count': 9, 'first_block': [{'rva': 2682600, 'bytes': '48 8b 0b', 'mnemonic': 'mov', 'operands': 'rcx, qword ptr [rbx]'}, {'rva': 2682603, 'bytes': 'e8 80 11 1e 00', 'mnemonic': 'call', 'operands': '0x140470070'}, {'rva': 2682608, 'bytes': '49 8b 56 28', 'mnemonic': 'mov', 'operands': 'rdx, qword ptr [r14 + 0x28]'}, {'rva': 2682612, 'bytes': '89 c6', 'mnemonic': 'mov', 'operands': 'esi, eax'}, {'rva': 2682614, 'bytes': '49 8b 46 30', 'mnemonic': 'mov', 'operands': 'rax, qword
+thingtype_u16_dispatch.json <class 'dict'> 13
+{'parser_function_begin_rva': 2682064, 'parser_function_end_rva': 2695597, 'reader_u16_helper_rva': 4653168, 'terminator_u16': 65535, 'maximum_case_value': 184, 'table_base_rva': 16665812, 'entry_count': 185, 'relative_offset_encoding': 'signed little-endian int32 relative to table base', 'unique_target_count': 39, 'all_targets_in_parser': True, 'all_targets_are_instruction_boundaries': True, 'cases': [{'case_value': 0, 'relative_offset': -13983212, 'target_rva': 2682600, 'target_in_function': True, 'target_is_instruction_boundary': True, 'target_instruction': 'mov rcx, qword ptr [rbx]', 'snippet': [{'rva': 2682600, 'mnemonic': 'mov', 'operands': 'rcx, qword ptr [rbx]'}, {'rva': 2682603, 'mnemonic': 'call', 'operands': '0x140470070'}, {'rva': 2682608, 'mnemonic': 'mov', 'operands': 'rdx, qword ptr [r14 + 0x28]'}, {'rva': 2682612, 'mnemonic': 'mov', 'operands': 'esi, eax'}, {'rva': 2682614, 'mnemonic': 'mov', 'operands': 'rax, qword ptr [r14 + 0x30]'}, {'rva': 2682618, 'mnemonic': 'sub'
+
+import csv,json,pathlib,re,collections
+base=pathlib.Path('/mnt/data/pxg-native-artifact/pxgme')
+cases=list(csv.DictReader((base/'thingtype_u16_dispatch.csv').open(encoding='utf-8-sig')))
+fn=next(x for x in json.loads((base/'xref_functions.json').read_text()) if x['begin_rva']==0x28ECD0)
+ins=fn['instructions']
+by={int(x['rva']):x for x in ins}
+nxt={int(x['rva']):(int(ins[i+1]['rva']) if i+1<len(ins) else None) for i,x in enumerate(ins)}
+def rvaop(s):
+    m=re.search(r'0x([0-9a-fA-F]+)',s)
+    if not m:return None
+    v=int(m.group(1),16)
+    return v-0x140000000 if 0x140000000<=v<0x150000000 else None
+helpers={0x46FFB0:'U8',0x470070:'U16',0x470130:'U32',0x470240:'U64',0x470320:'STR',0x46FF70:'SKIP'}
+def succ(x):
+    m=x['mnemonic']; t=rvaop(x['operands']); n=nxt[int(x['rva'])]
+    if m in ('ret','retq','ud2','int3'): return []
+    if m=='jmp': return [t] if t in by else []
+    if (m.startswith('j') and m!='jmp') or m.startswith('loop'): return [v for v in (t,n) if v in by]
+    return [n] if n in by else []
+def walk(start):
+    st=[start]; seen=set(); calls=[]; ind=[]
+    while st:
+        a=st.pop()
+        if a==0x28eeb0 or a in seen or a not in by: continue
+        seen.add(a); x=by[a]
+        if x['mnemonic']=='call':
+            t=rvaop(x['operands'])
+            if t in helpers: calls.append((a,helpers[t],x['operands']))
+            elif t is None or 'ptr [' in x['operands']: ind.append((a,x['operands']))
+        st += succ(x)
+    return sorted(calls), sorted(ind),len(seen)
+for val in [100,128,174,164,102,105,165]:
+    row=next(x for x in cases if int(x['case_value'])==val)
+    tar=int(row['target_rva'],16)
+    calls,ind,n=walk(tar)
+    print('\nCASE',val,hex(tar),row['target_instruction'],'reachable',n)
+    print('calls',calls)
+    print('ind',ind)
+    # print first 25 reachable insns by RVA
+    seen=set(); stack=[tar]
+    while stack:
+        a=stack.pop()
+        if a==0x28eeb0 or a in seen or a not in by:continue
+        seen.add(a); stack+=succ(by[a])
+    print(' '.join(f"{hex(a)}:{by[a]['mnemonic']} {by[a]['operands']}" for a in sorted(seen)[:25]))
+
+STDOUT/STDERR
+
+CASE 100 0x28f0d3 mov rcx, qword ptr [rbx] reachable 9
+calls [(2683094, 'U8', '0x14046ffb0')]
+ind []
+0x28f0d3:mov rcx, qword ptr [rbx] 0x28f0d6:call 0x14046ffb0 0x28f0db:movzx eax, al 0x28f0de:pxor xmm0, xmm0 0x28f0e2:cvtsi2sd xmm0, eax 0x28f0e6:mulsd xmm0, qword ptr [rip + 0xd55f22] 0x28f0ee:cvtsd2ss xmm0, xmm0 0x28f0f2:movss dword ptr [r14 + 0x8c], xmm0 0x28f0fb:jmp 0x14028eeb0
+
+CASE 128 0x290170 mov rcx, qword ptr [rbx] reachable 4
+calls [(2687347, 'U32', '0x140470130')]
+ind []
+0x290170:mov rcx, qword ptr [rbx] 0x290173:call 0x140470130 0x290178:mov dword ptr [r14 + 0x94], eax 0x29017f:jmp 0x14028eeb0
+
+CASE 174 0x290c07 mov rcx, qword ptr [rbx] reachable 22
+calls [(2690058, 'U64', '0x140470240')]
+ind []
+0x290c07:mov rcx, qword ptr [rbx] 0x290c0a:call 0x140470240 0x290c0f:mov rdi, qword ptr [r14 + 0x28] 0x290c13:mov rsi, rax 0x290c16:mov rax, qword ptr [r14 + 0x30] 0x290c1a:sub rax, rdi 0x290c1d:cmp rax, 0x570 0x290c23:jbe 0x140291871 0x290c29:mov ecx, 0x10 0x290c2e:call 0x140eef700 0x290c33:lea rdx, [rip + 0xf8cfb6] 0x290c3a:mov qword ptr [rax + 8], rsi 0x290c3e:mov rcx, qword ptr [rdi + 0x570] 0x290c45:mov qword ptr [rax], rdx 0x290c48:mov qword ptr [rdi + 0x570], rax 0x290c4f:call 0x14028b8b0 0x290c54:jmp 0x14028eeb0 0x291871:lea rcx, [r14 + 0x28] 0x291875:mov edx, 0xaf 0x29187a:call 0x140e912a0 0x29187f:mov rdi, qword ptr [r14 + 0x28] 0x291883:jmp 0x140290c29
+
+CASE 164 0x28f997 mov rcx, qword ptr [rbx] reachable 31
+calls [(2685338, 'U8', '0x14046ffb0'), (2685349, 'U8', '0x14046ffb0'), (2685363, 'U16', '0x140470070')]
+ind []
+0x28f997:mov rcx, qword ptr [rbx] 0x28f99a:call 0x14046ffb0 0x28f99f:mov rcx, qword ptr [rbx] 0x28f9a2:movzx edi, al 0x28f9a5:call 0x14046ffb0 0x28f9aa:mov rcx, qword ptr [rbx] 0x28f9ad:test al, al 0x28f9af:setne bpl 0x28f9b3:call 0x140470070 0x28f9b8:mov r12, qword ptr [r14 + 0x28] 0x28f9bc:mov esi, eax 0x28f9be:mov rax, qword ptr [r14 + 0x30] 0x28f9c2:sub rax, r12 0x28f9c5:cmp rax, 0x520 0x28f9cb:jbe 0x140291988 0x28f9d1:mov ecx, 0x10 0x28f9d6:call 0x140eef700 0x28f9db:lea rdx, [rip + 0xf8df9e] 0x28f9e2:mov dword ptr [rax + 8], edi 0x28f9e5:mov rcx, qword ptr [r12 + 0x520] 0x28f9ed:mov qword ptr [rax], rdx 0x28f9f0:mov byte ptr [rax + 0xc], bpl 0x28f9f4:mov word ptr [rax + 0xe], si 0x28f9f8:mov qword ptr [r12 + 0x520], rax 0x28fa00:call 0x14028b8b0
+
+CASE 102 0x28ef36 mov rcx, qword ptr [rbx] reachable 41
+calls [(2682681, 'U16', '0x140470070'), (2682705, 'STR', '0x140470320')]
+ind [(2682811, 'qword ptr [rax + 8]')]
+0x28ef36:mov rcx, qword ptr [rbx] 0x28ef39:call 0x140470070 0x28ef3e:lea rax, [rsp + 0x170] 0x28ef46:mov rdx, qword ptr [rbx] 0x28ef49:mov rcx, rax 0x28ef4c:mov qword ptr [rsp + 0x38], rax 0x28ef51:call 0x140470320 0x28ef56:mov rdx, qword ptr [r14 + 0x28] 0x28ef5a:mov rax, qword ptr [r14 + 0x30] 0x28ef5e:sub rax, rdx 0x28ef61:sar rax, 3 0x28ef65:cmp r12, rax 0x28ef68:jae 0x1402917f5 0x28ef6e:mov ecx, 0x28 0x28ef73:lea rdi, [rdx + r12*8] 0x28ef77:call 0x140eef700 0x28ef7c:mov rsi, rax 0x28ef7f:lea rax, [rip + 0xf8ea5a] 0x28ef86:mov rdx, qword ptr [rsp + 0x170] 0x28ef8e:mov r8, qword ptr [rsp + 0x178] 0x28ef96:mov qword ptr [rsi], rax 0x28ef99:lea rax, [rsi + 0x18] 0x28ef9d:lea rcx, [rsi + 8] 0x28efa1:mov qword ptr [rsi + 8], rax 0x28efa5:add r8, rdx
+
+CASE 105 0x28ef36 mov rcx, qword ptr [rbx] reachable 41
+calls [(2682681, 'U16', '0x140470070'), (2682705, 'STR', '0x140470320')]
+ind [(2682811, 'qword ptr [rax + 8]')]
+0x28ef36:mov rcx, qword ptr [rbx] 0x28ef39:call 0x140470070 0x28ef3e:lea rax, [rsp + 0x170] 0x28ef46:mov rdx, qword ptr [rbx] 0x28ef49:mov rcx, rax 0x28ef4c:mov qword ptr [rsp + 0x38], rax 0x28ef51:call 0x140470320 0x28ef56:mov rdx, qword ptr [r14 + 0x28] 0x28ef5a:mov rax, qword ptr [r14 + 0x30] 0x28ef5e:sub rax, rdx 0x28ef61:sar rax, 3 0x28ef65:cmp r12, rax 0x28ef68:jae 0x1402917f5 0x28ef6e:mov ecx, 0x28 0x28ef73:lea rdi, [rdx + r12*8] 0x28ef77:call 0x140eef700 0x28ef7c:mov rsi, rax 0x28ef7f:lea rax, [rip + 0xf8ea5a] 0x28ef86:mov rdx, qword ptr [rsp + 0x170] 0x28ef8e:mov r8, qword ptr [rsp + 0x178] 0x28ef96:mov qword ptr [rsi], rax 0x28ef99:lea rax, [rsi + 0x18] 0x28ef9d:lea rcx, [rsi + 8] 0x28efa1:mov qword ptr [rsi + 8], rax 0x28efa5:add r8, rdx
+
+CASE 165 0x28ef36 mov rcx, qword ptr [rbx] reachable 41
+calls [(2682681, 'U16', '0x140470070'), (2682705, 'STR', '0x140470320')]
+ind [(2682811, 'qword ptr [rax + 8]')]
+0x28ef36:mov rcx, qword ptr [rbx] 0x28ef39:call 0x140470070 0x28ef3e:lea rax, [rsp + 0x170] 0x28ef46:mov rdx, qword ptr [rbx] 0x28ef49:mov rcx, rax 0x28ef4c:mov qword ptr [rsp + 0x38], rax 0x28ef51:call 0x140470320 0x28ef56:mov rdx, qword ptr [r14 + 0x28] 0x28ef5a:mov rax, qword ptr [r14 + 0x30] 0x28ef5e:sub rax, rdx 0x28ef61:sar rax, 3 0x28ef65:cmp r12, rax 0x28ef68:jae 0x1402917f5 0x28ef6e:mov ecx, 0x28 0x28ef73:lea rdi, [rdx + r12*8] 0x28ef77:call 0x140eef700 0x28ef7c:mov rsi, rax 0x28ef7f:lea rax, [rip + 0xf8ea5a] 0x28ef86:mov rdx, qword ptr [rsp + 0x170] 0x28ef8e:mov r8, qword ptr [rsp + 0x178] 0x28ef96:mov qword ptr [rsi], rax 0x28ef99:lea rax, [rsi + 0x18] 0x28ef9d:lea rcx, [rsi + 8] 0x28efa1:mov qword ptr [rsi + 8], rax 0x28efa5:add r8, rdx
+
+Relacionou estruturas binárias
+start=0x28ee50
+for x in ins:
+    r=x['rva']
+    if start<=r<start+0x130:
+        print(f"{r:06x} {x['bytes']:<24} {x['mnemonic']:<8} {x['operands']}")
+
+STDOUT/STDERR
+28ee50 49 8b 76 30              mov      rsi, qword ptr [r14 + 0x30]
+28ee54 49 8b 56 28              mov      rdx, qword ptr [r14 + 0x28]
+28ee58 48 89 f0                 mov      rax, rsi
+28ee5b 48 29 d0                 sub      rax, rdx
+28ee5e 48 c1 f8 03              sar      rax, 3
+28ee62 49 39 c4                 cmp      r12, rax
+28ee65 0f 83 ba 29 00 00        jae      0x140291825
+28ee6b b9 10 00 00 00           mov      ecx, 0x10
+28ee70 4a 8d 34 e2              lea      rsi, [rdx + r12*8]
+28ee74 e8 87 08 c6 00           call     0x140eef700
+28ee79 48 8b 0e                 mov      rcx, qword ptr [rsi]
+28ee7c 48 8d 3d 7d ec f8 00     lea      rdi, [rip + 0xf8ec7d]
+28ee83 c6 40 08 01              mov      byte ptr [rax + 8], 1
+28ee87 48 89 38                 mov      qword ptr [rax], rdi
+28ee8a 48 89 06                 mov      qword ptr [rsi], rax
+28ee8d 48 85 c9                 test     rcx, rcx
+28ee90 74 1e                    je       0x14028eeb0
+28ee92 66 66 2e 0f 1f 84 00 00 00 00 00 nop      word ptr cs:[rax + rax]
+28ee9d 0f 1f 00                 nop      dword ptr [rax]
+28eea0 48 8b 01                 mov      rax, qword ptr [rcx]
+28eea3 ff 50 08                 call     qword ptr [rax + 8]
+28eea6 66 2e 0f 1f 84 00 00 00 00 00 nop      word ptr cs:[rax + rax]
+28eeb0 83 6c 24 40 01           sub      dword ptr [rsp + 0x40], 1
+28eeb5 0f 85 e5 fe ff ff        jne      0x14028eda0
+28eebb 48 8d 84 24 70 01 00 00  lea      rax, [rsp + 0x170]
+28eec3 48 8d 15 fa 5d d5 00     lea      rdx, [rip + 0xd55dfa]
+28eeca 48 89 c1                 mov      rcx, rax
+28eecd 48 89 44 24 38           mov      qword ptr [rsp + 0x38], rax
+28eed2 e8 29 c9 ff ff           call     0x14028b800
+28eed7 48 8b 4c 24 38           mov      rcx, qword ptr [rsp + 0x38]
+28eedc e8 cf 01 92 00           call     0x140baf0b0
+28eee1 0f 1f 80 00 00 00 00     nop      dword ptr [rax]
+28eee8 48 8b 0b                 mov      rcx, qword ptr [rbx]
+28eeeb e8 80 11 1e 00           call     0x140470070
+28eef0 49 8b 56 28              mov      rdx, qword ptr [r14 + 0x28]
+28eef4 89 c6                    mov      esi, eax
+28eef6 49 8b 46 30              mov      rax, qword ptr [r14 + 0x30]
+28eefa 48 29 d0                 sub      rax, rdx
+28eefd 48 c1 f8 03              sar      rax, 3
+28ef01 49 39 c4                 cmp      r12, rax
+28ef04 0f 83 03 29 00 00        jae      0x14029180d
+28ef0a b9 10 00 00 00           mov      ecx, 0x10
+28ef0f 4a 8d 3c e2              lea      rdi, [rdx + r12*8]
+28ef13 e8 e8 07 c6 00           call     0x140eef700
+28ef18 48 8d 15 a1 ec f8 00     lea      rdx, [rip + 0xf8eca1]
+28ef1f 66 89 70 08              mov      word ptr [rax + 8], si
+28ef23 48 8b 0f                 mov      rcx, qword ptr [rdi]
+28ef26 48 89 10                 mov      qword ptr [rax], rdx
+28ef29 48 89 07                 mov      qword ptr [rdi], rax
+28ef2c e8 7f c9 ff ff           call     0x14028b8b0
+28ef31 e9 7a ff ff ff           jmp      0x14028eeb0
+28ef36 48 8b 0b                 mov      rcx, qword ptr [rbx]
+28ef39 e8 32 11 1e 00           call     0x140470070
+28ef3e 48 8d 84 24 70 01 00 00  lea      rax, [rsp + 0x170]
+28ef46 48 8b 13                 mov      rdx, qword ptr [rbx]
+28ef49 48 89 c1                 mov      rcx, rax
+28ef4c 48 89 44 24 38           mov      qword ptr [rsp + 0x38], rax
+28ef51 e8 ca 13 1e 00           call     0x140470320
+28ef56 49 8b 56 28              mov      rdx, qword ptr [r14 + 0x28]
+28ef5a 49 8b 46 30              mov      rax, qword ptr [r14 + 0x30]
+28ef5e 48 29 d0                 sub      rax, rdx
+28ef61 48 c1 f8 03              sar      rax, 3
+28ef65 49 39 c4                 cmp      r12, rax
+28ef68 0f 83 87 28 00 00        jae      0x1402917f5
+28ef6e b9 28 00 00 00           mov      ecx, 0x28
+28ef73 4a 8d 3c e2              lea      rdi, [rdx + r12*8]
+28ef77 e8 84 07 c6 00           call     0x140eef700
+28ef7c 48 89 c6                 mov      rsi, rax
+28ef7f 48 8d 05 5a ea f8 00     lea      rax, [rip + 0xf8ea5a]
+
+for val in [103,134,144,164,100,128,174]:
+    row=next(x for x in cases if int(x['case_value'])==val)
+    tar=int(row['target_rva'],16)
+    print('\nCASE',val,hex(tar),row['target_instruction'])
+    calls,ind,n=walk(tar)
+    print("calls",calls,"ind",ind)
+    seen=set(); stack=[tar]
+    while stack:
+        a=stack.pop()
+        if a==0x28eeb0 or a in seen or a not in by: continue
+        seen.add(a); stack+=succ(by[a])
+    for a in sorted(seen):
+        x=by[a]
+        if x['mnemonic']=='call' or x['mnemonic'].startswith('j') or x['mnemonic'] in ('mov','movzx','movsxd','test','cmp','setne','lea','add','sub','or','and','
+STDOUT/STDERR
+
+CASE 103 0x28ee50 mov rsi, qword ptr [r14 + 0x30]
+calls [] ind [(2682531, 'qword ptr [rax + 8]'), (2693208, 'qword ptr [rax + 8]')]
+ 28ee50 mov      rsi, qword ptr [r14 + 0x30]
+ 28ee54 mov      rdx, qword ptr [r14 + 0x28]
+ 28ee58 mov      rax, rsi
+ 28ee5b sub      rax, rdx
+ 28ee62 cmp      r12, rax
+ 28ee65 jae      0x140291825
+ 28ee6b mov      ecx, 0x10
+ 28ee70 lea      rsi, [rdx + r12*8]
+ 28ee74 call     0x140eef700
+ 28ee79 mov      rcx, qword ptr [rsi]
+ 28ee7c lea      rdi, [rip + 0xf8ec7d]
+ 28ee83 mov      byte ptr [rax + 8], 1
+ 28ee87 mov      qword ptr [rax], rdi
+ 28ee8a mov      qword ptr [rsi], rax
+ 28ee8d test     rcx, rcx
+ 28ee90 je       0x14028eeb0
+ 28eea0 mov      rax, qword ptr [rcx]
+ 28eea3 call     qword ptr [rax + 8]
+ 291825 lea      ecx, [rbp + 1]
+ 291828 movzx    ecx, cl
+ 29182b cmp      rax, rcx
+ 29182e jb       0x140291c6f
+ 291834 cmp      rcx, rax
+ 291837 jae      0x14028ee6b
+ 29183d lea      rbp, [rdx + rcx*8]
+ 291841 cmp      rsi, rbp
+ 291844 je       0x14028ee6b
+ 29184a mov      rdi, rbp
+ 29184d mov      rcx, qword ptr [rdi]
+ 291850 test     rcx, rcx
+ 291853 je       0x14029185b
+ 291855 mov      rax, qword ptr [rcx]
+ 291858 call     qword ptr [rax + 8]
+ 29185b add      rdi, 8
+ 29185f cmp      rsi, rdi
+ 291862 jne      0x14029184d
+ 291864 mov      qword ptr [r14 + 0x30], rbp
+ 291868 mov      rdx, qword ptr [r14 + 0x28]
+ 29186c jmp      0x14028ee6b
+ 291c6f mov      rdx, rcx
+ 291c72 lea      rcx, [r14 + 0x28]
+ 291c76 sub      rdx, rax
+ 291c79 call     0x140e910b0
+ 291c7e jmp      0x140291868
+
+CASE 134 0x28ee50 mov rsi, qword ptr [r14 + 0x30]
+calls [] ind [(2682531, 'qword ptr [rax + 8]'), (2693208, 'qword ptr [rax + 8]')]
+ 28ee50 mov      rsi, qword ptr [r14 + 0x30]
+ 28ee54 mov      rdx, qword ptr [r14 + 0x28]
+ 28ee58 mov      rax, rsi
+ 28ee5b sub      rax, rdx
+ 28ee62 cmp      r12, rax
+ 28ee65 jae      0x140291825
+ 28ee6b mov      ecx, 0x10
+ 28ee70 lea      rsi, [rdx + r12*8]
+ 28ee74 call     0x140eef700
+ 28ee79 mov      rcx, qword ptr [rsi]
+ 28ee7c lea      rdi, [rip + 0xf8ec7d]
+ 28ee83 mov      byte ptr [rax + 8], 1
+ 28ee87 mov      qword ptr [rax], rdi
+ 28ee8a mov      qword ptr [rsi], rax
+ 28ee8d test     rcx, rcx
+ 28ee90 je       0x14028eeb0
+ 28eea0 mov      rax, qword ptr [rcx]
+ 28eea3 call     qword ptr [rax + 8]
+ 291825 lea      ecx, [rbp + 1]
+ 291828 movzx    ecx, cl
+ 29182b cmp      rax, rcx
+ 29182e jb       0x140291c6f
+ 291834 cmp      rcx, rax
+ 291837 jae      0x14028ee6b
+ 29183d lea      rbp, [rdx + rcx*8]
+ 291841 cmp      rsi, rbp
+ 291844 je       0x14028ee6b
+ 29184a mov      rdi, rbp
+ 29184d mov      rcx, qword ptr [rdi]
+ 291850 test     rcx, rcx
+ 291853 je       0x14029185b
+ 291855 mov      rax, qword ptr [rcx]
+ 291858 call     qword ptr [rax + 8]
+ 29185b add      rdi, 8
+ 29185f cmp      rsi, rdi
+ 291862 jne      0x14029184d
+ 291864 mov      qword ptr [r14 + 0x30], rbp
+ 291868 mov      rdx, qword ptr [r14 + 0x28]
+ 29186c jmp      0x14028ee6b
+ 291c6f mov      rdx, rcx
+ 291c72 lea      rcx, [r14 + 0x28]
+ 291c76 sub      rdx, rax
+ 291c79 call     0x140e910b0
+ 291c7e jmp      0x140291868
+
+CASE 144 0x28fb9c mov rcx, qword ptr [rbx]
+calls [(2685855, 'U16', '0x140470070'), (2685937, 'STR', '0x140470320'), (2686088, 'U64', '0x140470240'), (2686104, 'U64', '0x140470240'), (2686120, 'U8', '0x14046ffb0'), (2686138, 'U8', '0x14046ffb0')] ind []
+ 28fb9c mov      rcx, qword ptr [rbx]
+ 28fb9f call     0x140470070
+ 28fba4 xor      edx, edx
+ 28fba6 lea      rax, [rsp + 0x140]
+ 28fbb2 mov      qword ptr [rsp + 0x178], 0
+ 28fbbe lea      rsi, [rsp + 0x180]
+ 28fbc6 mov      rcx, rax
+ 28fbc9 mov      word ptr [rsp + 0x1a0], dx
+ 28fbd1 mov      rdx, qword ptr [rbx]
+ 28fbd4 mov      qword ptr [rsp + 0x170], rsi
+ 28fbdc mov      byte ptr [rsp + 0x180], 0
+ 28fbe4 mov      qword ptr [rsp + 0x48], rax
+ 28fbf1 call     0x140470320
+ 28fbf6 mov      rax, qword ptr [rsp + 0x170]
+ 28fbfe mov      r8, rax
+ 28fc01 cmp      rax, rsi
+ 28fc04 je       0x140291a31
+ 28fc0a mov      rdx, qword ptr [rsp + 0x148]
+ 28fc12 mov      rcx, qword ptr [rsp + 0x140]
+ 28fc1a lea      rsi, [rsp + 0x150]
+ 28fc22 mov      r9, rdx
+ 28fc25 cmp      rcx, rsi
+ 28fc28 je       0x140291b28
+ 28fc33 mov      qword ptr [rsp + 0x170], rcx
+ 28fc3b mov      rdx, qword ptr [rsp + 0x180]
+ 28fc53 test     rax, rax
+ 28fc56 je       0x140291a63
+ 28fc5c mov      qword ptr [rsp + 0x140], rax
+ 28fc64 mov      qword ptr [rsp + 0x150], rdx
+ 28fc6c mov      qword ptr [rsp + 0x148], 0
+ 28fc78 mov      rcx, qword ptr [rsp + 0x48]
+ 28fc7d mov      byte ptr [rax], 0
+ 28fc80 call     0x140ea2e40
+ 28fc85 mov      rcx, qword ptr [rbx]
+ 28fc88 call     0x140470240
+ 28fc8d mov      rcx, qword ptr [rbx]
+ 28fc90 mov      qword ptr [rsp + 0x190], rax
+ 28fc98 call     0x140470240
+ 28fc9d mov      rcx, qword ptr [rbx]
+ 28fca0 mov      qword ptr [rsp + 0x198], rax
+ 28fca8 call     0x14046ffb0
+ 28fcad mov      rcx, qword ptr [rbx]
+ 28fcb0 test     al, al
+ 28fcb2 setne    byte ptr [rsp + 0x1a0]
+ 28fcba call     0x14046ffb0
+ 28fcbf test     al, al
+ 28fcc1 mov      rdi, qword ptr [r14 + 0x28]
+ 28fcc5 mov      rax, qword ptr [r14 + 0x30]
+ 28fcc9 setne    byte ptr [rsp + 0x1a1]
+ 28fcd1 sub      rax, rdi
+ 28fcd4 cmp      rax, 0x480
+ 28fcda jbe      0x14029195a
+ 28fce0 mov      ecx, 0x40
+ 28fce5 call     0x140eef700
+ 28fcea mov      rsi, rax
+ 28fced lea      rax, [rip + 0xf8da4c]
+ 28fcf4 mov      rdx, qword ptr [rsp + 0x170]
+ 28fcfc mov      r8, qword ptr [rsp + 0x178]
+ 28fd04 mov      qword ptr [rsi], rax
+ 28fd07 lea      rax, [rsi + 0x18]
+ 28fd0b lea      rcx, [rsi + 8]
+ 28fd0f mov      qword ptr [rsi + 8], rax
+ 28fd13 add      r8, rdx
+ 28fd16 call     0x14028b9c0
+ 28fd1b movzx    eax, word ptr [rsp + 0x1a0]
+ 28fd23 mov      rcx, qword ptr [rdi + 0x480]
+ 28fd33 mov      word ptr [rsi + 0x38], ax
+ 28fd3b mov      qword ptr [rdi + 0x480], rsi
+ 28fd42 call     0x14028b8b0
+ 28fd47 lea      rax, [rsp + 0x170]
+ 28fd4f mov      rcx, rax
+ 28fd52 call     0x140ea2e40
+ 28fd57 jmp      0x14028eeb0
+ 29195a lea      rcx, [r14 + 0x28]
+ 29195e mov      edx, 0x91
+ 291963 call     0x140e912a0
+ 291968 mov      rdi, qword ptr [r14 + 0x28]
+ 29196c jmp      0x14028fce0
+ 291a31 mov      rdx, qword ptr [rsp + 0x140]
+ 291a39 lea      rsi, [rsp + 0x150]
+ 291a41 cmp      rdx, rsi
+ 291a44 je       0x140291b1d
+ 291a53 mov      qword ptr [rsp + 0x170], rdx
+ 291a63 mov      qword ptr [rsp + 0x140], rsi
+ 291a6b lea      rax, [rsp + 0x150]
+ 291a73 jmp      0x14028fc6c
+ 291b1d mov      rdx, qword ptr [rsp + 0x148]
+ 291b25 mov      r9, rdx
+ 291b28 test     rdx, rdx
+ 291b2b je       0x140291b74
+ 291b2d cmp      rdx, 1
+ 291b31 je       0x140291de1
+ 291b37 mov      eax, edx
+ 291b39 cmp      edx, 8
+ 291b3c jae      0x140291d94
+ 291b42 test     dl, 4
+ 291b45 jne      0x140291e44
+ 291b4b test     edx, edx
+ 291b4d je       0x140291b6e
+ 291b4f movzx    ecx, byte ptr [rsi]
+ 291b52 and      edx, 2
+ 291b55 mov      byte ptr [r8], cl
+ 291b58 jne      0x140291e24
+ 291b5e mov      r8, qword ptr [rsp + 0x170]
+ 291b66 mov      rdx, qword ptr [rsp + 0x148]
+ 291b6e mov      r9, rdx
+ 291b71 mov      rax, r8
+ 291b74 mov      qword ptr [rsp + 0x178], r9
+ 291b7c mov      byte ptr [rax + r9], 0
+ 291b81 mov      rax, qword ptr [rsp + 0x140]
+ 291b89 jmp      0x14028fc6c
+ 291d94 mov      rax, qword ptr [rsi]
+ 291d97 mov      qword ptr [r8], rax
+ 291d9a mov      eax, edx
+ 291d9c mov      rcx, qword ptr [rsi + rax - 8]
+ 291da1 mov      qword ptr [r8 + rax - 8], rcx
+ 291da6 lea      rcx, [r8 + 8]
+ 291daa mov      rax, r8
+ 291dad and      rcx, 0xfffffffffffffff8
+ 291db1 sub      rax, rcx
+ 291db4 sub      rsi, rax
+ 291db7 add      eax, edx
+ 291db9 and      eax, 0xfffffff8
+ 291dbc cmp      eax, 8
+ 291dbf jb       0x140291b5e
+ 291dc5 and      eax, 0xfffffff8
+ 291dc8 xor      edx, edx
+ 291dca mov      r8d, edx
+ 291dcd add      edx, 8
+ 291dd0 mov      r9, qword ptr [rsi + r8]
+ 291dd4 mov      qword ptr [rcx + r8], r9
+ 291dd8 cmp      edx, eax
+ 291dda jb       0x140291dca
+ 291ddc jmp      0x140291b5e
+ 291de1 movzx    eax, byte ptr [rsp + 0x150]
+ 291de9 mov      byte ptr [r8], al
+ 291dec mov      r9, qword ptr [rsp + 0x148]
+ 291df4 mov      rax, qword ptr [rsp + 0x170]
+ 291dfc jmp      0x140291b74
+ 291e24 movzx    edx, word ptr [rsi + rax - 2]
+ 291e29 mov      word ptr [r8 + rax - 2], dx
+ 291e2f mov      r8, qword ptr [rsp + 0x170]
+ 291e37 mov      rdx, qword ptr [rsp + 0x148]
+ 291e3f jmp      0x140291b6e
+ 291e44 mov      edx, dword ptr [rsi]
+ 291e46 mov      dword ptr [r8], edx
+ 291e49 mov      edx, dword ptr [rsi + rax - 4]
+ 291e4d mov      dword ptr [r8 + rax - 4], edx
+ 291e52 mov      r8, qword ptr [rsp + 0x170]
+ 291e5a mov      rdx, qword ptr [rsp + 0x148]
+ 291e62 jmp      0x140291b6e
+
+CASE 164 0x28f997 mov rcx, qword ptr [rbx]
+calls [(2685338, 'U8', '0x14046ffb0'), (2685349, 'U8', '0x14046ffb0'), (2685363, 'U16', '0x140470070')] ind []
+ 28f997 mov      rcx, qword ptr [rbx]
+ 28f99a call     0x14046ffb0
+ 28f99f mov      rcx, qword ptr [rbx]
+ 28f9a2 movzx    edi, al
+ 28f9a5 call     0x14046ffb0
+ 28f9aa mov      rcx, qword ptr [rbx]
+ 28f9ad test     al, al
+ 28f9af setne    bpl
+ 28f9b3 call     0x140470070
+ 28f9b8 mov      r12, qword ptr [r14 + 0x28]
+ 28f9bc mov      esi, eax
+ 28f9be mov      rax, qword ptr [r14 + 0x30]
+ 28f9c2 sub      rax, r12
+ 28f9c5 cmp      rax, 0x520
+ 28f9cb jbe      0x140291988
+ 28f9d1 mov      ecx, 0x10
+ 28f9d6 call     0x140eef700
+ 28f9db lea      rdx, [rip + 0xf8df9e]
+ 28f9e2 mov      dword ptr [rax + 8], edi
+ 28f9e5 mov      rcx, qword ptr [r12 + 0x520]
+ 28f9ed mov      qword ptr [rax], rdx
+ 28f9f0 mov      byte ptr [rax + 0xc], bpl
+ 28f9f4 mov      word ptr [rax + 0xe], si
+ 28f9f8 mov      qword ptr [r12 + 0x520], rax
+ 28fa00 call     0x14028b8b0
+ 28fa05 jmp      0x14028eeb0
+ 291988 lea      rcx, [r14 + 0x28]
+ 29198c mov      edx, 0xa5
+ 291991 call     0x140e912a0
+ 291996 mov      r12, qword ptr [r14 + 0x28]
+ 29199a jmp      0x14028f9d1
+
+CASE 100 0x28f0d3 mov rcx, qword ptr [rbx]
+calls [(2683094, 'U8', '0x14046ffb0')] ind []
+ 28f0d3 mov      rcx, qword ptr [rbx]
+ 28f0d6 call     0x14046ffb0
+ 28f0db movzx    eax, al
+ 28f0fb jmp      0x14028eeb0
+
+CASE 128 0x290170 mov rcx, qword ptr [rbx]
+calls [(2687347, 'U32', '0x140470130')] ind []
+ 290170 mov      rcx, qword ptr [rbx]
+ 290173 call     0x140470130
+ 290178 mov      dword ptr [r14 + 0x94], eax
+ 29017f jmp      0x14028eeb0
+
+CASE 174 0x290c07 mov rcx, qword ptr [rbx]
+calls [(2690058, 'U64', '0x140470240')] ind []
+ 290c07 mov      rcx, qword ptr [rbx]
+ 290c0a call     0x140470240
+ 290c0f mov      rdi, qword ptr [r14 + 0x28]
+ 290c13 mov      rsi, rax
+ 290c16 mov      rax, qword ptr [r14 + 0x30]
+ 290c1a sub      rax, rdi
+ 290c1d cmp      rax, 0x570
+ 290c23 jbe      0x140291871
+ 290c29 mov      ecx, 0x10
+ 290c2e call     0x140eef700
+ 290c33 lea      rdx, [rip + 0xf8cfb6]
+ 290c3a mov      qword ptr [rax + 8], rsi
+ 290c3e mov      rcx, qword ptr [rdi + 0x570]
+ 290c45 mov      qword ptr [rax], rdx
+ 290c48 mov      qword ptr [rdi + 0x570], rax
+ 290c4f call     0x14028b8b0
+ 290c54 jmp      0x14028eeb0
+ 291871 lea      rcx, [r14 + 0x28]
+ 291875 mov      edx, 0xaf
+ 29187a call     0x140e912a0
+ 29187f mov      rdi, qword ptr [r14 + 0x28]
+ 291883 jmp      0x140290c29
+
+Validou estruturas nativas
+Validou handlers e analisou controle com instruções no intervalo RVA
+Criado e validado workflow GitHub para xrefs nativos PE
+Outro chat já antecipou essa mesma linha de investigação e adicionou um decodificador específico para o caso 144, junto com execução no CI. Vou aproveitar esse trabalho em vez de criar uma implementação duplicada; agora vou verificar o resultado real da execução e conferir se a decodificação nativa fecha os registros do KDAT corretamente.
+Verificou workflows, jobs, auditoria, engenharia reversa e commits recentes
+import json, pathlib
+calls=json.loads((pathlib.Path('/mnt/data/pxg-native-artifact/pxgme/called_functions.json')).read_text())
+print(type(calls), len(calls))
+print(str(calls[0])[:1000])
+
+STDOUT/STDERR
+<class 'list'> 58
+{'begin_rva': 4653168, 'end_rva': 4653346, 'size': 178, 'call_site_count': 62, 'call_sites': [2682275, 2682603, 2682681, 2682832, 2682843, 2682926, 2683019, 2683032, 2683139, 2683152, 2683170, 2683189, 2683426, 2683434, 2683963, 2683971, 2684099, 2684110, 2684121, 2684133, 2684525, 2684533, 2685140, 2685151, 2685239, 2685250, 2685363, 2685453, 2685464, 2685649, 2685660, 2685774, 2685855, 2686303, 2686311, 2686480, 2686488, 2686848, 2686874, 2687277, 2687367, 2687378, 2687466, 2687505, 2687738, 2687823, 2687874, 2687902, 2688442, 2688514, 2689144, 2689666, 2689922, 2689932, 2689942, 2691917, 2691928, 2692403, 2692451, 2692463, 2692611, 2692623], 'decoded_bytes': 178, 'truncated': False, 'instructions': [{'rva': 4653168, 'bytes': '56', 'mnemonic': 'push', 'operands': 'rsi'}, {'rva': 4653169, 'bytes': '53', 'mnemonic': 'push', 'operands': 'rbx'}, {'rva': 4653170, 'bytes': '48 83 ec 58', 'mnemonic': 'sub', 'operands': 'rsp, 0x58'}, {'rva': 4653174, 'bytes': '31 c0', 'mnemonic': 'xor', 'ope
+
+for item in calls:
+    if item['begin_rva'] in [0x28b9c0,0x28b8b0,0x28b800,0x28b9c0,0x28ea2e40,0x28ea2e40-0x140000000]:
+        print(item['begin_rva'],item['size'],item['call_site_count'])
+
+STDOUT/STDERR
+2668720 17 22
+2668544 164 5
+2668992 159 4
+
+for item in calls:
+    if item['begin_rva'] in [0x28b9c0,0x28b8b0,0x28b800]:
+        print(f"\nFUNCTION {item['begin_rva']:06x}-{item['end_rva']:06x} size {item['size']} calls {item['call_site_count']}")
+        for x in item['instructions']:
+            print(f" {x['rva']:06x} {x['bytes']:<24} {x['mnemonic']:<8} {x['operands']}")
+
+STDOUT/STDERR
+
+FUNCTION 28b8b0-28b8c1 size 17 calls 22
+ 28b8b0 48 85 c9                 test     rcx, rcx
+ 28b8b3 74 0b                    je       0x14028b8c0
+ 28b8b5 48 8b 01                 mov      rax, qword ptr [rcx]
+ 28b8b8 48 ff 60 08              jmp      qword ptr [rax + 8]
+ 28b8bc 0f 1f 40 00              nop      dword ptr [rax]
+ 28b8c0 c3                       ret      
+
+FUNCTION 28b800-28b8a4 size 164 calls 5
+ 28b800 55                       push     rbp
+ 28b801 57                       push     rdi
+ 28b802 56                       push     rsi
+ 28b803 53                       push     rbx
+ 28b804 48 83 ec 38              sub      rsp, 0x38
+ 28b808 48 8d 69 10              lea      rbp, [rcx + 0x10]
+ 28b80c 48 89 cb                 mov      rbx, rcx
+ 28b80f 48 89 d7                 mov      rdi, rdx
+ 28b812 48 89 29                 mov      qword ptr [rcx], rbp
+ 28b815 48 85 d2                 test     rdx, rdx
+ 28b818 74 7d                    je       0x14028b897
+ 28b81a 48 89 d1                 mov      rcx, rdx
+ 28b81d e8 4e a2 85 00           call     0x140ae5a70
+ 28b822 48 89 44 24 28           mov      qword ptr [rsp + 0x28], rax
+ 28b827 48 89 c6                 mov      rsi, rax
+ 28b82a 48 83 f8 0f              cmp      rax, 0xf
+ 28b82e 77 30                    ja       0x14028b860
+ 28b830 48 83 f8 01              cmp      rax, 1
+ 28b834 75 1a                    jne      0x14028b850
+ 28b836 0f b6 17                 movzx    edx, byte ptr [rdi]
+ 28b839 88 53 10                 mov      byte ptr [rbx + 0x10], dl
+ 28b83c 48 89 43 08              mov      qword ptr [rbx + 8], rax
+ 28b840 c6 44 05 00 00           mov      byte ptr [rbp + rax], 0
+ 28b845 48 83 c4 38              add      rsp, 0x38
+ 28b849 5b                       pop      rbx
+ 28b84a 5e                       pop      rsi
+ 28b84b 5f                       pop      rdi
+ 28b84c 5d                       pop      rbp
+ 28b84d c3                       ret      
+ 28b84e 66 90                    nop      
+ 28b850 48 85 c0                 test     rax, rax
+ 28b853 74 e7                    je       0x14028b83c
+ 28b855 eb 28                    jmp      0x14028b87f
+ 28b857 66 0f 1f 84 00 00 00 00 00 nop      word ptr [rax + rax]
+ 28b860 48 8d 54 24 28           lea      rdx, [rsp + 0x28]
+ 28b865 45 31 c0                 xor      r8d, r8d
+ 28b868 48 89 d9                 mov      rcx, rbx
+ 28b86b e8 80 a3 c1 00           call     0x140ea5bf0
+ 28b870 48 89 03                 mov      qword ptr [rbx], rax
+ 28b873 48 89 c5                 mov      rbp, rax
+ 28b876 48 8b 44 24 28           mov      rax, qword ptr [rsp + 0x28]
+ 28b87b 48 89 43 10              mov      qword ptr [rbx + 0x10], rax
+ 28b87f 48 89 e9                 mov      rcx, rbp
+ 28b882 49 89 f0                 mov      r8, rsi
+ 28b885 48 89 fa                 mov      rdx, rdi
+ 28b888 e8 1b a1 85 00           call     0x140ae59a8
+ 28b88d 48 8b 44 24 28           mov      rax, qword ptr [rsp + 0x28]
+ 28b892 48 8b 2b                 mov      rbp, qword ptr [rbx]
+ 28b895 eb a5                    jmp      0x14028b83c
+ 28b897 48 8d 0d f2 8b d5 00     lea      rcx, [rip + 0xd58bf2]
+ 28b89e e8 0d 80 c8 00           call     0x140f138b0
+ 28b8a3 90                       nop      
+
+FUNCTION 28b9c0-28ba5f size 159 calls 4
+ 28b9c0 57                       push     rdi
+ 28b9c1 56                       push     rsi
+ 28b9c2 53                       push     rbx
+ 28b9c3 48 83 ec 30              sub      rsp, 0x30
+ 28b9c7 4c 89 c3                 mov      rbx, r8
+ 28b9ca 48 89 ce                 mov      rsi, rcx
+ 28b9cd 48 89 d7                 mov      rdi, rdx
+ 28b9d0 48 29 d3                 sub      rbx, rdx
+ 28b9d3 48 89 5c 24 28           mov      qword ptr [rsp + 0x28], rbx
+ 28b9d8 48 83 fb 0f              cmp      rbx, 0xf
+ 28b9dc 77 42                    ja       0x14028ba20
+ 28b9de 48 8b 09                 mov      rcx, qword ptr [rcx]
+ 28b9e1 48 83 fb 01              cmp      rbx, 1
+ 28b9e5 75 21                    jne      0x14028ba08
+ 28b9e7 0f b6 02                 movzx    eax, byte ptr [rdx]
+ 28b9ea 88 01                    mov      byte ptr [rcx], al
+ 28b9ec 48 8b 5c 24 28           mov      rbx, qword ptr [rsp + 0x28]
+ 28b9f1 48 8b 0e                 mov      rcx, qword ptr [rsi]
+ 28b9f4 48 89 5e 08              mov      qword ptr [rsi + 8], rbx
+ 28b9f8 c6 04 19 00              mov      byte ptr [rcx + rbx], 0
+ 28b9fc 48 83 c4 30              add      rsp, 0x30
+ 28ba00 5b                       pop      rbx
+ 28ba01 5e                       pop      rsi
+ 28ba02 5f                       pop      rdi
+ 28ba03 c3                       ret      
+ 28ba04 0f 1f 40 00              nop      dword ptr [rax]
+ 28ba08 48 85 db                 test     rbx, rbx
+ 28ba0b 75 2f                    jne      0x14028ba3c
+ 28ba0d 48 89 5e 08              mov      qword ptr [rsi + 8], rbx
+ 28ba11 c6 04 19 00              mov      byte ptr [rcx + rbx], 0
+ 28ba15 48 83 c4 30              add      rsp, 0x30
+ 28ba19 5b                       pop      rbx
+ 28ba1a 5e                       pop      rsi
+ 28ba1b 5f                       pop      rdi
+ 28ba1c c3                       ret      
+ 28ba1d 0f 1f 00                 nop      dword ptr [rax]
+ 28ba20 48 8d 54 24 28           lea      rdx, [rsp + 0x28]
+ 28ba25 45 31 c0                 xor      r8d, r8d
+ 28ba28 e8 c3 a1 c1 00           call     0x140ea5bf0
+ 28ba2d 48 89 06                 mov      qword ptr [rsi], rax
+ 28ba30 48 89 c1                 mov      rcx, rax
+ 28ba33 48 8b 44 24 28           mov      rax, qword ptr [rsp + 0x28]
+ 28ba38 48 89 46 10              mov      qword ptr [rsi + 0x10], rax
+ 28ba3c 49 89 d8                 mov      r8, rbx
+ 28ba3f 48 89 fa                 mov      rdx, rdi
+ 28ba42 e8 61 9f 85 00           call     0x140ae59a8
+ 28ba47 48 8b 5c 24 28           mov      rbx, qword ptr [rsp + 0x28]
+ 28ba4c 48 8b 0e                 mov      rcx, qword ptr [rsi]
+ 28ba4f 48 89 5e 08              mov      qword ptr [rsi + 8], rbx
+ 28ba53 c6 04 19 00              mov      byte ptr [rcx + rbx], 0
+ 28ba57 48 83 c4 30              add      rsp, 0x30
+ 28ba5b 5b                       pop      rbx
+ 28ba5c 5e                       pop      rsi
+ 28ba5d 5f                       pop      rdi
+ 28ba5e c3                       ret      
+
+for x in ins:
+    if 0x28fb9f<=x['rva']<=0x28fcd0:
+        print(f"{x['rva']:06x} {x['bytes']:<24} {x['mnemonic']:<8} {x['operands']}")
+
+STDOUT/STDERR
+28fb9f e8 cc 04 1e 00           call     0x140470070
+28fba4 31 d2                    xor      edx, edx
+28fba6 48 8d 84 24 40 01 00 00  lea      rax, [rsp + 0x140]
+28fbae 66 0f ef c0              pxor     xmm0, xmm0
+28fbb2 48 c7 84 24 78 01 00 00 00 00 00 00 mov      qword ptr [rsp + 0x178], 0
+28fbbe 48 8d b4 24 80 01 00 00  lea      rsi, [rsp + 0x180]
+28fbc6 48 89 c1                 mov      rcx, rax
+28fbc9 66 89 94 24 a0 01 00 00  mov      word ptr [rsp + 0x1a0], dx
+28fbd1 48 8b 13                 mov      rdx, qword ptr [rbx]
+28fbd4 48 89 b4 24 70 01 00 00  mov      qword ptr [rsp + 0x170], rsi
+28fbdc c6 84 24 80 01 00 00 00  mov      byte ptr [rsp + 0x180], 0
+28fbe4 48 89 44 24 48           mov      qword ptr [rsp + 0x48], rax
+28fbe9 0f 11 84 24 90 01 00 00  movups   xmmword ptr [rsp + 0x190], xmm0
+28fbf1 e8 2a 07 1e 00           call     0x140470320
+28fbf6 48 8b 84 24 70 01 00 00  mov      rax, qword ptr [rsp + 0x170]
+28fbfe 49 89 c0                 mov      r8, rax
+28fc01 48 39 f0                 cmp      rax, rsi
+28fc04 0f 84 27 1e 00 00        je       0x140291a31
+28fc0a 48 8b 94 24 48 01 00 00  mov      rdx, qword ptr [rsp + 0x148]
+28fc12 48 8b 8c 24 40 01 00 00  mov      rcx, qword ptr [rsp + 0x140]
+28fc1a 48 8d b4 24 50 01 00 00  lea      rsi, [rsp + 0x150]
+28fc22 49 89 d1                 mov      r9, rdx
+28fc25 48 39 f1                 cmp      rcx, rsi
+28fc28 0f 84 fa 1e 00 00        je       0x140291b28
+28fc2e 66 48 0f 6e c2           movq     xmm0, rdx
+28fc33 48 89 8c 24 70 01 00 00  mov      qword ptr [rsp + 0x170], rcx
+28fc3b 48 8b 94 24 80 01 00 00  mov      rdx, qword ptr [rsp + 0x180]
+28fc43 0f 16 84 24 50 01 00 00  movhps   xmm0, qword ptr [rsp + 0x150]
+28fc4b 0f 11 84 24 78 01 00 00  movups   xmmword ptr [rsp + 0x178], xmm0
+28fc53 48 85 c0                 test     rax, rax
+28fc56 0f 84 07 1e 00 00        je       0x140291a63
+28fc5c 48 89 84 24 40 01 00 00  mov      qword ptr [rsp + 0x140], rax
+28fc64 48 89 94 24 50 01 00 00  mov      qword ptr [rsp + 0x150], rdx
+28fc6c 48 c7 84 24 48 01 00 00 00 00 00 00 mov      qword ptr [rsp + 0x148], 0
+28fc78 48 8b 4c 24 48           mov      rcx, qword ptr [rsp + 0x48]
+28fc7d c6 00 00                 mov      byte ptr [rax], 0
+28fc80 e8 bb 31 c1 00           call     0x140ea2e40
+28fc85 48 8b 0b                 mov      rcx, qword ptr [rbx]
+28fc88 e8 b3 05 1e 00           call     0x140470240
+28fc8d 48 8b 0b                 mov      rcx, qword ptr [rbx]
+28fc90 48 89 84 24 90 01 00 00  mov      qword ptr [rsp + 0x190], rax
+28fc98 e8 a3 05 1e 00           call     0x140470240
+28fc9d 48 8b 0b                 mov      rcx, qword ptr [rbx]
+28fca0 48 89 84 24 98 01 00 00  mov      qword ptr [rsp + 0x198], rax
+28fca8 e8 03 03 1e 00           call     0x14046ffb0
+28fcad 48 8b 0b                 mov      rcx, qword ptr [rbx]
+28fcb0 84 c0                    test     al, al
+28fcb2 0f 95 84 24 a0 01 00 00  setne    byte ptr [rsp + 0x1a0]
+28fcba e8 f1 02 1e 00           call     0x14046ffb0
+28fcbf 84 c0                    test     al, al
+28fcc1 49 8b 7e 28              mov      rdi, qword ptr [r14 + 0x28]
+28fcc5 49 8b 46 30              mov      rax, qword ptr [r14 + 0x30]
+28fcc9 0f 95 84 24 a1 01 00 00  setne    byte ptr [rsp + 0x1a1]
+
+Auditou o parser, chamadas e semântica do caso 144
+Acompanhou execução do CI e validou parser KDAT
+for x in ins:
+    if 0x28fcd0<=x['rva']<=0x28fd60:
+        print(f"{x['rva']:06x} {x['bytes']:<24} {x['mnemonic']:<8} {x['operands']}")
+
+STDOUT/STDERR
+28fcd1 48 29 f8                 sub      rax, rdi
+28fcd4 48 3d 80 04 00 00        cmp      rax, 0x480
+28fcda 0f 86 7a 1c 00 00        jbe      0x14029195a
+28fce0 b9 40 00 00 00           mov      ecx, 0x40
+28fce5 e8 16 fa c5 00           call     0x140eef700
+28fcea 48 89 c6                 mov      rsi, rax
+28fced 48 8d 05 4c da f8 00     lea      rax, [rip + 0xf8da4c]
+28fcf4 48 8b 94 24 70 01 00 00  mov      rdx, qword ptr [rsp + 0x170]
+28fcfc 4c 8b 84 24 78 01 00 00  mov      r8, qword ptr [rsp + 0x178]
+28fd04 48 89 06                 mov      qword ptr [rsi], rax
+28fd07 48 8d 46 18              lea      rax, [rsi + 0x18]
+28fd0b 48 8d 4e 08              lea      rcx, [rsi + 8]
+28fd0f 48 89 46 08              mov      qword ptr [rsi + 8], rax
+28fd13 49 01 d0                 add      r8, rdx
+28fd16 e8 a5 bc ff ff           call     0x14028b9c0
+28fd1b 0f b7 84 24 a0 01 00 00  movzx    eax, word ptr [rsp + 0x1a0]
+28fd23 48 8b 8f 80 04 00 00     mov      rcx, qword ptr [rdi + 0x480]
+28fd2a f3 0f 6f 84 24 90 01 00 00 movdqu   xmm0, xmmword ptr [rsp + 0x190]
+28fd33 66 89 46 38              mov      word ptr [rsi + 0x38], ax
+28fd37 0f 11 46 28              movups   xmmword ptr [rsi + 0x28], xmm0
+28fd3b 48 89 b7 80 04 00 00     mov      qword ptr [rdi + 0x480], rsi
+28fd42 e8 69 bb ff ff           call     0x14028b8b0
+28fd47 48 8d 84 24 70 01 00 00  lea      rax, [rsp + 0x170]
+28fd4f 48 89 c1                 mov      rcx, rax
+28fd52 e8 e9 30 c1 00           call     0x140ea2e40
+28fd57 e9 54 f1 ff ff           jmp      0x14028eeb0
+28fd5c 48 8b 0b                 mov      rcx, qword ptr [rbx]
+28fd5f e8 0c 03 1e 00           call     0x140470070
+
+Inspecionou a auditoria nativa do caso 144
+Refinou a interpretação
+Consolidou correspondências
+Inspecionando commits, parsers, registros KDAT e execuções CI
+Inspecionou artefatos e instruções JSON de casos específicos
+Verificado workflow, commits, casos KDAT e artefatos CI
+Inspecionou funções chamadas, tabelas switch e converteu endereço decimal
+Analisadas evidências KDAT e etapas do workflow 1–16
+Analisada a semântica de armazenamento dos casos
+Atualizou workflow, auditou atributos e preparou artefatos do CI
+A correção funcionou: a execução completa do CI terminou com sucesso, regenerou os gaps físicos e produziu o artefato da auditoria nativa do caso 144. Agora vou conferir as contagens do relatório e aproveitar o mesmo manifesto para testar a hipótese dos dois marcadores sem payload (0x0067 e 0x0086).
+Baixou artefato da execução #120
+Extraídos arquivos e auditados registros KDAT e payload zero
+Criou workflow de sintaxe Python e auditou payloads nativos no KDAT
+Analisou correlações nos payloads nativos
+Atualizou documentação, auditorias KDAT e monitoramento do pipeline #121
+Analisou RTTI e tabelas virtuais do repositório
+Calculou endereços LEA e buscou executável
+Continuou a análise nativa
+Extraídas vtables RTTI e depurados padrões LEA/MOV do parser nativo
+Adicionado análise de RTTI de VTable PE ao workflow nativo
+Extraído e inspecionado arquivo de auditoria
+Atualizou auditorias, documentação e workflows, criou commit e monitorou verificações
+Verificou workflows CI, auditoria RTTI e descoberta de vtables nativas
+Pesquisou na web por github opentibiabr otclient bce8cd213cf2e309137f3be5d4431a562626971c src/client/thingtype.cpp ThingAttrOpacity serialization
+Monitorou execução e verificou etapas do workflow no GitHub
+Listou artefatos e caminhos de análise nativa
+Verificou execução nativa, etapas do job e localização da vftable
+import json, pathlib, re
+p=pathlib.Path('/mnt/data/pxg-native-artifact/pxgme/xref_functions.json')
+print(p.exists(), p.stat().st_size if p.exists() else None)
+if p.exists():
+    funcs=json.loads(p.read_text())
+    fn=next(x for x in funcs if int(x.get('begin_rva',0))==0x28ECD0)
+    ins=fn['instructions']
+    for i,it in enumerate(ins):
+        if it.get('mnemonic')=='lea' and 'rip' in it.get('operands',''):
+            print(hex(it['rva']),it['bytes'],it['operands'])
+            print('   ',[(hex(j['rva']),j['mnemonic'],j['operands']) for j in ins[i+1:i+9]])
+
+STDOUT/STDERR
+True 455309
+0x28edba 48 8d 3d 13 5f d5 00 rdi, [rip + 0xd55f13]
+    [('0x28edc1', 'movzx', 'r12d, ax'), ('0x28edc5', 'movsxd', 'rax, dword ptr [rdi + r12*4]'), ('0x28edc9', 'add', 'rax, rdi'), ('0x28edcc', 'jmp', 'rax'), ('0x28edce', 'nop', ''), ('0x28edd0', 'mov', 'r9, qword ptr [rip + 0xee9bb9]'), ('0x28edd7', 'mov', 'rax, qword ptr [r9 + 0x210]'), ('0x28edde', 'test', 'rax, rax')]
+0x28ee7c 48 8d 3d 7d ec f8 00 rdi, [rip + 0xf8ec7d]
+    [('0x28ee83', 'mov', 'byte ptr [rax + 8], 1'), ('0x28ee87', 'mov', 'qword ptr [rax], rdi'), ('0x28ee8a', 'mov', 'qword ptr [rsi], rax'), ('0x28ee8d', 'test', 'rcx, rcx'), ('0x28ee90', 'je', '0x14028eeb0'), ('0x28ee92', 'nop', 'word ptr cs:[rax + rax]'), ('0x28ee9d', 'nop', 'dword ptr [rax]'), ('0x28eea0', 'mov', 'rax, qword ptr [rcx]')]
+0x28eec3 48 8d 15 fa 5d d5 00 rdx, [rip + 0xd55dfa]
+    [('0x28eeca', 'mov', 'rcx, rax'), ('0x28eecd', 'mov', 'qword ptr [rsp + 0x38], rax'), ('0x28eed2', 'call', '0x14028b800'), ('0x28eed7', 'mov', 'rcx, qword ptr [rsp + 0x38]'), ('0x28eedc', 'call', '0x140baf0b0'), ('0x28eee1', 'nop', 'dword ptr [rax]'), ('0x28eee8', 'mov', 'rcx, qword ptr [rbx]'), ('0x28eeeb', 'call', '0x140470070')]
+0x28ef18 48 8d 15 a1 ec f8 00 rdx, [rip + 0xf8eca1]
+    [('0x28ef1f', 'mov', 'word ptr [rax + 8], si'), ('0x28ef23', 'mov', 'rcx, qword ptr [rdi]'), ('0x28ef26', 'mov', 'qword ptr [rax], rdx'), ('0x28ef29', 'mov', 'qword ptr [rdi], rax'), ('0x28ef2c', 'call', '0x14028b8b0'), ('0x28ef31', 'jmp', '0x14028eeb0'), ('0x28ef36', 'mov', 'rcx, qword ptr [rbx]'), ('0x28ef39', 'call', '0x140470070')]
+0x28ef7f 48 8d 05 5a ea f8 00 rax, [rip + 0xf8ea5a]
+    [('0x28ef86', 'mov', 'rdx, qword ptr [rsp + 0x170]'), ('0x28ef8e', 'mov', 'r8, qword ptr [rsp + 0x178]'), ('0x28ef96', 'mov', 'qword ptr [rsi], rax'), ('0x28ef99', 'lea', 'rax, [rsi + 0x18]'), ('0x28ef9d', 'lea', 'rcx, [rsi + 8]'), ('0x28efa1', 'mov', 'qword ptr [rsi + 8], rax'), ('0x28efa5', 'add', 'r8, rdx'), ('0x28efa8', 'call', '0x14028b9c0')]
+0x28f009 48 8d 15 60 ea f8 00 rdx, [rip + 0xf8ea60]
+    [('0x28f010', 'mov', 'dword ptr [rax + 8], edi'), ('0x28f013', 'mov', 'rcx, qword ptr [rbp]'), ('0x28f017', 'mov', 'qword ptr [rax], rdx'), ('0x28f01a', 'mov', 'dword ptr [rax + 0xc], esi'), ('0x28f01d', 'mov', 'qword ptr [rbp], rax'), ('0x28f021', 'call', '0x14028b8b0'), ('0x28f026', 'jmp', '0x14028eeb0'), ('0x28f02b', 'mov', 'rcx, qword ptr [rbx]')]
+0x28f063 48 8d 3d 26 eb f8 00 rdi, [rip + 0xf8eb26]
+    [('0x28f06a', 'mov', 'rcx, qword ptr [rsi + 0xd0]'), ('0x28f071', 'mov', 'qword ptr [rax], rdi'), ('0x28f074', 'mov', 'dword ptr [rax + 8], edx'), ('0x28f077', 'mov', 'qword ptr [rsi + 0xd0], rax'), ('0x28f07e', 'call', '0x14028b8b0'), ('0x28f083', 'jmp', '0x14028eeb0'), ('0x28f088', 'mov', 'rcx, qword ptr [rbx]'), ('0x28f08b', 'call', '0x140470070')]
+0x28f1ee 48 8d 3d 3b e6 f8 00 rdi, [rip + 0xf8e63b]
+    [('0x28f1f5', 'unpcklps', 'xmm0, xmm8'), ('0x28f1f9', 'mov', 'qword ptr [rax], rdi'), ('0x28f1fc', 'movlhps', 'xmm0, xmm7'), ('0x28f1ff', 'mov', 'qword ptr [rax + 0x18], rdx'), ('0x28f203', 'movups', 'xmmword ptr [rax + 8], xmm0'), ('0x28f207', 'mov', 'rcx, qword ptr [rsi + 0xb0]'), ('0x28f20e', 'mov', 'qword ptr [rsi + 0xb0], rax'), ('0x28f215', 'call', '0x14028b8b0')]
+0x28f5ae 48 8d 05 5b e4 f8 00 rax, [rip + 0xf8e45b]
+    [('0x28f5b5', 'mov', 'r12, qword ptr [rsp + 0x170]'), ('0x28f5bd', 'mov', 'qword ptr [rsi], rax'), ('0x28f5c0', 'mov', 'rax, qword ptr [rsp + 0x38]'), ('0x28f5c5', 'lea', 'rdi, [rsi + 8]'), ('0x28f5c9', 'mov', 'qword ptr [rsi + 0x10], rdi'), ('0x28f5cd', 'mov', 'qword ptr [rsi + 8], rdi'), ('0x28f5d1', 'mov', 'qword ptr [rsi + 0x18], 0'), ('0x28f5d9', 'cmp', 'r12, rax')]
+0x28f7e7 48 8d 05 e2 e2 f8 00 rax, [rip + 0xf8e2e2]
+    [('0x28f7ee', 'mov', 'qword ptr [rsi], rax'), ('0x28f7f1', 'mov', 'qword ptr [rsi + 8], 0'), ('0x28f7f9', 'mov', 'qword ptr [rsi + 0x10], 0'), ('0x28f801', 'mov', 'qword ptr [rsi + 0x18], 0'), ('0x28f809', 'sub', 'r13, rbp'), ('0x28f80c', 'je', '0x140291529'), ('0x28f812', 'movabs', 'rax, 0x7ffffffffffffff8'), ('0x28f81c', 'cmp', 'rax, r13')]
+0x28f8ab 48 8d 15 ae e2 f8 00 rdx, [rip + 0xf8e2ae]
+    [('0x28f8b2', 'mov', 'byte ptr [rax + 8], sil'), ('0x28f8b6', 'mov', 'rcx, qword ptr [rdi + 0x540]'), ('0x28f8bd', 'mov', 'qword ptr [rax], rdx'), ('0x28f8c0', 'mov', 'qword ptr [rdi + 0x540], rax'), ('0x28f8c7', 'call', '0x14028b8b0'), ('0x28f8cc', 'jmp', '0x14028eeb0'), ('0x28f8d1', 'mov', 'rcx, qword ptr [rbx]'), ('0x28f8d4', 'call', '0x140470070')]
+0x28f90f 48 8d 15 0a e0 f8 00 rdx, [rip + 0xf8e00a]
+    [('0x28f916', 'mov', 'dword ptr [rax + 8], edi'), ('0x28f919', 'mov', 'qword ptr [rax], rdx'), ('0x28f91c', 'mov', 'dword ptr [rax + 0xc], esi'), ('0x28f91f', 'mov', 'qword ptr [rbp + 0x538], rax'), ('0x28f926', 'test', 'rcx, rcx'), ('0x28f929', 'jne', '0x14028eea0'), ('0x28f92f', 'jmp', '0x14028eeb0'), ('0x28f934', 'mov', 'rcx, qword ptr [rbx]')]
+0x28f972 48 8d 15 a7 df f8 00 rdx, [rip + 0xf8dfa7]
+    [('0x28f979', 'mov', 'dword ptr [rax + 8], edi'), ('0x28f97c', 'mov', 'qword ptr [rax], rdx'), ('0x28f97f', 'mov', 'dword ptr [rax + 0xc], esi'), ('0x28f982', 'mov', 'qword ptr [rbp + 0x530], rax'), ('0x28f989', 'test', 'rcx, rcx'), ('0x28f98c', 'jne', '0x14028eea0'), ('0x28f992', 'jmp', '0x14028eeb0'), ('0x28f997', 'mov', 'rcx, qword ptr [rbx]')]
+0x28f9db 48 8d 15 9e df f8 00 rdx, [rip + 0xf8df9e]
+    [('0x28f9e2', 'mov', 'dword ptr [rax + 8], edi'), ('0x28f9e5', 'mov', 'rcx, qword ptr [r12 + 0x520]'), ('0x28f9ed', 'mov', 'qword ptr [rax], rdx'), ('0x28f9f0', 'mov', 'byte ptr [rax + 0xc], bpl'), ('0x28f9f4', 'mov', 'word ptr [rax + 0xe], si'), ('0x28f9f8', 'mov', 'qword ptr [r12 + 0x520], rax'), ('0x28fa00', 'call', '0x14028b8b0'), ('0x28fa05', 'jmp', '0x14028eeb0')]
+0x28fa48 48 8d 15 d1 de f8 00 rdx, [rip + 0xf8ded1]
+    [('0x28fa4f', 'mov', 'dword ptr [rax + 8], edi'), ('0x28fa52', 'mov', 'qword ptr [rax], rdx'), ('0x28fa55', 'mov', 'dword ptr [rax + 0xc], esi'), ('0x28fa58', 'mov', 'qword ptr [rbp + 0x518], rax'), ('0x28fa5f', 'test', 'rcx, rcx'), ('0x28fa62', 'jne', '0x14028eea0'), ('0x28fa68', 'jmp', '0x14028eeb0'), ('0x28fa6d', 'cmp', 'word ptr [rsp + 0x7a], 5')]
+0x28faa4 48 8d 15 c5 dc f8 00 rdx, [rip + 0xf8dcc5]
+    [('0x28faab', 'mov', 'byte ptr [rax + 8], dil'), ('0x28faaf', 'mov', 'rcx, qword ptr [rbp + 0x510]'), ('0x28fab6', 'mov', 'qword ptr [rax], rdx'), ('0x28fab9', 'mov', 'byte ptr [rax + 9], sil'), ('0x28fabd', 'mov', 'qword ptr [rbp + 0x510], rax'), ('0x28fac4', 'call', '0x14028b8b0'), ('0x28fac9', 'jmp', '0x14028eeb0'), ('0x28face', 'mov', 'rcx, qword ptr [rbx]')]
+0x28fb18 48 8d 15 a1 dd f8 00 rdx, [rip + 0xf8dda1]
+    [('0x28fb1f', 'mov', 'byte ptr [rax + 0xc], dil'), ('0x28fb23', 'mov', 'byte ptr [rax + 0xd], sil'), ('0x28fb27', 'mov', 'rcx, qword ptr [r13 + 0x508]'), ('0x28fb2e', 'mov', 'qword ptr [rax], rdx'), ('0x28fb31', 'mov', 'word ptr [rax + 8], r12w'), ('0x28fb36', 'mov', 'word ptr [rax + 0xa], bp'), ('0x28fb3a', 'mov', 'qword ptr [r13 + 0x508], rax'), ('0x28fb41', 'call', '0x14028b8b0')]
+0x28fb76 48 8d 15 43 e0 f8 00 rdx, [rip + 0xf8e043]
+    [('0x28fb7d', 'mov', 'word ptr [rax + 8], si'), ('0x28fb81', 'mov', 'rcx, qword ptr [rdi + 0x4e0]'), ('0x28fb88', 'mov', 'qword ptr [rax], rdx'), ('0x28fb8b', 'mov', 'qword ptr [rdi + 0x4e0], rax'), ('0x28fb92', 'call', '0x14028b8b0'), ('0x28fb97', 'jmp', '0x14028eeb0'), ('0x28fb9c', 'mov', 'rcx, qword ptr [rbx]'), ('0x28fb9f', 'call', '0x140470070')]
+0x28fced 48 8d 05 4c da f8 00 rax, [rip + 0xf8da4c]
+    [('0x28fcf4', 'mov', 'rdx, qword ptr [rsp + 0x170]'), ('0x28fcfc', 'mov', 'r8, qword ptr [rsp + 0x178]'), ('0x28fd04', 'mov', 'qword ptr [rsi], rax'), ('0x28fd07', 'lea', 'rax, [rsi + 0x18]'), ('0x28fd0b', 'lea', 'rcx, [rsi + 8]'), ('0x28fd0f', 'mov', 'qword ptr [rsi + 8], rax'), ('0x28fd13', 'add', 'r8, rdx'), ('0x28fd16', 'call', '0x14028b9c0')]
+0x28fdea 48 8d 3d 0f dd f8 00 rdi, [rip + 0xf8dd0f]
+    [('0x28fdf1', 'mov', 'byte ptr [rax + 8], 1'), ('0x28fdf5', 'mov', 'qword ptr [rax], rdi'), ('0x28fdf8', 'mov', 'qword ptr [rsi + 0x438], rax'), ('0x28fdff', 'test', 'rcx, rcx'), ('0x28fe02', 'jne', '0x14028eea0'), ('0x28fe08', 'jmp', '0x14028eeb0'), ('0x28fe0d', 'mov', 'rcx, qword ptr [rbx]'), ('0x28fe10', 'call', '0x140470070')]
+0x290107 48 8d 3d f2 d9 f8 00 rdi, [rip + 0xf8d9f2]
+    [('0x29010e', 'mov', 'byte ptr [rax + 8], 1'), ('0x290112', 'mov', 'qword ptr [rax], rdi'), ('0x290115', 'mov', 'qword ptr [rsi + 0x410], rax'), ('0x29011c', 'test', 'rcx, rcx'), ('0x29011f', 'jne', '0x14028eea0'), ('0x290125', 'jmp', '0x14028eeb0'), ('0x29012a', 'mov', 'rcx, qword ptr [rbx]'), ('0x29012d', 'call', '0x140470070')]
+0x2901c2 48 8d 15 57 d7 f8 00 rdx, [rip + 0xf8d757]
+    [('0x2901c9', 'mov', 'dword ptr [rax + 8], edi'), ('0x2901cc', 'mov', 'qword ptr [rax], rdx'), ('0x2901cf', 'mov', 'dword ptr [rax + 0xc], esi'), ('0x2901d2', 'mov', 'qword ptr [rbp + 0x3e8], rax'), ('0x2901d9', 'test', 'rcx, rcx'), ('0x2901dc', 'jne', '0x14028eea0'), ('0x2901e2', 'jmp', '0x14028eeb0'), ('0x2901e7', 'mov', 'rcx, qword ptr [rbx]')]
+0x29032a 48 8d 15 5f d8 f8 00 rdx, [rip + 0xf8d85f]
+    [('0x290331', 'mov', 'dword ptr [rax + 8], esi'), ('0x290334', 'mov', 'qword ptr [rax], rdx'), ('0x290337', 'mov', 'qword ptr [rdi + 0x3c8], rax'), ('0x29033e', 'test', 'rcx, rcx'), ('0x290341', 'jne', '0x14028eea0'), ('0x290347', 'jmp', '0x14028eeb0'), ('0x29034c', 'mov', 'rcx, qword ptr [rbx]'), ('0x29034f', 'call', '0x140470070')]
+0x2903ef 48 8d 05 da d3 f8 00 rax, [rip + 0xf8d3da]
+    [('0x2903f6', 'mov', 'qword ptr [rsi], rax'), ('0x2903f9', 'mov', 'qword ptr [rsi + 8], 0'), ('0x290401', 'mov', 'qword ptr [rsi + 0x10], 0'), ('0x290409', 'mov', 'qword ptr [rsi + 0x18], 0'), ('0x290411', 'sub', 'r8, rdi'), ('0x290414', 'je', '0x140290571'), ('0x29041a', 'movabs', 'rax, 0x7ffffffffffffffc'), ('0x290424', 'cmp', 'rax, r8')]
+0x2904bb 48 8d 15 76 47 d5 00 rdx, [rip + 0xd54776]
+    [('0x2904c2', 'mov', 'rcx, rsi'), ('0x2904c5', 'mov', 'byte ptr [rsp + 0x150], 0'), ('0x2904cd', 'mov', 'qword ptr [rsp + 0x140], rax'), ('0x2904d5', 'call', '0x14028b800'), ('0x2904da', 'lea', 'rax, [rsp + 0xf0]'), ('0x2904e2', 'mov', 'r8, rbp'), ('0x2904e5', 'mov', 'rdx, rsi'), ('0x2904e8', 'mov', 'rcx, rax')]
+0x2907c8 48 8d 05 71 d2 f8 00 rax, [rip + 0xf8d271]
+    [('0x2907cf', 'lea', 'rdx, [rsi + 0x10]'), ('0x2907d3', 'mov', 'qword ptr [rsi], rax'), ('0x2907d6', 'mov', 'dword ptr [rsi + 0x10], 0'), ('0x2907dd', 'mov', 'qword ptr [rsi + 0x18], 0'), ('0x2907e5', 'mov', 'qword ptr [rsi + 0x20], rdx'), ('0x2907e9', 'mov', 'qword ptr [rsi + 0x28], rdx'), ('0x2907ed', 'mov', 'qword ptr [rsi + 0x30], 0'), ('0x2907f5', 'test', 'rcx, rcx')]
+0x2909f8 48 8d 05 b1 cf f8 00 rax, [rip + 0xf8cfb1]
+    [('0x2909ff', 'mov', 'rdx, qword ptr [rsp + 0x140]'), ('0x290a07', 'mov', 'r8, qword ptr [rsp + 0x148]'), ('0x290a0f', 'mov', 'qword ptr [rsi], rax'), ('0x290a12', 'lea', 'rax, [rsi + 0x18]'), ('0x290a16', 'lea', 'rcx, [rsi + 8]'), ('0x290a1a', 'mov', 'qword ptr [rsi + 8], rax'), ('0x290a1e', 'add', 'r8, rdx'), ('0x290a21', 'call', '0x14028b9c0')]
+0x290ac3 48 8d 05 16 cf f8 00 rax, [rip + 0xf8cf16]
+    [('0x290aca', 'mov', 'rdx, qword ptr [rsp + 0x170]'), ('0x290ad2', 'mov', 'r8, qword ptr [rsp + 0x178]'), ('0x290ada', 'mov', 'qword ptr [rsi], rax'), ('0x290add', 'lea', 'rax, [rsi + 0x18]'), ('0x290ae1', 'lea', 'rcx, [rsi + 8]'), ('0x290ae5', 'mov', 'qword ptr [rsi + 8], rax'), ('0x290ae9', 'add', 'r8, rdx'), ('0x290aec', 'call', '0x14028b9c0')]
+0x290b4d 48 8d 3d dc cf f8 00 rdi, [rip + 0xf8cfdc]
+    [('0x290b54', 'mov', 'rcx, qword ptr [rsi + 0x5c0]'), ('0x290b5b', 'movss', 'dword ptr [rax + 8], xmm6'), ('0x290b60', 'mov', 'qword ptr [rax], rdi'), ('0x290b63', 'mov', 'qword ptr [rsi + 0x5c0], rax'), ('0x290b6a', 'call', '0x14028b8b0'), ('0x290b6f', 'jmp', '0x14028eeb0'), ('0x290b74', 'mov', 'rcx, qword ptr [rbx]'), ('0x290b77', 'call', '0x140470130')]
+0x290bd4 48 8d 15 c5 cb f8 00 rdx, [rip + 0xf8cbc5]
+    [('0x290bdb', 'mov', 'dword ptr [rax + 8], r12d'), ('0x290bdf', 'mov', 'qword ptr [rax], rdx'), ('0x290be2', 'mov', 'word ptr [rax + 0xc], bp'), ('0x290be6', 'mov', 'word ptr [rax + 0xe], di'), ('0x290bea', 'mov', 'word ptr [rax + 0x10], si'), ('0x290bee', 'mov', 'byte ptr [rax + 0x12], r13b'), ('0x290bf2', 'mov', 'qword ptr [r15 + 0x5b0], rax'), ('0x290bf9', 'test', 'rcx, rcx')]
+0x290c33 48 8d 15 b6 cf f8 00 rdx, [rip + 0xf8cfb6]
+    [('0x290c3a', 'mov', 'qword ptr [rax + 8], rsi'), ('0x290c3e', 'mov', 'rcx, qword ptr [rdi + 0x570]'), ('0x290c45', 'mov', 'qword ptr [rax], rdx'), ('0x290c48', 'mov', 'qword ptr [rdi + 0x570], rax'), ('0x290c4f', 'call', '0x14028b8b0'), ('0x290c54', 'jmp', '0x14028eeb0'), ('0x290c59', 'nop', 'dword ptr [rax]'), ('0x290c60', 'mov', 'rax, qword ptr [rsp + 0x38]')]
+0x290d54 48 8d 05 45 cd f8 00 rax, [rip + 0xf8cd45]
+    [('0x290d5b', 'lea', 'r12, [rsp + 0x90]'), ('0x290d63', 'mov', 'qword ptr [rsp + 0x90], rdi'), ('0x290d6b', 'mov', 'qword ptr [rbp], rax'), ('0x290d6f', 'mov', 'rax, qword ptr [rsp + 0x48]'), ('0x290d74', 'lea', 'rcx, [rbp + 8]'), ('0x290d78', 'mov', 'rdx, r12'), ('0x290d7b', 'mov', 'qword ptr [rsp + 0x98], rsi'), ('0x290d83', 'mov', 'qword ptr [rsp + 0xa0], rax')]
+0x291049 48 8d 15 40 3c d5 00 rdx, [rip + 0xd53c40]
+    [('0x291050', 'mov', 'rcx, rbx'), ('0x291053', 'mov', 'qword ptr [rsp + 0x48], rbx'), ('0x291058', 'call', '0x14028b800'), ('0x29105d', 'lea', 'rax, [rsp + 0x170]'), ('0x291065', 'lea', 'r8, [rsp + 0x3e8]'), ('0x29106d', 'mov', 'rdx, rbx'), ('0x291070', 'mov', 'rcx, rax'), ('0x291073', 'mov', 'qword ptr [rsp + 0x38], rax')]
+0x291119 48 8d 3d 10 ca f8 00 rdi, [rip + 0xf8ca10]
+    [('0x291120', 'mov', 'rcx, qword ptr [rsi + 0x3e0]'), ('0x291127', 'movss', 'dword ptr [rax + 8], xmm6'), ('0x29112c', 'mov', 'qword ptr [rax], rdi'), ('0x29112f', 'mov', 'qword ptr [rsi + 0x3e0], rax'), ('0x291136', 'call', '0x14028b8b0'), ('0x29113b', 'jmp', '0x14028eeb0'), ('0x291140', 'mov', 'r8, qword ptr [rsp + 0x38]'), ('0x291145', 'mov', 'eax, 1')]
+0x2911f5 48 8d 15 14 3a d5 00 rdx, [rip + 0xd53a14]
+    [('0x2911fc', 'mov', 'rcx, rdi'), ('0x2911ff', 'mov', 'byte ptr [rsp + 0x100], 0'), ('0x291207', 'mov', 'qword ptr [rsp + 0xf0], rax'), ('0x29120f', 'call', '0x14028b800'), ('0x291214', 'lea', 'rsi, [rsp + 0xd0]'), ('0x29121c', 'mov', 'r8, rbp'), ('0x29121f', 'mov', 'rdx, rdi'), ('0x291222', 'mov', 'rcx, rsi')]
+0x291696 48 8d 15 cb 35 d5 00 rdx, [rip + 0xd535cb]
+    [('0x29169d', 'mov', 'rcx, rbx'), ('0x2916a0', 'mov', 'qword ptr [rsp + 0x48], rbx'), ('0x2916a5', 'call', '0x14028b800'), ('0x2916aa', 'lea', 'rax, [rsp + 0x170]'), ('0x2916b2', 'lea', 'r8, [rsp + 0x3e8]'), ('0x2916ba', 'mov', 'rdx, rbx'), ('0x2916bd', 'mov', 'rcx, rax'), ('0x2916c0', 'mov', 'qword ptr [rsp + 0x38], rax')]
+0x292174 48 8d 0d ac 23 d5 00 rcx, [rip + 0xd523ac]
+    [('0x29217b', 'call', '0x140f139a0'), ('0x292180', 'lea', 'rcx, [rip + 0xd523a0]'), ('0x292187', 'call', '0x140f139a0'), ('0x29218c', 'jmp', '0x140291f54'), ('0x292191', 'jmp', '0x140292100'), ('0x292196', 'jmp', '0x140291f54'), ('0x29219b', 'mov', 'edx, 0x40'), ('0x2921a0', 'mov', 'rcx, rsi')]
+0x292180 48 8d 0d a0 23 d5 00 rcx, [rip + 0xd523a0]
+    [('0x292187', 'call', '0x140f139a0'), ('0x29218c', 'jmp', '0x140291f54'), ('0x292191', 'jmp', '0x140292100'), ('0x292196', 'jmp', '0x140291f54'), ('0x29219b', 'mov', 'edx, 0x40'), ('0x2921a0', 'mov', 'rcx, rsi'), ('0x2921a3', 'mov', 'rbx, rax'), ('0x2921a6', 'call', '0x140eef5d0')]
+
+Inspecionou padrões de RTTI e instruções LEA/armazenamento
+Acompanhou a execução e verificou o progresso da análise automática
+Pesquisou na web
+Verificado status, logs, commits e mapeamento case100 no GitHub Actions
+Analisou commits, workflows e mapeamentos de atributos KDAT/PXG
+import json, pathlib
+fn=next(x for x in json.loads(pathlib.Path('/mnt/data/pxg-native-artifact/pxgme/xref_functions.json').read_text()) if int(x.get('begin_rva',0))==0x28ecd0)
+ins=fn['instructions']
+for i,x in enumerate(ins):
+    if int(x['rva'])==0x28f0d3:
+        for y in ins[i:i+30]:
+            print(hex(y['rva']),y['bytes'],y['mnemonic'],y['operands'])
+        break
+
+STDOUT/STDERR
+0x28f0d3 48 8b 0b mov rcx, qword ptr [rbx]
+0x28f0d6 e8 d5 0e 1e 00 call 0x14046ffb0
+0x28f0db 0f b6 c0 movzx eax, al
+0x28f0de 66 0f ef c0 pxor xmm0, xmm0
+0x28f0e2 f2 0f 2a c0 cvtsi2sd xmm0, eax
+0x28f0e6 f2 0f 59 05 22 5f d5 00 mulsd xmm0, qword ptr [rip + 0xd55f22]
+0x28f0ee f2 0f 5a c0 cvtsd2ss xmm0, xmm0
+0x28f0f2 f3 41 0f 11 86 8c 00 00 00 movss dword ptr [r14 + 0x8c], xmm0
+0x28f0fb e9 b0 fd ff ff jmp 0x14028eeb0
+0x28f100 48 8b 0b mov rcx, qword ptr [rbx]
+0x28f103 e8 68 0f 1e 00 call 0x140470070
+0x28f108 98 cwde 
+0x28f109 48 8b 0b mov rcx, qword ptr [rbx]
+0x28f10c 41 89 46 5c mov dword ptr [r14 + 0x5c], eax
+0x28f110 e8 5b 0f 1e 00 call 0x140470070
+0x28f115 98 cwde 
+0x28f116 41 89 46 60 mov dword ptr [r14 + 0x60], eax
+0x28f11a e9 91 fd ff ff jmp 0x14028eeb0
+0x28f11f 48 8b 0b mov rcx, qword ptr [rbx]
+0x28f122 e8 49 0f 1e 00 call 0x140470070
+0x28f127 48 8b 0b mov rcx, qword ptr [rbx]
+0x28f12a 0f b7 c0 movzx eax, ax
+0x28f12d 66 0f ef f6 pxor xmm6, xmm6
+0x28f131 f3 0f 2a f0 cvtsi2ss xmm6, eax
+0x28f135 e8 36 0f 1e 00 call 0x140470070
+0x28f13a 0f b7 c0 movzx eax, ax
+0x28f13d 8d 50 ff lea edx, [rax - 1]
+0x28f140 81 fa d6 00 00 00 cmp edx, 0xd6
+0x28f146 0f 87 56 21 00 00 ja 0x1402912a2
+0x28f14c 66 45 0f ef c0 pxor xmm8, xmm8
+
+hex(0x28f0e6+8+0xd55f22)
+
+Resultado
+'0xfe5010'
+Inspecionou a constante de opacidade e calculou o RVA-alvo
+Monitorou scanner nativo, investigou artefatos CI e implementou decodificação Base64
+Inspecionou serialização, opacidade DAT e artefatos de workflow no GitHub
+Extraído e inspecionado arquivo compactado e dados de RTTI
+Relacionou tipos nativos
+Inspecionou bytes e analisou RTTI e vtables em x64
+import csv,json,pathlib,re,collections
+base=pathlib.Path('/mnt/data/pxg-native-artifact-run9/pxgme')
+with open(base/'thingtype_u16_dispatch.csv',newline='') as f: cases=list(csv.DictReader(f))
+fn=next(x for x in json.loads((base/'xref_functions.json').read_text()) if int(x['begin_rva'])==0x28ecd0)
+ins=fn['instructions']
+by={int(x['rva']):x for x in ins}
+nexts={int(x['rva']):(int(ins[i+1]['rva']) if i+1<len(ins) else None) for i,x in enumerate(ins)}
+# vtable candidate source LEA RVAs from report
+rt=json.loads((base/'thingtype_parser_vtable_rtti.json').read_text())
+vtable_sources={int(src,16):int(row['vtable_rva'],16) for row in rt for src in row['source_lea_rvas']}
+def target_rva(ops):
+    m=re.search(r'0x([0-9a-fA-F]+)',ops)
+    if not m:return None
+    x=int(m.group(1),16)
+    return x-0x140000000 if 0x140000000<=x<0x150000000 else None
+def succ(x):
+    insn=by[x]; mn=insn['mnemonic']; t=target_rva(insn['operands']); n=nexts[x]
+    if mn in ('ret','retq','ud2','int3'):return []
+    if mn=='jmp':return [t] if t in by else []
+    if (mn.startswith('j') and mn!='jmp') or mn.startswith('loop'):return [z for z in (t,n) if z in by]
+    return [n] if n in by else []
+case_to_sources={}
+for c in cases:
+    cv=int(c['case_value'])
+    start=int(c['target_rva'],16)
+    todo=[start];seen=set();found=[]
+    while todo:
+        a=todo.pop()
+        if a==0x28eeb0 or a in seen or a not in by:continue
+        seen.add(a)
+        if a in vtable_sources:found.append((hex(a),hex(vtable_sources[a])))
+        todo.extend(succ(a))
+    if found:case_to_sources[cv]=sorted(set(found))
+for cv,vals in case_to_sources.items():
+    print(cv, vals)
+
+STDOUT/STDERR
+0 [('0x28ef18', '0x121dbc0')]
+9 [('0x28ef18', '0x121dbc0')]
+10 [('0x28ef18', '0x121dbc0')]
+22 [('0x28f1ee', '0x121d830')]
+26 [('0x28f063', '0x121db90')]
+29 [('0x28ef18', '0x121dbc0')]
+33 [('0x28ef18', '0x121dbc0')]
+35 [('0x28ee7c', '0x121db00')]
+101 [('0x28ee7c', '0x121db00')]
+103 [('0x28ee7c', '0x121db00')]
+107 [('0x28ee7c', '0x121db00')]
+108 [('0x28ee7c', '0x121db00')]
+110 [('0x28ee7c', '0x121db00')]
+111 [('0x28ee7c', '0x121db00')]
+112 [('0x28ee7c', '0x121db00')]
+113 [('0x28ee7c', '0x121db00')]
+114 [('0x28ee7c', '0x121db00')]
+118 [('0x28ee7c', '0x121db00')]
+119 [('0x28ee7c', '0x121db00')]
+120 [('0x28ee7c', '0x121db00')]
+121 [('0x29032a', '0x121db90')]
+123 [('0x28ee7c', '0x121db00')]
+124 [('0x291119', '0x121db30')]
+125 [('0x2901c2', '0x121d920')]
+126 [('0x28ee7c', '0x121db00')]
+127 [('0x28ee7c', '0x121db00')]
+130 [('0x290107', '0x121db00')]
+134 [('0x28ee7c', '0x121db00')]
+135 [('0x28fdea', '0x121db00')]
+156 [('0x28fb76', '0x121dbc0')]
+161 [('0x28fb18', '0x121d8c0')]
+162 [('0x28faa4', '0x121d770')]
+163 [('0x28fa48', '0x121d920')]
+164 [('0x28f9db', '0x121d980')]
+166 [('0x28f972', '0x121d920')]
+167 [('0x28f90f', '0x121d920')]
+168 [('0x28f8ab', '0x121db60')]
+169 [('0x28ee7c', '0x121db00')]
+173 [('0x28f009', '0x121da70')]
+174 [('0x290c33', '0x121dbf0')]
+176 [('0x28f009', '0x121da70')]
+177 [('0x28ef18', '0x121dbc0')]
+179 [('0x28ef18', '0x121dbc0')]
+182 [('0x290bd4', '0x121d7a0')]
+183 [('0x28ee7c', '0x121db00')]
+184 [('0x290b4d', '0x121db30')]
+
+Relacionou tipos nativos
+Mapeou vtables RTTI para casos de atributos
+Verificou scripts, branch, workflow e artefatos da engenharia reversa
+Inspecionado arquivo ZIP e lido relatório do leitor
+import pandas as pd, pathlib, collections, json, numpy as np
+p=pathlib.Path('/mnt/data/pxg-caseaudit-run126/pxg_kdat_direct_reader_case_candidates_20261223.csv')
+df=pd.read_csv(p)
+print(df.columns.tolist(), df.shape)
+for case,g in df.groupby('native_case'):
+    print('\nCASE',case,'rows',len(g))
+    print(g[['payload_fits','exact_gap_tail','preceded_by_pickupable','pickupable_then_exact_tail','bytes_after_payload']].sum(numeric_only=True).to_dict())
+    print('values top',g[g.payload_fits==1]['payload_value'].value_counts().head(30).to_dict())
+    print('labels not present; objects',g.object_index.n
+STDOUT/STDERR
+['object_index', 'group_index_in_object', 'kdat_record_index', 'native_case', 'tag_hex', 'native_target_rva', 'native_reader', 'payload_width', 'tag_offset_in_gap', 'payload_fits', 'payload_value', 'exact_gap_tail', 'preceded_by_pickupable', 'pickupable_then_exact_tail', 'bytes_after_payload'] (4310, 15)
+
+CASE 100 rows 4260
+{'payload_fits': 3878.0, 'exact_gap_tail': 246.0, 'preceded_by_pickupable': 4.0, 'pickupable_then_exact_tail': 2.0, 'bytes_after_payload': 1965445.0}
+values top {14.0: 2432, 255.0: 509, 80.0: 271, 70.0: 153, 90.0: 133, 0.0: 80, 50.0: 56, 13.0: 38, 40.0: 37, 95.0: 26, 60.0: 21, 75.0: 20, 30.0: 16, 85.0: 12, 100.0: 9, 29.0: 9, 183.0: 8, 1.0: 6, 25.0: 4, 55.0: 4, 20.0: 2, 217.0: 2, 218.0: 2, 31.0: 2, 34.0: 1, 56.0: 1, 98.0: 1, 73.0: 1, 77.0: 1, 65.0: 1}
+labels not present; objects 374 groups 3289
+rows sample
+ object_index  group_index_in_object  kdat_record_index  native_case tag_hex native_target_rva native_reader  payload_width  tag_offset_in_gap  payload_fits  payload_value  exact_gap_tail  preceded_by_pickupable  pickupable_then_exact_tail  bytes_after_payload
+            5                      0                  5          100  0x0064          0x28F0D3            U8              1                269             1           14.0               0                       0                           0                  7.0
+            5                      1                  5          100  0x0064          0x28F0D3            U8              1                  2             1           14.0               0                       0                           0                  7.0
+            5                      2                  5          100  0x0064          0x28F0D3            U8              1                  2             1           14.0               0                       0                           0                  7.0
+            5                      3                  5          100  0x0064          0x28F0D3            U8              1                  2             1           14.0               0                       0                           0                  7.0
+            5                      4                  5          100  0x0064          0x28F0D3            U8              1                  2             1           14.0               0                       0                           0                  7.0
+            5                      5                  5          100  0x0064          0x28F0D3            U8              1                  2             1           14.0               0                       0                           0                  7.0
+            5                      6                  5          100  0x0064          0x28F0D3            U8              1                  2             1           14.0               0                       0                           0                  7.0
+            1                      4                 18          100  0x0064          0x28F0D3            U8              1                 16             1           80.0               0                       0                           0                 72.0
+            1                      4                 18          100  0x0064          0x28F0D3            U8              1                 82             1           80.0               0                       0                           0                  6.0
+            1                      5                 18          100  0x0064          0x28F0D3            U8              1                 16             1           80.0               0                       0                           0                  6.0
+
+CASE 128 rows 33
+{'payload_fits': 33.0, 'exact_gap_tail': 0.0, 'preceded_by_pickupable': 0.0, 'pickupable_then_exact_tail': 0.0, 'bytes_after_payload': 70643.0}
+values top {402653184.0: 1, 5888.0: 1, 369105152.0: 1, 436213248.0: 1, 352327168.0: 1, 402658816.0: 1, 60767.0: 1, 60779.0: 1, 0.0: 1, 30271.0: 1, 244232.0: 1, 3124232196.0: 1, 3054239869.0: 1, 2743926901.0: 1, 2744057981.0: 1, 177981.0: 1, 3086221439.0: 1, 3402039435.0: 1, 238786.0: 1, 2765029390.0: 1, 291113.0: 1, 4168876122.0: 1, 3151233028.0: 1, 244708.0: 1, 3169058820.0: 1, 244980.0: 1, 3174236164.0: 1, 245059.0: 1, 4060413956.0: 1, 183862.0: 1}
+labels not present; objects 9 groups 17
+rows sample
+ object_index  group_index_in_object  kdat_record_index  native_case tag_hex native_target_rva native_reader  payload_width  tag_offset_in_gap  payload_fits  payload_value  exact_gap_tail  preceded_by_pickupable  pickupable_then_exact_tail  bytes_after_payload
+          548                      0                547          128  0x0080          0x290170           U32              4                  5             1    402653184.0               0                       0                           0                 44.0
+          548                      0                547          128  0x0080          0x290170           U32              4                 36             1         5888.0               0                       0                           0                 13.0
+          716                     57                716          128  0x0080          0x290170           U32              4                 74             1    369105152.0               0                       0                           0                809.0
+          716                     57                716          128  0x0080          0x290170           U32              4                101             1    436213248.0               0                       0                           0                782.0
+          716                     57                716          128  0x0080          0x290170           U32              4                128             1    352327168.0               0                       0                           0                755.0
+          716                     57                716          128  0x0080          0x290170           U32              4                155             1    402658816.0               0                       0                           0                728.0
+          959                     12                959          128  0x0080          0x290170           U32              4                366             1        60767.0               0                       0                           0                900.0
+          959                     12                959          128  0x0080          0x290170           U32              4                635             1        60779.0               0                       0                           0                631.0
+         2859                      2               2859          128  0x0080          0x290170           U32              4                203             1            0.0               0                       0                           0                652.0
+         2859                     13               2859          128  0x0080          0x290170           U32              4                721             1        30271.0               0                       0                           0               8036.0
+
+CASE 174 rows 17
+{'payload_fits': 16.0, 'exact_gap_tail': 0.0, 'preceded_by_pickupable': 0.0, 'pickupable_then_exact_tail': 0.0, 'bytes_after_payload': 24008.0}
+values top {1.2221643488776684e+18: 1, 4.92581466947584e+16: 1, 4.953962167146906e+16: 1, 4.953960538918096e+16: 1, 4.588043140792323e+16: 1, 4.5880550053011544e+16: 1, 4.334725808274775e+16: 1, 4.334715670652522e+16: 1, 4.869518130564304e+16: 1, 4.86952783452836e+16: 1, 4.531766022915102e+16: 1, 4.531748268186014e+16: 1, 5.657648207187152e+16: 1, 5.65765948730728e+16: 1, 4.053241581856362e+16: 1, 4.053251261074402e+16: 1}
+labels not present; objects 7 groups 10
+rows sample
+ object_index  group_index_in_object  kdat_record_index  native_case tag_hex native_target_rva native_reader  payload_width  tag_offset_in_gap  payload_fits  payload_value  exact_gap_tail  preceded_by_pickupable  pickupable_then_exact_tail  bytes_after_payload
+            1                      2                 18          174  0x00ae          0x290C07           U64              8                133             1   1.222164e+18               0                       0                           0                 94.0
+         2852                      0               2852          174  0x00ae          0x290C07           U64              8               1567             1   4.925815e+16               0                       0                           0                664.0
+         2852                      0               2852          174  0x00ae          0x290C07           U64              8               1591             1   4.953962e+16               0                       0                           0                640.0
+         2855                     12               2855          174  0x00ae          0x290C07           U64              8                  4             0            NaN               0                       0                           0                  NaN
+         2856                     46               2856          174  0x00ae          0x290C07           U64              8                408             1   4.953961e+16               0                       0                           0               1346.0
+         2860                     14               2860          174  0x00ae          0x290C07           U64              8               2830             1   4.588043e+16               0                       0                           0               1889.0
+         2860                     14               2860          174  0x00ae          0x290C07           U64              8               3117             1   4.588055e+16               0                       0                           0               1602.0
+         2860                     20               2860          174  0x00ae          0x290C07           U64              8               3708             1   4.334726e+16               0                       0                           0                436.0
+         2860                     20               2860          174  0x00ae          0x290C07           U64              8               3931             1   4.334716e+16               0                       0                           0                213.0
+         2860                     25               2860          174  0x00ae          0x290C07           U64              8               1154             1   4.869518e+16               0                       0                           0               6525.0
+
+Inspecionou colunas e estatísticas do CSV
+Mapeou tipos nativos
+Inspecionou e corrigiu parser RTTI nativo, commits e layouts PE/PXG
+Aprimorando a análise nativa
+Inspecionou cabeçalhos dos artefatos CSV RTTI
+Analisada RTTI nativa
+Analisou commits e avançou na engenharia reversa de KDAT e exec
+Inspecionou fluxo nativo e corrigiu mapeamentos
+Corrigiu análise RTTI e verificou workflows nativos do commit
+Monitoradas execuções e validações dos workflows nativos
+BUILTIN_TYPES = {
+    "v":"void","b":"bool","c":"char","a":"signed char","h":"unsigned char",
+    "s":"short","t":"unsigned short","i":"int","j":"unsigned int","l":"long",
+    "m":"unsigned long","x":"long long","y":"unsigned long long","f":"float","d":"double","e":"long double",
+}
+import re
+def parse_unqualified_name(mangled,pos):
+    match=re.match(r"([0-9]+)",mangled[pos:])
+    if not match: raise ValueError
+    length=int(match.group(1)); start=pos+len(match.group(1)); end=start+length
+    name=mangled[start:end]; pos=end
+    if pos<len(mangled) and mangled[pos]=="I":
+        args,pos=parse_template_args(mangled,pos); name+="<"+", ".join(args)+">"
+    return name,pos
+def parse_component(mangled,pos):
+    if mangled.startswith("St",pos):
+        name,pos=parse_unqualified_name(mangled,pos+2); return "std::"+name,pos
+    return parse_unqualified_name(mangled,pos)
+def parse_template_args(mangled,pos):
+    assert mangled[pos]=="I";pos+=1;args=[]
+    while pos<len(mangled) and mangled[pos]!="E":
+        val,pos=parse_type(mangled,pos);args.append(val)
+    if pos>=len(mangled): raise ValueError
+    return args,pos+1
+def parse_nested_name(mangled,pos=0):
+    assert mangled[pos]=="N";pos+=1;parts=[]
+    while pos<len(mangled) and mangled[pos]!="E":
+        c,pos=parse_component(mangled,pos);parts.append(c)
+    if pos>=len(mangled): raise ValueError
+    return "::".join(parts),pos+1
+def parse_type(mangled,pos):
+    code=mangled[pos]
+    if code in BUILTIN_TYPES:return BUILTIN_TYPES[code],pos+1
+    if code=="N":return parse_nested_name(mangled,pos)
+    if mangled.startswith("St",pos) or code.isdigit(): return parse_component(mangled,pos)
+    if code=="P":
+        x,pos=parse_type(mangled,pos+1);return x+"*",pos
+    if code=="R":
+        x,pos=parse_type(mangled,pos+1);return x+"&",pos
+    if code=="K":
+        x,pos=parse_type(mangled,pos+1);return "const "+x,pos
+    raise ValueError(code)
+def demangle(name):
+    try:
+        if name.startswith("N"):
+            v,p=parse_nested_name(name)
+            if p==len(name):return v
+        elif name.startswith("St") or (name and name[0].isdigit()):
+            v,p=parse_component(name,0)
+            if p==len(name):return v
+    except Exception:pass
+    return name
+testcases=[
+"N6stdext3any6holderIbEE",
+"N6stdext3any6holderIfEE",
+"N6stdext3any6holderIyEE",
+"N6stdext3any6holderI14FadeVisibilityEE",
+"N6stdext3any6holderI6TPointIiEEE",
+"N6stdext3any6holderISt4pairIiiEE",
+]
+[(x,demangle(x)) for x in testcases]
+
+Resultado
+[('N6stdext3any6holderIbEE', 'stdext::any::holder<bool>'),
+ ('N6stdext3any6holderIfEE', 'stdext::any::holder<float>'),
+ ('N6stdext3any6holderIyEE', 'stdext::any::holder<unsigned long long>'),
+ ('N6stdext3any6holderI14FadeVisibilityEE',
+  'stdext::any::holder<FadeVisibility>'),
+ ('N6stdext3any6holderI6TPointIiEEE', 'stdext::any::holder<TPoint<int>>'),
+ ('N6stdext3any6holderISt4pairIiiEE', 'N6stdext3any6holderISt4pairIiiEE')]
+m="N6stdext3any6holderISt4pairIiiEE"
+# debug by manual
+try:
+ print(parse_nested_name(m))
+except Exception as e:
+ print(type(e),e)
+ # trace component manually
+ pos=1
+ for q in range(3):
+  print("component at",pos,m[pos:])
+  try:
+   c,pos=parse_component(m,pos);print("=>",c,pos,m[pos:])
+  except Exception as ex:print("bad",ex);break
+  if pos<len(m) and m[pos]=="I":
+   print("template start",pos,m[pos:])
+   try:
+    a,pos=parse_template_args(m,pos); print("args",a,pos,m[pos:])
+   except Exception as ex:print("template err",type(ex),ex);break
+
+STDOUT/STDERR
+<class 'ValueError'> 
+component at 1 6stdext3any6holderISt4pairIiiEE
+=> stdext 8 3any6holderISt4pairIiiEE
+component at 8 3any6holderISt4pairIiiEE
+=> any 12 6holderISt4pairIiiEE
+component at 12 6holderISt4pairIiiEE
+=> holder<std::pair<int, int>> 32 
+
+m="N6stdext3any6holderISt4pairIiiEE"
+print(len(m), repr(m), list(enumerate(m)))
+
+STDOUT/STDERR
+32 'N6stdext3any6holderISt4pairIiiEE' [(0, 'N'), (1, '6'), (2, 's'), (3, 't'), (4, 'd'), (5, 'e'), (6, 'x'), (7, 't'), (8, '3'), (9, 'a'), (10, 'n'), (11, 'y'), (12, '6'), (13, 'h'), (14, 'o'), (15, 'l'), (16, 'd'), (17, 'e'), (18, 'r'), (19, 'I'), (20, 'S'), (21, 't'), (22, '4'), (23, 'p'), (24, 'a'), (25, 'i'), (26, 'r'), (27, 'I'), (28, 'i'), (29, 'i'), (30, 'E'), (31, 'E')]
+
+Depurou o analisador C++ de nomes mangled e posições Itanium
+Verificou a terminação de nomes aninhados em C++
+Verificou resultados e monitorou etapas do GitHub Actions
+Inspecionou artefatos binários locais
+Verificou workflows, investigou falhas nativas e corrigiu o demangler
+Corrigido parser de vtables, análise de métodos, autotestes e workflows
+Monitorou GitHub Actions, analisou commits e verificou testes e artefatos
+Inspecionou artefatos RTTI e métodos de vtable
+Verificou etapas, jobs e extração de métodos da vtable no CI
+Verificou jobs e etapas do CI no GitHub Actions
+Verificou workflows, execuções, commit, artefatos e segurança de vtables RTTI
+Verificou execuções, jobs, etapas e artefatos do GitHub Actions
+Buscou e baixou artefato da execução do workflow no GitHub
+Inspecionou relatórios RTTI, resumiu vtables e analisou destrutores nativos
+Extraídos métodos vtable e chamadas relevantes
+Atualizou documentação, análises e relatórios RTTI do branch principal
+Aprimorou demangling C++ e decodificou tipos RTTI complexos
+Resumiu a investigação
+Atualizei documentação e relatórios sobre RTTI nativo, layouts ThingType e workflows
+Investigada a falha da Run18, status, testes, etapas e logs
+Atualizado script, branch, auditoria RTTI e monitorado workflow nativo
+Analisados consumidores por meio de referências RTTI
+Verificou jobs, relatório RTTI, commits recentes e status da execução
+Inspecionou parser nativo de RTTI e referências de código
+Atualizou parser nativo, RTTI, referências e verificou workflows de análise
+Verificados jobs e detalhes das etapas do workflow do GitHub Actions
+Acompanhou e analisou execução, etapas e tempos do workflow CI
+Encontrei uma conexão mais promissora que os casos 100, 128 e 174: o marcador KDAT 0x0090 corresponde ao caso nativo 144 do executável.
+
+A ordem de leitura no código nativo é:
+
+U16 → string com tamanho U16 → U64 → U64 → U8 → U8
+
+Isso explica um detalhe que já aparecia nos dados: em 3.440 registros identificados anteriormente, o campo de tamanho posterior ao marcador equivale ao tamanho da string mais 20 bytes. Os 20 bytes adicionais correspondem exatamente aos dois campos U64 e aos dois campos U8, além do prefixo de tamanho da string.
+
+É uma correspondência estrutural muito mais forte do que simplesmente encontrar o mesmo número de atributo. Ainda precisamos confirmar quantos registros fecham corretamente até o final do gap.
+
+A validação automática encontrou um problema real antes de chegar ao decodificador: o gerador do manifesto de gaps do KDAT falha ao montar o resumo das ocorrências. A falha está na ordem de desempacotamento de Counter.most_common(20); não é uma falha da hipótese do caso 144.
+
+Os testes de sintaxe e o self-test do novo decodificador passaram. Vou corrigir primeiro o gerador de gaps e repetir a auditoria completa, sem considerar os números do novo decodificador verificados até essa execução terminar. 
+A auditoria dos casos 103 e 134 também passou no CI.
+Caso nativo	Marcador KDAT	Ocorrências	No final do gap	Após Pickupable e no final
+103	0x0067	1.320	1.130	1.125
+134	0x0086	7.701	3.537	1.294
+A leitura nativa comprova que ambos não consomem payload adicional. Os números confirmam que esses marcadores aparecem repetidamente nos gaps físicos, muitas vezes como atributos sem payload após Pickupable. Os nomes semânticos ainda não estão identificados.
+
+Encontrei a causa da falha do RTTI e consegui recuperar os nomes mesmo antes de corrigir o extrator: o executável usa metadados de tipo no formato Itanium C++ ABI, não o formato MSVC que a primeira versão procurava.
+
+Isso revelou tipos internos concretos:
+- holder<bool> para os nós usados pelos casos 103 e 134;
+- holder<Animation> para o caso 164 (0x00A4);
+- holder<unsigned long long> para o caso 174;
+- holder<float> em outros casos de atributos.
+Isso reforça que 0x00A4 está ligado a uma estrutura de animação e que 0x0067/0x0086 representam flags booleanas sem payload. Agora vou corrigir o extrator para registrar automaticamente o tipo e os casos que utilizam cada vtable.

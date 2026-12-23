@@ -1,0 +1,46 @@
+{
+    "source": "https://raw.githubusercontent.com/SmiteBoost/pxgfiles/main/Saidas/pxg_sprite_transform_capture.txt",
+    "success": true,
+    "sprites": [
+        {
+            "id": 145360,
+            "width": 17,
+            "height": 19,
+            "compressed_size": 469,
+            "rgba_size": 1292,
+            "sha256_rgba": "beaeb5826304c9b826b2e9afa6426f91ffac2e3cfa97f36215b21f425dd12d57",
+            "source_line": 19,
+            "output": "pxg_pngs\\sprite_145360.png"
+        },
+        {
+            "id": 145361,
+            "width": 38,
+            "height": 44,
+            "compressed_size": 1666,
+            "rgba_size": 6688,
+            "sha256_rgba": "32aa0040012ff963d50c43db65b6afda36e30fc49cd648bbd0a72ff650bef2e6",
+            "source_line": 24,
+            "output": "pxg_pngs\\sprite_145361.png"
+        },
+        {
+            "id": 145362,
+            "width": 52,
+            "height": 68,
+            "compressed_size": 2940,
+            "rgba_size": 14144,
+            "sha256_rgba": "af4d07574e7d0c7a8dc885074b810bbcd9b8110aa9184142311d5c5a869fba07",
+            "source_line": 29,
+            "output": "pxg_pngs\\sprite_145362.png"
+        },
+        {
+            "id": 145363,
+            "width": 54,
+            "height": 71,
+            "compressed_size": 2725,
+            "rgba_size": 15336,
+            "sha256_rgba": "6ec3d17caa914041d73e0558d5f5d2f5db0d5de146fcb992dddd46de6c90c28c",
+            "source_line": 34,
+            "output": "pxg_pngs\\sprite_145363.png"
+        }
+    ]
+}

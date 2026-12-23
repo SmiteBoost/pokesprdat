@@ -1,0 +1,293 @@
+15:51:12: Initializing... 
+15:51:12: PokeXGames -  (pxgme x86_64) 
+15:51:12: Built with mingw-14-posix x86_64 
+15:51:12: Built for Windows on Thu Jul  3 07:31:13 2025 
+15:51:12: Revision 0 (production) 
+15:51:12: Clock precision: 0.001000 us 
+15:51:12: Language: zh_CN 
+15:51:12: Loading settings from C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+15:51:12: Settings loaded (12.65 ms) 
+15:51:12: OpenGL Window: 1 
+15:51:12: Window DPI: 96.00 
+15:51:12: Created window with size 640x480 
+15:51:12: Changing painter to OGLES2... 
+15:51:12: GLES: YES 
+15:51:12: MSAA: 0x 
+15:51:12: GL color sizes: 8 8 8 8 
+15:51:12: GL drawable size: 640 480 
+15:51:12: GL stencil size: 8 
+15:51:12: GL max texture size: 16384 
+15:51:12: GL Vendor: Google Inc. (NVIDIA) 
+15:51:12: GL Renderer: ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.15.7688) 
+15:51:12: GL Version: OpenGL ES 3.0.0 (ANGLE 2.1.30352 git hash: 491eefef0aa5) 
+15:51:12: Painter changed to OGLES2 
+15:51:12: Initializing audio... 
+15:51:12: All available audio devices: 
+15:51:12:   OpenAL Soft on Headphones (High Definition Audio Device) 
+15:51:12:   OpenAL Soft on Z PRO 240H (NVIDIA High Definition Audio) 
+15:51:12:   OpenAL Soft on SA300/SA350 (NVIDIA High Definition Audio) 
+15:51:12: Open AL Version 1.1 ALSOFT 1.24.2 
+15:51:12: Audio Device: OpenAL Soft 
+15:51:12: Opened audio at 48000 Hz, 255 mono sources, 1 stereo sources 
+15:51:12: Enumeration enabled: 1, Reopen device enabled: 1 
+15:51:12: Audio Device Name: OpenAL Soft on Headphones (High Definition Audio Device) 
+15:51:12: Loading settings from C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+15:51:12: Settings loaded (0.79 ms) 
+15:51:12: Loading modules...
+15:51:12: Loaded module loading (132.92 ms) 
+15:51:12: Loaded cursors (13.40 ms)
+15:51:14: Loaded ui images (1653.91 ms)
+15:51:14: Loaded sprites (0.08 ms)
+15:51:14: Loaded fonts (31.14 ms)
+15:51:14: Loaded styles (196.42 ms)
+15:51:15: Loaded shaders (1314.50 ms)
+15:51:15: Loaded sounds (0.51 ms)
+15:51:15: Resources load completed (3210.36 ms)
+15:51:16: Discovered 115 modules 
+15:51:16: Loaded module stdlib (96.85 ms) 
+15:51:16: Loaded module netlib (13.47 ms) 
+15:51:16: Loaded module uilib (190.31 ms) 
+15:51:16: Loaded module scenelib (7.64 ms) 
+15:51:16: Loaded module locales (14.00 ms) 
+15:51:16: Using locale: pt
+15:51:16: Loaded module uikit (38.60 ms) 
+15:51:16: Loaded module menu_options (88.67 ms) 
+15:51:16: Loaded module gamelib (98.36 ms) 
+15:51:17: Loaded module gameui (278.74 ms) 
+15:51:18: Loaded Spr (1330.87 ms) 
+15:51:18: Loaded Dat (122.83 ms) 
+15:51:18: Loaded module stats (18.47 ms) 
+15:51:18: Loaded module menu_background (39.40 ms) 
+15:51:18: Loaded module menu_status (11.26 ms) 
+15:51:18: Loaded module menu_login (30.97 ms) 
+15:51:18: Loaded module menu_navbar (42.10 ms) 
+15:51:18: Loaded module menu_news (60.54 ms) 
+15:51:18: Loaded module menu_createaccount (18.45 ms) 
+15:51:18: Unable to translate: "Change Comment"
+15:51:18: Loaded module menu_characters (218.94 ms) 
+15:51:19: Loaded module menu_createcharacter (28.83 ms) 
+15:51:19: Loaded module menu_community (216.73 ms) 
+15:51:19: Loaded module menu_updater (42.04 ms) 
+15:51:19: Loaded module menu_watch (181.34 ms) 
+15:51:19: Loaded module menu_gamewatch (45.43 ms) 
+15:51:19: Loaded module menu_game (91.96 ms) 
+15:51:19: Loaded module menu_streamstore (66.12 ms) 
+15:51:19: Loaded module game_resources (17.19 ms) 
+15:51:19: Loaded module game_autoloot (30.81 ms) 
+15:51:19: Loaded module game_topmenu (24.89 ms) 
+15:51:19: Loaded module game_notification (17.63 ms) 
+15:51:19: Loaded module game_console (40.80 ms) 
+15:51:19: Loaded module game_pokemon (71.95 ms) 
+15:51:19: Loaded module game_questlog (87.56 ms) 
+15:51:19: Loaded module game_containers (13.45 ms) 
+15:51:19: Loaded module game_viplist (75.65 ms) 
+15:51:19: Loaded module game_battle (23.45 ms) 
+15:51:20: Loaded module game_textmessage (15.54 ms) 
+15:51:20: Loaded module game_playerdeath (31.90 ms) 
+15:51:20: Loaded module game_pokemon_legacy (21.88 ms) 
+15:51:20: Loaded module game_actionbar (73.07 ms) 
+15:51:20: Loaded module game_pokemoves (113.32 ms) 
+15:51:20: Loaded module game_npctrade (36.92 ms) 
+15:51:20: Loaded module game_npcchat (27.75 ms) 
+15:51:20: Loaded module game_outfit (57.18 ms) 
+15:51:20: Unable to translate: "Inactive clan"
+15:51:20: Unable to translate: "Edit profile"
+15:51:20: Unable to translate: "Private profile"
+15:51:20: Unable to translate: "Inactive clan"
+15:51:20: Loaded module game_profile (363.50 ms) 
+15:51:20: Loaded module game_shop (40.44 ms) 
+15:51:20: Loading minimap from C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/minimap.otmm 
+15:51:20: Minimap loaded (9.99 ms) 
+15:51:20: Saving minimap to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/minimap.otmm 
+15:51:20: Minimap saved (14.67 ms) 
+15:51:21: Loaded module game_minimap (457.60 ms) 
+15:51:21: Loaded module game_ruleviolation (12.80 ms) 
+15:51:21: Loaded module game_playertrade (11.61 ms) 
+15:51:21: Loaded module game_pokedex (194.74 ms) 
+15:51:21: Loaded module game_usedballs (145.81 ms) 
+15:51:21: Loaded module game_tutorial (49.96 ms) 
+15:51:21: Loaded module game_market (197.20 ms) 
+15:51:21: Loaded module game_tv (44.30 ms) 
+15:51:21: Loaded module game_mentoring (46.23 ms) 
+15:51:21: Loaded module game_crafting (35.71 ms) 
+15:51:21: Loaded module game_house (34.85 ms) 
+15:51:21: Loaded module game_house_floor (10.16 ms) 
+15:51:21: Loaded module game_slotmachine (21.85 ms) 
+15:51:21: Loaded module game_textwindow (8.38 ms) 
+15:51:21: Loaded module game_guild (5.18 ms) 
+15:51:22: Loaded module game_arena (4.59 ms) 
+15:51:22: Loaded module game_hints (43.50 ms) 
+15:51:22: Loaded module game_depot (12.01 ms) 
+15:51:22: Loaded module game_story (25.87 ms) 
+15:51:22: Loaded module game_berryinfo (9.75 ms) 
+15:51:22: Loaded module game_catch (8.08 ms) 
+15:51:22: Loaded module game_chronometer (23.16 ms) 
+15:51:22: Loaded module game_computer (98.07 ms) 
+15:51:22: Loaded module game_dungeon (45.58 ms) 
+15:51:22: Loaded module game_picklock (36.57 ms) 
+15:51:22: Loaded module game_poke_album (32.11 ms) 
+15:51:22: Loaded module game_poll (38.23 ms) 
+15:51:22: Loaded module game_management (47.42 ms) 
+15:51:22: Loaded module game_mail (18.08 ms) 
+15:51:22: Loaded module game_safe (20.35 ms) 
+15:51:22: Loaded module game_tower (26.67 ms) 
+15:51:22: Loaded module game_warning_system (13.60 ms) 
+15:51:22: Loaded module game_duel (128.98 ms) 
+15:51:22: Loaded module game_tg (211.64 ms) 
+15:51:22: Loaded module game_battlegrounds (36.88 ms) 
+15:51:22: Loaded module game_worldcup_album (38.67 ms) 
+15:51:22: Loaded module game_brotherhood (15.80 ms) 
+15:51:22: Loaded module game_calendar (87.48 ms) 
+15:51:23: Loaded module game_confirmation (111.89 ms) 
+15:51:23: Loaded module game_improvedduel (31.89 ms) 
+15:51:23: Loaded module game_login_rewards (28.27 ms) 
+15:51:23: Loaded module game_lugia_fortress (31.28 ms) 
+15:51:23: Loaded module game_party (166.47 ms) 
+15:51:23: Loaded module game_nightmare (131.00 ms) 
+15:51:23: Loaded module game_twitch (18.94 ms) 
+15:51:23: Loaded module game_shaders (24.05 ms) 
+15:51:23: Loaded module game_sounds (51.21 ms) 
+15:51:23: Loaded module game_image (12.93 ms) 
+15:51:23: Loaded module game_report (41.34 ms) 
+15:51:23: Loaded module game_community (39.00 ms) 
+15:51:23: Loaded module game_cinematics (19.23 ms) 
+15:51:23: Loaded module game_groupcooldown (15.62 ms) 
+15:51:23: Loaded module game_nightmare_gauntlet (31.11 ms) 
+15:51:23: Loaded module game_gamepass (62.74 ms) 
+15:51:23: Loaded module game_join_dungeon (80.62 ms) 
+15:51:23: Loaded module game_creature (37.41 ms) 
+15:51:23: Loaded module game_localplayer (32.89 ms) 
+15:51:23: Loaded module game_collection (13.73 ms) 
+15:51:23: Unable to translate: "List %d"
+15:51:23: Loaded module game_mtsilver (62.13 ms) 
+15:51:23: Loaded module discord (5.54 ms) 
+15:51:24: Loaded module game_customization (88.96 ms) 
+15:51:24: Loaded module game_hotkeys (149.00 ms) 
+15:51:24: Loaded module game_look (18.31 ms) 
+15:51:24: Realtime Lua GC: ON 
+15:51:24: Running... 
+15:51:24: Total init time: 12297.37 ms
+15:51:24: Build: 200
+15:51:25: Enter state menu_login
+15:51:25: Loading settings from C:/Users/iago_/AppData/Local/Programs/PokeXGames/.lam 
+15:51:25: Settings loaded (39.32 ms) 
+15:51:26: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/.lam 
+15:51:26: Settings saved (16.92 ms) 
+15:51:26: Stopping with code 0... 
+15:51:26: Leave state menu_login
+15:51:26: Unloaded module game_look 
+15:51:26: Unloaded module game_hotkeys 
+15:51:26: Unloaded module game_customization 
+15:51:26: Unloaded module discord 
+15:51:26: Unloaded module game_mtsilver 
+15:51:26: Unloaded module game_collection 
+15:51:26: Unloaded module game_localplayer 
+15:51:26: Unloaded module game_creature 
+15:51:26: Unloaded module game_join_dungeon 
+15:51:26: Unloaded module game_gamepass 
+15:51:26: Unloaded module game_nightmare_gauntlet 
+15:51:26: Unloaded module game_groupcooldown 
+15:51:26: Unloaded module game_cinematics 
+15:51:26: Unloaded module game_community 
+15:51:26: Unloaded module game_report 
+15:51:26: Unloaded module game_image 
+15:51:26: Unloaded module game_sounds 
+15:51:26: Unloaded module game_shaders 
+15:51:26: Unloaded module game_twitch 
+15:51:26: Unloaded module game_nightmare 
+15:51:26: Unloaded module game_party 
+15:51:26: Unloaded module game_lugia_fortress 
+15:51:26: Unloaded module game_login_rewards 
+15:51:26: Unloaded module game_improvedduel 
+15:51:26: Unloaded module game_confirmation 
+15:51:26: Unloaded module game_calendar 
+15:51:26: Unloaded module game_brotherhood 
+15:51:26: Unloaded module game_worldcup_album 
+15:51:26: Unloaded module game_battlegrounds 
+15:51:26: Unloaded module game_tg 
+15:51:26: Unloaded module game_duel 
+15:51:26: Unloaded module game_warning_system 
+15:51:26: Unloaded module game_tower 
+15:51:26: Unloaded module game_safe 
+15:51:26: Unloaded module game_mail 
+15:51:26: Unloaded module game_management 
+15:51:26: Unloaded module game_poll 
+15:51:26: Unloaded module game_poke_album 
+15:51:26: Unloaded module game_picklock 
+15:51:26: Unloaded module game_dungeon 
+15:51:26: Unloaded module game_computer 
+15:51:26: Unloaded module game_chronometer 
+15:51:26: Unloaded module game_catch 
+15:51:26: Unloaded module game_berryinfo 
+15:51:26: Unloaded module game_story 
+15:51:26: Unloaded module game_depot 
+15:51:26: Unloaded module game_hints 
+15:51:26: Unloaded module game_arena 
+15:51:26: Unloaded module game_guild 
+15:51:26: Unloaded module game_textwindow 
+15:51:26: Unloaded module game_slotmachine 
+15:51:26: Unloaded module game_house_floor 
+15:51:26: Unloaded module game_house 
+15:51:26: Unloaded module game_crafting 
+15:51:26: Unloaded module game_mentoring 
+15:51:26: Unloaded module game_tv 
+15:51:26: Unloaded module game_market 
+15:51:26: Unloaded module game_tutorial 
+15:51:26: Unloaded module game_usedballs 
+15:51:26: Unloaded module game_pokedex 
+15:51:26: Unloaded module game_playertrade 
+15:51:26: Unloaded module game_ruleviolation 
+15:51:26: Saving minimap to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/minimap.otmm 
+15:51:27: Minimap saved (14.09 ms) 
+15:51:27: Unloaded module game_minimap 
+15:51:27: Unloaded module game_shop 
+15:51:27: Unloaded module game_profile 
+15:51:27: Unloaded module game_outfit 
+15:51:27: Unloaded module game_npcchat 
+15:51:27: Unloaded module game_npctrade 
+15:51:27: Unloaded module game_pokemoves 
+15:51:27: Unloaded module game_actionbar 
+15:51:27: Unloaded module game_pokemon_legacy 
+15:51:27: Unloaded module game_playerdeath 
+15:51:27: Unloaded module game_textmessage 
+15:51:27: Unloaded module game_battle 
+15:51:27: Unloaded module game_viplist 
+15:51:27: Unloaded module game_containers 
+15:51:27: Unloaded module game_questlog 
+15:51:27: Unloaded module game_pokemon 
+15:51:27: Unloaded module game_console 
+15:51:27: Unloaded module game_notification 
+15:51:27: Unloaded module game_topmenu 
+15:51:27: Unloaded module game_autoloot 
+15:51:27: Unloaded module game_resources 
+15:51:27: Unloaded module menu_streamstore 
+15:51:27: Unloaded module menu_game 
+15:51:27: Unloaded module menu_gamewatch 
+15:51:27: Unloaded module menu_watch 
+15:51:27: Unloaded module menu_updater 
+15:51:27: Unloaded module menu_community 
+15:51:27: Unloaded module menu_createcharacter 
+15:51:27: Unloaded module menu_characters 
+15:51:27: Unloaded module menu_createaccount 
+15:51:27: Unloaded module menu_news 
+15:51:27: Unloaded module menu_navbar 
+15:51:27: Unloaded module menu_login 
+15:51:27: Unloaded module menu_status 
+15:51:27: Unloaded module menu_background 
+15:51:27: Unloaded module stats 
+15:51:27: Unloaded module gameui 
+15:51:27: Unloaded module gamelib 
+15:51:27: Unloaded module menu_options 
+15:51:27: Unloaded module uikit 
+15:51:27: Unloaded module locales 
+15:51:27: Unloaded module scenelib 
+15:51:27: Unloaded module uilib 
+15:51:27: Unloaded module netlib 
+15:51:27: Unloaded module stdlib 
+15:51:27: Unloaded module loading 
+15:51:27: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/.lam 
+15:51:27: Settings saved (15.76 ms) 
+15:51:27: Terminating... 
+15:51:27: Saving settings to C:/Users/iago_/AppData/Local/Programs/PokeXGames/mydata/settings.otml 
+15:51:27: Settings saved (3.27 ms) 
+15:51:27: LEAKED lua references: 1 
