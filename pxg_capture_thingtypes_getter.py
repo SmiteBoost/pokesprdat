@@ -130,7 +130,7 @@ if (mod === null) {
                 this.captureSequence = eventCount;
                 this.manager = this.context.rcx;
                 this.category = this.context.rdx.toUInt32() & 0xff;
-                this.threadId = Process.getCurrentThreadId();
+                // InvocationContext.threadId is a read-only Frida property.
             },
             onLeave(retval) {
                 if (this.captureSequence === undefined) return;
