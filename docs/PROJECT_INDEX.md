@@ -70,3 +70,8 @@ The Frida probe hooks the verified parser entry RVA `0x28ECD0`; decode its first
 - [Partial SPR workflow](../.github/workflows/pxg-build-partial-spr.yml)
 
 Check the current branch head and workflow run status before relying on an artifact; workflow run IDs and output manifests are recorded in the rolling status file.
+
+## Runtime ThingType pointer inventory
+
+- [getThingTypes attempt-3 pointer inventory and duplicate-placeholder analysis](../Saidas/pxg_getthingtypes_runtime_attempt3_findings_20261223.md)
+- [Runtime pointer-array audit](../Saidas/pxg_getthingtypes_runtime_pointer_array_audit_20261223.md)
