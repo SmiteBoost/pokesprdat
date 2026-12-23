@@ -6,7 +6,7 @@ Raw capture: `Saidas/pxg_getthingtypes_runtime_capture_attempt4.jsonl`
 
 ## Result
 
-**Strong runtime confirmation that the category vector index is stored as the ThingType ID.** The attempt-4 capture contains 86 bounded object samples: Item 22, Creature 22, Effect 22, Missile 20? Correction: exact counts are Item 22, Creature 22, Effect 22, Missile 21 from the JSONL; all samples have 256 readable bytes and no read errors.
+**Strong runtime confirmation that the category vector index is stored as the ThingType ID.** The attempt-4 capture contains 87 bounded object samples: Item 22, Creature 22, Effect 22, Missile 21; all samples have 256 readable bytes and no read errors.
 
 For ordinary (non-shared-placeholder) objects, the first 0x28 bytes consistently expose:
 - offset `0x1C`: 32-bit category enum
@@ -22,7 +22,7 @@ Little-endian values at these offsets match the expected category and sampled ve
 | Missile | 20 | 0 | 0 |
 | **Total** | **75** | **0** | **0** |
 
-The remaining 11 samples reference the shared placeholder pointer at Item indices 0..99 and index 0 of the other categories. Its memory does not follow the ordinary ThingType field pattern at these offsets, so it must be treated as a special sentinel and excluded from the ID-field comparison.
+The remaining 12 samples reference the shared placeholder pointer at Item indices 0..99 and index 0 of the other categories. Its memory does not follow the ordinary ThingType field pattern at these offsets, so it must be treated as a special sentinel and excluded from the ID-field comparison.
 
 ## Important exact interpretation
 
