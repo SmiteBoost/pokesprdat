@@ -130,7 +130,6 @@ if (mod === null) {
                 this.captureSequence = eventCount;
                 this.manager = this.context.rcx;
                 this.category = this.context.rdx.toUInt32() & 0xff;
-                // InvocationContext.threadId is a read-only Frida property.
             },
             onLeave(retval) {
                 if (this.captureSequence === undefined) return;
@@ -141,7 +140,7 @@ if (mod === null) {
                 send({
                     kind: 'getthingtypes_return',
                     sequence: this.captureSequence,
-                    thread_id: this.threadId,
+                    thread_id: Process.getCurrentThreadId(),
                     category: this.category,
                     category_name: ['Item', 'Creature', 'Effect', 'Missile'][this.category],
                     manager_ptr: this.manager.toString(),
