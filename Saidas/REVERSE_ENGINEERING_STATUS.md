@@ -2253,3 +2253,16 @@ py pxg_capture_thingtypes_getter.py --process pxgme.exe --duration 300
 If the module is not detected, check the process name/PID. If Frida access is denied, close PXG and run PowerShell as Administrator. During the capture window, open the UI that initializes animation/effect/missile preview lists. Output: Saidas/pxg_getthingtypes_runtime_capture.jsonl.
 
 Next action after user capture: verify every return pointer equals manager + 0x60 + category*0x18, inspect the four 24-byte records without assuming STL layout, then use only the proven layout to dump element IDs. A log with no getter calls is not a successful inventory.
+
+
+---
+
+## First native getThingTypes Frida attempt: memory-read helper corrected (2026-12-23)
+
+User ran the new Frida probe and attached successfully to pxgme.exe PID 37900, but startup validation returned actual_signature: null; no hook was installed and no getter calls were collected.
+
+Diagnosis: the probe swallowed a memory-read exception and returned null because it called Memory.readByteArray(address, count). The current Frida JavaScript API documents this as address.readByteArray(count) on NativePointer. The helper now uses the NativePointer API and returns explicit diagnostics (module base/size, signature address, containing memory range/protection, bytes read, and exception text).
+
+Corrected script commit: ca12f16a98a6497033ec875c19327f69b55d30dd.
+
+This first failed capture does not show a client-binary mismatch. Wait for the next user log before changing RVA 0x285070 or the verified signature. Required next output is either ready followed by getthingtypes_return events, or the expanded read_diagnostic that identifies why memory could not be read.
