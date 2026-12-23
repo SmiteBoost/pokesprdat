@@ -150,3 +150,25 @@ The new successful scan, [workflow run 51401509241](https://github.com/SmiteBoos
 - Its native type is `ThingTypeManager(ThingCategory) -> const vector<shared_ptr<ThingType>>&`.
 
 This confirms the exact native Lua binding, beyond the earlier LuaJIT call site and PE type signature. The bound object at RVA `0x285070` has not yet been decoded, and the collection's runtime contents / per-ID categories remain unknown. The detailed instruction-level evidence and artifact provenance are in `Saidas/pxg_getthingtypes_native_registration_audit_20261223.md`.
+
+
+---
+
+## Correction and practical runtime capture path (2026-12-23)
+
+The native getter implementation has now been resolved in Saidas/pxg_getthingtypes_getter_implementation_20261223.md. RVA 0x285070 is executable code, not a bound-method data object. The function returns a reference to one of four category vectors at offsets 0x60, 0x78, 0x90, and 0xA8 from the manager.
+
+A Lua terminal is not assumed to be available in the retail PXG client. The repository now provides pxg_capture_thingtypes_getter.py, a read-only Frida probe that:
+
+- checks the audited PE module size and a 20-byte code signature before hooking;
+- captures the manager pointer, category argument and returned vector-reference address;
+- snapshots the four adjacent 24-byte category vector records (0x60 bytes total) without assuming their internal STL layout.
+
+Run it from the repository root after starting PXG:
+
+~~~powershell
+py -m pip show frida
+py pxg_capture_thingtypes_getter.py --process pxgme.exe --duration 300
+~~~
+
+While attached, open the client UI that initializes animation/effect/missile preview lists. Send Saidas/pxg_getthingtypes_runtime_capture.jsonl for analysis. The first capture is a raw container snapshot, not yet a decoded list of ThingType IDs. The vector layout must be verified before reading its element pointers.
