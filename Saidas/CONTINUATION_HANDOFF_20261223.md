@@ -1,5 +1,16 @@
 # PXG SPR/DAT continuation handoff
 
+## CI run for native ThingType inventory pipeline
+
+GitHub Actions run #18 succeeded (run ID `51446908154`, commit `c055eeaf8529a063d0e91e0aaae1b49cda6ccd5a`). It compiled both new scripts, passed the ID inventory self-test, generated the full inventory and KDAT/native Item candidate crosswalk, and completed the later native KDAT audit stages. Artifact `pxg-native-thingtype-id-crosswalk` (ID `17709942807`) contains the generated outputs.
+
+Run: https://github.com/SmiteBoost/pokesprdat/actions/runs/51446908154
+
+CI confirms reproducibility only; the KDAT-to-ThingType identity/category join remains a candidate.
+
+---
+
+
 Committed generated crosswalk outputs for the 2,966 KDAT object rows: `Saidas/pxg_kdat_native_item_id_candidate_crosswalk_20261223.csv` and `Saidas/pxg_kdat_native_item_id_candidate_crosswalk_summary_20261223.json`. Preserve candidate-only interpretation; both category and object identity proof flags remain zero.
 
 ---
