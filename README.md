@@ -40,6 +40,21 @@ py pxg_capture_thingtype_runtime.py --duration 180
 
 The JSONL output is written under `Saidas/`. Review the trace before changing hook offsets or inferring argument meanings.
 
+
+## Runtime capture: native getThingTypes category vectors
+
+The retail PXG client may not expose an interactive Lua terminal. Do not assume that a normal in-game "Console" or chat panel can execute Lua. Use the read-only Frida probe instead:
+
+1. Open PXG and enter the game world.
+2. In PowerShell at the repository root, verify Frida is installed with py -m pip show frida. If it is missing, install the tested version with py -m pip install frida==17.5.1.
+3. Run py pxg_capture_thingtypes_getter.py --process pxgme.exe --duration 300.
+4. While the probe is attached, open the PXG interface that loads the animation/effect/missile preview lists. The hook validates the exact native code signature before attaching.
+5. Send Saidas/pxg_getthingtypes_runtime_capture.jsonl back for analysis.
+
+If more than one PXG process is open, obtain its PID with Get-Process pxgme and pass --pid <PID>. If attachment is denied, close PXG and retry PowerShell as Administrator.
+
+This first capture records the native manager pointer, category, returned vector-reference pointer, and all four 24-byte vector-member records (0x60 bytes total). It deliberately does not decode vector elements until the concrete container layout is independently verified. A log with zero getter calls means the required UI path was not triggered; it is not a successful category dump.
+
 ## Working rules
 
 - Re-check the live `main` head before every write: multiple sessions may work in this repository.
