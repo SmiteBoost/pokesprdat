@@ -76,11 +76,14 @@ Do not use event order alone. Match the captured byte window to the raw KDAT byt
 - The artifact's `xref_functions.json` contains the complete parser disassembly at RVA `0x28ECD0` and the called reader helper at RVA `0x470070`.
 - The same artifact records 185 ThingType switch cases and 45,151 PE runtime-function entries.
 
-## Next implementation
+## Implementation status and next action
 
-Update `pxg_capture_thingtype_runtime.py` to emit the named parser arguments and InputMessage state above, including a bounded byte window at the current cursor and post-return validation of `ThingType+0x1C` / `ThingType+0x20`. Use a new attempt-specific JSONL output path; do not overwrite existing raw captures.
+The implementation is now committed:
+- `pxg_capture_thingtype_runtime.py` captures the named parser arguments, caller, InputMessage wrapper/state, a bounded cursor byte window, and post-return ThingType category/ID fields.
+- `pxg_analyze_thingtype_parser_capture.py` pairs enter/leave events, validates post-return fields and cursor movement, and searches the captured fast-path window in `assets/things/things.kdat`. It reports unique/ambiguous match counts, source offsets, candidate buffer-base offsets, and the KDAT SHA-256.
+- The parser ABI/cursor probe and analyzer self-tests passed Python workflow #29 (`51449797242`). The follow-up exact KDAT byte-window matcher was added in commit `35d7472d8f20520b97e37df7b3ba3c1ea0c75468`; workflow #32 (`51450323854`) is pending.
 
-A successful capture should include multiple parser events and at least one unique byte-window match to the decrypted KDAT buffer before claiming an object crosswalk. The resulting CSV must preserve source offsets, category, ID, destination pointer, cursor positions, match count and confidence.
+Next action: collect one fresh runtime capture using a new attempt-specific JSONL path. A production crosswalk still requires a unique KDAT byte-window match inside a validated physical segment, consistent cursor progression, matching post-return ThingType fields, and no conflicting assignments. Preserve the raw capture unchanged.
 
 ## Limits
 
