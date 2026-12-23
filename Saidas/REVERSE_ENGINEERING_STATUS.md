@@ -27,7 +27,7 @@ New report: `Saidas/pxg_thingtype_parser_input_cursor_20261223.md`.
 
 The Frida probe now records named parser arguments, InputMessage state and bytes at the current cursor, then records cursor-after and ThingType fields after return. The analyzer was corrected to use the parser ABI arguments; legacy RCX entry snapshots are explicitly marked unverified because the prologue has not yet written `+0x1C/+0x20` when the entry hook fires.
 
-Probe: `pxg_capture_thingtype_runtime.py`; analyzer: `pxg_analyze_thingtype_parser_capture.py`. CI verification of the latest probe/analyzer commits is pending.
+Probe: `pxg_capture_thingtype_runtime.py`; analyzer: `pxg_analyze_thingtype_parser_capture.py`. The probe/analyzer ABI and cursor self-tests passed Python workflow [#29 / 51449797242](https://github.com/SmiteBoost/pokesprdat/actions/runs/51449797242). A follow-up in commit `35d7472d8f20520b97e37df7b3ba3c1ea0c75468` now searches captured cursor windows against the decrypted KDAT bytes, reporting unique/ambiguous offsets and the inferred buffer-base offset; its expanded self-test/workflow [#32 / 51450323854](https://github.com/SmiteBoost/pokesprdat/actions/runs/51450323854) is pending.
 
 ## Expanded native direct-reader KDAT candidate scan (2026-12-23)
 
