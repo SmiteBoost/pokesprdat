@@ -185,3 +185,16 @@ User steps:
 If multiple processes are detected, use Get-Process pxgme and pass --pid <PID>. On access denied, close PXG and rerun PowerShell as Administrator.
 
 The probe validates the exact 20-byte getter instruction signature before hooking RVA 0x285070; it refuses to hook if the signature differs. The reported Frida module size is informational only and is not compared with the raw PE file size. Each event records RCX/manager, DL/category, RAX/returned vector reference, and a raw 0x60-byte snapshot of all four adjacent vector-member records. No STL vector field order or ThingType IDs are assumed. If no getter calls occur, repeat while triggering the relevant UI; a zero-event log is not a valid inventory.
+
+
+---
+
+## Frida signature-read bugfix after first user run (2026-12-23)
+
+The user's first run attached to PID 37900 but emitted fatal Native getter code signature mismatch with actual_signature: null. This was not evidence that the getter RVA or the user's binary was incompatible: the probe's memory-read helper swallowed its own exception and returned null.
+
+The helper used Memory.readByteArray(address, count). Current Frida JavaScript API documents byte-array reads on the NativePointer instance (address.readByteArray(count)). The probe has been corrected to use that API and now includes a structured read diagnostic (address, containing range, protection, bytes read, and exception text) in any signature failure.
+
+New script commit: ca12f16a98a6497033ec875c19327f69b55d30dd.
+
+User should download the updated script from the canonical main branch and rerun. Do not change the getter RVA or expected 20-byte signature unless the new diagnostic returns actual bytes that differ from the audited artifact. The prior log had no ready event and no getter events; it contains no runtime inventory.
