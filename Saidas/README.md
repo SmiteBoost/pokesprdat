@@ -1,0 +1,27 @@
+# Saidas — evidence and generated outputs
+
+This is the canonical location for PXG reverse-engineering evidence. The existing tree is intentionally kept stable because multiple sessions, scripts and workflows may reference historical paths.
+
+## Content classes
+
+- **Raw captures:** Frida JSONL, call stacks, disassembly dumps, native memory captures and resource snapshots. Treat these as immutable.
+- **Derived data:** CSV/JSON inventories, crosswalks, histograms, manifests and validation summaries. Each should identify its source capture and generating script.
+- **Reports:** Markdown findings with evidence, confidence, limitations, reproduction commands and next action.
+- **Build artifacts:** partial/final SPR or DAT candidates plus independent validation output. Structural validity alone does not make an artifact final.
+
+## Current navigation
+
+1. [Rolling reverse-engineering status](REVERSE_ENGINEERING_STATUS.md)
+2. [Continuation handoff](CONTINUATION_HANDOFF_20261223.md)
+3. [Final SPR/DAT blockers and execution plan](FINAL_DAT_SPR_BLOCKERS_AND_EXECUTION_PLAN_20261223.md)
+4. [Repository structure and migration policy](../docs/REPOSITORY_STRUCTURE.md)
+5. [Project evidence index](../docs/PROJECT_INDEX.md)
+
+## Rules for new files
+
+- Use the prefix pxg_ and a descriptive subject; add YYYYMMDD to dated reports and datasets.
+- New raw captures should go under captures/<topic>/<attempt>/ when a workflow is ready to use that layout.
+- New normalized datasets should go under data/<topic>/; new reports under reports/; new candidate builds under builds/<target>/<build-id>/.
+- Do not move legacy files until every script, workflow, documentation link and parallel session reference has been audited.
+- Do not delete or replace raw evidence as a cleanup operation. Preserve original bytes and create derived files separately.
+- Record input hashes, command line, tool version, output hashes and validation result for generated artifacts.
