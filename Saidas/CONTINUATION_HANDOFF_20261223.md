@@ -165,3 +165,23 @@ Evidence: run 51419490163, artifact ID 17700351800; full report Saidas/pxg_getth
 5. Correlate the captured ThingType IDs with the KDAT/KIDX evidence only after validating the runtime dump.
 
 Still unresolved: vector contents/IDs, per-ID categories, vector field layout, KDAT object/group → ThingType mapping, and the final mutually compatible SPR/DAT pair. The partial SPR is still not final.
+
+
+---
+
+## Practical user-side step: capture getThingTypes without a Lua console (2026-12-23)
+
+Do not ask the user to open a Lua terminal in the retail PXG client; its availability has not been established. A normal game console/chat interface is not sufficient evidence that arbitrary Lua can be executed.
+
+New read-only probe: pxg_capture_thingtypes_getter.py.
+
+User steps:
+1. Open PXG and enter the game world.
+2. In PowerShell at repository root, run py -m pip show frida. Install only if absent: py -m pip install frida==17.5.1.
+3. Run py pxg_capture_thingtypes_getter.py --process pxgme.exe --duration 300.
+4. During the capture window, open the UI path that initializes the animation/effect/missile preview lists.
+5. Send Saidas/pxg_getthingtypes_runtime_capture.jsonl.
+
+If multiple processes are detected, use Get-Process pxgme and pass --pid <PID>. On access denied, close PXG and rerun PowerShell as Administrator.
+
+The probe validates module size 20,762,624 and the exact 20-byte getter instruction signature before hooking RVA 0x285070; it refuses to hook if either check fails. Each event records RCX/manager, DL/category, RAX/returned vector reference, and a raw 0x60-byte snapshot of all four adjacent vector-member records. No STL vector field order or ThingType IDs are assumed. If no getter calls occur, repeat while triggering the relevant UI; a zero-event log is not a valid inventory.
