@@ -61,6 +61,72 @@ function ptrText(value) {
     try { return value.toString(); } catch (e) { return null; }
 }
 
+function safeReadU8(address, offset) {
+    try { return address.add(offset).readU8(); } catch (e) { return null; }
+}
+
+function safeReadU32(address, offset) {
+    try { return address.add(offset).readU32(); } catch (e) { return null; }
+}
+
+function safeReadPointer(address, offset) {
+    try { return address.add(offset).readPointer(); } catch (e) { return null; }
+}
+
+function inspectInputMessage(wrapper, dumpBytes) {
+    const result = {
+        wrapper_ptr: ptrText(wrapper),
+        input_message_ptr: null,
+        mode_flag: null,
+        cursor: null,
+        buffer_length: null,
+        data_ptr: null,
+        current_data_ptr: null,
+        remaining_bytes: null,
+        alternate_reader_ptr: null,
+        input_message_header_hex: null,
+        bytes_at_cursor_hex: null,
+        error: null
+    };
+    try {
+        if (wrapper.isNull()) {
+            result.error = 'null InputMessage wrapper';
+            return result;
+        }
+        const inputMessage = wrapper.readPointer();
+        if (inputMessage.isNull()) {
+            result.error = 'wrapper contains null InputMessage pointer';
+            return result;
+        }
+        result.input_message_ptr = inputMessage.toString();
+        result.mode_flag = safeReadU8(inputMessage, 0x4d);
+        result.cursor = safeReadU32(inputMessage, 0x48);
+        result.buffer_length = safeReadU32(inputMessage, 0x50);
+        const dataPointer = safeReadPointer(inputMessage, 0x58);
+        const alternateReader = safeReadPointer(inputMessage, 0x40);
+        result.data_ptr = dataPointer === null ? null : dataPointer.toString();
+        result.alternate_reader_ptr = alternateReader === null ? null : alternateReader.toString();
+        result.input_message_header_hex = hexBytes(inputMessage, 0x60);
+
+        if (result.cursor !== null && result.buffer_length !== null &&
+            result.buffer_length >= result.cursor) {
+            result.remaining_bytes = result.buffer_length - result.cursor;
+        }
+        if (result.mode_flag === 0 && dataPointer !== null && !dataPointer.isNull() &&
+            result.remaining_bytes !== null) {
+            const current = dataPointer.add(result.cursor);
+            result.current_data_ptr = current.toString();
+            const count = Math.min(dumpBytes, result.remaining_bytes);
+            if (count > 0)
+                result.bytes_at_cursor_hex = hexBytes(current, count);
+        }
+        return result;
+    } catch (e) {
+        result.error = e.message || String(e);
+        return result;
+    }
+}
+
 const mod = Process.findModuleByName('pxgme.exe');
 if (mod === null) {
     send({kind: 'fatal', error: 'Module pxgme.exe not found'});
@@ -87,6 +153,14 @@ if (mod === null) {
             const r8 = c.r8;
             const r9 = c.r9;
             const rsp = c.rsp;
+            const inputBefore = inspectInputMessage(r9, Math.min(DUMP_BYTES, 0x100));
+
+            this.captureSequence = eventCount;
+            this.thingTypePointer = rcx;
+            this.thingTypeId = rdx.toUInt32();
+            this.thingTypeCategory = r8.toUInt32() & 0xff;
+            this.inputMessageWrapper = r9;
+            this.inputBefore = inputBefore;
 
             send({
                 kind: 'thingtype_parser_enter',
@@ -95,6 +169,14 @@ if (mod === null) {
                 pc: ptrText(c.rip),
                 return_address: ptrText(this.returnAddress),
                 rsp: ptrText(rsp),
+                parser_arguments: {
+                    thingtype_pointer: ptrText(rcx),
+                    thingtype_id: this.thingTypeId,
+                    category_enum: this.thingTypeCategory,
+                    input_message_wrapper: ptrText(r9),
+                    input_message_pointer: inputBefore.input_message_ptr
+                },
+                input_message_before: inputBefore,
                 args: {
                     rcx: ptrText(rcx),
                     rdx: ptrText(rdx),
@@ -108,6 +190,38 @@ if (mod === null) {
                     r9: hexBytes(r9, Math.min(DUMP_BYTES, 0x40)),
                     stack_args: hexBytes(rsp.add(0x28), 0x60)
                 }
+            });
+        },
+        onLeave(retval) {
+            if (this.captureSequence === undefined) return;
+            let categoryField = null;
+            let idField = null;
+            let objectMemoryAfter = null;
+            try {
+                categoryField = this.thingTypePointer.add(0x1c).readU32();
+                idField = this.thingTypePointer.add(0x20).readU32();
+                objectMemoryAfter = hexBytes(this.thingTypePointer, 0x30);
+            } catch (e) {
+                objectMemoryAfter = null;
+            }
+            const inputAfter = inspectInputMessage(
+                this.inputMessageWrapper, Math.min(DUMP_BYTES, 0x100)
+            );
+            send({
+                kind: 'thingtype_parser_leave',
+                sequence: this.captureSequence,
+                thread_id: Process.getCurrentThreadId(),
+                thingtype_pointer: ptrText(this.thingTypePointer),
+                thingtype_id_argument: this.thingTypeId,
+                category_argument: this.thingTypeCategory,
+                category_field_after: categoryField,
+                id_field_after: idField,
+                category_matches_argument: categoryField === this.thingTypeCategory,
+                id_matches_argument: idField === this.thingTypeId,
+                object_memory_after_hex: objectMemoryAfter,
+                return_value: ptrText(retval),
+                input_message_before: this.inputBefore,
+                input_message_after: inputAfter
             });
         }
     });
