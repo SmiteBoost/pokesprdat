@@ -205,3 +205,32 @@ User should download the updated script from the canonical main branch and rerun
 ## Frida InvocationContext threadId assignment fix (2026-12-23)
 
 The user's second run passed native signature validation and hit the getter: category Creature (1), with RAX matching manager + 0x60 + 1*0x18. The runtime then emitted TypeError: no setter for property from the probe's onEnter callback. Cause: the script assigned to Frida's built-in read-only InvocationContext.threadId property. The latest probe avoids this field entirely and records the callback thread using Process.getCurrentThreadId(). The successful category=1 event in the user's output is a valid observation despite the callback error. New script commit: 2c03f4874fc794bf0e7e2694c8395f6bf95bbacd. Download latest script and rerun to collect all calls without the callback exception.
+
+
+---
+
+## New runtime evidence: all four category vector headers captured
+
+User's first successful getter event confirms category Creature (1), manager RCX 0x7FF76BDD6C40 and returned reference RAX 0x7FF76BDD6CB8; the static formula manager + 0x78 matches exactly.
+
+The same event yields these 24-byte vector-header triples and element counts at an 8-byte stride: Item 70,401; Creature 11,421; Effect 6,544; Missile 791; total 89,157. In all four vectors, end equals capacity_end. Full address-level table and raw header-block hash are in Saidas/pxg_getthingtypes_runtime_pointer_inventory_20261223.md.
+
+A previous arithmetic value of Creature 11,445 / total 89,181 was an arithmetic mistake. Use the corrected 11,421 / 89,157 numbers.
+
+The native type signature is vector<stdext::shared_object_ptr<ThingType>>. The upstream OTClient reference class stores one T* member; Microsoft's STL vector representation uses three pointers (begin/end/capacity). The eight-byte element stride is strongly supported but should be validated from the next process-memory capture.
+
+### Next user capture
+
+The new probe version now exports all four raw element pointer arrays as one getthingtypes_inventory JSONL event after validating the readable memory regions. Run from the PXG install directory or repository root:
+
+~~~powershell
+py pxg_capture_thingtypes_getter.py --process pxgme.exe --duration 300 --output Saidas/pxg_getthingtypes_runtime_capture_attempt3.jsonl
+~~~
+
+During the five-minute window, open the animation/effect/missile preview UI. Then run:
+
+~~~powershell
+py pxg_analyze_getthingtypes_runtime_capture.py --input Saidas/pxg_getthingtypes_runtime_capture_attempt3.jsonl
+~~~
+
+Send the JSONL and/or the generated getthingtypes_object_pointers.csv plus summary JSON. These rows will be native object addresses, not ThingType numeric IDs. Next agent must inspect the ThingType object layout/ID field and only then join to KDAT/KIDX. Do not equate vector index with final DAT ID.

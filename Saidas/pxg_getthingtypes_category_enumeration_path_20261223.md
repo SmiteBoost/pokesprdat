@@ -172,3 +172,30 @@ py pxg_capture_thingtypes_getter.py --process pxgme.exe --duration 300
 ~~~
 
 While attached, open the client UI that initializes animation/effect/missile preview lists. Send Saidas/pxg_getthingtypes_runtime_capture.jsonl for analysis. The first capture is a raw container snapshot, not yet a decoded list of ThingType IDs. The vector layout must be verified before reading its element pointers.
+
+
+---
+
+## First live vector-header capture and derived category counts (2026-12-23)
+
+The user's Frida run passed native code-signature validation and returned successfully from getThingTypes(Creature). Runtime proof:
+- Manager pointer: 0x7FF76BDD6C40.
+- Returned vector-reference pointer: 0x7FF76BDD6CB8.
+- Expected manager + 0x60 + 1*0x18: 0x7FF76BDD6CB8.
+- The formula comparison was true.
+
+The 96-byte memory snapshot contains four consecutive three-pointer headers (begin, end, capacity_end), consistent with Microsoft's STL vector layout. The native element type is stdext::shared_object_ptr<ThingType>; its OTClient reference implementation stores one T* member. This supports eight-byte elements in the 64-bit PXG process.
+
+| Category | Data bytes | 8-byte elements |
+|---|---:|---:|
+| Item | 563,208 | 70,401 |
+| Creature | 91,368 | 11,421 |
+| Effect | 52,352 | 6,544 |
+| Missile | 6,328 | 791 |
+| Total | 713,256 | 89,157 |
+
+All four captured capacity_end pointers equal end. An earlier arithmetic note said Creature 11,445 / total 89,181; this is corrected to 11,421 / 89,157.
+
+The extended Frida probe now exports the actual pointer-array bytes between begin and end. This is the next required capture; the first event has only vector headers and does not disclose numeric IDs.
+
+See Saidas/pxg_getthingtypes_runtime_pointer_inventory_20261223.md.
