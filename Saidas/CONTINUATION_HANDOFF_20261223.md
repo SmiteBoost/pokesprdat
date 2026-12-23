@@ -1,5 +1,10 @@
 # PXG SPR/DAT continuation handoff
 
+Committed generated crosswalk outputs for the 2,966 KDAT object rows: `Saidas/pxg_kdat_native_item_id_candidate_crosswalk_20261223.csv` and `Saidas/pxg_kdat_native_item_id_candidate_crosswalk_summary_20261223.json`. Preserve candidate-only interpretation; both category and object identity proof flags remain zero.
+
+---
+
+
 ## KDAT/clientid to native Item range check (2026-12-23)
 
 A new deterministic crosswalk builder checks the existing candidate KDAT object-index == OldClientId join through the verified clientid.klua map against the live native Item vector. All 2,834 mapped KDAT new/server IDs fall inside the ordinary native Item index range 100–70,400 (zero outside); the clientid map remains one-to-one. This is only numeric range consistency. It does not prove KDAT-object-to-ThingType identity or category assignment; CSV flags both as unproven.
