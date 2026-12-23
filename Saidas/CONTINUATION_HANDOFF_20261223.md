@@ -1,3 +1,8 @@
+## CI run #19 — full client-ID range validation passed
+
+Run `51447230859` completed successfully: https://github.com/SmiteBoost/pokesprdat/actions/runs/51447230859. The builder now checks all 51,242 new/server IDs against native Item ordinary range 100–70,400; 51,242/51,242 fit, zero outside. The 2,834 KDAT candidate rows also all fit. This is only numeric range consistency, not proof of category or KDAT-object-to-ThingType identity. Artifact `pxg-native-thingtype-id-crosswalk` ID `17710838255`.
+
+---
 # PXG SPR/DAT continuation handoff
 
 ## Final SPR/DAT execution roadmap
