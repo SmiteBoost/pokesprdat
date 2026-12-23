@@ -2383,3 +2383,10 @@ The new raw capture `Saidas/pxg_getthingtypes_runtime_capture_attempt4.jsonl` in
 - Added `Saidas/README.md` as a directory-level index for raw captures, derived datasets, reports and build artifacts. The root README now links to it.
 - The repository structure policy remains additive: do not bulk-move the 74 root files or the large historical `Saidas/` tree until all imports, `Path(__file__)` assumptions, workflow paths, docs and parallel-session references have been migrated and tested. Existing paths are intentionally preserved; this is a safety decision, not an incomplete cleanup.
 - Fixed `pxg_capture_thingtype_runtime.py` to use Frida's `NativePointer.readByteArray(count)` method (`address.readByteArray(count)`) rather than the legacy `Memory.readByteArray(address, count)` call. Commit: `5ba365ab79e238c5aefc046169a53a719912dffa`. This is a code-level API correction; no new runtime capture has been collected yet.
+
+
+## Automated native ThingType field audit (2026-12-23)
+
+The attempt-4 runtime capture is now covered by a deterministic analyzer audit. `pxg_analyze_getthingtypes_runtime_capture.py` reads U32 category at object offset `0x1C` and U32 ID at `0x20`, excludes the repeated cross-category pointer as a shared-sentinel candidate, and exports `getthingtypes_object_field_audit.csv`. The attempt-4 evidence has 87 snapshots: 75 ordinary samples, 12 shared-sentinel candidate samples, zero unreadable samples, zero category mismatches and zero ID/index mismatches. The new report is `Saidas/pxg_getthingtypes_runtime_attempt4_field_audit_20261223.md`.
+
+The Python Actions workflow now runs the analyzer on the tracked attempt-4 capture and asserts those counts before uploading the generated audit with the native ThingType crosswalk artifact. Workflow change commit: `e4b410563473ad2a28470da05ca91b2fbdd0969b`; analyzer commit: `195953f2fc73d78b85ccaa985812d8d6084c58c3`; report commit: `99d619c6e170f7eb8572218803a6b03deb595d5f`. This remains sample-level object-layout validation, not proof of KDAT object/group ownership or a final DAT mapping.
