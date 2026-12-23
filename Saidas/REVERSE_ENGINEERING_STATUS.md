@@ -2196,3 +2196,36 @@ Successful native CI run #21 / `51401509241` resolves the plural getter's actual
 Added `pxg_audit_getthingtypes_binding_target.py`. It validates the exact `g_things:getThingTypes` registration pattern in the pinned PE, re-derives the bound object RVA `0x285070`, exports 64 raw bytes and classifies QWORD candidates against the PE image and runtime-function table. This may reveal the actual member-function target or prove that the wrapper stores a more complex object; raw qwords are not interpreted as a function pointer without corroboration.
 
 The native PE workflow now compiles, self-tests and runs this audit, then uploads the result folder. The Python syntax workflow runs the dependency-light self-test. Latest corrected-code native run: `51403288938`, commit `0574a12af549d2fb8842f7df5103e0c5d8176333`; result pending at checkpoint. Detailed rationale: `Saidas/pxg_getthingtypes_native_registration_audit_20261223.md`.
+
+
+---
+
+## Native getThingTypes implementation resolved; prior bound-object hypothesis corrected (2026-12-23)
+
+The native PE artifact from successful run https://github.com/SmiteBoost/pokesprdat/actions/runs/51419490163, artifact ID 17700351800, establishes that RVA 0x285070 is executable code: the implementation of ThingTypeManager::getThingTypes(ThingCategory). It is not a static bound-method object. This supersedes the previous status/handoff text describing a 64-byte object and QWORD pointer candidates.
+
+The getter validates categories 0..3 and returns a reference to one of four vector members using:
+
+~~~text
+return address = this + 0x60 + category * 0x18
+~~~
+
+| ThingCategory | Enum | Member offset |
+|---|---:|---:|
+| Item | 0 | 0x60 |
+| Creature | 1 | 0x78 |
+| Effect | 2 | 0x90 |
+| Missile | 3 | 0xA8 |
+
+Windows x64 ABI evidence: RCX holds the manager this pointer, DL the category, and RAX the returned vector-reference address. The four offsets and invalid-category branch are statically proven. The vector's internal STL layout, member contents, runtime ThingType IDs, and KDAT crosswalk are not.
+
+Reproducibility:
+- Corrected audit: pxg_audit_getthingtypes_binding_target.py.
+- Output names: getthingtypes_getter.json and getthingtypes_getter.md in Saidas/pxg_getthingtypes_binding_target_20261223/.
+- Full report: Saidas/pxg_getthingtypes_getter_implementation_20261223.md.
+- Native CI run: 51419490163, artifact 17700351800.
+- Artifact-reported PE raw SHA-1: 6e7bad969fdd98af9fc0a30ed44033da4d4714d2. Earlier notes cite a different value; do not assert binary identity without comparing raw bytes.
+
+Next step: capture the result of g_things:getThingTypes(category) after client initialization for all four valid categories, preserving all returned values. Alternatively, hook RVA 0x285070 and record RCX, DL and RAX. Do not parse vector internals until the concrete container ABI is established.
+
+This does not complete the category manifest and does not create a final compatible things.spr + things.dat pair.
