@@ -2266,3 +2266,10 @@ Diagnosis: the probe swallowed a memory-read exception and returned null because
 Corrected script commit: ca12f16a98a6497033ec875c19327f69b55d30dd.
 
 This first failed capture does not show a client-binary mismatch. Wait for the next user log before changing RVA 0x285070 or the verified signature. Required next output is either ready followed by getthingtypes_return events, or the expanded read_diagnostic that identifies why memory could not be read.
+
+
+---
+
+## Native getter reached in user process; Frida threadId write fixed (2026-12-23)
+
+User run attached to pxgme.exe, passed the exact native getter code signature check, and captured a Creature (category 1) return. Its return address matched manager + 0x60 + category*0x18, independently confirming the runtime object and static formula. Frida then emitted TypeError: no setter for property because the probe assigned to the built-in read-only InvocationContext.threadId field. Removed that assignment and retained the built-in threadId read in onLeave. The run yielded one useful event but is not a complete category inventory. Corrected script commit: 2c03f4874fc794bf0e7e2694c8395f6bf95bbacd. Next request: rerun updated script and collect events while opening the animation/effect/missile preview UI.
