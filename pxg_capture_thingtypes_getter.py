@@ -3,7 +3,7 @@
 
 This probe is read-only. It validates the target PE signature before hooking,
 then records the manager pointer, category, returned vector-reference address,
-the four vector headers, and their raw pointer arrays after validating readable bounds.
+the four vector headers, raw pointer arrays after validating readable bounds, and 0x100-byte samples from selected ThingType objects.
 It intentionally does not assume the vector's internal memory layout.
 """
 from __future__ import annotations
@@ -153,6 +153,42 @@ function captureVector(manager, category) {
         }
 
         result.elements_hex = bytesToHex(begin.readByteArray(byteLength));
+
+        // Capture a small set of object headers to identify the ThingType ID field.
+        const sampleCandidates = [
+            0, 1, 2, 3, 4, 5, 10, 50, 99, 100, 101, 102, 103,
+            255, 256, 257, 1000,
+            Math.floor(result.element_count * 0.25),
+            Math.floor(result.element_count * 0.5),
+            Math.floor(result.element_count * 0.75),
+            result.element_count - 2,
+            result.element_count - 1
+        ];
+        const sampleIndices = Array.from(new Set(sampleCandidates))
+            .filter(index => Number.isInteger(index) && index >= 0 && index < result.element_count)
+            .sort((a, b) => a - b);
+        result.object_samples = [];
+        for (const index of sampleIndices) {
+            try {
+                const objectPointer = begin.add(index * Process.pointerSize).readPointer();
+                const memory = inspectMemory(objectPointer, 0x100);
+                result.object_samples.push({
+                    index: index,
+                    object_pointer: objectPointer.toString(),
+                    object_memory_hex: memory.hex,
+                    object_memory_bytes: memory.bytes_read,
+                    object_memory_error: memory.error
+                });
+            } catch (e) {
+                result.object_samples.push({
+                    index: index,
+                    object_pointer: null,
+                    object_memory_hex: null,
+                    object_memory_bytes: 0,
+                    object_memory_error: e.message || String(e)
+                });
+            }
+        }
         return result;
     } catch (e) {
         result.error = e.message || String(e);

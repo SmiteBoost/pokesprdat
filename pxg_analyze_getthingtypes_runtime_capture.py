@@ -89,7 +89,24 @@ def load_inventory(path: Path) -> dict[str, Any]:
     return max(candidates, key=completeness)
 
 
-def analyze(inventory: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def collect_object_samples(inventory: dict[str, Any]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for vector in inventory.get("vectors", []):
+        category = vector.get("category_name", "unknown")
+        samples = vector.get("object_samples", [])
+        for sample in samples:
+            rows.append({
+                "category": category,
+                "index": sample.get("index"),
+                "object_pointer": sample.get("object_pointer"),
+                "object_memory_bytes": sample.get("object_memory_bytes"),
+                "object_memory_hex": sample.get("object_memory_hex"),
+                "object_memory_error": sample.get("object_memory_error"),
+            })
+    return rows
+
+
+def analyze(inventory: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]]]:
     vectors = inventory.get("vectors")
     if not isinstance(vectors, list) or len(vectors) != 4:
         raise ValueError("expected exactly four category vectors")
@@ -155,7 +172,16 @@ def analyze(inventory: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, A
             "The captured order is the native category vector order; it is not assumed to equal final Redemption DAT IDs.",
         ],
     }
-    return summary, rows
+    samples = collect_object_samples(inventory)
+    summary["object_sample_count"] = len(samples)
+    summary["object_sample_read_failures"] = sum(
+        1 for sample in samples
+        if sample.get("object_memory_error") or sample.get("object_memory_hex") is None
+    )
+    summary["interpretation_limit"].append(
+        "Object memory samples are bounded snapshots; they do not by themselves establish an ID field."
+    )
+    return summary, rows, samples
 
 
 def self_test() -> None:
@@ -166,12 +192,24 @@ def self_test() -> None:
                 "element_size": 8,
                 "element_count": 2,
                 "elements_hex": "7856341200000000efcdab9000000000",
+                "object_samples": [
+                    {
+                        "index": 0,
+                        "object_pointer": "0x12345678",
+                        "object_memory_hex": "aabb",
+                        "object_memory_bytes": 2,
+                        "object_memory_error": None,
+                    }
+                ],
             }
         ]
     }
     pointers = decode_vector(fixture["vectors"][0])
     if pointers != [0x12345678, 0x90ABCDEF]:
         raise ValueError("little-endian pointer decode self-test failed")
+    samples = collect_object_samples(fixture)
+    if len(samples) != 1 or samples[0]["object_memory_hex"] != "aabb":
+        raise ValueError("object sample collection self-test failed")
 
 
 def main() -> int:
@@ -188,7 +226,7 @@ def main() -> int:
             return 0
 
         inventory = load_inventory(args.input.resolve())
-        summary, rows = analyze(inventory)
+        summary, rows, samples = analyze(inventory)
         output_dir = args.output_dir.resolve()
         output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -204,10 +242,25 @@ def main() -> int:
             writer.writeheader()
             writer.writerows(rows)
 
+        samples_path = output_dir / "getthingtypes_object_samples.csv"
+        with samples_path.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(
+                handle,
+                fieldnames=[
+                    "category", "index", "object_pointer",
+                    "object_memory_bytes", "object_memory_hex", "object_memory_error",
+                ],
+            )
+            writer.writeheader()
+            writer.writerows(samples)
+
         print(json.dumps({
             "status": "PASS",
             "summary": str(summary_path),
             "csv": str(csv_path),
+            "object_samples_csv": str(samples_path),
+            "object_sample_count": len(samples),
+            "object_sample_read_failures": summary["object_sample_read_failures"],
             "category_total": summary["category_total"],
             "unique_non_null_object_pointers_across_categories":
                 summary["unique_non_null_object_pointers_across_categories"],
