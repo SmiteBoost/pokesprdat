@@ -341,3 +341,10 @@ The current probe `pxg_capture_thingtypes_getter.py` now records bounded 0x100-b
 Raw capture: `Saidas/pxg_getthingtypes_runtime_capture_attempt4.jsonl`. The capture contains 87 object samples, each 256 bytes successfully read. For 75 ordinary objects (excluding 12 sampled references to the shared placeholder), U32 at object offset `0x1C` matches the native ThingCategory enum, and U32 at offset `0x20` matches the sampled category-vector index. Zero mismatches across Item, Creature, Effect, Missile. This directly supports `ThingType.category = *(U32*)(object+0x1C)` and `ThingType.id = *(U32*)(object+0x20)` for ordinary objects. Full report: `Saidas/pxg_getthingtypes_runtime_attempt4_id_field_20261223.md`.
 
 Next: add a deterministic analyzer that validates the sampled offsets; then produce a full category-local ID inventory from the captured vectors while preserving the shared placeholder as a sentinel. Cross-check native serialization and KDAT/KIDX mapping before writing Redemption DAT. Do not claim final DAT/SPR completion from this field discovery alone.
+
+
+## Repository organization and parser-probe correction (2026-12-23)
+
+- Added `Saidas/README.md` as a directory-level index for raw captures, derived datasets, reports and build artifacts. The root README now links to it.
+- The repository structure policy remains additive: do not bulk-move the 74 root files or the large historical `Saidas/` tree until all imports, `Path(__file__)` assumptions, workflow paths, docs and parallel-session references have been migrated and tested. Existing paths are intentionally preserved; this is a safety decision, not an incomplete cleanup.
+- Fixed `pxg_capture_thingtype_runtime.py` to use Frida's `NativePointer.readByteArray(count)` method (`address.readByteArray(count)`) rather than the legacy `Memory.readByteArray(address, count)` call. Commit: `5ba365ab79e238c5aefc046169a53a719912dffa`. This is a code-level API correction; no new runtime capture has been collected yet.
