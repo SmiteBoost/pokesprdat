@@ -2239,7 +2239,7 @@ Added pxg_capture_thingtypes_getter.py so the runtime inventory can be captured 
 
 The probe:
 - attaches to pxgme.exe (or a supplied PID);
-- validates the expected module size (20,762,624 bytes) and a 20-byte instruction signature at RVA 0x28507A before installing the hook at RVA 0x285070;
+- validates a 20-byte instruction signature at RVA 0x28507A before installing the hook at RVA 0x285070; the Frida mapped-module size is logged only and is not compared with raw PE file size;
 - records the manager pointer (RCX), category (DL), returned vector-reference address (RAX), formula check, selected 24-byte member, and 0x60 bytes containing all four adjacent category-vector records;
 - avoids decoding the vector storage layout or element IDs until their ABI is independently confirmed.
 
