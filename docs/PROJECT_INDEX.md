@@ -75,3 +75,7 @@ Check the current branch head and workflow run status before relying on an artif
 
 - [getThingTypes attempt-3 pointer inventory and duplicate-placeholder analysis](../Saidas/pxg_getthingtypes_runtime_attempt3_findings_20261223.md)
 - [Runtime pointer-array audit](../Saidas/pxg_getthingtypes_runtime_pointer_array_audit_20261223.md)
+
+## Runtime ThingType ID recovery
+
+- [Attempt-4 runtime ThingType category and numeric ID field discovery](../Saidas/pxg_getthingtypes_runtime_attempt4_id_field_20261223.md)
