@@ -5,7 +5,7 @@ Builder: `pxg_build_kdat_native_item_id_candidate_crosswalk.py`
 
 ## Result
 
-A deterministic range-consistency check joined the existing KDAT object-index/OldClientId candidate crosswalk to the verified `clientid.klua` old-to-new map, then compared each mapped new/server ID with the live native Item vector bounds from getThingTypes attempt 4.
+A deterministic range-consistency check joined the existing KDAT object-index/OldClientId candidate crosswalk to the verified `clientid.klua` old-to-new map, then compared all 51,242 mapped new/server IDs, and the KDAT subset, with the live native Item vector bounds from getThingTypes attempt 4.
 
 - KDAT object segments: 2,966.
 - Existing KDAT object-index == OldClientId candidate joins: 2,834.
@@ -13,6 +13,7 @@ A deterministic range-consistency check joined the existing KDAT object-index/Ol
 - Native Item vector slots: 70,401.
 - Ordinary native Item vector ID range: 100–70,400.
 - Mapped KDAT new/server IDs outside that ordinary Item range: **0 / 2,834**.
+- Across the full clientid map, new/server IDs outside that range: **0 / 51,242**.
 - Duplicate new/server IDs in the clientid map: 0.
 
 This is a useful consistency result: every mapped KDAT candidate resolves to a numeric ID that is valid within the ordinary native Item vector index range.
