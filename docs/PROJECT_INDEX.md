@@ -3,6 +3,7 @@
 This index points to the current evidence rather than duplicating every report.
 
 ## Source of truth
+- [Remaining final SPR/DAT blockers and execution plan](../Saidas/FINAL_DAT_SPR_BLOCKERS_AND_EXECUTION_PLAN_20261223.md)
 
 - [Rolling reverse-engineering status](../Saidas/REVERSE_ENGINEERING_STATUS.md)
 - [Parallel-work continuation handoff](../Saidas/CONTINUATION_HANDOFF_20261223.md)
