@@ -47,7 +47,7 @@ function hexBytes(address, length) {
         const count = Math.max(0, Math.min(length, available));
         if (count === 0)
             return null;
-        const bytes = new Uint8Array(Memory.readByteArray(address, count));
+        const bytes = new Uint8Array(address.readByteArray(count));
         let result = '';
         for (let i = 0; i < bytes.length; i++)
             result += bytes[i].toString(16).padStart(2, '0');
