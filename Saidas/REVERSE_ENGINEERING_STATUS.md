@@ -1,3 +1,13 @@
+## Updated executable parser capture reviewed; nonzero-mode probe path added (2026-12-23)
+
+Commit `8c603e54922bd7e74f4ffab4bc73b4e3ede22d8d` adds a runtime capture from the updated PXG client. Logs identify x86_64 build timestamp Fri Dec 18 07:30:03 2026; Frida reports module image size 21,606,400 bytes. Parser hook RVA `0x28ECD0` still fires; caller return address is RVA `0x28ACE1` relative to this runtime module base. The old static PE artifact was a different image size (20,762,624 bytes), so only the observed parser hook address is confirmed for this build; revalidate other RVAs and caller disassembly.
+
+Capture results: 5,963 enter + 5,963 leave events, 5,963 unique Item ThingTypes (IDs 100–6062), 5,956 post-parse field matches and 7 mismatches. The cursor advances from 300 to 256,025 while buffer length is 5,702,091; only ~4.5% of the buffer is covered. `mode_flag=1`, `data_ptr` is non-null and `alternate_reader_ptr=0`. Because the previous probe only captured bytes in mode 0, the analyzer correctly reported no fast-buffer window and no KDAT match. This does not prove the data pointer is authoritative in nonzero mode.
+
+Follow-up commits `91140607d21ed2f5497fac6c3e27aa9e8f8f8656` and `effea00e8073dbecf675861f7613834961046876` add a separately labelled diagnostic window from `data_ptr + cursor` for nonzero mode and an analyzer/self-test path that attempts unique KDAT matching without treating the pointer itself as proof. Run a fresh capture using a new filename, then require unique byte match + exactly one physical segment + consistent cursor progression before claiming any source mapping.
+
+Full report: `Saidas/pxg_updated_exe_parser_capture_findings_20261223.md`.
+
 ## CI verification and tooling corrections for parser mapping (2026-12-23)
 
 - Python workflow run #30 succeeded: parser Frida probe compiles.
