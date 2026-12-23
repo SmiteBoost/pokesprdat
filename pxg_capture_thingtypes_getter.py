@@ -19,7 +19,6 @@ from typing import Any
 DEFAULT_PROCESS = "pxgme.exe"
 HOOK_RVA = 0x285070
 SIGNATURE_RVA = 0x28507A
-EXPECTED_MODULE_SIZE = 20_762_624
 EXPECTED_SIGNATURE = bytes.fromhex(
     "0f b6 fa 80 fa 03 77 1e 0f b6 d2 48 8d 04 52 48 8d 44 c1 60"
 )
@@ -31,7 +30,6 @@ def build_agent(max_events: int) -> str:
 'use strict';
 
 const MAX_EVENTS = __MAX_EVENTS__;
-const EXPECTED_SIZE = __EXPECTED_SIZE__;
 const HOOK_RVA = ptr('0x285070');
 const SIGNATURE_RVA = ptr('0x28507a');
 const EXPECTED_SIGNATURE = '__EXPECTED_SIGNATURE__';
@@ -64,13 +62,6 @@ function safeHex(address, length) {
 const mod = Process.findModuleByName('pxgme.exe');
 if (mod === null) {
     send({kind: 'fatal', error: 'Module pxgme.exe not found'});
-} else if (mod.size !== EXPECTED_SIZE) {
-    send({
-        kind: 'fatal',
-        error: 'Module size does not match the audited PXG build; refusing to hook',
-        module_size: mod.size,
-        expected_size: EXPECTED_SIZE
-    });
 } else {
     const actualSignature = safeHex(mod.base.add(SIGNATURE_RVA), 20);
     if (actualSignature !== EXPECTED_SIGNATURE) {
@@ -124,9 +115,7 @@ if (mod === null) {
         });
     }
 }
-""".replace("__MAX_EVENTS__", str(max_events)).replace(
-        "__EXPECTED_SIZE__", str(EXPECTED_MODULE_SIZE)
-    ).replace("__EXPECTED_SIGNATURE__", signature_hex)
+""".replace("__MAX_EVENTS__", str(max_events)).replace("__EXPECTED_SIGNATURE__", signature_hex)
 
 
 def main() -> int:
