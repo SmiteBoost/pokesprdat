@@ -3,7 +3,7 @@
 
 This probe is read-only. It validates the target PE signature before hooking,
 then records the manager pointer, category, returned vector-reference address,
-and the raw 0x60-byte region containing all four category vector members.
+the four vector headers, and their raw pointer arrays after validating readable bounds.
 It intentionally does not assume the vector's internal memory layout.
 """
 from __future__ import annotations
@@ -207,7 +207,6 @@ if (mod === null) {
                 const expectedReturn = this.manager.add(offset);
 
                 if (!inventoryCaptured) {
-                    inventoryCaptured = true;
                     const vectors = [];
                     for (let category = 0; category < 4; category++)
                         vectors.push(captureVector(this.manager, category));
@@ -220,6 +219,9 @@ if (mod === null) {
                         vector_header_stride: 0x18,
                         vectors: vectors
                     });
+                    inventoryCaptured = vectors.every(
+                        vector => vector.error === null && vector.elements_hex !== null
+                    );
                 }
 
                 send({
