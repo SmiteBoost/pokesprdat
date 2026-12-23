@@ -64,6 +64,7 @@ A partial SPR is not a complete output. The final DAT must reference the reindex
 The Frida probe hooks the verified parser entry RVA `0x28ECD0`; decode its first trace before making assumptions about register or object layouts.
 
 ## Reproduction and CI
+- [Successful native ThingType inventory CI run #18](https://github.com/SmiteBoost/pokesprdat/actions/runs/51446908154)
 
 - [Python syntax workflow](../.github/workflows/pxg-python-syntax.yml)
 - [Native PE workflow](../.github/workflows/pxg-native-pe-xrefs.yml)
