@@ -53,7 +53,7 @@ The retail PXG client may not expose an interactive Lua terminal. Do not assume 
 
 If more than one PXG process is open, obtain its PID with Get-Process pxgme and pass --pid <PID>. If attachment is denied, close PXG and retry PowerShell as Administrator.
 
-This first capture records the native manager pointer, category, returned vector-reference pointer, and all four 24-byte vector-member records (0x60 bytes total). It deliberately does not decode vector elements until the concrete container layout is independently verified. A log with zero getter calls means the required UI path was not triggered; it is not a successful category dump.
+The updated probe records the four 24-byte MSVC-style vector headers and reads the raw 8-byte element pointer arrays after validating pointer order, alignment, size limits, and readable memory bounds. Save to an explicit attempt file so earlier successful logs are not overwritten. Then run pxg_analyze_getthingtypes_runtime_capture.py to export category/index/object-pointer CSV rows. These are object addresses, not numeric ThingType IDs; their ID field still needs native layout analysis. A log with no getthingtypes_inventory event or incomplete vectors is not a successful inventory.
 
 ## Working rules
 
