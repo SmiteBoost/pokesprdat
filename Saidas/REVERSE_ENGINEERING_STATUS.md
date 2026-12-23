@@ -1,3 +1,16 @@
+## Parser byte-window matches now resolve to physical KDAT object segments
+
+The analyzer now takes both `assets/things/things.kdat` and the existing 2,966-row `Saidas/pxg_kdat_object_segments.csv`. For every byte-window match it computes the physical segment range as `kdat_record_offset + local_start/local_end` and reports candidate KDAT object index, physical record index, absolute segment bounds and candidate InputMessage buffer-base offset.
+
+The synthetic analyzer self-test now verifies the complete path: a unique 64-byte KDAT window at absolute offset 6 resolves to exactly one synthetic physical segment/object. The real trace still must provide a unique match inside exactly one validated segment; this code does not claim that such a live capture exists yet.
+
+Use:
+`py pxg_analyze_thingtype_parser_capture.py --input Saidas/pxg_thingtype_parser_kdat_join_attempt1.jsonl --kdat assets/things/things.kdat --segments Saidas/pxg_kdat_object_segments.csv --output-dir Saidas/pxg_thingtype_parser_kdat_join_attempt1_analysis`.
+
+CI run #33 will validate the new segment-lookup self-test.
+
+---
+
 ## Parser capture now performs exact KDAT byte-window lookup (2026-12-23)
 
 The parser analyzer now searches each fast-path `bytes_at_cursor_hex` window directly in `assets/things/things.kdat`. It tries the longest captured window first (up to 0x100 bytes), then 128/64/32-byte prefixes if needed. The CSV records match status/count, source offset candidates and candidate InputMessage buffer-base offsets (`KDAT offset - InputMessage cursor`). The summary records the KDAT input size and SHA-256.
