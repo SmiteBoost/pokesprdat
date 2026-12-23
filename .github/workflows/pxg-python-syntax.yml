@@ -49,11 +49,14 @@ jobs:
             pxg_audit_kdat_native_zero_payload_cases.py \
             pxg_audit_kdat_direct_reader_case_candidates.py \
             pxg_audit_getthingtypes_binding_target.py \
-            pxg_capture_thingtypes_getter.py
+            pxg_capture_thingtypes_getter.py \
+            pxg_analyze_getthingtypes_runtime_capture.py
       - name: Run getThingTypes bound-object audit self-test
         run: python pxg_audit_getthingtypes_binding_target.py --self-test
       - name: Run native getThingTypes Frida capture probe self-test
         run: python pxg_capture_thingtypes_getter.py --self-test
+      - name: Run native getThingTypes capture analyzer self-test
+        run: python pxg_analyze_getthingtypes_runtime_capture.py --self-test
       - name: Run native KDAT A4 case 164 payload self-test
         run: python pxg_audit_kdat_a4_animation_tail.py --self-test
       - name: Run native KDAT case 144 payload self-test
