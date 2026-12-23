@@ -20,6 +20,8 @@ Probe: `pxg_capture_thingtype_runtime.py`; analyzer: `pxg_analyze_thingtype_pars
 
 The fixed-width candidate audit now covers 20 native direct-reader cases instead of only cases 100, 128 and 174. It searched the existing 20,006 physical inter-group gaps from artifact `17711371952` (source manifest SHA-256 `c1500d8fc88e4e32d7f70489d450a0a60adf1cf3c2f1d0eb2e5afe5a4d40dc67`).
 
+The expanded code and its synthetic tests passed the full Python workflow run [#26 / 51449763779](https://github.com/SmiteBoost/pokesprdat/actions/runs/51449763779). The run rebuilt the physical gap manifest and regenerated the 20-case output; artifact `pxg-kdat-native-case-attribute-audit` ID `17711557161`.
+
 New exact-tail candidate counts:
 - Case 29 / `0x001D`, U16 estimate: 1,245 exact tails across 173 object indices.
 - Case 26 / `0x001A`, U16 estimate: 764 across 96 objects.
