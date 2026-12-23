@@ -1,3 +1,17 @@
+## Offline KDAT byte-window join added
+
+The parser analyzer now compares the captured InputMessage cursor window directly with the decrypted repository file `assets/things/things.kdat`. It tries the full available window first (up to 0x100 bytes), then shorter 128/64/32-byte prefixes. Each parser event reports:
+- `kdat_window_match_status` and total match count;
+- exact KDAT source offset candidates;
+- candidate InputMessage buffer-base offset (`matched KDAT offset - cursor before`);
+- the matched window length.
+
+The analyzer also records the KDAT file size and SHA-256 in its summary. Alternate reader mode and short/missing windows are not treated as matches. Only a unique match inside a validated physical segment, with consistent cursor progression and matching post-parse ThingType fields, can be promoted to a crosswalk row.
+
+CI run #32 is queued for the analyzer's synthetic unique-offset test. Use the updated command from the parser capture experiment report; preserve the new attempt-specific JSONL rather than reusing old raw logs.
+
+---
+
 ## New P0 breakthrough — native parser arguments and KDAT cursor are mapped
 
 Static disassembly of artifact `17706673265` (native PE workflow run [51438099738](https://github.com/SmiteBoost/pokesprdat/actions/runs/51438099738)) confirms the parser ABI at RVA `0x28ECD0`:
