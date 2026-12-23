@@ -138,3 +138,30 @@ The successful native scan run `51401509241` resolves the registration in the `g
 - Both native PE and Python syntax workflows now compile/test it; native CI executes it on the pinned PE and uploads the JSON/Markdown report.
 - Latest corrected-script run: `51403288938` on commit `0574a12af549d2fb8842f7df5103e0c5d8176333` (pending at this checkpoint).
 - Once CI finishes, inspect whether the member target resolves. If it does, determine whether the function returns the category vector and then capture its four member sets. If it does not, use the saved raw object bytes to plan a runtime hook; do not guess the pointer representation.
+
+
+---
+
+## Handoff correction: native getThingTypes getter body is now known (2026-12-23)
+
+Important correction to the previous section "Getter bound-object PE inspection tool": RVA 0x285070 is not a bound-method data object. The fresh artifact disassembles it as the getter implementation in executable .text. Any interpretation of its first 64 bytes as a QWORD table is invalid and superseded.
+
+Proven result:
+- Function: ThingTypeManager::getThingTypes(ThingCategory), RVA 0x285070.
+- Registration: g_things:getThingTypes, registration function RVA 0x285FD0..0x286992, wrapper RVA 0xBED310.
+- Windows x64 ABI: RCX = manager this; DL = category; RAX = returned reference address.
+- Formula: this + 0x60 + category * 0x18.
+- Category offsets: Item=0 -> 0x60; Creature=1 -> 0x78; Effect=2 -> 0x90; Missile=3 -> 0xA8.
+- Values above category 3 are rejected.
+
+Evidence: run 51419490163, artifact ID 17700351800; full report Saidas/pxg_getthingtypes_getter_implementation_20261223.md.
+
+### Immediate next experiment for the next chat/agent
+
+1. Use the existing Lua/Frida environment after the client finishes loading.
+2. Call g_things:getThingTypes(0) through g_things:getThingTypes(3), or hook RVA 0x285070.
+3. For a native hook, preserve RCX, DL and RAX; do not assume the vector layout or read the vector fields until its STL ABI is independently identified.
+4. Export every category's runtime keys/values, including empty categories.
+5. Correlate the captured ThingType IDs with the KDAT/KIDX evidence only after validating the runtime dump.
+
+Still unresolved: vector contents/IDs, per-ID categories, vector field layout, KDAT object/group → ThingType mapping, and the final mutually compatible SPR/DAT pair. The partial SPR is still not final.
