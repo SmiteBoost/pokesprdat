@@ -1,3 +1,23 @@
+## Native ThingType parser ABI and InputMessage cursor mapped (2026-12-23)
+
+Static analysis of native PE artifact `17706673265` / workflow run [51438099738](https://github.com/SmiteBoost/pokesprdat/actions/runs/51438099738) established the parser contract at RVA `0x28ECD0`:
+
+- RCX is the destination ThingType pointer.
+- EDX is the category-local ThingType ID, stored at `ThingType+0x20`.
+- R8B is ThingCategory, stored at `ThingType+0x1C`.
+- R9 points to the InputMessage shared-object wrapper; the parser dereferences its first QWORD before calling the U16 reader.
+- The InputMessage fast path uses cursor `+0x48`, buffer length `+0x50`, data pointer `+0x58`, and mode flag `+0x4D`. If the mode flag is nonzero, reads delegate through the object at `+0x40`.
+
+This is stronger than the previous 75-object sample check: the parser writes the category and ID fields on each invocation. The source KDAT object is still not joined until a runtime capture's current-cursor byte window is uniquely matched against the decrypted KDAT bytes.
+
+New report: `Saidas/pxg_thingtype_parser_input_cursor_20261223.md`.
+
+The Frida probe now records named parser arguments, InputMessage state and bytes at the current cursor, then records cursor-after and ThingType fields after return. The analyzer was corrected to use the parser ABI arguments; legacy RCX entry snapshots are explicitly marked unverified because the prologue has not yet written `+0x1C/+0x20` when the entry hook fires.
+
+Probe: `pxg_capture_thingtype_runtime.py`; analyzer: `pxg_analyze_thingtype_parser_capture.py`. CI verification of the latest probe/analyzer commits is pending.
+
+---
+
 ## CI: full client-ID map remains range-consistent with native Item vector (2026-12-23)
 
 Python workflow run #19 succeeded: https://github.com/SmiteBoost/pokesprdat/actions/runs/51447230859
