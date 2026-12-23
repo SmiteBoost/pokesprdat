@@ -2229,3 +2229,27 @@ Reproducibility:
 Next step: capture the result of g_things:getThingTypes(category) after client initialization for all four valid categories, preserving all returned values. Alternatively, hook RVA 0x285070 and record RCX, DL and RAX. Do not parse vector internals until the concrete container ABI is established.
 
 This does not complete the category manifest and does not create a final compatible things.spr + things.dat pair.
+
+
+---
+
+## Read-only Frida probe prepared for native getThingTypes capture (2026-12-23)
+
+Added pxg_capture_thingtypes_getter.py so the runtime inventory can be captured without relying on a Lua terminal being exposed by the retail PXG client.
+
+The probe:
+- attaches to pxgme.exe (or a supplied PID);
+- validates the expected module size (20,762,624 bytes) and a 20-byte instruction signature at RVA 0x28507A before installing the hook at RVA 0x285070;
+- records the manager pointer (RCX), category (DL), returned vector-reference address (RAX), formula check, selected 24-byte member, and 0x60 bytes containing all four adjacent category-vector records;
+- avoids decoding the vector storage layout or element IDs until their ABI is independently confirmed.
+
+Command from the repository root:
+
+~~~powershell
+py -m pip show frida
+py pxg_capture_thingtypes_getter.py --process pxgme.exe --duration 300
+~~~
+
+If the module is not detected, check the process name/PID. If Frida access is denied, close PXG and run PowerShell as Administrator. During the capture window, open the UI that initializes animation/effect/missile preview lists. Output: Saidas/pxg_getthingtypes_runtime_capture.jsonl.
+
+Next action after user capture: verify every return pointer equals manager + 0x60 + category*0x18, inspect the four 24-byte records without assuming STL layout, then use only the proven layout to dump element IDs. A log with no getter calls is not a successful inventory.
