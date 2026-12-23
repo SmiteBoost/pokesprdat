@@ -106,7 +106,86 @@ def collect_object_samples(inventory: dict[str, Any]) -> list[dict[str, Any]]:
     return rows
 
 
-def analyze(inventory: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]]]:
+def audit_object_fields(
+    samples: list[dict[str, Any]],
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Check sampled ThingType category/ID fields, excluding shared sentinels."""
+    category_ids = {"Item": 0, "Creature": 1, "Effect": 2, "Missile": 3}
+    pointer_categories: dict[str, set[str]] = {}
+    for sample in samples:
+        pointer = sample.get("object_pointer")
+        category = sample.get("category")
+        if pointer:
+            pointer_categories.setdefault(str(pointer).lower(), set()).add(str(category))
+
+    shared_pointers = {
+        pointer for pointer, categories in pointer_categories.items()
+        if len(categories) > 1
+    }
+    rows: list[dict[str, Any]] = []
+    for sample in samples:
+        raw_hex = sample.get("object_memory_hex")
+        pointer = str(sample.get("object_pointer") or "").lower()
+        row = {
+            "category": sample.get("category"),
+            "expected_category_id": category_ids.get(sample.get("category")),
+            "index": sample.get("index"),
+            "object_pointer": sample.get("object_pointer"),
+            "category_field_u32": None,
+            "id_field_u32": None,
+            "classification": "unreadable",
+            "category_match": None,
+            "id_match": None,
+        }
+        if sample.get("object_memory_error") or not raw_hex:
+            rows.append(row)
+            continue
+        try:
+            raw = bytes.fromhex(raw_hex)
+        except ValueError:
+            rows.append(row)
+            continue
+        if len(raw) < 0x24:
+            rows.append(row)
+            continue
+        category_field = struct.unpack_from("<I", raw, 0x1C)[0]
+        id_field = struct.unpack_from("<I", raw, 0x20)[0]
+        row["category_field_u32"] = category_field
+        row["id_field_u32"] = id_field
+        if pointer in shared_pointers:
+            row["classification"] = "shared_sentinel_candidate"
+        else:
+            row["classification"] = "ordinary"
+            row["category_match"] = category_field == row["expected_category_id"]
+            row["id_match"] = id_field == row["index"]
+        rows.append(row)
+
+    ordinary = [row for row in rows if row["classification"] == "ordinary"]
+    sentinels = [row for row in rows if row["classification"] == "shared_sentinel_candidate"]
+    unreadable = [row for row in rows if row["classification"] == "unreadable"]
+    category_mismatches = sum(row["category_match"] is False for row in ordinary)
+    id_mismatches = sum(row["id_match"] is False for row in ordinary)
+    summary = {
+        "status": "PASS" if ordinary and not unreadable and not category_mismatches and not id_mismatches else "INCOMPLETE_OR_FAIL",
+        "sample_count": len(rows),
+        "ordinary_sample_count": len(ordinary),
+        "shared_sentinel_candidate_sample_count": len(sentinels),
+        "unreadable_sample_count": len(unreadable),
+        "category_mismatches": category_mismatches,
+        "id_index_mismatches": id_mismatches,
+        "category_field_offset": "0x1C",
+        "id_field_offset": "0x20",
+        "shared_pointer_candidates": sorted(shared_pointers),
+        "interpretation_limit": [
+            "This audit covers only sampled object snapshots, not every vector entry.",
+            "A pointer repeated across multiple categories is excluded as a shared-sentinel candidate; the semantic name of that object is not inferred.",
+            "Category-local vector index matching the object ID field does not by itself map KDAT records to ThingType objects.",
+        ],
+    }
+    return summary, rows
+
+
+def analyze(inventory: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     vectors = inventory.get("vectors")
     if not isinstance(vectors, list) or len(vectors) != 4:
         raise ValueError("expected exactly four category vectors")
@@ -178,10 +257,12 @@ def analyze(inventory: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, A
         1 for sample in samples
         if sample.get("object_memory_error") or sample.get("object_memory_hex") is None
     )
+    field_audit, field_rows = audit_object_fields(samples)
+    summary["object_field_audit"] = field_audit
     summary["interpretation_limit"].append(
-        "Object memory samples are bounded snapshots; they do not by themselves establish an ID field."
+        "Object memory samples are bounded snapshots; field checks apply only to sampled objects."
     )
-    return summary, rows, samples
+    return summary, rows, samples, field_rows
 
 
 def self_test() -> None:
@@ -211,6 +292,19 @@ def self_test() -> None:
     if len(samples) != 1 or samples[0]["object_memory_hex"] != "aabb":
         raise ValueError("object sample collection self-test failed")
 
+    fixture_bytes = bytearray(0x24)
+    struct.pack_into("<I", fixture_bytes, 0x1C, 2)
+    struct.pack_into("<I", fixture_bytes, 0x20, 42)
+    audit, audit_rows = audit_object_fields([{
+        "category": "Effect",
+        "index": 42,
+        "object_pointer": "0x1000",
+        "object_memory_hex": fixture_bytes.hex(),
+        "object_memory_error": None,
+    }])
+    if audit["status"] != "PASS" or audit_rows[0]["id_match"] is not True:
+        raise ValueError("ThingType category/ID field audit self-test failed")
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -226,7 +320,7 @@ def main() -> int:
             return 0
 
         inventory = load_inventory(args.input.resolve())
-        summary, rows, samples = analyze(inventory)
+        summary, rows, samples, field_rows = analyze(inventory)
         output_dir = args.output_dir.resolve()
         output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -254,11 +348,22 @@ def main() -> int:
             writer.writeheader()
             writer.writerows(samples)
 
+        field_audit_path = output_dir / "getthingtypes_object_field_audit.csv"
+        with field_audit_path.open("w", newline="", encoding="utf-8") as handle:
+            field_fields = [
+                "category", "expected_category_id", "index", "object_pointer",
+                "category_field_u32", "id_field_u32", "classification",
+                "category_match", "id_match",
+            ]
+            writer = csv.DictWriter(handle, fieldnames=field_fields)
+            writer.writeheader()
+            writer.writerows(field_rows)
+
         print(json.dumps({
             "status": "PASS",
             "summary": str(summary_path),
             "csv": str(csv_path),
-            "object_samples_csv": str(samples_path),
+            "object_samples_csv": str(samples_path),\n            "object_field_audit_csv": str(field_audit_path),\n            "object_field_audit": summary["object_field_audit"],
             "object_sample_count": len(samples),
             "object_sample_read_failures": summary["object_sample_read_failures"],
             "category_total": summary["category_total"],
