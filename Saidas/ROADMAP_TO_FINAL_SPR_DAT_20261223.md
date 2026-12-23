@@ -128,10 +128,12 @@ Workflows #21 and #22 failed at Python compilation because a generated dictionar
 ## Immediate next actions
 
 1. Confirm the workflow after commit `0d2d500` passes; do not trust the new audit artifact until then.
-2. Inspect and improve the parser hook at RVA `0x28ECD0`; the current probe captures entry registers and bounded memory, but the argument layout is not yet established. The next useful capture must be designed to correlate a parser invocation with a specific KDAT object and the resulting `ThingType` pointer.
+2. Use the updated parser hook at RVA `0x28ECD0` to capture RCX/EDX/R8B/R9, InputMessage cursor state, bytes at the cursor, and post-return object fields. Entry-time RCX memory must not be treated as the final category/ID because the parser prologue writes those fields after the hook fires.
 3. Trace native vector insertion/lookup and parser call sites statically before asking for another user capture. If a runtime capture is required, provide one exact command, expected interaction and required output fields.
 4. In parallel, complete the full exact compressed-payload comparison for the unresolved native sprite samples (including 137169 and 137172) and preserve only byte-exact matches.
 5. Keep the production manifests blocked until P0 and P1 evidence is sufficient; do not feed the candidate ClientId crosswalk into the DAT writer.
+
+Parser instrumentation evidence: `Saidas/pxg_thingtype_parser_input_cursor_20261223.md`; capture procedure: `Saidas/pxg_thingtype_parser_capture_experiment_20261223.md`.
 
 ## Key reports and tools
 
