@@ -158,6 +158,10 @@ jobs:
           python pxg_audit_kdat_object_clientid_crosswalk.py
           git diff --exit-code -- Saidas/pxg_kdat_object_clientid_candidate_20261223.csv Saidas/pxg_kdat_object_clientid_sound_crosswalk_20261223.csv
 
+      - name: Audit sampled native ThingType category and ID fields
+        run: |
+          python pxg_analyze_getthingtypes_runtime_capture.py --input Saidas/pxg_getthingtypes_runtime_capture_attempt4.jsonl --output-dir Saidas/pxg_getthingtypes_runtime_analysis_attempt4
+          python -c "import json; p='Saidas/pxg_getthingtypes_runtime_analysis_attempt4/getthingtypes_pointer_summary.json'; d=json.load(open(p, encoding='utf-8')); a=d['object_field_audit']; print(json.dumps(a, indent=2)); assert a['status']=='PASS' and a['ordinary_sample_count']==75 and a['category_mismatches']==0 and a['id_index_mismatches']==0"
       - name: Build native ThingType ID inventory and KDAT Item candidate crosswalk
         run: |
           python pxg_build_getthingtypes_id_inventory.py --input Saidas/pxg_getthingtypes_runtime_capture_attempt4.jsonl
@@ -167,7 +171,7 @@ jobs:
         with:
           name: pxg-native-thingtype-id-crosswalk
           path: |
-            Saidas/pxg_getthingtypes_id_inventory_20261223/
+            Saidas/pxg_getthingtypes_id_inventory_20261223/\n            Saidas/pxg_getthingtypes_runtime_analysis_attempt4/
             Saidas/pxg_kdat_native_item_id_candidate_crosswalk_20261223.csv
             Saidas/pxg_kdat_native_item_id_candidate_crosswalk_summary_20261223.json
           if-no-files-found: error
