@@ -178,10 +178,18 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
         else:
             status = "native_arguments_entry_only"
 
-        kdat_match = find_kdat_match(
-            kdat_data,
+        mode_flag = input_before.get("mode_flag")
+        match_window_hex = (
             input_before.get("bytes_at_cursor_hex")
-            if input_before.get("mode_flag") == 0 else None,
+            if mode_flag == 0
+            else input_before.get("candidate_bytes_at_data_ptr_cursor_hex")
+        )
+        kdat_match = find_kdat_match(kdat_data, match_window_hex)
+        match_window_source = (
+            "fast_path_data_ptr_cursor" if mode_flag == 0
+            else "diagnostic_data_ptr_cursor_nonzero_mode"
+            if isinstance(match_window_hex, str)
+            else "unavailable"
         )
         match_offsets = kdat_match.get("match_offsets") or []
         buffer_base_offsets = [
@@ -226,6 +234,9 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
             "input_buffer_length": input_before.get("buffer_length"),
             "input_data_pointer": input_before.get("data_ptr"),
             "input_current_data_pointer": input_before.get("current_data_ptr"),
+            "input_candidate_data_ptr_cursor": input_before.get("candidate_data_ptr_cursor"),
+            "input_candidate_bytes_at_data_ptr_cursor_hex": input_before.get("candidate_bytes_at_data_ptr_cursor_hex"),
+            "kdat_match_window_source": match_window_source,
             "input_remaining_bytes": input_before.get("remaining_bytes"),
             "input_bytes_at_cursor_hex": input_before.get("bytes_at_cursor_hex"),
             "input_after_bytes_at_cursor_hex": input_after.get("bytes_at_cursor_hex"),
@@ -284,7 +295,7 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
             "Parser ABI arguments directly identify the destination pointer, category and category-local ID.",
             "The RCX memory snapshot at parser entry predates the prologue stores at ThingType+0x1C and +0x20; legacy snapshots are not accepted as identity proof.",
             "A valid native category/ID does not identify the source KDAT segment until the InputMessage byte window and cursor are matched against decrypted KDAT bytes.",
-            "Cursor offsets are directly interpretable only when InputMessage mode_flag is zero; alternate mode delegates through the reader at InputMessage+0x40.",
+            "For nonzero InputMessage mode, data_ptr+cursor windows are diagnostic candidates only; accept a KDAT join only after a unique byte match and consistent cursor progression, not from the pointer alone.",
             "Do not use parser event order alone to associate KDAT objects."
         ],
     }
@@ -365,6 +376,28 @@ def self_test() -> None:
     if row["kdat_segment_mapping_status"] != "unique_segment" or row["kdat_segment_object_indices"] != "42":
         raise ValueError("KDAT physical segment lookup self-test failed")
 
+    alternate_enter = dict(enter)
+    alternate_enter["sequence"] = 9
+    alternate_enter["input_message_before"] = dict(enter["input_message_before"])
+    alternate_enter["input_message_before"].update({
+        "mode_flag": 1,
+        "current_data_ptr": None,
+        "bytes_at_cursor_hex": None,
+        "candidate_data_ptr_cursor": "0x5000",
+        "candidate_bytes_at_data_ptr_cursor_hex": enter["input_message_before"]["bytes_at_cursor_hex"],
+    })
+    alternate_leave = dict(leave)
+    alternate_leave["sequence"] = 9
+    _, alternate_rows = build_rows(
+        [alternate_enter, alternate_leave],
+        kdat_data=b"prefix" + synthetic_window + b"suffix",
+        segments=[{"object_index": 42, "record_index": 41, "absolute_start": 0, "absolute_end": 64}],
+    )
+    if alternate_rows[0]["kdat_window_match_status"] != "unique_match":
+        raise ValueError("nonzero-mode diagnostic data-pointer window self-test failed")
+    if alternate_rows[0]["kdat_match_window_source"] != "diagnostic_data_ptr_cursor_nonzero_mode":
+        raise ValueError("nonzero-mode window provenance self-test failed")
+
     legacy = {
         "kind": "thingtype_parser_enter",
         "sequence": 8,
@@ -402,7 +435,9 @@ def main() -> int:
             "input_message_pointer", "input_mode_flag", "input_cursor_before",
             "input_cursor_after", "input_cursor_delta", "input_buffer_length",
             "input_data_pointer", "input_current_data_pointer", "input_remaining_bytes",
-            "input_bytes_at_cursor_hex", "input_after_bytes_at_cursor_hex", "status",
+            "input_bytes_at_cursor_hex", "input_after_bytes_at_cursor_hex",
+            "input_candidate_data_ptr_cursor", "input_candidate_bytes_at_data_ptr_cursor_hex",
+            "kdat_match_window_source", "status",
         ]
         with (args.output_dir / "parser_thingtype_candidates.csv").open(
             "w", newline="", encoding="utf-8"
