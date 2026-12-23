@@ -6,6 +6,7 @@ on:
       - "pxg_scan_native_pe_loader_xrefs.py"
       - "pxg_audit_native_parser_vtable_rtti.py"
       - "pxg_audit_getthingtypes_binding_target.py"
+      - "pxg_capture_thingtypes_getter.py"
       - "pxgme.exe"
       - "win32/pxgme32.exe"
       - ".github/workflows/pxg-native-pe-xrefs.yml"
@@ -34,10 +35,13 @@ jobs:
           python -m py_compile pxg_scan_native_pe_loader_xrefs.py
           python -m py_compile pxg_audit_native_parser_vtable_rtti.py
           python -m py_compile pxg_audit_getthingtypes_binding_target.py
+          python -m py_compile pxg_capture_thingtypes_getter.py
       - name: Run parser vtable RTTI self-test
         run: python pxg_audit_native_parser_vtable_rtti.py --self-test
       - name: Run getThingTypes bound-object audit self-test
         run: python pxg_audit_getthingtypes_binding_target.py --self-test
+      - name: Run native getThingTypes Frida capture probe self-test
+        run: python pxg_capture_thingtypes_getter.py --self-test
       - name: Scan both client executables and audit parser RTTI
         run: |
           python pxg_scan_native_pe_loader_xrefs.py
