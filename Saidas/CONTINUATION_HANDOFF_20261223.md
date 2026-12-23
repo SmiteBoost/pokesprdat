@@ -1,3 +1,32 @@
+## New P0 breakthrough — native parser arguments and KDAT cursor are mapped
+
+Static disassembly of artifact `17706673265` (native PE workflow run [51438099738](https://github.com/SmiteBoost/pokesprdat/actions/runs/51438099738)) confirms the parser ABI at RVA `0x28ECD0`:
+
+- RCX = destination ThingType pointer.
+- EDX = category-local ThingType ID; parser writes it to `ThingType+0x20`.
+- R8B = ThingCategory enum; parser writes it to `ThingType+0x1C`.
+- R9 = InputMessage shared-object wrapper pointer; parser dereferences its first QWORD to obtain the reader object.
+
+The U16 reader at RVA `0x470070` confirms InputMessage fields: cursor `+0x48`, buffer length `+0x50`, data pointer `+0x58`, mode flag `+0x4D`; nonzero mode delegates through `+0x40`.
+
+Important correction: an Interceptor `onEnter` hook fires before the parser prologue stores category/ID into the destination object. Do not use RCX memory at entry to infer those fields. The updated probe records EDX/R8B directly, captures the InputMessage byte window at the current cursor, and checks ThingType fields/cursor after return. The analyzer joins enter/leave by sequence and marks old entry-only logs unverified.
+
+- Report: `Saidas/pxg_thingtype_parser_input_cursor_20261223.md`
+- Updated experiment instructions: `Saidas/pxg_thingtype_parser_capture_experiment_20261223.md`
+- Probe: `pxg_capture_thingtype_runtime.py`
+- Analyzer: `pxg_analyze_thingtype_parser_capture.py`
+
+Next runtime capture command (unique output; do not overwrite previous captures):
+
+```powershell
+py pxg_capture_thingtype_runtime.py --spawn --duration 180 --max-events 2000 --dump-bytes 0x100 --output Saidas/pxg_thingtype_parser_kdat_join_attempt1.jsonl
+py pxg_analyze_thingtype_parser_capture.py --input Saidas/pxg_thingtype_parser_kdat_join_attempt1.jsonl --output-dir Saidas/pxg_thingtype_parser_kdat_join_attempt1_analysis
+```
+
+This maps the parser side, not yet the KDAT segment. A production crosswalk still requires a unique byte-window match against decrypted KDAT and verified physical segment boundaries. Candidate ClientID joins remain non-production. CI runs for the latest probe/analyzer revisions must pass before the scripts are considered verified.
+
+---
+
 ## CI run #19 — full client-ID range validation passed
 
 Run `51447230859` completed successfully: https://github.com/SmiteBoost/pokesprdat/actions/runs/51447230859. The builder now checks all 51,242 new/server IDs against native Item ordinary range 100–70,400; 51,242/51,242 fit, zero outside. The 2,834 KDAT candidate rows also all fit. This is only numeric range consistency, not proof of category or KDAT-object-to-ThingType identity. Artifact `pxg-native-thingtype-id-crosswalk` ID `17710838255`.
