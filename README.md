@@ -72,3 +72,8 @@ The immediate goal is a complete, validated `things.spr` and `things.dat` pair f
 ### Frida capture troubleshooting
 
 If the probe reports actual_signature: null, download the latest pxg_capture_thingtypes_getter.py from the repository. The current script uses Frida's NativePointer readByteArray API and includes a read_diagnostic in signature failures. A null signature is a memory-read failure, not proof of a different PXG build. Do not edit the RVA or expected signature based only on a null result.
+
+
+### Frida capture: TypeError no setter for property
+
+If a run passes signature validation and captures at least one getThingTypes return but logs TypeError: no setter for property, download the latest probe. Earlier versions assigned to Frida's built-in read-only InvocationContext.threadId property. The current script no longer writes that property; it reads the built-in threadId value when logging the event.
