@@ -13,9 +13,9 @@ The project has recovered most of the container formats and several important ma
 - Decryption/transform pipeline for the currently tracked 45 SPR shards and KDAT/KIDX resources is reproducible.
 - 45 outer SPR shards contain 294,858 parent image records. The complete KIDX resolver maps 291,937 valid KIDX entries to owning `(shard, ordinal)` parents; 291,298 point inside parent payloads and 639 point into outer headers. No KIDX pointer is outside its parent record.
 - The parent-to-native sprite ID formula is validated by 20/20 direct native samples and 16/16 KDAT-linked native capture rows. KIDX aliases are real: multiple KIDX values may point to one outer parent/native sprite ID.
-- 113,646 accepted KDAT references now resolve to a native sprite ID; 0 missing KIDX mappings in that accepted export. Preserve KIDX, A and B alongside the resolved parent/native ID.
+- The complete KIDX resolver is valid for 291,937 KIDX entries. The corrected physical-boundary KDAT export supersedes earlier broader scans: 21,194 accepted group candidates and 55,258 accepted reference rows, with 0 missing KIDX mappings in that corrected export. Preserve KIDX, A and B alongside the resolved parent/native ID. Do not use the superseded 113,646-row count.
 - Runtime `getThingTypes` inventory contains 89,157 slots: Item 70,401; Creature 11,421; Effect 6,544; Missile 791. Attempt-4 sampled 75 ordinary objects with category at `object+0x1C` and category-local ID at `object+0x20`, with zero mismatches. 103 slots share one placeholder pointer and must not be serialized as ordinary records.
-- KDAT native direct-reader matches include `0x0090` / case 144 (opaque label metadata), `0x00A4` / case 164 (U8, bool-U8, U16; likely animation-related but semantics/units unknown), and zero-payload cases `0x0067` / 103 and `0x0086` / 134. Case 100 reads U8 and stores `float(U8*0.01)` at ThingType offset `+0x8C`; semantic name still unknown.
+- KDAT native direct-reader matches include `0x0090` / case 144 (`holder<MarketData>`, opaque label/economic metadata), `0x00A4` / case 164 (`holder<Animation>`, U8, bool-U8, U16; member meanings/units unknown), and zero-payload cases `0x0067` / 103 and `0x0086` / 134 (`holder<bool>`). Case 100 reads U8 and stores `float(U8*0.01)` at ThingType offset `+0x8C`; the native field is strongly identified as opacity, but stock Redemption 10.98 does not consume a serialized opacity byte.
 - The Redemption 10.98 DAT writer and structural round-trip validator exist and pass their own golden-fixture self-tests. It requires a normalized, complete, category-correct manifest.
 - A partial Redemption SPR exists: signature `0x57BBD603`, 68,906 slots, 64,013 valid RLE records, 4,893 blank slots, and zero structural errors in an independent validator. Its current parent tiling/alignment is provisional, so it is not the final sprite output.
 
@@ -67,7 +67,7 @@ Acceptance: each production sprite ID points to exact RGBA pixels and dimensions
 Already available:
 - 2,966 physical KDAT object segments.
 - Corrected export accepted 21,194 group candidates and 55,258 reference rows under strict segment bounds and KIDX resolution rules.
-- Other scans include 7,606 multi-reference groups / 77,931 entries; these are a different broader candidate population and must not be conflated with the corrected accepted export.
+- Other scans include 7,606 multi-reference groups / 77,931 entries; these are a separate older manifest subset and must not be conflated with the corrected physical export. Earlier totals of 43,321 groups / 113,646 refs are explicitly superseded by the corrected 21,194 / 55,258 counts.
 - Known native tag candidates 0x0090, 0x00A4, 0x0067, 0x0086 and 0x0064, with the evidence/limitations described above.
 
 Still required:
@@ -123,7 +123,7 @@ Acceptance: no parse errors or missing sprites; golden renders and animation tim
 
 ## CI incident recorded during this work
 
-Workflow #22 failed in Python compilation because a generated dictionary entry in `pxg_analyze_getthingtypes_runtime_capture.py` contained literal backslash-n characters instead of actual newlines. This is a syntax-only tooling defect, not a failure of the underlying capture or SPR/DAT data. It was corrected in commit `0d2d500031a87c73812ca37698950a729bdf1c9c`. The next workflow run must pass compilation and the sample audit before this item can be marked resolved.
+Workflows #21 and #22 failed at Python compilation because a generated dictionary entry in `pxg_analyze_getthingtypes_runtime_capture.py` contained literal backslash-n characters instead of actual newlines. This was a syntax-only tooling defect, not a failure of the underlying capture or SPR/DAT data. It was corrected in commit `0d2d500031a87c73812ca37698950a729bdf1c9c`; workflow #23 is now running against that fix. Mark the incident resolved only after #23 passes compilation and the sample audit.
 
 ## Immediate next actions
 
@@ -138,6 +138,7 @@ Workflow #22 failed in Python compilation because a generated dictionary entry i
 - `Saidas/pxg_kidx_to_native_sprite_id_resolution_20261223.md`
 - `Saidas/pxg_kdat_physical_export_audit_20261223.md`
 - `Saidas/pxg_native_case_to_kdat_tag_crosswalk_20261223.md`
+- `Saidas/pxg_native_parser_itanium_rtti_audit_20261223.md` (confirms `MarketData`, `Animation`, and `bool` holder types)
 - `Saidas/pxg_getthingtypes_runtime_attempt4_full_vector_inventory_20261223.md`
 - `Saidas/pxg_getthingtypes_runtime_attempt4_field_audit_20261223.md`
 - `Saidas/pxg_redemption_1098_dat_writer_contract_20261223.md`
