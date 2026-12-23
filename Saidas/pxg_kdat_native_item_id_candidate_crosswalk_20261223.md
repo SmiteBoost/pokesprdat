@@ -27,6 +27,9 @@ Therefore the output uses `native_category_candidate=Item` only as a candidate l
 
 Do not feed this CSV directly into the production DAT writer.
 
+
+Generated crosswalk CSV and summary have now also been committed for immediate use by parallel work: `Saidas/pxg_kdat_native_item_id_candidate_crosswalk_20261223.csv` and `Saidas/pxg_kdat_native_item_id_candidate_crosswalk_summary_20261223.json`. The CSV contains all 2,966 KDAT rows and retains the explicit unproven flags.
+
 ## Reproduction
 
 ```powershell
