@@ -372,3 +372,8 @@ The Python Actions workflow now runs the analyzer on the tracked attempt-4 captu
 - Added `pxg_analyze_thingtype_parser_capture.py` to test whether RCX snapshots contain the known native ThingType category/ID fields at `+0x1C/+0x20`, validate values against the complete category-vector ranges, preserve RDX stream-context bytes, and summarize caller return-address clusters (commit `30c5d7597d1d0d199019f89610cec19ce55f4f29`). This is a candidate detector, not proof of the parser ABI or KDAT ownership.
 - Added `Saidas/pxg_thingtype_parser_capture_experiment_20261223.md` with the exact command and expected evidence (commit `0195ddbf8ee3a3ee97c4913396b39c75db82fe43`).
 - Updated Python CI to compile both scripts and run the analyzer self-test (commit `c469dd9954ec3e015d08dd8cdcd7af993fe08e01`). Runs #27–#29 were triggered by the concurrent pushes and are still in progress at the last check; verify the newest run before treating the checks as green.
+
+
+## CI verification update (2026-12-23)
+
+Workflow #23 (run ID `51449346133`, commit `0d2d500031a87c73812ca37698950a729bdf1c9c`) has passed Python compilation and all 14 completed self-test steps, including the native ThingType ID audit, partial SPR builder, and Redemption DAT writer. The full workflow remains in progress while its LuaJIT/native evidence-generation steps run; do not yet label the entire workflow completed. The newer workflow #29 (run ID `51449797242`, commit `c469dd9954ec3e015d08dd8cdcd7af993fe08e01`) includes compilation and self-test of the new parser capture analyzer and is still in progress at this update.
