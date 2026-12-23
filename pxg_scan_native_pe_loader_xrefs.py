@@ -458,6 +458,94 @@ def disassemble_function(image: PEImage, begin: int, end: int, max_bytes: int = 
 
 
 
+
+
+def find_direct_callers(image: PEImage, target_rva: int, functions: list[tuple[int, int, int]]) -> list[dict[str, Any]]:
+    """Find direct CALL instructions to one RVA and preserve caller argument setup."""
+    if not image.is_64:
+        return []
+    decoder = Cs(CS_ARCH_X86, CS_MODE_64)
+    decoder.detail = True
+    found = []
+    target_va = image.image_base + target_rva
+    caller_cache: dict[tuple[int, int], list[dict[str, Any]]] = {}
+
+    for section in image.sections:
+        if not (section.characteristics & 0x20000000):
+            continue
+        code = image.raw_bytes_for_section(section)
+        base_va = image.image_base + section.virtual_address
+        for insn in decoder.disasm(code, base_va):
+            if insn.mnemonic != "call" or not insn.operands:
+                continue
+            operand = insn.operands[0]
+            if operand.type != X86_OP_IMM or int(operand.imm) != target_va:
+                continue
+
+            call_rva = insn.address - image.image_base
+            caller = locate_function(call_rva, functions)
+            context = []
+            caller_begin = caller[0] if caller else None
+            caller_end = caller[1] if caller else None
+            if caller:
+                key = (caller_begin, caller_end)
+                if key not in caller_cache:
+                    size_to_call = call_rva - caller_begin + 0x80
+                    max_bytes = min(max(0x10000, size_to_call), 0x100000)
+                    caller_cache[key] = disassemble_function(
+                        image, caller_begin, caller_end, max_bytes=max_bytes
+                    )
+                instructions = caller_cache[key]
+                call_index = next(
+                    (index for index, item in enumerate(instructions)
+                     if int(item["rva"]) == call_rva),
+                    None,
+                )
+                if call_index is not None:
+                    context = instructions[max(0, call_index - 24):call_index + 9]
+
+            found.append({
+                "parser_rva": target_rva,
+                "call_site_rva": call_rva,
+                "caller_function_start_rva": caller_begin if caller else "",
+                "caller_function_end_rva": caller_end if caller else "",
+                "caller_function_size": caller_end - caller_begin if caller else "",
+                "call_instruction": "{} {}".format(insn.mnemonic, insn.op_str),
+                "argument_setup_context": context,
+                "context_decoded": bool(context),
+            })
+
+    found.sort(key=lambda row: row["call_site_rva"])
+    return found
+
+
+def write_parser_caller_outputs(output_dir: Path, callers: list[dict[str, Any]]) -> None:
+    (output_dir / "thingtype_parser_callers.json").write_text(
+        json.dumps(callers, indent=2) + "\\n", encoding="utf-8"
+    )
+    rows = []
+    for item in callers:
+        rows.append({
+            "parser_rva": "0x{:X}".format(item["parser_rva"]),
+            "call_site_rva": "0x{:X}".format(item["call_site_rva"]),
+            "caller_function_start_rva": (
+                "0x{:X}".format(item["caller_function_start_rva"])
+                if item["caller_function_start_rva"] != "" else ""
+            ),
+            "caller_function_end_rva": (
+                "0x{:X}".format(item["caller_function_end_rva"])
+                if item["caller_function_end_rva"] != "" else ""
+            ),
+            "caller_function_size": item["caller_function_size"],
+            "call_instruction": item["call_instruction"],
+            "context_decoded": item["context_decoded"],
+            "argument_setup_context": " ; ".join(
+                "0x{:X}: {} {}".format(row["rva"], row["mnemonic"], row["operands"])
+                for row in item["argument_setup_context"]
+            ),
+        })
+    write_csv(output_dir / "thingtype_parser_callers.csv", rows)
+
 def resolve_thingtype_attribute_switch(
     image: PEImage,
     function_reports: list[dict[str, Any]],
@@ -789,6 +877,9 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     output_dir = output_root / path.stem
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    thingtype_parser_callers = find_direct_callers(image, 0x28ECD0, functions)
+    write_parser_caller_outputs(output_dir, thingtype_parser_callers)
+
     write_csv(output_dir / "candidate_strings.csv", strings)
     write_csv(output_dir / "string_xrefs.csv", direct_xrefs)
     write_csv(output_dir / "data_pointer_slots.csv", pointer_slots)
@@ -1011,6 +1102,34 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         "Relative switch cases decoded: {:,}".format(sum(len(item["cases"]) for item in switch_tables)),
         "Switch case targets inside xref function: {:,}".format(sum(item.get("valid_target_count", 0) for item in switch_tables)),
         "",
+        "## ThingType parser direct callers",
+        "",
+        "The scanner searches executable code for direct CALL instructions to parser RVA 0x28ECD0 and preserves the preceding caller instructions for argument-register analysis.",
+        "",
+        "- Direct call sites: {}".format(len(thingtype_parser_callers)),
+        "- Distinct caller functions: {}".format(len({
+            (item["caller_function_start_rva"], item["caller_function_end_rva"])
+            for item in thingtype_parser_callers
+        })),
+        "",
+        "| Call site RVA | Caller function | Decoded context |",
+        "|---:|---|---|",
+    ]
+    for item in thingtype_parser_callers:
+        caller_text = (
+            "0x{:X}..0x{:X}".format(
+                item["caller_function_start_rva"], item["caller_function_end_rva"]
+            ) if item["caller_function_start_rva"] != "" else "unmapped"
+        )
+        context_text = " ; ".join(
+            "{} {}".format(row["mnemonic"], row["operands"])
+            for row in item["argument_setup_context"]
+        )
+        report_lines.append("| 0x{:X} | {} | {} |".format(
+            item["call_site_rva"], caller_text, context_text.replace("|", "\\|")
+        ))
+    report_lines.extend([
+        "",
         "## Candidate strings",
         "",
         "| RVA | Encoding | Section | String |",
@@ -1126,6 +1245,11 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         "thingtype_u16_dispatch_unique_targets": (
             thingtype_switch["unique_target_count"] if thingtype_switch else 0
         ),
+        "thingtype_parser_direct_call_sites": len(thingtype_parser_callers),
+        "thingtype_parser_caller_functions": len({
+            (item["caller_function_start_rva"], item["caller_function_end_rva"])
+            for item in thingtype_parser_callers
+        }),
         "output_dir": output_dir.relative_to(ROOT).as_posix(),
     }
 
