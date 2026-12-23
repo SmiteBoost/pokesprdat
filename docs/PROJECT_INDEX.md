@@ -18,6 +18,7 @@ This index points to the current evidence rather than duplicating every report.
 - [Final SPR/DAT blocker roadmap](../Saidas/FINAL_DAT_SPR_BLOCKERS_AND_EXECUTION_PLAN_20261223.md)
 
 - [Native parser RTTI / 21 vtable holder types](../Saidas/pxg_native_parser_itanium_rtti_audit_20261223.md)
+- [ThingType parser ABI arguments and InputMessage cursor offsets](../Saidas/pxg_thingtype_parser_input_cursor_20261223.md)
 - [Native ThingType case reader fingerprints](../Saidas/pxg_native_thingtype_case_reader_fingerprints_20261223.md)
 - [ThingCategory enum IDs](../Saidas/pxg_thing_category_ids_20261223.csv)
 - [Client-ID mapping audit](../Saidas/pxg_clientid_mapping_audit_20261223.md)
@@ -55,6 +56,7 @@ A partial SPR is not a complete output. The final DAT must reference the reindex
 ## Runtime instrumentation
 
 - [Native parser capture correlation experiment](../Saidas/pxg_thingtype_parser_capture_experiment_20261223.md)
+- [Confirmed parser ABI and KDAT cursor analysis](../Saidas/pxg_thingtype_parser_input_cursor_20261223.md)
 
 - [ThingType parser Frida capture probe](../pxg_capture_thingtype_runtime.py)
 - [Native getThingTypes vector Frida capture probe](../pxg_capture_thingtypes_getter.py)
@@ -66,7 +68,7 @@ A partial SPR is not a complete output. The final DAT must reference the reindex
 - [Native getThingTypes registration evidence](../Saidas/pxg_getthingtypes_native_registration_audit_20261223.md)
 - [Native PE loader/xref scanner](../pxg_scan_native_pe_loader_xrefs.py)
 
-The Frida probe hooks the verified parser entry RVA `0x28ECD0`; decode its first trace before making assumptions about register or object layouts.
+The Frida probe hooks parser RVA `0x28ECD0`. RCX/EDX/R8B/R9 meanings and the InputMessage fast-path cursor offsets are now statically verified; runtime KDAT byte-window correlation is still required.
 
 ## Reproduction and CI
 - [Successful native ThingType inventory CI run #18](https://github.com/SmiteBoost/pokesprdat/actions/runs/51446908154)
