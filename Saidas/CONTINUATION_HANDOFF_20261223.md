@@ -262,3 +262,9 @@ Next technical action: extend the Frida probe to include bounded memory snapshot
 - Missile: 0, 1, 2, 100, middle, last.
 
 Use these to discover the numeric ID field or validate direct index identity. Do not dump every object body yet; pointer rows suffice for the category inventory and a small sample avoids excessive reads. The repeated placeholder is sampled separately. Full reasoning: Saidas/pxg_getthingtypes_runtime_pointer_array_audit_20261223.md.
+
+## getThingTypes attempt-3 result (2026-12-23)
+
+Attempt 3 is now in the repository: raw JSONL plus pointer CSV and summary JSON under `Saidas/`. It captured 89,157 entries across the four vectors, all non-null, with 89,055 unique object pointers globally. The sole repeated pointer (`0x21D274F2640`) appears at Item indices 0..99 and index 0 of Creature, Effect, and Missile. This strongly suggests a shared placeholder object; do not assume that it is the only placeholder semantics or publish vector index as a numeric ThingType ID without native confirmation. See `Saidas/pxg_getthingtypes_runtime_attempt3_findings_20261223.md` for counts and evidence.
+
+The current probe `pxg_capture_thingtypes_getter.py` now records bounded 0x100-byte samples at selected indices. The attempt-3 capture does not contain these samples because it was made before that probe extension. Next: re-download the current probe, repeat the capture, and analyze vtable/object fields—especially Item 99/100/101 and index 0/1 in the other categories—against native getter/lookup code.
