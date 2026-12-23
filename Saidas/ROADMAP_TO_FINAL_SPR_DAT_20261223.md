@@ -1,0 +1,151 @@
+# Roadmap to generate the final PXG SPR + DAT
+
+Date: 2026-12-23
+Repository: `SmiteBoost/pokesprdat`
+Target: a matching `things.spr` + `things.dat` pair loadable by OTClient Redemption 10.98.
+
+## Executive status
+
+The project has recovered most of the container formats and several important mappings, but it has **not** yet produced a semantically correct, matching final pair. There is a structurally valid partial legacy SPR and a reusable DAT writer; the remaining work is primarily semantic reconstruction and runtime validation, not simply writing two files.
+
+### What is already solved or substantially narrowed
+
+- Decryption/transform pipeline for the currently tracked 45 SPR shards and KDAT/KIDX resources is reproducible.
+- 45 outer SPR shards contain 294,858 parent image records. The complete KIDX resolver maps 291,937 valid KIDX entries to owning `(shard, ordinal)` parents; 291,298 point inside parent payloads and 639 point into outer headers. No KIDX pointer is outside its parent record.
+- The parent-to-native sprite ID formula is validated by 20/20 direct native samples and 16/16 KDAT-linked native capture rows. KIDX aliases are real: multiple KIDX values may point to one outer parent/native sprite ID.
+- 113,646 accepted KDAT references now resolve to a native sprite ID; 0 missing KIDX mappings in that accepted export. Preserve KIDX, A and B alongside the resolved parent/native ID.
+- Runtime `getThingTypes` inventory contains 89,157 slots: Item 70,401; Creature 11,421; Effect 6,544; Missile 791. Attempt-4 sampled 75 ordinary objects with category at `object+0x1C` and category-local ID at `object+0x20`, with zero mismatches. 103 slots share one placeholder pointer and must not be serialized as ordinary records.
+- KDAT native direct-reader matches include `0x0090` / case 144 (opaque label metadata), `0x00A4` / case 164 (U8, bool-U8, U16; likely animation-related but semantics/units unknown), and zero-payload cases `0x0067` / 103 and `0x0086` / 134. Case 100 reads U8 and stores `float(U8*0.01)` at ThingType offset `+0x8C`; semantic name still unknown.
+- The Redemption 10.98 DAT writer and structural round-trip validator exist and pass their own golden-fixture self-tests. It requires a normalized, complete, category-correct manifest.
+- A partial Redemption SPR exists: signature `0x57BBD603`, 68,906 slots, 64,013 valid RLE records, 4,893 blank slots, and zero structural errors in an independent validator. Its current parent tiling/alignment is provisional, so it is not the final sprite output.
+
+## Critical path (ordered)
+
+### P0 — Establish a trustworthy KDAT object/group → native ThingType mapping
+
+**Why this blocks DAT:** the DAT writer needs exact category-local ThingType IDs and the record content belonging to each ID. KDAT object index, OldClientId, NewServerId and native ThingType ID are not interchangeable without proof.
+
+Already available:
+- Complete native category vectors and candidate category-local ID inventory.
+- Attempt-4 object snapshots verifying offsets `+0x1C` and `+0x20` on 75 ordinary objects.
+- Candidate KDAT ↔ ClientId crosswalks, explicitly marked as candidates and not production truth.
+
+Still required:
+1. Trace the native ThingType parser (`RVA 0x28ECD0`) and its caller/arguments during real resource loading. Determine whether the parser receives the KDAT object, a destination ThingType pointer, category, ID, or an intermediate wrapper.
+2. Trace the native object insertion/lookup path that places each parsed object into `g_things` vectors. Capture the actual destination pointer and its category/ID fields at the point of insertion.
+3. Correlate the parser event with physical KDAT segment start/end, object index, group boundaries, and resulting native ThingType pointer. Do not use temporal order alone if parsing is parallel or reordered.
+4. Produce a full crosswalk with columns for KDAT segment/object, group offsets, native category, native ID, evidence source, confidence and ambiguity. Reject duplicate/conflicting assignments.
+5. Verify category counts and ordering against the complete native vectors; preserve the shared sentinel separately.
+
+Acceptance: every serialized KDAT ThingType record has exactly one proven native `(category, id)` assignment; no candidate-only or ambiguous row enters the production manifest.
+
+### P1 — Recover exact sprite image decoding, crops and A/B placement
+
+**Why this blocks SPR and DAT:** native parent records are variable-size RGBA images. KIDX values can point into an interior DEFLATE stream, and a KDAT group can reference the same parent multiple times with different A/B values. The current 32x32 bottom-right tiling is only a structural placeholder.
+
+Already available:
+- 294,858 outer parent records and the complete KIDX → parent resolver.
+- 113,646 accepted KDAT references resolved to native parent/native sprite IDs.
+- Native decompressor captures and a 500/500 successful decode report.
+- Metadata narrowing for unresolved native sprite IDs 137169 and 137172; exact compressed-payload matching remains required for promotion.
+- A/B values are 0..31 and often vary per reference/phase; this is consistent with per-reference placement metadata, but not yet a proven origin/pivot convention.
+
+Still required:
+1. Hook the native decoder at the point where KIDX delta/offset is interpreted. Capture the DEFLATE state (input pointer, bit buffer, window/history, output position) or capture the actual decoded parent buffer plus crop rectangle for each KIDX use.
+2. Determine whether KIDX interior offsets represent restart points, uncompressed-output offsets, sprite boundaries inside one continuous stream, or another decoder-specific index. Do not treat them as independent zlib streams unless the native implementation proves that.
+3. Recover exact RGBA crop rectangle, width/height, transparent padding, row stride and alpha handling for every distinct referenced KIDX image.
+4. Resolve A/B as draw offset, crop origin, pivot, anchor or phase-local displacement using native rendering/capture pairs. Preserve raw A/B until proven.
+5. Build a small golden corpus of known native sprite IDs with byte-exact compressed inputs and byte-exact decoded RGBA/crop outputs; include multi-phase examples where one KIDX has varying A/B.
+6. Expand to all accepted references and report unresolved/header-pointing cases separately.
+
+Acceptance: each production sprite ID points to exact RGBA pixels and dimensions matching native decode/render evidence; no guessed tiling or alignment remains.
+
+### P2 — Finish KDAT group boundaries, attributes and frame-group grammar
+
+**Why this blocks DAT:** a KDAT physical segment may contain multiple groups, attribute prefixes/suffixes and opaque PXG extensions. An accepted `FF FF` group candidate is not automatically a complete ThingType record or final frame group.
+
+Already available:
+- 2,966 physical KDAT object segments.
+- Corrected export accepted 21,194 group candidates and 55,258 reference rows under strict segment bounds and KIDX resolution rules.
+- Other scans include 7,606 multi-reference groups / 77,931 entries; these are a different broader candidate population and must not be conflated with the corrected accepted export.
+- Known native tag candidates 0x0090, 0x00A4, 0x0067, 0x0086 and 0x0064, with the evidence/limitations described above.
+
+Still required:
+1. Identify the exact start/end of each ThingType object and every group within it; explain all bytes between group arrays and object boundaries.
+2. Determine which group descriptors are real frame groups versus nested arrays, patterns, layers, phases or extension data.
+3. Decode every native attribute that is serialized in the production objects, including payload widths, ordering, optionality and duplicates. Keep unknown tags losslessly in the evidence model; do not map opaque PXG metadata to similarly named Redemption attributes.
+4. Trace downstream consumers for native cases 100, 103, 134, 144 and 164 to identify meanings, not merely payload widths.
+5. Reconcile the 21,194 accepted physical groups / 55,258 refs with the 7,606 broader multi-reference scan / 77,931 entries; document inclusion/exclusion rules and avoid mixing counts in a production manifest.
+
+Acceptance: a parser can consume every production KDAT segment with exact byte boundaries, no unexplained trailing bytes, and a lossless normalized representation of all groups and attributes.
+
+### P3 — Decode animation and convert to Redemption Animator
+
+**Why this blocks DAT:** case 0x00A4 has an exact U8/bool/U16 payload shape and strong correlation with multi-phase groups, but its semantic fields and units are unknown. Redemption Animator expects a different, explicit structure.
+
+Required:
+1. Trace the native handler/consumer for case 164 and identify the three fields' meanings, units, defaults and scope (object, group, phase or animation).
+2. Determine how PXG phase order, loop behavior, async behavior, start phase and duration map to Redemption's Animator fields.
+3. Validate conversion on native-captured animations with 1, 2 and many phases, including idle/moving/initial creature groups where applicable.
+4. Reject or explicitly preserve cases that cannot be represented by the target 10.98 Animator.
+
+Acceptance: all multi-phase production groups serialize to Animator data whose timing and playback match native PXG behavior.
+
+### P4 — Build the final SPR and DAT manifests and artifacts
+
+Required:
+1. Produce a normalized manifest with exact native category/ID, ThingType attributes, frame groups, phase/pattern/layer dimensions and resolved sprite references.
+2. Generate SPR using exact native-decoded RGBA crops, a stable one-based/native ID mapping, correct blank-slot behavior, and the Redemption U32/RGBA encoding.
+3. Generate DAT with contiguous per-category IDs and the exact 10.98 reader contract; no synthetic filler records or candidate-only joins.
+4. Check every DAT sprite reference exists in the generated SPR and points to the intended image.
+5. Record source hashes, tool versions, commands, output hashes and validation JSON beside each build.
+
+Acceptance: deterministic build from committed inputs produces a matching pair with no missing IDs, missing sprite references, invalid offsets, unexplained bytes or count mismatches.
+
+### P5 — Runtime integration and visual validation
+
+Required:
+1. Use a Redemption build with the required RGBA SPR feature enabled (feature 56 / `GameSpritesAlphaChannel`) and matching U32 sprite-ID support.
+2. Load the generated pair and validate category counts, IDs, attributes, frame groups and animation metadata.
+3. Render a golden scene containing representative items, outfits/creatures, effects, missiles, multi-tile sprites, transparent edges, animation phases and sprites that use non-zero A/B.
+4. Compare rendered output against native PXG captures; investigate all differences in crop, pivot, offsets, alpha, palette and timing.
+5. Test normal map loading, inventory, outfit preview, effects and animation playback; run a full client smoke test.
+
+Acceptance: no parse errors or missing sprites; golden renders and animation timing match the native client within documented tolerances.
+
+## Current blockers by output
+
+| Output | What exists | What prevents finalization |
+|---|---|---|
+| SPR | Full parent/shard inventory, KIDX parent resolver, native decode samples, structurally valid partial RLE file | Exact DEFLATE interior-offset behavior, crops, RGBA subimages, A/B/anchor semantics and final ID coverage |
+| DAT | Native category/ID inventory, KDAT physical group/reference export, tag audits, reusable 10.98 writer | Proven KDAT→ThingType category/ID crosswalk, exact object/group boundaries, complete attributes/frame groups and animation conversion |
+| Matching pair | Independent structural SPR validator and DAT writer self-test | Correct shared sprite-ID namespace, complete manifests, all DAT references present in SPR, Redemption runtime/visual validation |
+
+## CI incident recorded during this work
+
+Workflow #22 failed in Python compilation because a generated dictionary entry in `pxg_analyze_getthingtypes_runtime_capture.py` contained literal backslash-n characters instead of actual newlines. This is a syntax-only tooling defect, not a failure of the underlying capture or SPR/DAT data. It was corrected in commit `0d2d500031a87c73812ca37698950a729bdf1c9c`. The next workflow run must pass compilation and the sample audit before this item can be marked resolved.
+
+## Immediate next actions
+
+1. Confirm the workflow after commit `0d2d500` passes; do not trust the new audit artifact until then.
+2. Inspect and improve the parser hook at RVA `0x28ECD0`; the current probe captures entry registers and bounded memory, but the argument layout is not yet established. The next useful capture must be designed to correlate a parser invocation with a specific KDAT object and the resulting `ThingType` pointer.
+3. Trace native vector insertion/lookup and parser call sites statically before asking for another user capture. If a runtime capture is required, provide one exact command, expected interaction and required output fields.
+4. In parallel, complete the full exact compressed-payload comparison for the unresolved native sprite samples (including 137169 and 137172) and preserve only byte-exact matches.
+5. Keep the production manifests blocked until P0 and P1 evidence is sufficient; do not feed the candidate ClientId crosswalk into the DAT writer.
+
+## Key reports and tools
+
+- `Saidas/pxg_kidx_to_native_sprite_id_resolution_20261223.md`
+- `Saidas/pxg_kdat_physical_export_audit_20261223.md`
+- `Saidas/pxg_native_case_to_kdat_tag_crosswalk_20261223.md`
+- `Saidas/pxg_getthingtypes_runtime_attempt4_full_vector_inventory_20261223.md`
+- `Saidas/pxg_getthingtypes_runtime_attempt4_field_audit_20261223.md`
+- `Saidas/pxg_redemption_1098_dat_writer_contract_20261223.md`
+- `Saidas/pxg_redemption_1098_partial_spr_independent_audit_20261223.md`
+- `pxg_capture_thingtype_runtime.py`
+- `pxg_analyze_getthingtypes_runtime_capture.py`
+- `pxg_export_corrected_kdat_sprite_refs.py`
+- `pxg_build_redemption_partial_spr.py`
+- `pxg_write_redemption_1098_dat.py`
+
+Do not mark the project complete until all P0–P5 acceptance criteria are met.
