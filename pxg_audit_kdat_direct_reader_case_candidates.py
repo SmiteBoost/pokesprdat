@@ -142,8 +142,8 @@ def main() -> int:
         "# Native direct-reader case candidates in physical KDAT gaps", "",
         "Date: 2026-12-23", "",
         "This audit tests same-numbered KDAT U16 byte-pairs against fixed-width payload estimates from native direct-reader fingerprints. Numeric equality and exact gap-tail alignment are triage evidence, not proof of tag identity.", "",
-        "| Native case | Candidate tag | Reader | Width | Occurrences | Payload fits | Exact gap tail | Pickupable + exact tail | Distinct object/group pairs |",
-        "|---:|---:|---|---:|---:|---:|---:|---:|---:|",
+        "| Native case | Candidate tag | Reader | Width | Occurrences | Payload fits | Exact gap tail | Preceded by Pickupable | Pickupable + exact tail | Distinct object/group pairs |",
+        "|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for case_value, info in CASES.items():
         c = totals[case_value]
