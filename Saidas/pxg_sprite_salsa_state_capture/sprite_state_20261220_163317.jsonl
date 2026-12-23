@@ -1,0 +1,15 @@
+{"event": "READY", "base": "0x7ff73ba30000", "parser": "0x7ff73bccc9f0", "transform": "0x7ff73beea2d0", "max_events": 200}
+{"event": "AFTER_ERROR", "sequence": 1, "error": "TypeError: cannot read property 'readByteArray' of undefined"}
+{"event": "AFTER_ERROR", "sequence": 2, "error": "TypeError: cannot read property 'readByteArray' of undefined"}
+{"event": "AFTER_ERROR", "sequence": 3, "error": "TypeError: cannot read property 'readByteArray' of undefined"}
+{"event": "AFTER_ERROR", "sequence": 4, "error": "TypeError: cannot read property 'readByteArray' of undefined"}
+{"event": "AFTER_ERROR", "sequence": 5, "error": "TypeError: cannot read property 'readByteArray' of undefined"}
+{"event": "AFTER_ERROR", "sequence": 6, "error": "TypeError: cannot read property 'readByteArray' of undefined"}
+{"event": "AFTER_ERROR", "sequence": 7, "error": "TypeError: cannot read property 'readByteArray' of undefined"}
+{"event": "AFTER_ERROR", "sequence": 8, "error": "TypeError: cannot read property 'readByteArray' of undefined"}
+{"event": "AFTER_ERROR", "sequence": 9, "error": "TypeError: cannot read property 'readByteArray' of undefined"}
+{"event": "AFTER_ERROR", "sequence": 10, "error": "TypeError: cannot read property 'readByteArray' of undefined"}
+{"event": "AFTER_ERROR", "sequence": 11, "error": "TypeError: cannot read property 'readByteArray' of undefined"}
+{"event": "AFTER_ERROR", "sequence": 12, "error": "TypeError: cannot read property 'readByteArray' of undefined"}
+{"event": "AFTER_ERROR", "sequence": 13, "error": "TypeError: cannot read property 'readByteArray' of undefined"}
+{"event": "AFTER_ERROR", "sequence": 14, "error": "TypeError: cannot read property 'readByteArray' of undefined"}

@@ -1,0 +1,14 @@
+{
+  "shard": 13,
+  "records": 2757,
+  "unique_pixel_hashes": 2757,
+  "duplicate_groups": 0,
+  "records_inside_duplicate_groups": 0,
+  "cross_category_duplicate_groups": 0,
+  "category_counts": {
+    "multiple_indices": 686,
+    "no_index": 687,
+    "one_index": 1384
+  },
+  "largest_duplicate_groups": []
+}

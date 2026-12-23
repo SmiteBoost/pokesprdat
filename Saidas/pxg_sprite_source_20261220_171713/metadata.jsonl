@@ -1,0 +1,15 @@
+{"event": "READY", "module": "0x7ff73ba30000", "parser": "0x7ff73bccc9f0", "transformCall": "0x7ff73bcccbc9"}
+{"event": "SPRITE_SOURCE", "id": 145360, "phase": "BEFORE", "pointer": "0x1919f3b0070", "length": 469, "range": {"base": "0x1919f3b0000", "size": 32768, "protection": "rw-", "file": null}}
+{"event": "SPRITE_SOURCE", "id": 145361, "phase": "BEFORE", "pointer": "0x19292c5a060", "length": 1666, "range": {"base": "0x19292c5a000", "size": 397312, "protection": "rw-", "file": null}}
+{"event": "SPRITE_SOURCE", "id": 145362, "phase": "BEFORE", "pointer": "0x1928f04dd60", "length": 2940, "range": {"base": "0x1928f044000", "size": 45056, "protection": "rw-", "file": null}}
+{"event": "SPRITE_SOURCE", "id": 145363, "phase": "BEFORE", "pointer": "0x1928f04dd60", "length": 2725, "range": {"base": "0x1928f044000", "size": 45056, "protection": "rw-", "file": null}}
+{"event": "SPRITE_SOURCE", "id": 145363, "phase": "BEFORE", "pointer": "0x1928f04dd60", "length": 2725, "range": {"base": "0x1928f044000", "size": 45056, "protection": "rw-", "file": null}}
+{"event": "SPRITE_SOURCE", "id": 136442, "phase": "BEFORE", "pointer": "0x1928f04dd60", "length": 508, "range": {"base": "0x1928f044000", "size": 45056, "protection": "rw-", "file": null}}
+{"event": "SPRITE_SOURCE", "id": 136443, "phase": "BEFORE", "pointer": "0x1928f04dd60", "length": 539, "range": {"base": "0x1928f044000", "size": 45056, "protection": "rw-", "file": null}}
+{"event": "SPRITE_SOURCE", "id": 137169, "phase": "BEFORE", "pointer": "0x1928f04dd60", "length": 683, "range": {"base": "0x1928f044000", "size": 45056, "protection": "rw-", "file": null}}
+{"event": "SPRITE_SOURCE", "id": 137170, "phase": "BEFORE", "pointer": "0x1928f04dd60", "length": 684, "range": {"base": "0x1928f044000", "size": 45056, "protection": "rw-", "file": null}}
+{"event": "SPRITE_SOURCE", "id": 137171, "phase": "BEFORE", "pointer": "0x1928f04dd60", "length": 687, "range": {"base": "0x1928f044000", "size": 45056, "protection": "rw-", "file": null}}
+{"event": "SPRITE_SOURCE", "id": 137172, "phase": "BEFORE", "pointer": "0x1928f04dd60", "length": 678, "range": {"base": "0x1928f044000", "size": 45056, "protection": "rw-", "file": null}}
+{"event": "SPRITE_SOURCE", "id": 137172, "phase": "BEFORE", "pointer": "0x1928f04dd60", "length": 678, "range": {"base": "0x1928f044000", "size": 45056, "protection": "rw-", "file": null}}
+{"event": "SPRITE_SOURCE", "id": 136442, "phase": "BEFORE", "pointer": "0x1928f04dd60", "length": 508, "range": {"base": "0x1928f044000", "size": 45056, "protection": "rw-", "file": null}}
+{"event": "SPRITE_SOURCE", "id": 136442, "phase": "BEFORE", "pointer": "0x1928f04dd60", "length": 508, "range": {"base": "0x1928f044000", "size": 45056, "protection": "rw-", "file": null}}

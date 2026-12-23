@@ -1,0 +1,38 @@
+{"event": "MODULE", "base": "0x7ff66acc0000", "size": 21606400, "parser": "0x7ff66af5c9f0", "seq": 1}
+{"event": "READY", "parser": "0x7ff66af5c9f0", "seq": 2}
+{"event": "PARSER_ENTER", "id": 218047, "object": "0xa6d47fd9e0", "arg1": "0x7ff66c076fe0", "count": 1, "seq": 3}
+{"event": "PARSER_LEAVE", "id": 218047, "retval": "0xa6d47fd9e0", "seq": 4}
+{"event": "OBJECT", "id": 218047, "address": "0xa6d47fd9e0", "seq": 5}
+{"event": "MEMORY_DUMP", "id": 218047, "label": "arg0_struct", "address": "0xa6d47fd9e0", "requested": 288, "captured": 288, "protection": "rw-", "seq": 6}
+{"event": "NUMERIC_FIELDS", "id": 218047, "values": {"0x8": 1065353216, "0x10": 1635123200, "0x20": 1631911936, "0x24": 677, "0x28": 7, "0x2c": 1065353216, "0x30": 20, "0x34": 0, "0x38": 0, "0x3c": 32766, "0x40": 1812423888, "0x44": 32758, "0x48": 3565149128, "0x4c": 166, "0x50": 1186, "0x54": 0, "0x58": 3565148912, "0x5c": 166, "0x60": 32, "0x64": 32}, "seq": 7}
+{"event": "POINTER_FIELD", "id": 218047, "field": "ptr_000", "offset": "0x0", "pointer": "0x2a5cb0d5550", "readable": true, "seq": 8}
+{"event": "MEMORY_DUMP", "id": 218047, "label": "ptr_000_target", "address": "0x2a5cb0d5550", "requested": 4096, "captured": 4096, "protection": "rw-", "seq": 9}
+{"event": "POINTER_FIELD", "id": 218047, "field": "ptr_018", "offset": "0x18", "pointer": "0x7ffe90085591", "readable": true, "seq": 10}
+{"event": "MEMORY_DUMP", "id": 218047, "label": "ptr_018_target", "address": "0x7ffe90085591", "requested": 4096, "captured": 4096, "protection": "r-x", "seq": 11}
+{"event": "POINTER_FIELD", "id": 218047, "field": "ptr_068", "offset": "0x68", "pointer": "0x2a626105890", "readable": true, "seq": 12}
+{"event": "NESTED_POINTER", "id": 218047, "source": "ptr_000", "sourceOffset": "0x0", "pointer": "0x7ff66bed7780", "protection": "r--", "seq": 13}
+{"event": "MEMORY_DUMP", "id": 218047, "label": "ptr_000_nested_1", "address": "0x7ff66bed7780", "requested": 1024, "captured": 1024, "protection": "r--", "seq": 14}
+{"event": "NESTED_POINTER", "id": 218047, "source": "ptr_000", "sourceOffset": "0x18", "pointer": "0x2a6119ea060", "protection": "rw-", "seq": 15}
+{"event": "MEMORY_DUMP", "id": 218047, "label": "ptr_000_nested_2", "address": "0x2a6119ea060", "requested": 1024, "captured": 1024, "protection": "rw-", "seq": 16}
+{"event": "NESTED_POINTER", "id": 218047, "source": "ptr_000", "sourceOffset": "0x20", "pointer": "0x2a6119eaf64", "protection": "rw-", "seq": 17}
+{"event": "MEMORY_DUMP", "id": 218047, "label": "ptr_000_nested_3", "address": "0x2a6119eaf64", "requested": 1024, "captured": 1024, "protection": "rw-", "seq": 18}
+{"event": "NESTED_POINTER", "id": 218047, "source": "ptr_000", "sourceOffset": "0xb8", "pointer": "0x2a5cb0a7ee0", "protection": "rw-", "seq": 19}
+{"event": "MEMORY_DUMP", "id": 218047, "label": "ptr_000_nested_4", "address": "0x2a5cb0a7ee0", "requested": 1024, "captured": 1024, "protection": "rw-", "seq": 20}
+{"event": "NESTED_POINTER", "id": 218047, "source": "ptr_000", "sourceOffset": "0x108", "pointer": "0x2a5cb0a7ac0", "protection": "rw-", "seq": 21}
+{"event": "MEMORY_DUMP", "id": 218047, "label": "ptr_000_nested_5", "address": "0x2a5cb0a7ac0", "requested": 1024, "captured": 1024, "protection": "rw-", "seq": 22}
+{"event": "NESTED_POINTER", "id": 218047, "source": "ptr_000", "sourceOffset": "0x1e0", "pointer": "0x7ff66bedd6f0", "protection": "r--", "seq": 23}
+{"event": "MEMORY_DUMP", "id": 218047, "label": "ptr_000_nested_6", "address": "0x7ff66bedd6f0", "requested": 1024, "captured": 1024, "protection": "r--", "seq": 24}
+{"event": "NESTED_POINTER", "id": 218047, "source": "ptr_000", "sourceOffset": "0x208", "pointer": "0x2a60ef5e090", "protection": "rw-", "seq": 25}
+{"event": "MEMORY_DUMP", "id": 218047, "label": "ptr_000_nested_7", "address": "0x2a60ef5e090", "requested": 1024, "captured": 1024, "protection": "rw-", "seq": 26}
+{"event": "NESTED_POINTER", "id": 218047, "source": "ptr_000", "sourceOffset": "0x210", "pointer": "0x2a60ef5e0ef", "protection": "rw-", "seq": 27}
+{"event": "MEMORY_DUMP", "id": 218047, "label": "ptr_000_nested_8", "address": "0x2a60ef5e0ef", "requested": 1024, "captured": 1024, "protection": "rw-", "seq": 28}
+{"event": "NESTED_POINTER", "id": 218047, "source": "ptr_000", "sourceOffset": "0x2a8", "pointer": "0x2a60ef5d1b0", "protection": "rw-", "seq": 29}
+{"event": "MEMORY_DUMP", "id": 218047, "label": "ptr_000_nested_9", "address": "0x2a60ef5d1b0", "requested": 1024, "captured": 1024, "protection": "rw-", "seq": 30}
+{"event": "NESTED_POINTER", "id": 218047, "source": "ptr_000", "sourceOffset": "0x2b0", "pointer": "0x2a60ef5d20d", "protection": "rw-", "seq": 31}
+{"event": "MEMORY_DUMP", "id": 218047, "label": "ptr_000_nested_10", "address": "0x2a60ef5d20d", "requested": 1024, "captured": 1024, "protection": "rw-", "seq": 32}
+{"event": "NESTED_POINTER", "id": 218047, "source": "ptr_000", "sourceOffset": "0x2d0", "pointer": "0x2a5cb0d5830", "protection": "rw-", "seq": 33}
+{"event": "MEMORY_DUMP", "id": 218047, "label": "ptr_000_nested_11", "address": "0x2a5cb0d5830", "requested": 1024, "captured": 1024, "protection": "rw-", "seq": 34}
+{"event": "NESTED_POINTER", "id": 218047, "source": "ptr_000", "sourceOffset": "0x2f0", "pointer": "0x2a5cb0d5850", "protection": "rw-", "seq": 35}
+{"event": "MEMORY_DUMP", "id": 218047, "label": "ptr_000_nested_12", "address": "0x2a5cb0d5850", "requested": 1024, "captured": 1024, "protection": "rw-", "seq": 36}
+{"event": "NESTED_SCAN_DONE", "id": 218047, "source": "ptr_000", "count": 12, "seq": 37}
+{"event": "NESTED_SCAN_DONE", "id": 218047, "source": "ptr_018", "count": 0, "seq": 38}
