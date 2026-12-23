@@ -160,7 +160,7 @@ The native getter implementation has now been resolved in Saidas/pxg_getthingtyp
 
 A Lua terminal is not assumed to be available in the retail PXG client. The repository now provides pxg_capture_thingtypes_getter.py, a read-only Frida probe that:
 
-- checks the audited PE module size and a 20-byte code signature before hooking;
+- checks the 20-byte native code signature before hooking;
 - captures the manager pointer, category argument and returned vector-reference address;
 - snapshots the four adjacent 24-byte category vector records (0x60 bytes total) without assuming their internal STL layout.
 
