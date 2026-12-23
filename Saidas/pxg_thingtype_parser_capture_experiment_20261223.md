@@ -36,7 +36,7 @@ Close running PXG client processes first, then from the repository root run in P
 
 ```powershell
 py -m pip install frida==17.5.1
-py pxg_capture_thingtype_runtime.py --spawn --duration 180 --max-events 2000 --dump-bytes 0x100 --output Saidas/pxg_thingtype_parser_kdat_join_attempt1.jsonl
+py pxg_capture_thingtype_runtime.py --spawn --duration 300 --max-events 10000 --dump-bytes 0x100 --output Saidas/pxg_thingtype_parser_kdat_join_attempt1.jsonl
 ```
 
 The probe uses the configured `pxgme.exe` path by default. If the executable has moved, pass `--exe "C:\\full\\path\\to\\pxgme.exe"`.
