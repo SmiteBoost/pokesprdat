@@ -88,3 +88,29 @@ CI integration:
 - Workflow run for the latest corrected script commit: [51403288938](https://github.com/SmiteBoost/pxgfiles/actions/runs/51403288938), commit `0574a12af549d2fb8842f7df5103e0c5d8176333`. Its result is pending at the time this note was written.
 
 The dump may reveal the method pointer, a helper/closure, or only an opaque member-function representation. Do not infer the getter body from raw qwords alone.
+
+
+---
+
+## Correction: RVA 0x285070 is the getter implementation (2026-12-23)
+
+The fresh native artifact for run https://github.com/SmiteBoost/pokesprdat/actions/runs/51419490163, artifact ID 17700351800, disassembles RVA 0x285070 as executable .text code. It is not a static bound-method object. The previous raw 64-byte/QWORD interpretation in this audit is superseded and must not be used as pointer-layout evidence.
+
+The function is ThingTypeManager::getThingTypes(ThingCategory). Under the Windows x64 member ABI, RCX is this, DL is the category and RAX returns the address of the selected vector reference. The instructions at RVAs 0x28507D through 0x285098 establish:
+
+~~~text
+return address = this + 0x60 + category * 0x18
+~~~
+
+| Category | Enum | Vector member offset |
+|---|---:|---:|
+| Item | 0 | 0x60 |
+| Creature | 1 | 0x78 |
+| Effect | 2 | 0x90 |
+| Missile | 3 | 0xA8 |
+
+The function rejects category values above 3. This proves the four vector member offsets, not vector internals, elements, runtime IDs, or category assignments for every ThingType.
+
+The historical script filename remains for workflow compatibility, but it is being corrected to validate the executable getter and emit getthingtypes_getter.json / getthingtypes_getter.md. Full evidence and the next runtime-capture experiment are documented in Saidas/pxg_getthingtypes_getter_implementation_20261223.md.
+
+Artifact binary SHA-1 reported by the fresh CI output: 6e7bad969fdd98af9fc0a30ed44033da4d4714d2. A prior note cites a different hash; compare raw executable bytes before asserting that the two workflow inputs are identical.
