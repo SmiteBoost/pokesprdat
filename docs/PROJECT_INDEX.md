@@ -14,6 +14,7 @@ This index points to the current evidence rather than duplicating every report.
 - [update.txt — chronological session log](../update.txt). Read in full on 2026-12-23; use it for historical reasoning only. The rolling status and dedicated audit reports supersede intermediate hypotheses and counts in the log.
 
 ## Native ThingType and categories
+- [Final SPR/DAT blocker roadmap](../Saidas/FINAL_DAT_SPR_BLOCKERS_AND_EXECUTION_PLAN_20261223.md)
 
 - [Native parser RTTI / 21 vtable holder types](../Saidas/pxg_native_parser_itanium_rtti_audit_20261223.md)
 - [Native ThingType case reader fingerprints](../Saidas/pxg_native_thingtype_case_reader_fingerprints_20261223.md)
