@@ -44,7 +44,7 @@ Important correction: an Interceptor `onEnter` hook fires before the parser prol
 Next runtime capture command (unique output; do not overwrite previous captures):
 
 ```powershell
-py pxg_capture_thingtype_runtime.py --spawn --duration 180 --max-events 2000 --dump-bytes 0x100 --output Saidas/pxg_thingtype_parser_kdat_join_attempt1.jsonl
+py pxg_capture_thingtype_runtime.py --spawn --duration 300 --max-events 10000 --dump-bytes 0x100 --output Saidas/pxg_thingtype_parser_kdat_join_attempt1.jsonl
 py pxg_analyze_thingtype_parser_capture.py --input Saidas/pxg_thingtype_parser_kdat_join_attempt1.jsonl --output-dir Saidas/pxg_thingtype_parser_kdat_join_attempt1_analysis
 ```
 
