@@ -1,3 +1,23 @@
+## Final SPR/DAT blocker roadmap published (2026-12-23)
+
+Created `Saidas/FINAL_DAT_SPR_BLOCKERS_AND_EXECUTION_PLAN_20261223.md` as a shared handoff for parallel chats. It separates completed decryption/serialization infrastructure from the remaining semantic blockers and defines a dependency-ordered path to a small golden pair and then a complete output.
+
+The key unresolved dependencies are:
+1. Prove KDAT object/group → native ThingType pointer/category/ID; 75 runtime memory samples validate ID field offsets but do not identify the source KDAT record for each native object.
+2. Resolve KIDX interior-DEFLATE state to exact subimage/crop and native pixel rectangle.
+3. Resolve KDAT A/B placement semantics.
+4. Decode group ownership/count/type, wrapper prefixes, opaque extensions and remaining native attribute cases.
+5. Convert PXG Animation holder data into the Redemption Animator contract.
+6. Build and test a matching SPR/DAT pair in Redemption 10.98 with RGBA feature 56 enabled.
+
+Current partial SPR is structurally valid only (68,906 U32 slots, 64,013 nonblank valid RLE records, 4,893 zero offsets); bottom-right parent tiling remains provisional. The DAT writer exists and passes its self-test but has no production manifest.
+
+Most work can continue statically. A fresh Frida capture from the user's PXG machine is likely required to connect native parser/decompressor activity to concrete KDAT records; the existing probes must be narrowed before requesting it.
+
+Roadmap: `Saidas/FINAL_DAT_SPR_BLOCKERS_AND_EXECUTION_PLAN_20261223.md`.
+
+---
+
 ## Native parser Itanium RTTI resolved all 21 vtables; holder type map verified (2026-12-23)
 
 Native workflow run #17 completed successfully on commit `c4245a014c8380b7ef2ddc628ab8e5519133bb47`: run ID `51385898853`, artifact ID `17685396241`, SHA-256 `3060c63cd75d78cfefe7a268951bbfb9222a606726b70335fe58bf082cd04b6d`.
