@@ -1,5 +1,18 @@
 # PXG SPR/DAT continuation handoff
 
+## KDAT/clientid to native Item range check (2026-12-23)
+
+A new deterministic crosswalk builder checks the existing candidate KDAT object-index == OldClientId join through the verified clientid.klua map against the live native Item vector. All 2,834 mapped KDAT new/server IDs fall inside the ordinary native Item index range 100–70,400 (zero outside); the clientid map remains one-to-one. This is only numeric range consistency. It does not prove KDAT-object-to-ThingType identity or category assignment; CSV flags both as unproven.
+
+- Report: `Saidas/pxg_kdat_native_item_id_candidate_crosswalk_20261223.md`
+- Builder: `pxg_build_kdat_native_item_id_candidate_crosswalk.py`
+- Run: `py pxg_build_kdat_native_item_id_candidate_crosswalk.py`
+
+The next decisive evidence must connect a particular KDAT object to a native category-vector entry or lookup result. Do not pass this candidate crosswalk to the DAT writer.
+
+---
+
+
 ## Complete runtime category-vector inventory (2026-12-23)
 
 The attempt-4 vector arrays are now fully decoded by a reproducible repository script. Counts: Item 70,401; Creature 11,421; Effect 6,544; Missile 791; total 89,157. There are zero null pointers and 89,055 unique pointer values. Exactly one pointer (`0x14EEDBA2290`) repeats 103 times: Item indices 0–99 plus index 0 in each other category. This leaves 89,054 ordinary slots.
