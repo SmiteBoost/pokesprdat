@@ -1,0 +1,76 @@
+{
+  "status": "PASS",
+  "manager_ptr": "0x7ff7284b6c40",
+  "sequence": 1,
+  "thread_id": 21296,
+  "element_size_bytes": 8,
+  "category_total": 89157,
+  "unique_non_null_object_pointers_across_categories": 89055,
+  "cross_category_pointer_overlaps": 1,
+  "categories": [
+    {
+      "category": "Item",
+      "count": 70401,
+      "null_pointers": 0,
+      "unique_pointers": 70302,
+      "duplicate_entries": 99,
+      "begin": "0x21db04b5e40",
+      "end": "0x21db053f648",
+      "capacity_end": "0x21db053f648",
+      "data_bytes": 563208,
+      "end_equals_capacity": true
+    },
+    {
+      "category": "Creature",
+      "count": 11421,
+      "null_pointers": 0,
+      "unique_pointers": 11421,
+      "duplicate_entries": 0,
+      "begin": "0x21d259985c0",
+      "end": "0x21d259aeaa8",
+      "capacity_end": "0x21d259aeaa8",
+      "data_bytes": 91368,
+      "end_equals_capacity": true
+    },
+    {
+      "category": "Effect",
+      "count": 6544,
+      "null_pointers": 0,
+      "unique_pointers": 6544,
+      "duplicate_entries": 0,
+      "begin": "0x21d26170080",
+      "end": "0x21d2617cd00",
+      "capacity_end": "0x21d2617cd00",
+      "data_bytes": 52352,
+      "end_equals_capacity": true
+    },
+    {
+      "category": "Missile",
+      "count": 791,
+      "null_pointers": 0,
+      "unique_pointers": 791,
+      "duplicate_entries": 0,
+      "begin": "0x21d25a56270",
+      "end": "0x21d25a57b28",
+      "capacity_end": "0x21d25a57b28",
+      "data_bytes": 6328,
+      "end_equals_capacity": true
+    }
+  ],
+  "cross_category_overlaps": [
+    {
+      "object_pointer": "0x0000021D274F2640",
+      "categories": [
+        "Creature",
+        "Effect",
+        "Item",
+        "Missile"
+      ]
+    }
+  ],
+  "interpretation_limit": [
+    "These are ThingType object addresses, not numeric ThingType IDs.",
+    "A pointer-to-ID field offset has not yet been established.",
+    "The captured order is the native category vector order; it is not assumed to equal final Redemption DAT IDs."
+  ]
+}
