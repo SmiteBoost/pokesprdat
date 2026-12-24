@@ -56,6 +56,7 @@ jobs:
             pxg_analyze_getthingtypes_runtime_capture.py \
             pxg_build_getthingtypes_id_inventory.py \
             pxg_build_kdat_native_item_id_candidate_crosswalk.py
+            pxg_audit_parser_crosswalk_object_ranges.py
       - name: Run getThingTypes bound-object audit self-test
         run: python pxg_audit_getthingtypes_binding_target.py --self-test
       - name: Run native getThingTypes Frida capture probe self-test
@@ -68,6 +69,10 @@ jobs:
         run: python pxg_analyze_getthingtypes_runtime_capture.py --self-test
       - name: Run native ThingType ID inventory builder self-test
         run: python pxg_build_getthingtypes_id_inventory.py --self-test
+      - name: Run parser crosswalk object-range audit self-test
+        run: python pxg_audit_parser_crosswalk_object_ranges.py --self-test
+      - name: Audit committed parser crosswalk object ranges
+        run: python pxg_audit_parser_crosswalk_object_ranges.py
       - name: Run native KDAT A4 case 164 payload self-test
         run: python pxg_audit_kdat_a4_animation_tail.py --self-test
       - name: Run native KDAT case 144 payload self-test
