@@ -75,7 +75,7 @@ def main() -> int:
         size = int(row["record_size"])
         width = int(row["width"])
         height = int(row["height"])
-        header_offset = int(row["header_offset"])
+        header_offset = int(row["header_offset"], 0)
 
         if kidx <= 0:
             raise ValueError("Native SpriteManager uses KIDX-1; invalid KIDX {}".format(kidx))
