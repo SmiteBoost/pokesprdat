@@ -212,11 +212,17 @@ if (mod === null) {
             if (this.captureSequence === undefined) return;
             let categoryField = null;
             let idField = null;
+            let frameWidth = null;
+            let frameHeight = null;
+            let frameDimensionsHex = null;
             let objectMemoryAfter = null;
             try {
                 categoryField = this.thingTypePointer.add(0x1c).readU8();
                 idField = this.thingTypePointer.add(0x20).readU32();
-                objectMemoryAfter = hexBytes(this.thingTypePointer, 0x30);
+                frameWidth = this.thingTypePointer.add(0x4c).readU32();
+                frameHeight = this.thingTypePointer.add(0x50).readU32();
+                frameDimensionsHex = hexBytes(this.thingTypePointer.add(0x4c), 8);
+                objectMemoryAfter = hexBytes(this.thingTypePointer, 0x58);
             } catch (e) {
                 objectMemoryAfter = null;
             }
@@ -248,6 +254,9 @@ if (mod === null) {
                 category_argument: this.thingTypeCategory,
                 category_field_after: categoryField,
                 id_field_after: idField,
+                frame_width_u8: frameWidth,
+                frame_height_u8: frameHeight,
+                frame_dimensions_hex: frameDimensionsHex,
                 category_matches_argument: categoryField === this.thingTypeCategory,
                 id_matches_argument: idField === this.thingTypeId,
                 object_memory_after_hex: objectMemoryAfter,
@@ -276,6 +285,9 @@ if (mod === null) {
                 let vectorEnd = null;
                 let vectorCapacityEnd = null;
                 let storedPointer = null;
+                let frameWidth = null;
+                let frameHeight = null;
+                let frameDimensionsHex = null;
                 let expectedSlot = null;
                 let slotMatchesIndex = false;
                 let storedPointerMatches = false;
@@ -285,6 +297,9 @@ if (mod === null) {
                     vectorEnd = vectorHeader.add(8).readPointer();
                     vectorCapacityEnd = vectorHeader.add(16).readPointer();
                     storedPointer = slot.readPointer();
+                    frameWidth = objectPointer.add(0x4c).readU32();
+                    frameHeight = objectPointer.add(0x50).readU32();
+                    frameDimensionsHex = hexBytes(objectPointer.add(0x4c), 8);
                     expectedSlot = vectorBegin.add(thingtypeId * Process.pointerSize);
                     slotMatchesIndex = slot.equals(expectedSlot);
                     storedPointerMatches = storedPointer.equals(objectPointer);
@@ -311,6 +326,9 @@ if (mod === null) {
                     slot_pointer: ptrText(slot),
                     expected_slot_pointer: ptrText(expectedSlot),
                     stored_pointer: ptrText(storedPointer),
+                    frame_width_u8: frameWidth,
+                    frame_height_u8: frameHeight,
+                    frame_dimensions_hex: frameDimensionsHex,
                     slot_matches_category_id: slotMatchesIndex,
                     stored_pointer_matches_parser_object: storedPointerMatches,
                     previous_parser_event: previous,
