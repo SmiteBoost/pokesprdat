@@ -1,0 +1,4 @@
+# Local PXG client state; never commit credentials or personal state.
+mydata/settings.otml
+mydata/minimap.otmm
+mydata/logs/
