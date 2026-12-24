@@ -248,6 +248,12 @@ def self_test() -> None:
         "dat_pattern_x": "1", "dat_pattern_y": "1", "dat_pattern_z": "1", "dat_phases": "2",
         "reference_count": "2", "phase_index": "1", "output_sprite_id": "43", "spr_record_present": "true",
     }]
+    sample.append({
+        "category": "Item", "thingtype_id": "8000", "group_id": "2", "reference_index": "0",
+        "width": "1", "height": "1", "real_size": "", "dat_layers": "1",
+        "dat_pattern_x": "1", "dat_pattern_y": "1", "dat_pattern_z": "1", "dat_phases": "1",
+        "reference_count": "1", "phase_index": "0", "output_sprite_id": "99", "spr_record_present": "true",
+    })
     attr = [{"group_id": "1", "whole_gap_attributes_json": '[{"raw_serialized_id":0,"thing_attr_id":0,"value":100,"payload_bytes":2}]', "whole_gap_stop_kind": "end_of_gap"}]
     document, summary, audit = build_document(sample, attr, 100, 101)
     item = document["items"][0]
@@ -259,6 +265,10 @@ def self_test() -> None:
         raise AssertionError("KDAT raw to serialized attribute ID mapping self-test failed")
     if summary["placeholder_item_records"] != 1 or audit[1]["status"] != "PLACEHOLDER_UNMAPPED":
         raise AssertionError("contiguous placeholder self-test failed")
+    if summary["mapped_item_thingtypes"] != 1 or summary["crosswalk_item_thingtypes_all_ranges"] != 2:
+        raise AssertionError("emitted-range mapped ThingType count self-test failed")
+    if summary["crosswalk_item_thingtypes_outside_emitted_range"] != 1 or summary["out_of_range_crosswalk_reference_rows"] != 1:
+        raise AssertionError("out-of-range crosswalk accounting self-test failed")
 
 
 def main() -> int:
