@@ -76,7 +76,7 @@ When `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl` is committed, `.gi
 - `pxg-getthingtypes-frame-reference-snapshot`
 - `pxg-native-thingtype-kdat-group-crosswalk`
 
-The workflow also compiles the Python tools, runs the candidate-builder self-test, checks the resolver-enabled generated Frida JavaScript syntax with Node and parses the PowerShell runner with PowerShell's language parser. The full validation run passed: [Actions run 51640377754](https://github.com/SmiteBoost/pokesprdat/actions/runs/51640377754).
+The workflow also compiles the Python tools, runs the candidate-builder self-test, checks the resolver-enabled generated Frida JavaScript syntax with Node and parses the PowerShell runner with PowerShell's language parser. The resolver-enabled pipeline passed in [Actions run 51640377754](https://github.com/SmiteBoost/pokesprdat/actions/runs/51640377754). The subsequent object-memory extension passed Python compilation, generated Frida JavaScript syntax, PowerShell runner syntax and the candidate-builder self-test in [Actions run 51641353274](https://github.com/SmiteBoost/pokesprdat/actions/runs/51641353274).
 
 ## Scope and limits
 
