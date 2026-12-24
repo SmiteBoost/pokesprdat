@@ -2881,3 +2881,12 @@ The prior native PE artifact `17724482618` predates the full function-context ex
 Detailed report: `Saidas/pxg_native_thingtype_vector_consumer_investigation_20261224.md`.
 
 No native KIDX consumer or low/high dispatch branch is claimed yet. The next static step is to regenerate the scanner artifact from the current checked-in `pxgme.exe`, classify candidate field accesses by proving their base is a ThingType pointer, and then follow the relevant callers/callees. A narrowly targeted runtime hook should only be added after that static narrowing; no generic parser recapture is needed for this phase.
+
+
+### First native vector-field scan metrics and artifact correction (2026-12-24)
+
+The scanner run generated 17,294 candidate memory operands across `+0xB0/+0xB8/+0xC0`, grouped into 2,539 containing functions, with zero truncated disassemblies. The candidate CSV shows 13,120 `RSP`-based occurrences; these are stack-local false positives for the ThingType hypothesis. Excluding obvious `RSP/RBP` bases leaves 3,948 instructions in 1,109 functions, but non-stack bases still require provenance checks. A preliminary shortlist of 81 functions touches all three offsets; none is yet confirmed as a ThingType consumer.
+
+The initial workflow artifact omitted the generated `thingtype_vector_field_functions.json` because its upload allowlist did not include the file. Commit `a4e165263a23811f49994a17ad6c31132ee2f167` fixes the artifact path. Workflow run 26 validates that correction. The detailed metrics and limitations are recorded in `Saidas/pxg_native_thingtype_vector_consumer_investigation_20261224.md`.
+
+Do not treat displacement matches, non-stack base registers, or the 81-function shortlist as proof of KIDX resolution. Next step: inspect the newly published full function disassemblies and establish base-register provenance before identifying any consumer or low/high dispatch.
