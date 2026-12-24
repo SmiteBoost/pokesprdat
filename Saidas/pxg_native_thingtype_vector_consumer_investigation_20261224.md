@@ -374,3 +374,12 @@ where `P_x/P_y/P_z/L/F` are the ThingType fields at `+0x70/+0x74/+0x78/+0x7C/+0x
 
 This indicates the native vector's fastest-varying dimension is phase, then X, then Y, then Z, then layer. It gives a candidate inverse mapping from vector slot to pattern/layer/phase coordinates and explains the five-field product used by the parser. The exact caller argument names and nonzero animation-phase path still need callsite/vtable tracing; do not assume this single path covers every animated renderer entry.
 
+
+
+### KIDX cache lookup does not consume the interior delta
+
+The full cache lookup `0x29D2F0..0x29D8A2` (1,458 bytes / 331 instructions) is present in the consumer-callee artifact. It selects a per-context manager (`context * 56`), hashes/looks up the KIDX key, and on a cache hit indexes the manager's pointer array at `KIDX - 1` to obtain the cached image object. If no hash table is present it searches the manager's linked list using the same KIDX key. On a miss it calls `0x29C9F0` with the manager/context, KIDX and output slot.
+
+There is no direct seek call and no arithmetic using the KIDX-to-parent `delta_payload` in this function. The fallback `0x29C9F0` reads the next outer-image header and compressed payload from the manager's already-positioned stream. This narrows the unresolved delta question: its meaning is not implemented in the cache lookup itself; the cursor/parent association must be established earlier in the SPR/KIDX loading path or by another manager component. Do not treat the delta as a crop coordinate based on this lookup alone.
+
+Evidence: workflow run `51620385721`, artifact `17782411939`, `thingtype_kidx_consumer_callees.json`, function `0x29D2F0..0x29D8A2`; cache-miss callsite `0x29D676` to `0x29C9F0`.
