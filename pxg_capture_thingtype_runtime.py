@@ -27,14 +27,19 @@ DEFAULT_EXE = Path(
 HOOK_RVA = 0x28ECD0
 
 
-def build_agent(max_events: int, dump_bytes: int) -> str:
+def build_agent(max_events: int, dump_bytes: int, capture_vector_insertions: bool, max_vector_events: int) -> str:
     return r"""
 'use strict';
 
 const MAX_EVENTS = __MAX_EVENTS__;
 const DUMP_BYTES = __DUMP_BYTES__;
+const CAPTURE_VECTOR_INSERTIONS = __CAPTURE_VECTOR_INSERTIONS__;
+const MAX_VECTOR_EVENTS = __MAX_VECTOR_EVENTS__;
 const HOOK_RVA = ptr('0x28ecd0');
+const VECTOR_INSERT_AFTER_STORE_RVA = ptr('0x28acf9');
 let eventCount = 0;
+let vectorEventCount = 0;
+const lastParserByThread = Object.create(null);
 
 function hexBytes(address, length) {
     try {
@@ -215,6 +220,21 @@ if (mod === null) {
             const inputAfter = inspectInputMessage(
                 this.inputMessageWrapper, Math.min(DUMP_BYTES, 0x100)
             );
+            const returnAddress = this.returnAddress;
+            if (returnAddress.equals(mod.base.add(ptr('0x28ace1')))) {
+                const threadId = Process.getCurrentThreadId();
+                const c = this.context;
+                lastParserByThread[threadId] = {
+                    sequence: this.captureSequence,
+                    thingtype_pointer: ptrText(this.thingTypePointer),
+                    thingtype_id: this.thingTypeId,
+                    category: this.thingTypeCategory,
+                    object_pointer: ptrText(c.rsi),
+                    vector_header: ptrText(c.rbp),
+                    vector_index: c.r12.toUInt32(),
+                    return_address: ptrText(returnAddress)
+                };
+            }
             send({
                 kind: 'thingtype_parser_leave',
                 sequence: this.captureSequence,
@@ -233,9 +253,75 @@ if (mod === null) {
             });
         }
     });
+
+    if (CAPTURE_VECTOR_INSERTIONS) {
+        Interceptor.attach(mod.base.add(VECTOR_INSERT_AFTER_STORE_RVA), {
+            onEnter() {
+                vectorEventCount++;
+                if (vectorEventCount > MAX_VECTOR_EVENTS)
+                    return;
+
+                const c = this.context;
+                const threadId = Process.getCurrentThreadId();
+                const slot = c.r12;
+                const vectorHeader = c.rbp;
+                const objectPointer = c.rsi;
+                const thingtypeId = c.rdi.toUInt32();
+                const category = c.r14.toUInt32();
+                let vectorBegin = null;
+                let vectorEnd = null;
+                let vectorCapacityEnd = null;
+                let storedPointer = null;
+                let expectedSlot = null;
+                let slotMatchesIndex = false;
+                let storedPointerMatches = false;
+                let readError = null;
+                try {
+                    vectorBegin = vectorHeader.readPointer();
+                    vectorEnd = vectorHeader.add(8).readPointer();
+                    vectorCapacityEnd = vectorHeader.add(16).readPointer();
+                    storedPointer = slot.readPointer();
+                    expectedSlot = vectorBegin.add(thingtypeId * Process.pointerSize);
+                    slotMatchesIndex = slot.equals(expectedSlot);
+                    storedPointerMatches = storedPointer.equals(objectPointer);
+                } catch (e) {
+                    readError = e.message || String(e);
+                }
+
+                const previous = lastParserByThread[threadId] || null;
+                send({
+                    kind: 'thingtype_vector_insert',
+                    sequence: vectorEventCount,
+                    thread_id: threadId,
+                    parser_sequence: previous === null ? null : previous.sequence,
+                    parser_return_address: previous === null ? null : previous.return_address,
+                    thingtype_pointer: ptrText(objectPointer),
+                    thingtype_id: thingtypeId,
+                    category_enum: category,
+                    vector_header: ptrText(vectorHeader),
+                    vector_begin: ptrText(vectorBegin),
+                    vector_end: ptrText(vectorEnd),
+                    vector_capacity_end: ptrText(vectorCapacityEnd),
+                    vector_index: thingtypeId,
+                    slot_pointer: ptrText(slot),
+                    expected_slot_pointer: ptrText(expectedSlot),
+                    stored_pointer: ptrText(storedPointer),
+                    slot_matches_category_id: slotMatchesIndex,
+                    stored_pointer_matches_parser_object: storedPointerMatches,
+                    previous_parser_event: previous,
+                    read_error: readError
+                });
+                delete lastParserByThread[threadId];
+            }
+        });
+    }
 }
 """.replace("__MAX_EVENTS__", str(max_events)).replace(
         "__DUMP_BYTES__", str(dump_bytes)
+    ).replace(
+        "__CAPTURE_VECTOR_INSERTIONS__", "true" if capture_vector_insertions else "false"
+    ).replace(
+        "__MAX_VECTOR_EVENTS__", str(max_vector_events)
     )
 
 
@@ -249,12 +335,15 @@ def main() -> int:
     parser.add_argument("--duration", type=int, default=180)
     parser.add_argument("--max-events", type=int, default=2000)
     parser.add_argument("--dump-bytes", type=lambda x: int(x, 0), default=0x80)
+    parser.add_argument("--capture-vector-insertions", action="store_true",
+                        help="also capture the verified post-store hook at RVA 0x28ACF9")
+    parser.add_argument("--max-vector-events", type=int, default=10000)
     parser.add_argument("--output", type=Path,
                         default=Path("Saidas/pxg_thingtype_runtime_capture.jsonl"))
     args = parser.parse_args()
 
-    if args.duration < 1 or args.max_events < 1:
-        parser.error("--duration and --max-events must be positive")
+    if args.duration < 1 or args.max_events < 1 or args.max_vector_events < 1:
+        parser.error("--duration, --max-events and --max-vector-events must be positive")
     if args.dump_bytes < 0x20 or args.dump_bytes > 0x400:
         parser.error("--dump-bytes must be between 0x20 and 0x400")
 
@@ -291,7 +380,7 @@ def main() -> int:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     session = None
     script = None
-    counts = {"thingtype_parser_enter": 0, "fatal": 0, "ready": 0}
+    counts = {"thingtype_parser_enter": 0, "thingtype_vector_insert": 0, "fatal": 0, "ready": 0}
 
     def on_message(message, data):
         if message.get("type") == "send":
@@ -306,13 +395,20 @@ def main() -> int:
                 seq = payload.get("sequence", 0)
                 if seq <= 5 or seq % 25 == 0:
                     print("Captured parser call #{}".format(seq))
+            elif kind == "thingtype_vector_insert":
+                seq = payload.get("sequence", 0)
+                if seq <= 5 or seq % 1000 == 0:
+                    print("Captured vector insertion #{}".format(seq))
         elif message.get("type") == "error":
             counts["agent_error"] = counts.get("agent_error", 0) + 1
             print(message.get("stack", message), file=sys.stderr)
 
     try:
         session = device.attach(pid)
-        script = session.create_script(build_agent(args.max_events, args.dump_bytes))
+        script = session.create_script(build_agent(
+            args.max_events, args.dump_bytes,
+            args.capture_vector_insertions, args.max_vector_events
+        ))
         script.on("message", on_message)
         script.load()
         if spawned_pid is not None:
