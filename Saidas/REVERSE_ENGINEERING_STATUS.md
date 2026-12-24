@@ -2636,3 +2636,14 @@ Report: Saidas/pxg_luajit_loader_signature_contract_20261223.md.
 - Native PE workflow #21 (51479464741) succeeded, but the immediate-constant scan returned zero xrefs for 2,967 / 294,904 / 294,903 in both checked-in x64 and x86 images. This rejects only the immediate-operand search approach; it does not show that the bounds are unused. Next trace native load/getter implementations through RTTI/vtables and pointer-slot references.
 
 The exact updated runtime executable remains larger (21,606,400 bytes) than the checked-in PE used in static workflow #21, so native code layout and semantics must be revalidated against the updated executable. The targeted attempt-3 parser capture remains the external evidence needed to validate candidate Item IDs 6,080 and 7,477–8,062.
+## Native ThingAttr identity and Redemption compatibility (2026-12-23)
+
+Report: Saidas/pxg_native_attribute_redemption_compatibility_20261223.md.
+
+- RTTI confirms case 144 is holder<MarketData>, case 164 is holder<Animation>, and cases 103/134 are holder<bool>. Their KDAT candidate records are 0x0090, 0x00A4, 0x0067 and 0x0086 respectively; payload-shape evidence is documented in the native crosswalk.
+- Case 100 / candidate tag 0x0064 reads U8, multiplies by exact native double 0.01, and stores float at ThingType +0x8C. The pinned Redemption enum identifies this as opacity. However, the stock Redemption 10.98 DAT reader does not consume an opacity payload. Do not write serialized ID 101 followed by U8 into an unmodified reader; patch the reader or preserve the property outside DAT.
+- Case 164 / 0x00A4 is a six-byte record U8 | bool-U8 | U16. 1,345 of 1,369 exact-tail records precede multi-phase groups, supporting animation-related metadata, but field names, units and Animator conversion remain unknown.
+- Case 144 / 0x0090 stores a PXG taxonomy label plus two U64 and two bool values. Labels such as Furnitures/Toys/Addons are not Redemption ThingType categories; preserve these as opaque metadata.
+- Cases 103/134 / 0x0067/0x0086 are zero-payload bool holders; their semantic flag names remain unknown. Cases 128/174 remain unmatched/weak KDAT tag candidates.
+
+CI correction: Python runs #88, #90 and #91 passed; native PE run #21 passed. Earlier entries in this file referring to #87/#88 as queued/in progress are historical and superseded by these completed runs.
