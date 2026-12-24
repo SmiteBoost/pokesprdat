@@ -297,6 +297,30 @@ jobs:
         if: ${{ hashFiles('Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl') != '' }}
         run: |
           python -c "import json,sys; p='Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl'; found=any(json.loads(line).get('kind')=='thingtype_frame_reference_snapshot_complete' for line in open(p, encoding='utf-8') if line.strip()); print('complete=' + str(found).lower()); sys.exit(0)" >> "$GITHUB_OUTPUT"
+      - name: Build partial ThingType frame snapshot candidates
+        if: ${{ hashFiles('Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl') != '' && steps.frame_snapshot.outputs.complete != 'true' }}
+        run: |
+          python pxg_build_thingtype_frame_reference_candidates.py \
+            --input Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl \
+            --output-dir Saidas/pxg_thingtype_frame_reference_partial_analysis_20261224
+      - name: Crosswalk partial native ThingTypes to KDAT groups
+        if: ${{ hashFiles('Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl') != '' && steps.frame_snapshot.outputs.complete != 'true' }}
+        run: |
+          python pxg_crosswalk_native_thingtypes_to_kdat_groups.py \
+            --native-csv Saidas/pxg_thingtype_frame_reference_partial_analysis_20261224/parser_thingtype_candidates.csv \
+            --output-csv Saidas/pxg_native_thingtype_kdat_group_crosswalk_partial_20261224.csv \
+            --summary-json Saidas/pxg_native_thingtype_kdat_group_crosswalk_partial_summary_20261224.json
+      - name: Upload partial ThingType frame-reference analysis
+        if: ${{ hashFiles('Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl') != '' && steps.frame_snapshot.outputs.complete != 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-partial-thingtype-kdat-crosswalk
+          path: |
+            Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl
+            Saidas/pxg_thingtype_frame_reference_partial_analysis_20261224/**
+            Saidas/pxg_native_thingtype_kdat_group_crosswalk_partial_20261224.csv
+            Saidas/pxg_native_thingtype_kdat_group_crosswalk_partial_summary_20261224.json
+          if-no-files-found: error
       - name: Build ThingType candidates from full getter frame snapshot
         if: ${{ steps.frame_snapshot.outputs.complete == 'true' }}
         run: |
