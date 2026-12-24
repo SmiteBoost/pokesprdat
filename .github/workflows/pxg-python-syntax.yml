@@ -272,6 +272,7 @@ jobs:
           path: |
             Saidas/pxg_kdat_case117_thing_animation_types_20261224.md
             Saidas/pxg_kdat_case117_thing_animation_types_20261224.csv
+            Saidas/pxg_kdat_case117_thing_animation_types_full_file_20261224.csv
             Saidas/pxg_kdat_a4_animation_tail_audit_20261223.md
             Saidas/pxg_kdat_a4_occurrences_20261223.csv
             Saidas/pxg_kdat_a4_tail_summary_20261223.csv
