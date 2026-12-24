@@ -485,6 +485,7 @@ def find_direct_callers(image: PEImage, target_rva: int, functions: list[tuple[i
             call_rva = insn.address - image.image_base
             caller = locate_function(call_rva, functions)
             context = []
+            function_instructions = []
             caller_begin = caller[0] if caller else None
             caller_end = caller[1] if caller else None
             if caller:
@@ -496,6 +497,7 @@ def find_direct_callers(image: PEImage, target_rva: int, functions: list[tuple[i
                         image, caller_begin, caller_end, max_bytes=max_bytes
                     )
                 instructions = caller_cache[key]
+                function_instructions = instructions
                 call_index = next(
                     (index for index, item in enumerate(instructions)
                      if int(item["rva"]) == call_rva),
@@ -512,6 +514,7 @@ def find_direct_callers(image: PEImage, target_rva: int, functions: list[tuple[i
                 "caller_function_size": caller_end - caller_begin if caller else "",
                 "call_instruction": "{} {}".format(insn.mnemonic, insn.op_str),
                 "argument_setup_context": context,
+                "caller_function_instructions": function_instructions,
                 "context_decoded": bool(context),
             })
 
