@@ -2934,3 +2934,12 @@ The dedicated fallback-callee export is now validated. Workflow run `51609042100
 The new callee analysis confirms `0x46FCA0` is a byte-stream reader, `0x8093B0` is only a wrapper around `0x809240`, and `0x240240` builds a size-based buffer object from two U32 fields. The fallback also derives additional values using XOR constants `0xDEADBEEF` and `0xBABACA11`; `0x4BA2B0/0x4BA2D0` form and process a state over 64-byte blocks, consistent with a hash/checksum-like transform but not yet identified. These observations narrow the indexed-resource load path but do not prove KDAT identity, recursive low-KIDX expansion, or dispatch at boundary 2967. Next: inspect `0x809240`, then trace resource/cache initialization and compare loaded bytes with the parsed KDAT corpus.
 
 Detailed instruction-level evidence: `Saidas/pxg_native_thingtype_vector_consumer_investigation_20261224.md`. No final SPR/DAT pair is claimed.
+
+## Native KIDX fallback decompression path narrowed (2026-12-24)
+
+Static disassembly now follows the missing-key fallback at `0x29C9F0` into wrapper `0x8093B0` and its nested routine `0x809240`. The nested routine is 368 bytes and fully decoded. Its three-call pattern (stream initialization with version/size, repeated processing with flush zero, cleanup) and status handling (0, 1, 2, -5, -3) strongly match zlib's `inflateInit_`, `inflate`, and `inflateEnd` API family. This is the first concrete evidence that the missing-KIDX path decompresses a resource payload, rather than merely performing a key lookup or copying raw bytes.
+
+Evidence artifact: workflow run `51610871994`, artifact `17777748177`; fallback callsite `0x29CBF1`, nested routine `0x809240..0x8093B0`. Scanner change to export the nested routine's direct callees: commit `b9b1efee650d5e895c8e8fc89d7756fdc03d7b4a`.
+
+Still unknown: whether the decompressed resource is KDAT, the exact version/framing, input/output buffer semantics, and whether the routine is invoked for all low KIDX values. The namespace boundary at 2967 and recursive low-KIDX expansion remain unproven. Next artifact should contain full bodies for `0x802830`, `0x8029F0`, and `0x804F20`; compare the resulting byte stream with the known decrypted KDAT export before changing any production exporter.
+
