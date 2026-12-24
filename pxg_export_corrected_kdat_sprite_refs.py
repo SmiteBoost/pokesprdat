@@ -428,7 +428,7 @@ def main() -> int:
         "",
         "## Important limits",
         "",
-        "The accepted FF FF records are structurally validated groups, but their ThingType IDs/categories are not yet completely crosswalked. The current parent-tile atlas does not apply A/B. Final composed SPR still needs exact blend-mode-4 pixel math, channel order/alpha validation, low-KIDX object expansion, group-to-ThingType identity, DAT attributes and animation serialization.",
+        "The accepted FF FF records are structurally validated groups, but their ThingType IDs/categories are not yet completely crosswalked. The current parent-tile atlas does not apply A/B. Blend mode 4 is confirmed as straight-alpha source-over; final composed SPR still needs frame-buffer zero-fill and channel/alpha byte-order validation, low-KIDX object expansion, group-to-ThingType identity, DAT attributes and animation serialization.",
         "",
         "The outer parents are RGBA. The Redemption client must support the alpha-channel SPR extension or be patched accordingly.",
         "",
