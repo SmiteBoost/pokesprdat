@@ -37,7 +37,7 @@ RESOLVER_FIELDS = [
     "image_pointer", "image_pointer_nonnull", "image_resolved",
     "image_width", "image_height", "pixel_count",
     "pixel_count_matches_dimensions", "image_vector_valid",
-    "image_vector_error", "first_pixel_u32", "calls",
+    "image_vector_error", "first_pixel_u32",
     "output_pointer_read_error", "thread_id",
 ]
 
@@ -347,7 +347,6 @@ def build_resolver_rows(
                 "image_vector_valid": str(bool(result.get("image_vector_valid"))).lower(),
                 "image_vector_error": result.get("image_vector_error") or "",
                 "first_pixel_u32": result.get("first_pixel_u32"),
-                "calls": result.get("calls", 1),
                 "output_pointer_read_error": result.get("output_pointer_read_error") or "",
                 "thread_id": result.get("thread_id"),
             })
