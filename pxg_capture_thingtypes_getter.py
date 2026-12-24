@@ -630,6 +630,35 @@ function emitKidxResolverSummary() {
 
 function attachKidxResolverHook(module) {
     if (!CAPTURE_KIDX_RESOLVER) return true;
+    // The consumer keeps the ThingType in R14 and the selected 12-byte
+    // reference record in R15. Capture those registers at both known callsites
+    // so unrelated callers of the shared resolver cannot pollute the context.
+    const pendingConsumerContextByThread = Object.create(null);
+    for (const callsiteRva of [0x28dd61, 0x28dfb5]) {
+        Interceptor.attach(module.base.add(callsiteRva), {
+            onEnter(args) {
+                try {
+                    const kidx = this.context.r8.toUInt32();
+                    const contextData = inspectResolverContext(
+                        this.context.r14, this.context.r15, kidx
+                    );
+                    pendingConsumerContextByThread[Process.getCurrentThreadId()] = {
+                        ...contextData,
+                        context_source: 'consumer_callsite',
+                        callsite_rva: '0x' + callsiteRva.toString(16).toUpperCase(),
+                        callsite_kidx: kidx
+                    };
+                } catch (e) {
+                    pendingConsumerContextByThread[Process.getCurrentThreadId()] = {
+                        context_valid: false,
+                        context_source: 'consumer_callsite_error',
+                        callsite_rva: '0x' + callsiteRva.toString(16).toUpperCase(),
+                        context_error: e.message || String(e)
+                    };
+                }
+            }
+        });
+    }
     const consumerAddress = module.base.add(CONSUMER_RVA);
     const resolverAddress = module.base.add(RESOLVER_RVA);
     const consumerSignature = inspectMemory(consumerAddress, 19);
@@ -655,9 +684,20 @@ function attachKidxResolverHook(module) {
         onEnter(args) {
             this.kidx = args[2].toUInt32();
             this.outputPointerSlot = args[0];
-            this.contextData = inspectResolverContext(
-                this.context.r14, this.context.r15, this.kidx
-            );
+            const threadId = Process.getCurrentThreadId();
+            const consumerContext = pendingConsumerContextByThread[threadId];
+            delete pendingConsumerContextByThread[threadId];
+            if (consumerContext !== undefined &&
+                consumerContext.callsite_kidx === this.kidx) {
+                this.contextData = consumerContext;
+            } else {
+                this.contextData = {
+                    ...inspectResolverContext(
+                        this.context.r14, this.context.r15, this.kidx
+                    ),
+                    context_source: 'resolver_entry'
+                };
+            }
         },
         onLeave() {
             if (this.kidx === 0) return;
