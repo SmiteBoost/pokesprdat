@@ -190,6 +190,9 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
         if category_after is None:
             category_after = category_after_raw
         id_after = leave.get("id_field_after")
+        frame_width = leave.get("frame_width_u8")
+        frame_height = leave.get("frame_height_u8")
+        frame_dimensions_hex = leave.get("frame_dimensions_hex")
         has_leave = bool(leave)
         fields_match = (
             category_after == category_enum and id_after == thingtype_id
@@ -311,6 +314,9 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
             "category_field_after": category_after,
             "category_field_after_raw_u32": category_after_raw,
             "id_field_after": id_after,
+            "frame_width_u8": frame_width,
+            "frame_height_u8": frame_height,
+            "frame_dimensions_hex": frame_dimensions_hex,
             "post_parse_fields_match": fields_match,
             "input_message_wrapper": args.get("input_message_wrapper"),
             "input_message_pointer": input_before.get("input_message_ptr") or args.get("input_message_pointer"),
@@ -360,6 +366,17 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
         "unique_native_thingtypes": len({
             (row["category"], row["thingtype_id"]) for row in valid_rows
         }),
+        "frame_dimension_observation_count": sum(
+            isinstance(row.get("frame_width_u8"), int)
+            and isinstance(row.get("frame_height_u8"), int)
+            for row in valid_rows
+        ),
+        "frame_dimension_pair_counts": dict(Counter(
+            "{}x{}".format(row["frame_width_u8"], row["frame_height_u8"])
+            for row in valid_rows
+            if isinstance(row.get("frame_width_u8"), int)
+            and isinstance(row.get("frame_height_u8"), int)
+        )),
         "category_counts": dict(Counter(row["category"] for row in valid_rows)),
         "status_counts": dict(Counter(row["status"] for row in rows)),
         "cursor_delta_counts": dict(Counter(
@@ -464,6 +481,9 @@ def self_test() -> None:
         "sequence": 7,
         "category_field_after": 0x72614273,
         "id_field_after": 123,
+        "frame_width_u8": 32,
+        "frame_height_u8": 32,
+        "frame_dimensions_hex": "2000000020000000",
         "object_memory_after_hex": memory_after.hex(),
         "input_message_after": {"cursor": 64},
     }
@@ -474,6 +494,8 @@ def self_test() -> None:
         raise ValueError("native parser ABI self-test failed")
     if row["input_cursor_delta"] != 64 or row["thingtype_id"] != 123:
         raise ValueError("InputMessage cursor/ThingType ID self-test failed")
+    if row["frame_width_u8"] != 32 or row["frame_height_u8"] != 32:
+        raise ValueError("ThingType frame dimension extraction self-test failed")
     if row["kdat_window_match_status"] != "unique_match":
         raise ValueError("KDAT byte-window matching self-test failed")
     if row["kdat_window_match_offsets"] != "6" or row["kdat_input_buffer_base_offsets"] != "6":
