@@ -64,17 +64,17 @@ This is a diagnostic experiment, not a reclassification of the alternate path. A
 
 ## Next actions
 
-1. Re-run the capture with the updated probe and a new output filename. Use `--max-events 7000` to cover at least the current observed range without unbounded capture, and `--dump-bytes 0x100` for a 256-byte diagnostic window.
-2. Run the analyzer against the same decrypted KDAT and segment CSV. Inspect whether nonzero-mode candidate windows match at a stable buffer-base offset (likely requiring the 8-byte KDAT header to be accounted for, but this must be proven by actual byte matches).
-3. If unique matches appear, map them to physical KDAT segments and compare event cursor ranges against segment boundaries. Do not join by parser event order.
-4. Determine why the current trace stops at cursor 256,025 and whether additional Item IDs/categories are parsed in later calls or a later resource-loading pass.
-5. Revalidate the parser caller at RVA `0x28ACE1` against the updated executable before using the old caller disassembly report.
+1. Extend the Item capture to include the candidate NewServerIds 6,080 and 7,477–8,062, while recording the updated probe's nonzero-mode diagnostic byte window. The prior observed rate was about 19.9 parser calls/second, so 450 seconds should cover roughly 8,900 Item IDs if the load continues at the same rate.
+2. Run the analyzer against the decrypted KDAT file `Saidas/pxg_kdat_decrypted/things.kdat`, not the encrypted `assets/things/things.kdat` container. Inspect whether nonzero-mode diagnostic windows match at a stable buffer-base offset and exactly one physical KDAT segment.
+3. Compare the candidate NewServerId values against the newly verified parser ID ranges. Do not treat a numeric match alone as proof of object identity; preserve the source-byte/segment evidence.
+4. The current trace ends near cursor 256,025 and covers only Item IDs 100–6,062. This targeted capture extends the Item range; it is not expected to reach Creature/Effect/Missile because the native loader parses the Item vector first.
+5. Revalidate the parser caller at RVA `0x28ACE1` against the updated executable before using the old static caller layout.
 
-Suggested PowerShell commands from the repository root:
+Suggested PowerShell commands from the repository root (use a new attempt number; do not overwrite attempts 1 or 2):
 
 ```powershell
-py pxg_capture_thingtype_runtime.py --spawn --duration 300 --max-events 7000 --dump-bytes 0x100 --output Saidas/pxg_thingtype_parser_kdat_join_attempt2.jsonl
-py pxg_analyze_thingtype_parser_capture.py --input Saidas/pxg_thingtype_parser_kdat_join_attempt2.jsonl --kdat assets/things/things.kdat --segments Saidas/pxg_kdat_object_segments.csv --output-dir Saidas/pxg_thingtype_parser_kdat_join_attempt2_analysis
+py pxg_capture_thingtype_runtime.py --spawn --duration 450 --max-events 10000 --dump-bytes 0x100 --output Saidas/pxg_thingtype_parser_kdat_join_attempt3.jsonl
+py pxg_analyze_thingtype_parser_capture.py --input Saidas/pxg_thingtype_parser_kdat_join_attempt3.jsonl --kdat Saidas/pxg_kdat_decrypted/things.kdat --segments Saidas/pxg_kdat_object_segments.csv --output-dir Saidas/pxg_thingtype_parser_kdat_join_attempt3_analysis_decrypted
 ```
 
 Use a new filename for every capture. If the updated executable has a different location, pass its exact path using `--exe`.
@@ -85,4 +85,4 @@ The same commit added `mydata/settings.otml`, which contains account/login crede
 
 ## Current conclusion
 
-The updated executable still reaches the ThingType parser at RVA `0x28ECD0`, and the new capture provides 5,963 native parser calls with a strong ABI-level identity signal. The KDAT-to-ThingType crosswalk is **not yet proven** because no byte window was captured for the nonzero reader mode and the trace covers only ~4.5% of the input buffer. No production DAT manifest or final matching SPR/DAT pair is produced by this result.
+The updated executable still reaches the ThingType parser at RVA `0x28ECD0`, and the new capture provides 5,963 native parser calls with a strong ABI-level identity signal. The attempt-2 KDAT-to-ThingType crosswalk now has 2,336 strict Item mappings, but the updated-executable capture has not yet produced a byte-window match for its nonzero reader mode and covers only ~4.5% of the input buffer. No production DAT manifest or final matching SPR/DAT pair is produced by this result.
