@@ -1,0 +1,81 @@
+# Full ThingType frame-reference snapshot tool (2026-12-24)
+
+## Purpose
+
+The startup parser hook captures only ThingTypes whose parser is called during the capture window. To map every native ThingType vector to KDAT groups, the new live getter snapshot attaches to an already-running PXG process and snapshots the four category vectors after the preview-list getter is triggered.
+
+This is a read-only capture. It does not patch the client or write to its memory.
+
+## One-command run
+
+1. Start PXG and reach the screen where the animation/effect preview lists can be opened.
+2. Open PowerShell in the repository root.
+3. Run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run_pxg_thingtype_snapshot.ps1
+```
+
+The runner attaches to the existing `pxgme.exe` process. After the probe attaches, open or reopen the animation/effect preview list so the native `getThingTypes(category)` getter is called. The first valid getter return snapshots all four category vectors and every unique object pointer in those vectors.
+
+The runner refuses to overwrite an existing raw capture or analysis directory. Use `-OutputPath` and `-AnalysisDir` to create a separately named attempt. Defaults:
+
+- Raw capture: `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl`
+- Analysis: `Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224/`
+
+## Captured native layout
+
+The probe hooks getter RVA `0x285070` and reads the four manager vectors:
+
+| Category | Vector header offset |
+|---|---:|
+| Item | `0x60` |
+| Creature | `0x78` |
+| Effect | `0x90` |
+| Missile | `0xA8` |
+
+It deduplicates object pointers while retaining every category/ID slot that references each pointer. For each unique object it reads:
+
+- frame width/height bytes at `+0x4C` and `+0x50`;
+- layers at `+0x70`;
+- pattern X/Y/Z at `+0x74`, `+0x78`, `+0x7C`;
+- animation phase count at `+0x80`;
+- MSVC vector header at `+0xB0` (begin/end/capacity);
+- 12-byte records `{ KIDX: U32, A: U32, B: U32 }`.
+
+The probe checks begin/end/capacity ordering, 12-byte alignment, readable memory bounds and the native vector-count product. It emits object batches of 128, with a maximum of 4,096 records per object and 2,000,000 records total. Any omitted object, unreadable vector, truncated record list or pattern-product mismatch causes the strict analyzer to report `INCOMPLETE` rather than silently accepting partial data.
+
+## Generated analysis
+
+`pxg_build_thingtype_frame_reference_candidates.py` joins the snapshot rows to the four-vector ID inventory and writes:
+
+- `getthingtypes_id_inventory.csv`
+- `parser_thingtype_candidates.csv` — the schema consumed by `pxg_crosswalk_native_thingtypes_to_kdat_groups.py`
+- `thingtype_frame_references.csv` — flattened category/ID/reference/KIDX/A/B rows
+- `getthingtypes_id_inventory_summary.json`
+- `frame_snapshot_summary.json`
+
+The strict status requires:
+- the snapshot pointer count to equal the ID-inventory unique pointer count;
+- all vector slots to be represented;
+- no omitted objects, vector read errors or truncated vectors;
+- no omitted frame-reference records;
+- every ordinary ThingType vector count to match the product of its five pattern fields.
+
+The runner then performs the ordered KIDX/A/B KDAT-group crosswalk and writes its CSV/summary into the analysis directory.
+
+## CI integration
+
+When `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl` is committed, `.github/workflows/pxg-python-syntax.yml` rebuilds the analysis and direct group crosswalk. It uploads:
+- `pxg-getthingtypes-frame-reference-snapshot`
+- `pxg-native-thingtype-kdat-group-crosswalk`
+
+The workflow also compiles the Python tools, runs the candidate-builder self-test and checks the generated Frida JavaScript syntax with Node.
+
+## Scope and limits
+
+- This snapshot captures frame-reference vectors only. It does not capture Animation or ThingAnimationTypes metadata; the startup parser capture remains the source for those fields.
+- It records the native vectors as they exist when the getter is triggered. Reopen the preview list after the probe attaches so the getter runs during capture.
+- The snapshot does not decide whether low KIDX values are recursive KDAT objects or direct image-resolver keys. See `pxg_native_kidx_common_image_resolver_audit_20261224.md`; runtime resolver output is still required.
+- A complete pointer/frame snapshot does not itself prove a KDAT group match. The ordered KIDX/A/B crosswalk must produce exact matches.
+- This is a data-capture and mapping step, not a final `things.spr`/`things.dat` generator.
