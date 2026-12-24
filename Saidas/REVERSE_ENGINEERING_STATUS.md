@@ -3048,3 +3048,5 @@ The full decrypted-KDAT case-117 scan passed CI in run `51618921690` (artifact `
 - Native Animation-to-KDAT-A4 crosswalk self-test and conditional workflow integration are being validated in runs `51619330367` and `51619366531`.
 - The only immediate operation that cannot be completed by GitHub CI is the local PXG Frida capture. The exact PowerShell command is in `Saidas/pxg_native_thingtype_frame_reference_capture_20261224.md`; it now captures frame references and both animation metadata nodes.
 
+
+The native Animation/KDAT A4 crosswalk self-test passed in workflow run `51619366531`; the same run also passed the ThingType/KDAT group crosswalk and case-117 scanner self-tests. The workflow now conditionally runs both crosswalks after rebuilding the KDAT A4 occurrence export whenever the parser capture analysis CSV is present.
