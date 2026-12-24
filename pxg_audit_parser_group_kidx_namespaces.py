@@ -96,6 +96,7 @@ def scan_groups(data: bytes, resolved_low_indices: set[int]) -> list[dict[str, A
         a_values: set[int] = set()
         b_values: set[int] = set()
         first_refs: list[dict[str, int]] = []
+        references: list[dict[str, Any]] = []
         valid = True
 
         for offset in range(refs_start, refs_end, 8):
@@ -124,6 +125,18 @@ def scan_groups(data: bytes, resolved_low_indices: set[int]) -> list[dict[str, A
                     "kidx": kidx, "a": field_a, "b": field_b
                 })
 
+            references.append({
+                "reference_index": (offset - refs_start) // 8,
+                "kidx": kidx,
+                "a": field_a,
+                "b": field_b,
+                "namespace": "low_kdat_object" if kidx < KDAT_OBJECT_KIDX_LIMIT else "high_spr_parent",
+                "low_kidx_resolved": (
+                    kidx in resolved_low_indices
+                    if kidx < KDAT_OBJECT_KIDX_LIMIT else None
+                ),
+            })
+
         if not valid:
             pos += 1
             continue
@@ -151,6 +164,7 @@ def scan_groups(data: bytes, resolved_low_indices: set[int]) -> list[dict[str, A
             "b_min": min(b_values) if b_values else None,
             "b_max": max(b_values) if b_values else None,
             "first_refs_json": json.dumps(first_refs, separators=(",", ":")),
+            "references": references,
             "low_kidx_values": low_values,
             "high_kidx_values": high_values,
             "a_values": a_values,
@@ -190,6 +204,7 @@ def audit(kdat_path: Path, crosswalk_path: Path,
     a_values: set[int] = set()
     b_values: set[int] = set()
     group_rows: list[dict[str, Any]] = []
+    reference_rows: list[dict[str, Any]] = []
     thingtype_with_group = 0
     thingtype_without_group = 0
     group_count_distribution: Counter[int] = Counter()
@@ -225,6 +240,8 @@ def audit(kdat_path: Path, crosswalk_path: Path,
             high_values.update(group.pop("high_kidx_values"))
             a_values.update(group.pop("a_values"))
             b_values.update(group.pop("b_values"))
+            references = group.pop("references")
+            group_kdat_offset = start + group["group_offset_in_interval"]
             group_rows.append({
                 "sequence": row["sequence"],
                 "thingtype_category": row["thingtype_category"],
@@ -233,9 +250,26 @@ def audit(kdat_path: Path, crosswalk_path: Path,
                 "parser_kdat_start": start,
                 "parser_kdat_end": end,
                 "group_index": group_index,
-                "group_kdat_offset": start + group["group_offset_in_interval"],
+                "group_kdat_offset": group_kdat_offset,
                 **group,
             })
+            for reference in references:
+                reference_rows.append({
+                    "sequence": row["sequence"],
+                    "thingtype_category": row["thingtype_category"],
+                    "thingtype_id": row["thingtype_id"],
+                    "segment_mapping_status": row["segment_mapping_status"],
+                    "source_kdat_object_index": row.get("kdat_object_index", ""),
+                    "source_kdat_record_index": row.get("kdat_record_index", ""),
+                    "parser_kdat_start": start,
+                    "parser_kdat_end": end,
+                    "group_index": group_index,
+                    "group_kdat_offset": group_kdat_offset,
+                    **reference,
+                    "target_kdat_object_index": (
+                        reference["kidx"] if reference["namespace"] == "low_kdat_object" else ""
+                    ),
+                })
 
     summary = {
         "status": "PASS" if (
@@ -267,6 +301,7 @@ def audit(kdat_path: Path, crosswalk_path: Path,
         "low_kidx_max": max(low_values) if low_values else None,
         "low_kidx_resolved_reference_count": low_resolved_total,
         "low_kidx_unresolved_reference_count": low_unresolved_total,
+        "group_reference_row_count": low_total + high_total,
         "high_kidx_reference_count": high_total,
         "high_kidx_unique_count": len(high_values),
         "high_kidx_min": min(high_values) if high_values else None,
@@ -280,7 +315,7 @@ def audit(kdat_path: Path, crosswalk_path: Path,
             "The scan is structural and does not build production DAT records."
         ),
     }
-    return summary, group_rows
+    return summary, group_rows, reference_rows
 
 
 def self_test() -> None:
@@ -329,7 +364,7 @@ def main() -> int:
         print("PASS: low/high KIDX namespace parser-group self-test")
         return 0
 
-    summary, rows = audit(args.kdat, args.crosswalk, args.segments)
+    summary, rows, references = audit(args.kdat, args.crosswalk, args.segments)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     (args.output_dir / "summary.json").write_text(
         json.dumps(summary, indent=2) + "\n", encoding="utf-8"
@@ -341,6 +376,13 @@ def main() -> int:
             writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
             writer.writeheader()
             writer.writerows(rows)
+    if references:
+        with (args.output_dir / "thingtype_group_kidx_references.csv").open(
+            "w", encoding="utf-8", newline=""
+        ) as handle:
+            writer = csv.DictWriter(handle, fieldnames=list(references[0]))
+            writer.writeheader()
+            writer.writerows(references)
     print(json.dumps(summary, indent=2))
     print("Wrote {}".format(args.output_dir))
     return 0 if summary["status"] == "PASS" else 1
