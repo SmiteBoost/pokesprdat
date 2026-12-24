@@ -205,7 +205,8 @@ jobs:
         with:
           name: pxg-native-thingtype-id-crosswalk
           path: |
-            Saidas/pxg_getthingtypes_id_inventory_20261223/\n            Saidas/pxg_getthingtypes_runtime_analysis_attempt4/
+            Saidas/pxg_getthingtypes_id_inventory_20261223/**
+            Saidas/pxg_getthingtypes_runtime_analysis_attempt4/**
             Saidas/pxg_kdat_native_item_id_candidate_crosswalk_20261223.csv
             Saidas/pxg_kdat_native_item_id_candidate_crosswalk_summary_20261223.json
           if-no-files-found: error
