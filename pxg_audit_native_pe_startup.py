@@ -8,6 +8,8 @@ from __future__ import annotations
 import argparse, json, struct
 from pathlib import Path
 from typing import Any
+from capstone import Cs, CS_ARCH_X86, CS_MODE_64
+from capstone.x86 import X86_OP_MEM, X86_REG_RIP
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_IMAGE = ROOT / "pxgme.exe"
@@ -73,6 +75,7 @@ def parse_pe(path: Path) -> dict[str, Any]:
                         if not value: break
                         callbacks.append({"va":"0x%X"%value,"rva":"0x%X"%(value-image_base)})
     imports=[]
+    iat_symbols=[]
     imp_rva,imp_size=directory(1); imp_off=rva_off(imp_rva) if imp_rva else None
     if imp_off is not None:
         for i in range(4096):
@@ -83,6 +86,7 @@ def parse_pe(path: Path) -> dict[str, Any]:
             no=rva_off(name_rva)
             dll=data[no:data.find(b"\0",no)].decode("ascii","replace") if no is not None else "?"
             names=[]; thunk_rva=oft or ft; thunk_off=rva_off(thunk_rva)
+            iat_off=rva_off(ft)
             if thunk_off is not None:
                 for j in range(4096):
                     v=int.from_bytes(data[thunk_off+j*ptr:thunk_off+(j+1)*ptr],"little")
@@ -92,8 +96,38 @@ def parse_pe(path: Path) -> dict[str, Any]:
                     hn=rva_off(v & (ordinal_bit-1))
                     if hn is None: continue
                     end=data.find(b"\0",hn+2)
-                    if end>hn: names.append(data[hn+2:end].decode("ascii","replace"))
+                    if end>hn:
+                        symbol=data[hn+2:end].decode("ascii","replace"); names.append(symbol)
+                        if iat_off is not None: iat_symbols.append({"dll":dll,"name":symbol,"iat_rva":"0x%X"%(ft+j*ptr)})
             imports.append({"dll":dll,"names":names})
+    tls_disassembly=[]; iat_xrefs=[]
+    decoder=Cs(CS_ARCH_X86,CS_MODE_64); decoder.detail=True
+    for callback in callbacks:
+        rva=int(callback["rva"],16); off=rva_off(rva)
+        if off is None: continue
+        ins=[]
+        for insn in decoder.disasm(data[off:off+0x300],image_base+rva):
+            row={"rva":"0x%X"%(insn.address-image_base),"mnemonic":insn.mnemonic,"operands":insn.op_str,"bytes":insn.bytes.hex()}
+            ins.append(row)
+            for operand in insn.operands:
+                if operand.type==X86_OP_MEM and operand.mem.base==X86_REG_RIP:
+                    target=insn.address+insn.size+operand.mem.disp-image_base
+                    for sym in iat_symbols:
+                        if target==int(sym["iat_rva"],16):
+                            iat_xrefs.append({"callback_rva":callback["rva"],"instruction":row,"symbol":sym})
+        tls_disassembly.append({"callback_rva":callback["rva"],"instructions":ins})
+    init_slots={int(x["iat_rva"],16):x for x in iat_symbols if x["name"] in ("_initterm","_initterm_e")}
+    if init_slots:
+        for sec in sections:
+            if not (sec["chars"] & 0x20000000): continue
+            start=sec["raw"]; end=min(len(data),start+sec["rsize"])
+            for insn in decoder.disasm(data[start:end],image_base+sec["va"]):
+                for operand in insn.operands:
+                    if operand.type==X86_OP_MEM and operand.mem.base==X86_REG_RIP:
+                        target=insn.address+insn.size+operand.mem.disp-image_base
+                        if target in init_slots:
+                            row={"rva":"0x%X"%(insn.address-image_base),"mnemonic":insn.mnemonic,"operands":insn.op_str,"bytes":insn.bytes.hex()}
+                            iat_xrefs.append({"callback_rva":"","instruction":row,"symbol":init_slots[target]})
     found=[]
     for marker in MARKERS:
         start=0
