@@ -56,6 +56,7 @@ jobs:
             pxg_audit_kdat_native_zero_payload_cases.py \
             pxg_audit_kdat_direct_reader_case_candidates.py \
             pxg_crosswalk_direct_reader_cases.py \
+            pxg_build_native_case_matrix.py \
             pxg_audit_getthingtypes_binding_target.py \
             pxg_capture_thingtypes_getter.py \
             pxg_capture_thingtype_runtime.py \
@@ -177,6 +178,8 @@ jobs:
         run: python pxg_audit_kdat_direct_reader_case_candidates.py --self-test
       - name: Run direct-reader to native ThingType crosswalk self-test
         run: python pxg_crosswalk_direct_reader_cases.py --self-test
+      - name: Run native 185-case evidence matrix self-test
+        run: python pxg_build_native_case_matrix.py --self-test
       - name: Run partial Redemption SPR builder self-test
         run: python pxg_build_redemption_partial_spr.py --self-test
       - name: Run native ThingType blit geometry self-test
