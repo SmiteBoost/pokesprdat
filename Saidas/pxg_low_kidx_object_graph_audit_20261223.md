@@ -31,9 +31,9 @@ This is a structural graph built from candidate frame-group tuples. It does not 
 | Low-KIDX reference occurrences inside object segments | 3,039 |
 | Accepted groups scanned inside closure objects | 10,371 |
 | High SPR-parent references inside closure objects | 23,271 |
-| Distinct high SPR-parent KIDX values in closure objects | 17,716 |
+| Distinct high-range KIDX values in closure objects | 17,716 |
 | Objects containing at least one accepted group | 655 |
-| Objects containing high SPR-parent references | 613 |
+| Objects containing high-range KIDX candidates in the SPR-parent namespace | 613 |
 | Objects containing further low-KIDX references | 199 |
 | Objects with fan-in of 2 or more | 114 |
 | Maximum object fan-in | 134 (KIDX 0) |
@@ -45,7 +45,7 @@ KIDX 0 is the highest fan-in node (134 incoming object references) but contains 
 
 ## What this changes
 
-The low-KIDX namespace is not merely a set of IDs to preserve as opaque fields. Many referenced KDAT objects contain further accepted groups and direct high SPR-parent references. In the current closure, 613 objects contain high SPR references. This makes recursive object expansion a plausible part of the asset resolution path.
+The low-KIDX namespace is not merely a set of IDs to preserve as opaque fields. Many referenced KDAT objects contain further accepted groups and direct high SPR-parent references. In the current closure, 613 objects contain high SPR references. This makes recursive object expansion a plausible part of the asset resolution path. Important limit: the recursive segment scan uses marker/cardinality plus numeric KIDX/A/B bounds. Its high-range tuples are candidates; they are not all proven members of the stricter corrected physical-group export. Use `pxg_export_corrected_kdat_sprite_refs.py` as the canonical source of confirmed high-KIDX sprite references.
 
 However, some objects contain only low references, some contain no accepted group, and some contain both low and high references. The graph alone cannot tell whether a low reference is a visual layer, a reusable subgroup, a resource alias, or a different native object type.
 
@@ -63,7 +63,7 @@ However, some objects contain only low references, some contain no accepted grou
 
 Correlate the graph with the native consumer. Determine whether low KIDX references are dereferenced as KDAT objects, whether the referenced object's group arrays are expanded or retained as a layer, and how A/B are combined. Prioritize:
 - Item 383's two-layer group (low object IDs 171.. and high KIDX 200950);
-- KIDX 171, which itself contains 42 accepted groups, 48 high refs and one further low ref;
+- KIDX 171, for which the heuristic segment scan finds 42 candidate groups, 48 high-range tuples and one further low reference;
 - KIDX 0, the high-fan-in object with no accepted group;
 - KIDX 2, the only unresolved low ID.
 
