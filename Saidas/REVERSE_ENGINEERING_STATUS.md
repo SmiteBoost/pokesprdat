@@ -1,3 +1,14 @@
+## Recursive low-KIDX object graph result (2026-12-23)
+
+Report: `Saidas/pxg_low_kidx_object_graph_audit_20261223.md`.
+Tool: `pxg_audit_low_kidx_object_graph.py` (included in Python syntax CI with self-test).
+
+Starting from 2,713 low-KIDX references in the attempt-2 parser groups (1,568 distinct roots), following low-KIDX references inside each target object segment yields a closure of 1,697 nodes: 1,696 resolved and one unresolved (KIDX 2). The closure contains 1,229 unique object-to-object edges, 3,039 low-reference occurrences, 10,371 accepted groups, and 23,271 high SPR-parent references (17,716 distinct high KIDX values). 655 objects contain groups, 613 contain high references, and 199 contain further low references. The candidate graph is acyclic, has no self-edges or nontrivial SCCs, and reaches depth 4. KIDX 0 has fan-in 134 but no accepted group; treat it as a high-sharing/empty candidate, not a proven null sentinel.
+
+This is a structural graph based only on accepted FF FF groups and valid KIDX/A/B tuples. It does not prove the native client recursively expands low KIDX references. Unframed preambles and opaque PXG payloads are excluded. Preserve all low edges and A/B values; do not flatten into production DAT until native consumer semantics are confirmed.
+
+---
+
 ## Candidate sprite reachability audit added (2026-12-23)
 
 Added `pxg_audit_low_kidx_candidate_sprite_reachability.py`. It joins the low-KIDX object graph to the existing high-KIDX sprite-reference manifest, starting from the 91 KDAT objects with strict Item-ID ranges. It emits a cycle-safe object reachability closure and candidate sprite-reference rows, preserving root Item IDs and minimum low-KIDX depth. This is explicitly exploratory: transitive reachability does not prove native recursive expansion, A/B semantics, or final DAT frame-group order.
