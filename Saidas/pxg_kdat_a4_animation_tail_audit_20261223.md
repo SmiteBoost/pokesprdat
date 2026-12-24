@@ -56,3 +56,17 @@ The self-test validates the native payload decoder with examples `01 00 28 00` a
 ## Conversion boundary
 
 This is a native attribute wire-layout match, not a complete animation decoder. The attribute's semantic name, relationship to animation phases, units, loop behavior, and per-frame duration model remain unresolved. It must not be copied directly into Redemption's standard Animator block. The next step is to compare case 164's native runtime object behavior with the KDAT group/phase fields and then define an explicit conversion or preservation policy for Redemption.
+
+
+## Native RTTI and consumer follow-up (2026-12-24)
+
+The parser's case-164 node is no longer an anonymous payload. The `lea` at RVA `0x28F9DB` loads vtable `0x121D980`, whose RTTI resolves to `stdext::any::holder<Animation>` and whose native case list is `[164]`. The parser stores the first U8 as a U32 at node `+8`, the second U8 normalized to bool at `+0xC`, and the U16 at `+0xE`.
+
+Consumers of the ThingType animation node at `ThingType+0x520` provide additional semantics:
+
+- `0x33A900` reads node `+8`, `+0xC`, `+0xE`; it multiplies the U16 value by the ThingType frame-count field at `+0x7C`, and uses the U8/bool values in one-shot/loop phase selection.
+- `0x33AC30` computes a total duration as frame-count × U16 delay; when the delay is zero, this path uses 250 ms per frame. The U8 at node `+8` is compared with 1 to select the elapsed-time branch.
+- `0x2D8D40` also uses the U16 as a frame interval (250 ms fallback) and the bool branch to choose clamped versus wrapping phase selection.
+- `0x3806C0` returns true only when node `+8` equals 1 and node `+0xC` is true.
+
+**Updated interpretation:** case 164 is an `Animation` payload with a loop-count-like U8, a boolean controlling animation phase behavior, and a U16 per-frame delay/time interval. The U16 is used as a duration and multiplied by the frame-count field. The boolean is consistent with a loop/wrap control because consumers use it in clamp-versus-wrap branches, but its exact semantic name is not proven; do not label it `async`, `ping-pong`, or `looping` yet. The U8's exact loop-count convention (including 0 and values above 1) also remains to be mapped. This is a much stronger bridge toward Redemption `Animator`, but it is not yet a complete conversion rule.
