@@ -299,6 +299,7 @@ function scheduleFrameReferenceSnapshot(manager, vectors) {
     let batchIndex = 0;
     let readErrorCount = 0;
     let truncatedVectorCount = 0;
+    let objectMemoryErrorCount = 0;
     let totalReferenceRecordsCaptured = 0;
     let totalReferenceRecordsOmitted = 0;
     let remainingReferenceBudget = MAX_FRAME_REFERENCE_RECORDS;
@@ -311,6 +312,10 @@ function scheduleFrameReferenceSnapshot(manager, vectors) {
             );
             if (row.frame_ref_vector_error !== null) readErrorCount++;
             if (row.frame_ref_vector_truncated) truncatedVectorCount++;
+            if (row.object_memory_error !== null || row.object_memory_hex === null ||
+                row.object_memory_hex.length !== OBJECT_MEMORY_SIZE * 2) {
+                objectMemoryErrorCount++;
+            }
             const captured = row.frame_ref_records.length;
             totalReferenceRecordsCaptured += captured;
             remainingReferenceBudget -= captured;
