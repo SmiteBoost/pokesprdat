@@ -458,6 +458,236 @@ function captureVector(manager, category) {
     }
 }
 
+
+function inspectResolverContext(thingTypePointer, recordPointer, kidx) {
+    const result = {
+        context_valid: false,
+        thingtype_pointer: thingTypePointer.isNull() ? null : thingTypePointer.toString(),
+        record_pointer: recordPointer.isNull() ? null : recordPointer.toString(),
+        reference_index: null,
+        record_kidx: null,
+        a: null,
+        b: null,
+        kidx_argument_matches_record: false
+    };
+    try {
+        if (thingTypePointer.isNull() || recordPointer.isNull()) return result;
+        const vectorBegin = thingTypePointer.add(0xb0).readPointer();
+        const vectorEnd = thingTypePointer.add(0xb8).readPointer();
+        if (vectorBegin.isNull() || vectorEnd.isNull()) return result;
+        const vectorBytes = vectorEnd.sub(vectorBegin).toInt32();
+        const byteOffset = recordPointer.sub(vectorBegin).toInt32();
+        if (vectorBytes < 0 || byteOffset < 0 || byteOffset % 12 !== 0 ||
+            byteOffset + 12 > vectorBytes) return result;
+
+        const recordKidx = recordPointer.readU32();
+        result.record_kidx = recordKidx;
+        result.a = recordPointer.add(4).readU32();
+        result.b = recordPointer.add(8).readU32();
+        result.reference_index = byteOffset / 12;
+        result.kidx_argument_matches_record = recordKidx === kidx;
+        result.context_valid = result.kidx_argument_matches_record;
+        return result;
+    } catch (e) {
+        result.context_error = e.message || String(e);
+        return result;
+    }
+}
+
+function inspectResolverImage(imagePointer) {
+    const result = {
+        image_pointer: imagePointer.isNull() ? null : imagePointer.toString(),
+        image_pointer_nonnull: !imagePointer.isNull(),
+        image_width: null,
+        image_height: null,
+        pixel_count: null,
+        pixel_count_matches_dimensions: false,
+        image_vector_valid: false,
+        image_resolved: false,
+        first_pixel_u32: null,
+        image_vector_error: null
+    };
+    if (imagePointer.isNull()) return result;
+
+    try {
+        const vectorBegin = imagePointer.add(0x18).readPointer();
+        const vectorEnd = imagePointer.add(0x20).readPointer();
+        const vectorCapacity = imagePointer.add(0x28).readPointer();
+        const width = imagePointer.add(0x30).readU32();
+        const height = imagePointer.add(0x34).readU32();
+        result.image_width = width;
+        result.image_height = height;
+
+        if (vectorBegin.isNull() && vectorEnd.isNull() && vectorCapacity.isNull()) {
+            result.image_vector_valid = true;
+            result.pixel_count = 0;
+            return result;
+        }
+        if (vectorBegin.isNull() || vectorEnd.isNull() || vectorCapacity.isNull()) {
+            result.image_vector_error = 'partial null pixel-vector header';
+            return result;
+        }
+        if (vectorEnd.compare(vectorBegin) < 0 ||
+            vectorCapacity.compare(vectorEnd) < 0) {
+            result.image_vector_error = 'invalid pixel-vector begin/end/capacity ordering';
+            return result;
+        }
+
+        const byteLength = vectorEnd.sub(vectorBegin).toInt32();
+        if (byteLength < 0 || byteLength % 4 !== 0) {
+            result.image_vector_error = 'pixel-vector byte length is not divisible by four';
+            return result;
+        }
+        const pixelCount = byteLength / 4;
+        result.pixel_count = pixelCount;
+        result.pixel_count_matches_dimensions =
+            width > 0 && height > 0 && pixelCount === width * height;
+
+        if (pixelCount > 0) {
+            const range = Process.findRangeByAddress(vectorBegin);
+            if (range === null || range.protection.indexOf('r') === -1) {
+                result.image_vector_error = 'pixel buffer is not readable';
+                return result;
+            }
+            const dataEnd = vectorBegin.add(byteLength);
+            if (range.base.add(range.size).compare(dataEnd) < 0) {
+                result.image_vector_error = 'pixel buffer crosses readable memory range';
+                return result;
+            }
+            result.first_pixel_u32 = vectorBegin.readU32();
+        }
+        result.image_vector_valid = true;
+        result.image_resolved = pixelCount > 0 && width > 0 && height > 0;
+        return result;
+    } catch (e) {
+        result.image_vector_error = e.message || String(e);
+        return result;
+    }
+}
+
+function emitKidxResolverSummary() {
+    if (!CAPTURE_KIDX_RESOLVER || resolverSummaryScheduled) return;
+    resolverSummaryScheduled = true;
+    setTimeout(function () {
+        let uniqueLow = 0;
+        let uniqueHigh = 0;
+        let lowResolved = 0;
+        let lowUnresolved = 0;
+        let highResolved = 0;
+        let highUnresolved = 0;
+        for (const key of Object.keys(resolverSeenKidx)) {
+            const row = resolverSeenKidx[key];
+            if (row.kidx < 2967) {
+                uniqueLow++;
+                if (row.image_resolved) lowResolved++;
+                else lowUnresolved++;
+            } else {
+                uniqueHigh++;
+                if (row.image_resolved) highResolved++;
+                else highUnresolved++;
+            }
+        }
+        send({
+            kind: 'kidx_image_resolver_snapshot_complete',
+            total_calls: resolverTotalCalls,
+            unique_kidx_count: uniqueLow + uniqueHigh,
+            unique_low_kidx: uniqueLow,
+            unique_high_kidx: uniqueHigh,
+            low_kidx_calls: resolverLowCalls,
+            high_kidx_calls: resolverHighCalls,
+            low_kidx_resolved: lowResolved,
+            low_kidx_unresolved: lowUnresolved,
+            high_kidx_resolved: highResolved,
+            high_kidx_unresolved: highUnresolved,
+            uncontextualized_calls: resolverUncontextualizedCalls,
+            omitted_unique_kidx: resolverOmittedUniqueKidx
+        });
+    }, RESOLVER_OBSERVATION_MS);
+}
+
+function attachKidxResolverHook(module) {
+    if (!CAPTURE_KIDX_RESOLVER) return true;
+    const consumerAddress = module.base.add(CONSUMER_RVA);
+    const resolverAddress = module.base.add(RESOLVER_RVA);
+    const consumerSignature = inspectMemory(consumerAddress, 19);
+    const resolverSignature = inspectMemory(resolverAddress, 19);
+    if (consumerSignature.hex !== EXPECTED_CONSUMER_SIGNATURE ||
+        resolverSignature.hex !== EXPECTED_RESOLVER_SIGNATURE) {
+        send({
+            kind: 'fatal',
+            error: 'Native KIDX resolver/consumer signature mismatch; refusing resolver hook',
+            consumer_rva: CONSUMER_RVA.toString(),
+            resolver_rva: RESOLVER_RVA.toString(),
+            consumer_actual: consumerSignature.hex,
+            consumer_expected: EXPECTED_CONSUMER_SIGNATURE,
+            resolver_actual: resolverSignature.hex,
+            resolver_expected: EXPECTED_RESOLVER_SIGNATURE,
+            consumer_read: consumerSignature,
+            resolver_read: resolverSignature
+        });
+        return false;
+    }
+
+    Interceptor.attach(resolverAddress, {
+        onEnter(args) {
+            this.kidx = args[2].toUInt32();
+            this.outputPointerSlot = args[0];
+            this.contextData = inspectResolverContext(
+                this.context.r14, this.context.r15, this.kidx
+            );
+        },
+        onLeave() {
+            if (this.kidx === 0) return;
+            resolverTotalCalls++;
+            if (this.kidx < 2967) resolverLowCalls++;
+            else resolverHighCalls++;
+            if (!this.contextData.context_valid) resolverUncontextualizedCalls++;
+
+            const key = String(this.kidx);
+            const previous = resolverSeenKidx[key];
+            if (previous !== undefined) {
+                previous.calls++;
+                if (!previous.context_valid && this.contextData.context_valid) {
+                    Object.assign(previous, this.contextData);
+                    send({
+                        kind: 'kidx_image_resolver_context_update',
+                        kidx: this.kidx,
+                        ...this.contextData
+                    });
+                }
+                return;
+            }
+            if (Object.keys(resolverSeenKidx).length >= MAX_RESOLVER_CONTEXTS) {
+                resolverOmittedUniqueKidx++;
+                return;
+            }
+
+            let imagePointer = ptr(0);
+            let outputReadError = null;
+            try {
+                imagePointer = this.outputPointerSlot.readPointer();
+            } catch (e) {
+                outputReadError = e.message || String(e);
+            }
+            const imageInfo = inspectResolverImage(imagePointer);
+            const result = {
+                kind: 'kidx_image_resolver_result',
+                kidx: this.kidx,
+                low_high_namespace: this.kidx < 2967 ? 'low' : 'high',
+                calls: 1,
+                thread_id: Process.getCurrentThreadId(),
+                output_pointer_read_error: outputReadError,
+                ...this.contextData,
+                ...imageInfo
+            };
+            resolverSeenKidx[key] = result;
+            send(result);
+        }
+    });
+    resolverHookInstalled = true;
+    return true;
+}
+
 const mod = Process.findModuleByName('pxgme.exe');
 if (mod === null) {
     send({kind: 'fatal', error: 'Module pxgme.exe not found'});
