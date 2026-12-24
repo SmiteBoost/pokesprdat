@@ -3303,3 +3303,16 @@ Artifacts from run `51656423735`:
 - `pxg-redemption-1098-native-frame-sprites`, ID `17796604545`.
 
 The workflow proves reproducible SPR generation and internal crosswalk consistency, not final pixel fidelity, complete ThingType coverage, full DAT attributes, or successful in-client loading. No production `things.dat` was emitted by this run.
+
+
+## Native attribute semantics resolved for cases 22, 25, 26 and 29 (2026-12-24)
+
+New native handler/RTTI analysis maps four parser cases to named Redemption 10.98 serialized attributes with matching payload widths:
+- Case 22 = Light: two U16 fields; native RTTI holder<Light>; one exact KDAT/native group example, Item ThingType 841, payload `11 00 86 00`.
+- Case 25 = Displacement: two U16 fields; both are sign-extended to int and stored at ThingType +0x54/+0x58; one exact example, Item ThingType 4450, payload `F6 FF 86 00` (-10, 134).
+- Case 26 = Elevation: one U16, sign-extended to int in the native holder<int>; one exact example, Item ThingType 1775, payload `08 00`.
+- Case 29 = MinimapColor: one U16 in native holder<uint16>, stored at attribute-vector slot 29; four exact joins include ThingTypes 3081=129, 5775=40, 6636=41 and 4828=40.
+
+The native handler RVAs, holder vtables, candidate payloads and limitations are detailed in `Saidas/pxg_native_attribute_semantics_22_25_26_29_20261224.md`. Evidence inputs are in native PE artifact `17791295817` (run `51641338014`), combined with the pinned Redemption writer contract.
+
+This resolves semantic names for the native parser cases, not a sequential KDAT grammar: candidate tags `0x0016`, `0x0019`, `0x001A` and `0x001D` remain heuristic same-number/fixed-width gap-tail associations. Do not extrapolate this mapping to all 185 cases.
