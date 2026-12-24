@@ -1,22 +1,46 @@
-## Verified partial ThingType-to-native-frame SPR IDs (2026-12-24)
+## Expanded partial ThingType-to-native-frame SPR crosswalk (2026-12-24)
 
-Joined the 258 strict native ThingType-to-physical-KDAT matches to the existing validated native A/B-composed frame SPR. The independent three-way comparison checks each ordered `(KIDX, A, B)` tuple across the native ThingType vector, physical KDAT references, and `native_frame_reference_to_sprite.csv`, plus equality of the native parent sprite ID.
+The previous 258-ThingType strict subset is preserved. The crosswalk now indexes the complete corrected physical KDAT export (21,194 groups / 55,258 ordered references), rather than only the older 7,606-row group manifest.
 
-- 258 Item ThingTypes verified.
-- 2,365/2,365 reference rows passed; zero physical tuple mismatches and zero SPR-map mismatches.
-- 256 distinct KDAT groups and 1,397 distinct native parent sprite IDs.
-- 2,357 distinct output SPR IDs: 2,338 nonblank and 19 with zero offsets.
-- KDAT groups 1004 and 994 are shared respectively by ThingTypes 4721/4733 and 4722/4734; the resulting eight duplicate rows intentionally reuse output SPR IDs.
-- 233 other exact native/KDAT manifest matches are not present in the corrected physical export and remain unresolved.
+- 1,323 Item ThingTypes have one exact physical KDAT group match.
+- 3,657/3,657 frame-reference rows passed the native vector, physical KDAT reference, native-frame SPR map, and coordinate-index checks; zero mismatches.
+- 1,279 unique physical groups and 2,333 native parent sprite IDs are represented.
+- 2,563 unique output SPR IDs are used: 2,562 nonblank and one blank ID (1854).
+- 41 physical groups are shared by multiple ThingTypes, accounting for 44 extra ThingType-to-group assignments.
+- 371 ThingTypes remain ambiguous, two exact-vector cases have metadata mismatches (ThingTypes 1491 and 1495; physical group 20740), and 5,215 have no exact physical vector match. None are guessed.
+- The previous 258 physically joinable matches are preserved with the same object/record/marker key. The old manifest had 491 exact matches, of which 233 are absent from the corrected physical export; this expanded pass adds 1,065 verified ThingTypes beyond the prior physical subset.
 
-Source SPR artifact: `pxg-redemption-1098-native-frame-sprites`, artifact ID 17788841733, workflow run 51635556444; signature `0x57BBD603`, 55,258 sprites, SHA-256 `903d856b24d6e868ff4be033db21eefaeff74e84465acdfccf01b1288ff97061`. Its independent SPR validation passed with 54,851 nonblank records, 407 blank offsets, and zero errors.
+The five-field native-to-physical metadata mapping was tested against all 120 permutations. One mapping is the unique best result (1,323 unique matches; second best 1,315):
 
-Generator: `pxg_crosswalk_partial_thingtypes_to_native_frame_spr.py`.
-Report: `Saidas/pxg_partial_thingtype_native_frame_spr_id_audit_20261224.md`.
-Summary: `Saidas/pxg_partial_thingtype_native_frame_spr_id_summary_20261224.json`.
-The partial SPR workflow now builds the partial ThingType candidates, performs the native/KDAT crosswalk, maps them to output SPR IDs, and publishes artifact `pxg-partial-thingtype-native-frame-spr-crosswalk`.
+| Raw native snapshot field | Physical KDAT / DAT field |
+|---|---|
+| layers | pattern_x |
+| pattern_x | pattern_y |
+| pattern_y | pattern_z |
+| pattern_z | animation_phases (phases) |
+| animation_phases | layers |
 
-This is a verified partial Item ThingType-to-SPR-ID bridge, not a complete DAT or final client-ready pair. The 19 blank output records need visual/runtime review; pixel rounding/channel order, remaining ThingTypes, all DAT attributes and animation metadata, and Creature/Effect/Missile coverage remain outstanding.
+The candidate builder now exports explicit DAT aliases and decodes phase/layer/pattern indices using this corrected order. All 3,657 derived coordinate tuples match the independently generated native-frame SPR map.
+
+Source artifacts from workflow run 51656423735:
+- Native-frame SPR artifact: pxg-redemption-1098-native-frame-sprites, ID 17796604545; 33,347 sprite IDs, 33,346 nonblank, one blank record; SHA-256 810e26e5137000b650d8adf231cb295ca0b381a448068844e0e688ef8ed34eea.
+- Corrected physical KDAT / attribute export: pxg-redemption-1098-partial-spr, ID 17797451530.
+
+The expanded crosswalk generator is pxg_crosswalk_partial_thingtypes_to_native_frame_spr.py. It emits the verified row CSV, ambiguous candidates, metadata mismatches, and a summary. Details are recorded in Saidas/pxg_partial_thingtype_native_frame_spr_id_audit_20261224.md and Saidas/pxg_partial_thingtype_native_frame_spr_id_summary_20261224.json.
+
+### Static partial Item DAT
+
+A conservative static DAT builder, pxg_build_partial_thingtype_dat.py, is now wired into the build workflow. Its local input validation produced:
+
+- 1,323 mapped Item ThingTypes and 5,588 placeholders, preserving the contiguous Item ID range 100–7010.
+- 1,928 phase-zero sprite references, 1,534 unique output IDs, and 20 blank references to the same blank output ID.
+- 210 multi-phase ThingTypes are intentionally reduced to phase zero; no Animator conversion is guessed.
+- 3,385 recognized standard attribute records across the 1,279 unique physical groups (3,489 assignments across ThingTypes, including shared groups). Only the parsed standard-attribute prefix is emitted; opaque PXG extension tails are omitted.
+- Attribute serialization uses raw_serialized_id (raw ID 16 maps to serialized ID 253). thing_attr_id is an internal enum ID and must not be written as the DAT byte.
+
+The binary DAT writer validation is pending in workflow run 51658309014. The Python syntax/self-test run is 51658309043. The build is not yet claimed as a final DAT or complete asset pair.
+
+This remains a partial Item-only reconstruction. Unmapped IDs are placeholders; animation, opaque extension attributes, Creature/Effect/Missile categories, and full client runtime validation remain open.
 
 ---
 
