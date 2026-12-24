@@ -2959,7 +2959,12 @@ This identifies fallback `0x29C9F0` as the SPR parent-image loading path, not th
 Workflow run `51612194480`, artifact `17778787804`, exported the direct callees of wrapper `0x809240`: initializer `0x802830` (286 bytes; validates version prefix `'1'` and stream size `0x58`), inflate engine `0x8029F0` (9,516 bytes, fully decoded, DEFLATE block/Huffman state machine, calls fast helper `0x809440`), and cleanup `0x804F20` (149 bytes, releases state). This confirms a zlib-derived streaming inflate implementation, not just a status-code resemblance. Exact library version and source-file path are still unresolved.
 
 
-### KDAT A/B semantics resolved to source-image crop offsets (2026-12-24)
+### KDAT A/B fields are pixel-space clipping/offset inputs (2026-12-24)
+
+ThingType consumer `0x28DC40` passes the A/B words at `record+4` to `0x23E870` after resolving KIDX. The native blitter combines A/B with destination origin and source/destination dimensions to compute a clipped copy rectangle. For nonnegative values, A reduces the remaining destination width and B reduces the remaining destination height; negative values advance the start to clip the opposite edge. The pixel loop then copies/composites RGBA using adjusted source/destination coordinates. Therefore A/B are not direct source crop-origin coordinates and must not be emitted as pivots without reproducing the blitter arithmetic.
+
+The 77,931-entry multi-reference manifest fully joins to the all-shard KIDX parent map. Naive source-origin bounds checks fail for 1,062 X and 895 Y entries, which is consistent with the native arithmetic and demonstrates that A/B cannot be interpreted as source crop origins. Exact high-level naming (trim margin/anchor/frame offset) remains open.
+
 
 Native ThingType consumer `0x28DC40` passes the A/B words at `record+4` to `0x23E870` after resolving the KIDX image. The `0x23E870` body reads A as the horizontal source-column offset and B as the vertical source-row offset, clips the source rectangle against source/destination dimensions, then copies/composites RGBA pixels into the destination frame image. Source and destination image structs hold width/height at `+0x30/+0x34` and pixel storage at `+0x18`. The destination image is allocated from the ThingType size pair at `+0x4C`.
 
