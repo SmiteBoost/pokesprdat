@@ -54,7 +54,9 @@ def scan(image_path: Path, global_rva: int) -> dict:
         pointer_rva = initial_qword - image.image_base
     targets = {global_rva: "global_map_pointer_slot"}
     if pointer_rva is not None:
-        targets[pointer_rva] = "pointed_manager_object"
+        for field_offset in range(0, 0x300, 8):
+            targets[pointer_rva + field_offset] = "g_things_field_0x{:03X}".format(field_offset)
+        targets[pointer_rva] = "g_things_object_base"
         targets[pointer_rva + 0x208] = "embedded_tree_sentinel_field"
         targets[pointer_rva + 0x210] = "embedded_tree_root_field"
     rows = []
@@ -92,10 +94,16 @@ def scan(image_path: Path, global_rva: int) -> dict:
     pointer_section = describe_section(image, pointer_rva)
     referenced_functions = []
     seen_functions = set()
+    function_starts = set()
     for row in rows:
         if row["target_label"] == "global_map_pointer_slot" or not row["function_start_rva"]:
             continue
-        fn_start = int(row["function_start_rva"], 16)
+        function_starts.add(int(row["function_start_rva"], 16))
+    for explicit_rva in (0x28EDD0, 0x2849A0):
+        fn = locate_function(explicit_rva, functions)
+        if fn:
+            function_starts.add(fn[0])
+    for fn_start in sorted(function_starts):
         if fn_start in seen_functions:
             continue
         seen_functions.add(fn_start)
