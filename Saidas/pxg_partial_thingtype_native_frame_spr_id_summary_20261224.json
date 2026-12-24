@@ -145,7 +145,10 @@
     "dat_trailing_bytes": 0,
     "dat_sprite_reference_count": 7516,
     "dat_artifact_run_url": "https://github.com/SmiteBoost/pokesprdat/actions/runs/51658309014",
-    "build_workflow_conclusion": "success"
+    "build_workflow_conclusion": "success",
+    "pair_validation_script_commit": "3587654bcc66b95945fe459109786bd3ebe6c693",
+    "pair_validation_workflow_run_id": 51659418957,
+    "pair_validation_workflow_status": "queued"
   },
   "limitations": [
     "Partial Item-only crosswalk and static DAT, not a complete PXG DAT.",
@@ -155,5 +158,38 @@
     "Opaque PXG extension tails and unrecognized attributes are not serialized.",
     "Creature, Effect, and Missile categories are not included.",
     "Redemption 10.98 runtime validation remains outstanding."
-  ]
+  ],
+  "pair_validation": {
+    "status": "PASS",
+    "validation_method": "Independent binary DAT parser plus SPR offset-table verification and per-ThingType phase-zero sequence comparison against the crosswalk.",
+    "dat_signature": 1098,
+    "dat_file_size": 90671,
+    "dat_sha256": "10e896f2d19e596934a8446e12d67686bee27266cc5d5671a4d2e1599e369e3a",
+    "dat_parsed_bytes": 90671,
+    "dat_trailing_bytes": 0,
+    "dat_item_count": 6911,
+    "mapped_item_thingtypes": 1323,
+    "placeholder_item_records": 5588,
+    "dat_sprite_reference_count_including_placeholders": 7516,
+    "mapped_phase_zero_reference_count": 1928,
+    "unique_mapped_output_sprite_ids": 1534,
+    "blank_mapped_sprite_reference_count": 20,
+    "blank_mapped_output_sprite_ids": [
+      1854
+    ],
+    "out_of_range_sprite_ids": [],
+    "spr_signature": "0x57BBD603",
+    "spr_sprite_count": 33347,
+    "spr_file_size": 74686526,
+    "spr_sha256": "810e26e5137000b650d8adf231cb295ca0b381a448068844e0e688ef8ed34eea",
+    "errors": [],
+    "source_workflow_run_id": 51658309014,
+    "source_dat_artifact_id": 17798341076,
+    "source_spr_artifact_id": 17796768431,
+    "source_crosswalk_artifact_id": 17796973165,
+    "validated_locally": true,
+    "repeatable_ci_script": "pxg_validate_partial_thingtype_dat_spr_pair.py",
+    "repeatable_ci_run_id": 51659418957,
+    "repeatable_ci_run_status": "queued"
+  }
 }
