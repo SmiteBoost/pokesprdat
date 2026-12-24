@@ -344,3 +344,17 @@ This ties the previously identified SPR-parent fallback to the `g_sprites.loadSp
 
 Supporting evidence: `Saidas/pxg_init_proto_tree_and_loader_capture_20261223.md`; 45 files in `assets/things/`; SPR record/capture cross-check above.
 
+
+
+### Native vector linearization order recovered (caller argument names still pending)
+
+The `0x28DC40` consumer computes a linear frame-reference index before multiplying it by the 12-byte record stride. The arithmetic is:
+
+[
+i = ((((L\cdot P_z + Z)\cdot P_y + Y)\cdot P_x + X)\cdot F) + \phi
+]
+
+where `P_x/P_y/P_z/L/F` are the ThingType fields at `+0x70/+0x74/+0x78/+0x7C/+0x80`. In the observed path, the raw layer input is reduced modulo `L`; the raw Z/Y/X inputs are added at their respective mixed-radix stages; the final phase term is `R8D`, which this path explicitly zeros. The computed index selects `vector_begin + index*12`.
+
+This indicates the native vector's fastest-varying dimension is phase, then X, then Y, then Z, then layer. It gives a candidate inverse mapping from vector slot to pattern/layer/phase coordinates and explains the five-field product used by the parser. The exact caller argument names and nonzero animation-phase path still need callsite/vtable tracing; do not assume this single path covers every animated renderer entry.
+
