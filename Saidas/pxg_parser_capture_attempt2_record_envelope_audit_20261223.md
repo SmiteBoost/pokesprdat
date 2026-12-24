@@ -55,6 +55,23 @@ Representative boundary-crossing intervals include:
 
 The 123 cross-boundary calls are therefore real parser-consumption intervals that cross the record-dump boundaries. The available evidence does not yet explain whether the native parser intentionally consumes framing/prefix bytes from adjacent records, whether the record dump's segmentation corresponds to a different logical layer, or whether the parser's cursor interval includes bytes that should be interpreted outside a single object record.
 
+
+## Further refinement: why 2,138 calls are outside KIDX-derived segments
+
+Joining the complete record table to the KIDX segment manifest shows:
+
+- 2,238 of 2,967 physical records contain at least one KIDX-derived segment.
+- 729 physical records contain no KIDX-derived segment.
+- The 2,138 `outside_known_segments` parser calls split exactly into:
+  - **909 calls** inside 63 records that do contain KIDX segments. Every one of these 909 intervals lies entirely **before the first KIDX-derived segment** in its physical record. None are after the final segment or in a gap between segments.
+  - **1,229 calls** inside 28 physical records that contain no KIDX-derived segment at all.
+
+This strongly indicates that the KIDX-derived segment manifest is not a complete description of each parser-consumed ThingType record. In records that do contain KIDX references, the parser can consume a prefix before the first KIDX pointer-derived segment. Records without any KIDX pointer can still contain many parser calls. This is consistent with KIDX pointers describing sprite-reference subregions rather than the complete ThingType serialization, but that semantic interpretation remains a hypothesis until the native parser's field reads and KIDX pointer semantics are traced together.
+
+The first nine Item IDs 100–108 are in record 2 `[235,1131)`, one of the 28 records with no KIDX-derived segment. IDs 133–136 are in record 4 before its first KIDX segment, which begins at offset 1993; IDs 168–178 are in record 6 before its first KIDX segment, which begins at offset 3454.
+
+The 123 boundary-crossing calls have consumed-length distribution: minimum 17 bytes, median 73 bytes, maximum 819 bytes. They need separate investigation; do not automatically classify them as malformed records.
+
 ## Interpretation and limits
 
 1. Keep the existing 2,336 strict KDAT-segment → Item ThingType mappings unchanged. They remain the only rows promoted by the strict KIDX-segment rule.
