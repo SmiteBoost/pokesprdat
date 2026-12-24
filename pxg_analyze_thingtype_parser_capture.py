@@ -360,6 +360,12 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
             "thing_animation_types_count": animation_metadata.get("thing_animation_types_count"),
             "thing_animation_types_values_json": json.dumps(animation_type_values, separators=(",", ":")),
             "thing_animation_types_values_truncated": animation_metadata.get("thing_animation_types_values_truncated"),
+            "thing_animation_types_nodes_json": json.dumps(
+                animation_metadata.get("thing_animation_types_nodes", []),
+                separators=(",", ":")
+            ),
+            "thing_animation_types_node_count": animation_metadata.get("thing_animation_types_node_count"),
+            "thing_animation_types_nodes_truncated": animation_metadata.get("thing_animation_types_nodes_truncated"),
             "thing_animation_types_trailing_u16": animation_metadata.get("thing_animation_types_trailing_u16"),
             "thing_animation_types_flag_raw": animation_metadata.get("thing_animation_types_flag_raw"),
             "animation_metadata_json": (
@@ -453,6 +459,13 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
         ),
         "thing_animation_types_node_present_count": sum(
             row.get("thing_animation_types_node_present") is True for row in valid_rows
+        ),
+        "thing_animation_types_node_total_count": sum(
+            as_int(row.get("thing_animation_types_node_count")) or 0
+            for row in valid_rows
+        ),
+        "thing_animation_types_nodes_truncated_count": sum(
+            row.get("thing_animation_types_nodes_truncated") is True for row in valid_rows
         ),
         "animation_delay_value_counts": dict(Counter(
             str(row.get("animation_delay_u16"))
@@ -629,6 +642,13 @@ def self_test() -> None:
             "thing_animation_types_count": 2,
             "thing_animation_types_values": [100, 200],
             "thing_animation_types_values_truncated": False,
+            "thing_animation_types_nodes": [{
+                "node_index": 0, "node_pointer": "0x1000",
+                "node_vtable": "0x121d7d0", "vector_values": [100, 200],
+                "trailing_u16": 3, "flag_raw": 1, "next_pointer": "0x0",
+            }],
+            "thing_animation_types_node_count": 1,
+            "thing_animation_types_nodes_truncated": False,
             "thing_animation_types_trailing_u16": 3,
             "thing_animation_types_flag_raw": 1,
         },
@@ -652,6 +672,10 @@ def self_test() -> None:
         raise ValueError("native Animation metadata extraction self-test failed")
     if row["thing_animation_types_values_json"] != "[100,200]":
         raise ValueError("ThingAnimationTypes vector extraction self-test failed")
+    if row["thing_animation_types_node_count"] != 1:
+        raise ValueError("ThingAnimationTypes linked-list count self-test failed")
+    if '"next_pointer":"0x0"' not in row["thing_animation_types_nodes_json"]:
+        raise ValueError("ThingAnimationTypes linked-list serialization self-test failed")
     flattened = flatten_frame_references(rows)
     if len(flattened) != 1 or flattened[0]["kidx"] != 123:
         raise ValueError("ThingType flattened frame-reference export self-test failed")
@@ -770,7 +794,9 @@ def main() -> int:
             "animation_bool_raw", "animation_delay_u16",
             "thing_animation_types_node_present", "thing_animation_types_node_vtable",
             "thing_animation_types_count", "thing_animation_types_values_json",
-            "thing_animation_types_values_truncated", "thing_animation_types_trailing_u16",
+            "thing_animation_types_values_truncated", "thing_animation_types_nodes_json",
+            "thing_animation_types_node_count", "thing_animation_types_nodes_truncated",
+            "thing_animation_types_trailing_u16",
             "thing_animation_types_flag_raw", "animation_metadata_json",
             "post_parse_fields_match", "input_message_wrapper",
             "input_message_pointer", "input_mode_flag", "input_cursor_before",
