@@ -27,6 +27,21 @@ Mapping each parser-consumed interval `[cursor_before+8, cursor_after+8)` agains
 
 Full report: [attempt-2 decrypted KDAT alignment](pxg_parser_capture_attempt2_decrypted_kdat_alignment_20261223.md). The parser analyzer now defaults to the decrypted KDAT, infers the shared +8 stream offset, and validates the category byte as U8. CI validation of the category-width correction is pending. No complete production DAT manifest or final SPR/DAT pair exists yet.
 
+## Latest KDAT group/graph refinement (2026-12-23)
+
+The attempt-2 parser capture now has two complementary layers of evidence:
+
+- Complete KDAT offset-envelope audit: all 4,687 parser-consumed intervals fall inside exactly one KIDX-derived envelope (4,564) or cross an envelope boundary (123); none fall outside all envelopes. These are KIDX-derived offset envelopes, not independently proven native ThingType record boundaries. Of the 2,158 intervals outside KIDX-derived segments, 909 are before the first KIDX segment in records that do contain segments and 1,229 are in records with no KIDX segment. The 193 partial overlaps split into 90 inside one envelope and 103 crossing boundaries. Keep the 2,336 strict segment mappings unchanged.
+- Frame-group namespace scan: 3,080 accepted groups across 4,687 parser intervals: 1,218 low-KIDX-only, 1,840 high-KIDX-only, 22 mixed, and 1,607 with no accepted group. Tuple layout is `u32 KIDX | u16 A | u16 B`. Low KIDX 0..2966 addresses the KDAT object-pointer namespace; high KIDX 2967..294903 addresses SPR parent entries. The capture contains 2,713 low references (2,712 resolve to a segment; the only unresolved value is KIDX 2) and 6,454 high SPR-parent references.
+- Recursive low-KIDX candidate graph: 1,697 nodes, 1,696 resolved and one unresolved (KIDX 2), 1,229 unique object edges, no cycles detected, maximum depth 4. The closure contains 23,271 high SPR-parent reference occurrences (17,716 distinct high KIDX values). This is structural candidate evidence only; it does not prove native recursive expansion or final layer ordering.
+- Candidate sprite reachability tooling now joins high-KIDX sprite-reference rows reachable from the 91 strict Item roots. It must remain explicitly exploratory until the native consumer is traced and A/B semantics are established.
+
+Reports/tools:
+- [KDAT offset-envelope audit](pxg_parser_capture_attempt2_record_envelope_audit_20261223.md)
+- [Low/high frame-group namespace audit](pxg_parser_group_kidx_namespace_audit_20261223.md)
+- [Recursive low-KIDX object graph audit](pxg_low_kidx_object_graph_audit_20261223.md)
+- [Candidate sprite reachability audit](pxg_low_kidx_candidate_sprite_reachability_20261223.md)
+
 ## Critical path (ordered)
 
 ### P0 — Establish a trustworthy KDAT object/group → native ThingType mapping
@@ -34,18 +49,20 @@ Full report: [attempt-2 decrypted KDAT alignment](pxg_parser_capture_attempt2_de
 **Why this blocks DAT:** the DAT writer needs exact category-local ThingType IDs and the record content belonging to each ID. KDAT object index, OldClientId, NewServerId and native ThingType ID are not interchangeable without proof.
 
 Already available:
-- Complete native category vectors and candidate category-local ID inventory.
-- Attempt-4 object snapshots verifying offsets `+0x1C` and `+0x20` on 75 ordinary objects.
+- Complete native category vectors and a static loader audit proving category-local ID/index iteration for Item, Creature, Effect and Missile in the checked-in executable. Item starts at 100; the other categories start at 1.
+- Parser ABI at RVA `0x28ECD0`: RCX destination ThingType, EDX category-local ID, R8B category, R9 InputMessage wrapper; post-parse category U8 and ID U32 checks pass for the attempt-2 capture.
+- 2,336 strict runtime KDAT-segment → Item ID mappings across 91 KDAT object indices; all 2,336 post-parse category/ID fields match.
+- Low/high KIDX frame-group tuple export and a 1,697-node recursive low-KIDX candidate graph, with cycle detection.
 - Candidate KDAT ↔ ClientId crosswalks, explicitly marked as candidates and not production truth.
 
 Still required:
-1. Trace the native ThingType parser (`RVA 0x28ECD0`) and its caller/arguments during real resource loading. A new capture probe records the caller return address and snapshots RCX/RDX/R8/R9; `pxg_analyze_thingtype_parser_capture.py` tests whether RCX contains the validated category/ID fields at `+0x1C/+0x20`. See `Saidas/pxg_thingtype_parser_capture_experiment_20261223.md` for the exact runtime command. Determine whether the parser receives the KDAT object, a destination ThingType pointer, category, ID, or an intermediate wrapper.
-2. Trace the native object insertion/lookup path that places each parsed object into `g_things` vectors. Use parser `return_address` clusters to identify the caller/initializer, then trace the resulting pointer into the category vector. Capture the actual destination pointer and its category/ID fields at the point of insertion.
-3. Correlate the parser event with physical KDAT segment start/end, object index, group boundaries, and resulting native ThingType pointer. Do not use temporal order alone if parsing is parallel or reordered.
-4. Produce a full crosswalk with columns for KDAT segment/object, group offsets, native category, native ID, evidence source, confidence and ambiguity. Reject duplicate/conflicting assignments.
-5. Verify category counts and ordering against the complete native vectors; preserve the shared sentinel separately.
+1. Trace the native consumer of low KIDX references. Determine whether it dereferences the KDAT object-pointer namespace recursively, preserves a separate layer/resource relation, or uses another lookup. Confirm behavior with the checked-in native executable and, where possible, the exact updated runtime executable.
+2. Resolve A/B semantics for both low and high namespaces and determine how offsets/layers compose. Preserve raw tuples until confirmed.
+3. Explain the 193 partial KIDX-segment overlaps and 2,158 intervals outside known KIDX segments. The complete offset-envelope audit narrows these: 909 lie before the first KIDX segment in records that contain segments; 1,229 lie in records with no KIDX segment; 123 parser intervals cross envelope boundaries. Do not promote envelope membership alone to object ownership.
+4. Extend parser capture beyond Item IDs 100–4,786 and cover all remaining Item IDs plus Creature, Effect and Missile. Rebuild the crosswalk with strict, category-correct source assignments and explicit unresolved/ambiguous rows.
+5. Produce the complete normalized manifest with category, native ID, attributes, frame groups, low/high references, sprite mapping, evidence and confidence. Reject duplicate/conflicting assignments and keep unknown PXG payloads losslessly preserved.
 
-Acceptance: every serialized KDAT ThingType record has exactly one proven native `(category, id)` assignment; no candidate-only or ambiguous row enters the production manifest.
+Acceptance: every serialized ThingType has exactly one proven native `(category, id)` assignment and a complete, semantically decoded attribute/frame record; no candidate-only or ambiguous row enters the production manifest.
 
 ### P1 — Recover exact sprite image decoding, crops and A/B placement
 
