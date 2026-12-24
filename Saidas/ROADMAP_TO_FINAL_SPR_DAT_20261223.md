@@ -76,7 +76,7 @@ Already available:
 - A/B are resolved as signed pixel-space destination offsets (A=X, B=Y) in the native compositor; they are not crop origins. The ThingType-sized destination canvas is composed first, then must be tiled for Redemption.
 
 Still required:
-1. Trace the producer of the native 8-byte KIDX mapping vector (`U32 stream_index | U32 outer_record_header_offset`) and confirm how the on-disk KIDX pointer is normalized to its owning outer SPR record. The consumer side is now proven; the mapping producer is the remaining static target.
+1. Trace the writer/generator of the `-cached-spr` offset cache from the raw on-disk KIDX pointer table. The native cache loader `0x29E2C0` and consumer `0x29C9F0` are now proven: the cache supplies `(U32 stream_index, U32 outer_record_header_offset)` for each KIDX.
 2. Determine whether KIDX interior offsets represent restart points, uncompressed-output offsets, sprite boundaries inside one continuous stream, or another decoder-specific index. Do not treat them as independent zlib streams unless the native implementation proves that.
 3. Confirm full parent-image pixel layout (channel order, row stride, alpha representation and transparent padding) against native decompression captures. Do not split parent images into final sprites before ThingType frame composition.
 4. Apply the proven A/B destination offsets while composing each frame; establish reference/layer order, low-KIDX object expansion and exact blend behavior.
