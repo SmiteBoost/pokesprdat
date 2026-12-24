@@ -2958,3 +2958,10 @@ This identifies fallback `0x29C9F0` as the SPR parent-image loading path, not th
 
 Workflow run `51612194480`, artifact `17778787804`, exported the direct callees of wrapper `0x809240`: initializer `0x802830` (286 bytes; validates version prefix `'1'` and stream size `0x58`), inflate engine `0x8029F0` (9,516 bytes, fully decoded, DEFLATE block/Huffman state machine, calls fast helper `0x809440`), and cleanup `0x804F20` (149 bytes, releases state). This confirms a zlib-derived streaming inflate implementation, not just a status-code resemblance. Exact library version and source-file path are still unresolved.
 
+
+### KDAT A/B semantics resolved to source-image crop offsets (2026-12-24)
+
+Native ThingType consumer `0x28DC40` passes the A/B words at `record+4` to `0x23E870` after resolving the KIDX image. The `0x23E870` body reads A as the horizontal source-column offset and B as the vertical source-row offset, clips the source rectangle against source/destination dimensions, then copies/composites RGBA pixels into the destination frame image. Source and destination image structs hold width/height at `+0x30/+0x34` and pixel storage at `+0x18`. The destination image is allocated from the ThingType size pair at `+0x4C`.
+
+This resolves A/B as non-normalized pixel crop offsets (X=A, Y=B) for the observed KDAT references (values 0..31), rather than unknown placement metadata. The exact destination size and group/frame ownership still need to be proven for every ThingType; the partial SPR builder must not yet be promoted to final.
+
