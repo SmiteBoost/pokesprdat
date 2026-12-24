@@ -12,9 +12,16 @@ import argparse
 import gzip
 import json
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
+
+
+def open_capture_output(path: Path):
+    if path.suffix.lower() == ".gz":
+        return gzip.open(path, "wt", encoding="utf-8")
+    return path.open("w", encoding="utf-8")
 
 
 DEFAULT_PROCESS = "pxgme.exe"
@@ -923,8 +930,17 @@ def main() -> int:
             raise SystemExit("resolver callsite correlation self-test failed")
         if "0x28dd61" not in resolver_only_agent or "0x28dfb5" not in resolver_only_agent:
             raise SystemExit("resolver callsite RVA self-test failed")
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            gzip_path = Path(temporary_dir) / "capture.jsonl.gz"
+            with open_capture_output(gzip_path) as handle:
+                handle.write(json.dumps({"kind": "gzip_self_test"}) + "\\n")
+            with gzip.open(gzip_path, "rt", encoding="utf-8") as handle:
+                if json.loads(handle.readline()).get("kind") != "gzip_self_test":
+                    raise SystemExit("gzip capture output self-test failed")
         print(json.dumps({
             "status": "PASS",
+            "gzip_output": True,
+            "frame_batch_size_default": 512,
             "category_offsets": ["0x{:X}".format(v) for v in offsets],
             "signature_bytes": len(EXPECTED_SIGNATURE),
             "frame_reference_record_bytes": 12,
@@ -981,8 +997,7 @@ def main() -> int:
     session: Any = None
     script: Any = None
 
-    output_context = gzip.open(args.output, "wt", encoding="utf-8") if args.output.suffix.lower() == ".gz" else args.output.open("w", encoding="utf-8")
-    with output_context as output_handle:
+    with open_capture_output(args.output) as output_handle:
         def on_message(message: dict[str, Any], data: Any) -> None:
             nonlocal fatal_seen, snapshot_complete, resolver_summary_complete
             if message.get("type") == "send":
