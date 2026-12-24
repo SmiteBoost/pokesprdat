@@ -1,0 +1,47 @@
+{
+  "status": "PARTIAL_PAIR_WRITER_VALIDATED_RUNTIME_PENDING",
+  "workflow_run_id": 51658309014,
+  "workflow_run_url": "https://github.com/SmiteBoost/pokesprdat/actions/runs/51658309014",
+  "target_client_version": 1098,
+  "native_frame_spr": {
+    "artifact_name": "pxg-redemption-1098-native-frame-sprites",
+    "artifact_id": 17796768431,
+    "file_name": "things.spr",
+    "signature": "0x57BBD603",
+    "sprite_count": 33347,
+    "nonblank_sprite_count": 33346,
+    "blank_sprite_count": 1,
+    "sha256": "810e26e5137000b650d8adf231cb295ca0b381a448068844e0e688ef8ed34eea"
+  },
+  "partial_item_dat": {
+    "artifact_name": "pxg-partial-thingtype-static-dat",
+    "artifact_id": 17798341076,
+    "file_name": "things.dat",
+    "signature": 1098,
+    "size_bytes": 90671,
+    "sha256": "10e896f2d19e596934a8446e12d67686bee27266cc5d5671a4d2e1599e369e3a",
+    "writer_validation": {
+      "status": "PASS",
+      "item_records": 6911,
+      "max_item_id": 7010,
+      "sprite_reference_count": 7516,
+      "parsed_bytes": 90671,
+      "trailing_bytes": 0
+    },
+    "mapped_item_thingtypes": 1323,
+    "placeholder_item_records": 5588,
+    "phase_zero_sprite_references": 1928,
+    "multiphase_items_reduced_to_static": 210
+  },
+  "crosswalk": {
+    "artifact_name": "pxg-partial-thingtype-native-frame-spr-crosswalk",
+    "artifact_id": 17796973165,
+    "verified_thingtypes": 1323,
+    "verified_reference_rows": 3657,
+    "ambiguous_thingtypes": 371,
+    "metadata_mismatch_thingtypes": 2,
+    "no_exact_vector_match_thingtypes": 5215
+  },
+  "pairing_rule": "Use things.dat and things.spr from these artifacts in this same workflow run. The DAT references the native-frame SPR ID bank, not the separate partial SPR bank.",
+  "remaining_validation": "Load the pair in Redemption 10.98 and verify item rendering; animation is intentionally omitted and most captured Item IDs are placeholders."
+}
