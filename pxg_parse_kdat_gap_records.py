@@ -217,7 +217,7 @@ def main() -> int:
     record_counts: dict[str, int] = {}
     stop_counts: dict[str, int] = {}
     with args.input.open("r", encoding="utf-8-sig", newline="") as source, args.output.open(
-        "w", encoding="utf-8", newline="\\n"
+        "w", encoding="utf-8", newline="\n"
     ) as destination:
         for row in csv.DictReader(source):
             gap_hex = row.get("gap_hex", "")
@@ -231,7 +231,7 @@ def main() -> int:
                 "gap_length": len(gap),
                 **parsed,
             }
-            destination.write(json.dumps(result, ensure_ascii=False) + "\\n")
+            destination.write(json.dumps(result, ensure_ascii=False) + "\n")
             total += 1
             full += int(parsed["fully_consumed"])
             partial += int(bool(parsed["pxg_records"]) and not parsed["fully_consumed"])
