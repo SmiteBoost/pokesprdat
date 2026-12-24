@@ -3096,7 +3096,7 @@ To reduce the remaining local step to one action, `run_pxg_thingtype_capture.ps1
 
 - The successful native PE scan artifact `17782411939` includes the full nested fallback routine `0x809240` and its direct callees. The initializer `0x802830` checks a version string beginning with ASCII `1` and stream ABI size `0x58`; the streaming engine `0x8029F0` is fully decoded (9,516 bytes / 2,343 instructions); cleanup is `0x804F20`.
 - The wrapper's return handling (`1`, `2`, `-5`) matches zlib stream-end / need-dictionary / buffer-error statuses. Embedded `inflate 1.3.1` and `deflate 1.3.1` copyright strings identify the bundled implementation as zlib 1.3.1.
-- The fallback therefore demonstrably includes zlib inflate. The input/output pointer and length plumbing is visible, but the actual resource identity and outer record framing are not yet proven; do not label this input as `things.kdat` without correlating it to the decrypted KDAT bytes or resource-open path.
+- The fallback demonstrably inflates an outer SPR parent-image record: its read order and XOR fields match the validated 8-byte SPR header (`U16 width ^ 0xFACE`, `U16 height ^ 0xFACE`, `U32 compressed_size ^ 0xBABACA11`), followed by the zlib payload. Combined with the Lua `g_sprites.loadSpr("/assets/things/things")` loader and 45 `thingsN.spr` shards, this strongly attributes the stream to the SPR family rather than `things.kdat`. The KIDX interior-delta interpretation and exact stream-cursor selection remain unresolved.
 
 The new parser-window A4 candidate crosswalk self-test passed in run `51623749958`. That workflow is now executing the full KDAT/A4 audit and will emit the parser-window signature crosswalk metrics as an artifact.
 
