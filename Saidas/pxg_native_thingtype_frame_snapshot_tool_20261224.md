@@ -34,7 +34,7 @@ The probe hooks getter RVA `0x285070` and reads the four manager vectors:
 | Effect | `0x90` |
 | Missile | `0xA8` |
 
-It deduplicates object pointers while retaining every category/ID slot that references each pointer. For each unique object it reads:
+It deduplicates object pointers while retaining every category/ID slot that references each pointer. The previous attempt-4 inventory baseline is 89,157 slots, 89,055 unique pointers and 89,054 ordinary ThingTypes (Item 70,401 slots; Creature 11,421; Effect 6,544; Missile 791). These are comparison values, not hard-coded assumptions; the new capture's own four-vector inventory is authoritative. For each unique object it reads:
 
 - frame width/height bytes at `+0x4C` and `+0x50`;
 - layers at `+0x70`;
