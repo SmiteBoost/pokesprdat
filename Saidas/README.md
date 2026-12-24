@@ -18,6 +18,10 @@ This is the canonical location for PXG reverse-engineering evidence. The existin
 5. [Expanded native KDAT direct-reader candidate scan](pxg_kdat_direct_reader_expanded_case_scan_20261223.md)
 6. [Repository structure and migration policy](../docs/REPOSITORY_STRUCTURE.md)
 7. [Project evidence index](../docs/PROJECT_INDEX.md)
+8. [Low/high KIDX namespace audit](pxg_parser_group_kidx_namespace_audit_20261223.md)
+9. [Recursive low-KIDX object graph](pxg_low_kidx_object_graph_audit_20261223.md)
+10. [Candidate sprite reachability through low-KIDX objects](pxg_low_kidx_candidate_sprite_reachability_20261223.md)
+11. [Native KIDX namespace constant scan](pxg_native_kidx_namespace_constant_scan_20261223.md)
 
 ## Rules for new files
 
