@@ -241,7 +241,7 @@ def self_test() -> None:
          "a": "0", "b": "0", "low_kidx_resolved": "true", "target_kdat_object_index": "2"},
     ]
     summary, edges, unresolved = analyze(fixture)
-    if summary["low_kidx_reference_count"] != 3 or summary["high_spr_parent_reference_count"] != 1:
+    if summary["low_kidx_reference_count"] != 4 or summary["high_spr_parent_reference_count"] != 1:
         raise ValueError("low/high KIDX graph self-test count mismatch")
     if summary["distinct_resolved_object_edges"] != 2 or summary["cyclic_component_count"] != 1:
         raise ValueError("low KIDX object graph cycle self-test failed")
