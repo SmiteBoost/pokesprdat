@@ -2,9 +2,9 @@
 
 Report: `Saidas/pxg_parser_capture_attempt2_record_envelope_audit_20261223.md`.
 
-Rechecking the 4,687 consumed intervals against physical record envelopes reconstructed from `pxg_kdat_object_segments.csv` shows that 3,335 intervals are inside one known record envelope, 123 cross record envelopes, and 1,229 touch no indexed record envelope. Of the 2,158 intervals previously marked outside KIDX-derived segments, 909 are inside a known physical record and 20 cross record envelopes; only 1,229 have no envelope intersection in this limited table. For the 193 partial segment overlaps, 90 are inside one record and 103 cross record envelopes.
+The complete 2,967-row physical record table (`Saidas/pxg_kdat_record_dump/kdat_records.csv`) shows 4,564 intervals inside one physical record, 123 crossing record boundaries, and zero outside all records. Cross-tab: 2,336 strict full segment containments are inside one record; 90 of 193 partial segment overlaps are inside one record and 103 cross records; of 2,158 outside-known-segment intervals, 2,138 are inside one physical record and 20 cross records. The previous provisional count (3,335 inside / 123 cross / 1,229 no-record) was wrong because it reconstructed records from the KIDX segment CSV, which omits records without KIDX pointers. It is superseded by the complete record-table audit.
 
-This does not establish object ownership for the 909/20 newly contextualized rows. Preserve the 2,336 strict segment mappings and do not promote record-envelope membership alone. Next offline step: derive a complete independent record-envelope table from the KDAT record dump, including records without KIDX pointers; investigate cross-boundary intervals and the initial Item IDs 100–108. No new Frida capture is required yet.
+This does not establish object ownership for the 2,138/20 newly contextualized rows. Preserve the 2,336 strict segment mappings and do not promote record membership alone. The first nine parser calls (Item IDs 100–108) are in physical record 2, range `[235,1131)`. Next offline step: investigate the 123 boundary-crossing intervals and the 2,138 in-record/no-segment intervals. No new Frida capture is required yet.
 
 ---
 
