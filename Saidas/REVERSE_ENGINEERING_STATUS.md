@@ -2969,3 +2969,13 @@ The 77,931-entry multi-reference manifest fully joins to the all-shard KIDX pare
 
 The parser now also proves the destination frame size source: parser RVA `0x28ECD0` reads two U8 values at `0x290E68/0x290E73` and stores them as U32 at ThingType `+0x4C/+0x50` (`0x290E93/0x290E97`). Consumer `0x28DC40` loads this pair and passes it to image initializer `0x240240`; the resulting image object stores width/height at `+0x30/+0x34` and RGBA storage at `+0x18`. This confirms the destination frame canvas is sized from ThingType's parsed U8 dimensions (subject to a still-unresolved scale constant). Combined with A/B semantics, native clipping arithmetic and destination dimensions are now known; caller placement, group ordering and high-level A/B convention remain.
 
+
+
+### Direct ThingType frame-reference capture added (2026-12-24)
+
+Updated `pxg_capture_thingtype_runtime.py` with opt-in `--capture-frame-references`. At parser return it reads the parsed ThingType's width/height (`+0x4C/+0x50`), five pattern/count bytes (`+0x70..+0x80`), and the complete native vector at `+0xB0/+0xB8/+0xC0`, exporting each 12-byte `KIDX/A/B` record. It validates vector byte length and the five-field product, with a 4,096-record safety cap. `pxg_analyze_thingtype_parser_capture.py` now adds dimension/reference counts and writes a flattened `thingtype_frame_references.csv` linking each KIDX/A/B to category and ThingType ID. Candidate namespace labels remain explicitly provisional.
+
+Run instructions and validation gates: `Saidas/pxg_native_thingtype_frame_reference_capture_20261224.md`.
+
+This is the next required local capture to close the direct KDAT-object-to-ThingType association and build the per-frame composition inputs without relying on the incomplete parser byte-interval crosswalk. Python CI is running for the capture/analyzer changes; do not treat them as validated until the latest workflow run passes.
+
