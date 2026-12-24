@@ -158,11 +158,11 @@ def crosswalk_rows(
             metadata_matches = [
                 group for group in single_matches
                 if (
-                    as_int(native.get("pattern_x")) == group.get("_pattern_x")
-                    and as_int(native.get("pattern_y")) == group.get("_pattern_y")
-                    and as_int(native.get("pattern_z")) == group.get("_pattern_z")
-                    and as_int(native.get("layers")) == group.get("_layers")
-                    and as_int(native.get("animation_phases")) == group.get("_phases")
+                    as_int(native.get("layers")) == group.get("_pattern_x")
+                    and as_int(native.get("pattern_x")) == group.get("_pattern_y")
+                    and as_int(native.get("pattern_y")) == group.get("_pattern_z")
+                    and as_int(native.get("pattern_z")) == group.get("_phases")
+                    and as_int(native.get("animation_phases")) == group.get("_layers")
                     and len(entries) == group.get("_sprite_count")
                 )
             ]
@@ -300,8 +300,8 @@ def self_test() -> None:
         "_kdat_record_index": 4,
         "_group_index": 0,
         "_group_relative_offset": 64,
-        "_pattern_x": 2,
-        "_pattern_y": 1,
+        "_pattern_x": 1,
+        "_pattern_y": 2,
         "_pattern_z": 1,
         "_layers": 1,
         "_phases": 1,
@@ -309,7 +309,7 @@ def self_test() -> None:
     }
     duplicate = dict(group)
     duplicate["_object_index"] = 8
-    duplicate["_pattern_x"] = 1
+    duplicate["_pattern_y"] = 1
     candidate_map = {
         7: {
             "candidate_old_client_id": "7",
@@ -357,11 +357,11 @@ def self_test() -> None:
             "thingtype_id": str(native_id),
             "frame_width_u8": "32",
             "frame_height_u8": "32",
-            "pattern_x": str(candidate_group["_pattern_x"]),
-            "pattern_y": str(candidate_group["_pattern_y"]),
-            "pattern_z": str(candidate_group["_pattern_z"]),
-            "layers": str(candidate_group["_layers"]),
-            "animation_phases": str(candidate_group["_phases"]),
+            "pattern_x": str(candidate_group["_pattern_y"]),
+            "pattern_y": str(candidate_group["_pattern_z"]),
+            "pattern_z": str(candidate_group["_phases"]),
+            "layers": str(candidate_group["_pattern_x"]),
+            "animation_phases": str(candidate_group["_layers"]),
             "frame_ref_count": str(len(real_entries)),
             "frame_ref_count_matches_pattern_product": "true",
             "frame_ref_vector_truncated": "false",
