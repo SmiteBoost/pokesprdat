@@ -81,7 +81,7 @@ jobs:
           from pathlib import Path
           import pxg_capture_thingtypes_getter as probe
           Path('/tmp/pxg_getthingtypes_agent.js').write_text(
-              probe.build_agent(10, capture_frame_references=True), encoding='utf-8'
+              probe.build_agent(10, capture_frame_references=True, capture_kidx_resolver=True), encoding='utf-8'
           )
           PY
           node --check /tmp/pxg_getthingtypes_agent.js
