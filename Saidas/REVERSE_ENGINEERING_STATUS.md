@@ -3576,3 +3576,10 @@ The cleanup routine `0x286A90` independently confirms that the tree root is stor
 The previous scanner's generic RVA-to-file-offset conversion could return unrelated file bytes for the pointed object at RVA `0x13B6C40`, because the target is in `.bss` with raw size zero. Those reported object dump bytes/qwords are invalid and must not be interpreted as live object contents. The static instruction xrefs and function disassembly remain valid. Commit `19d12a766a406286ce294a606cb08041ffad4321` adds a raw-section-backing check, explicit `not_file_backed` status, and a regression test. Validation is pending in workflow [51681122381](https://github.com/SmiteBoost/pokesprdat/actions/runs/51681122381).
 
 Detailed evidence and next steps: [pxg_gthings_tls_and_lua_method_targets_20261224.md](pxg_gthings_tls_and_lua_method_targets_20261224.md). The 120 generic case sizes remain unresolved. The experimental partial DAT/SPR remains unchanged.
+
+
+## g_things load method disassembly targets wired into scanner (2026-12-24)
+
+Commit `52406798b3bd60d09294aee836a1ea90e3840a78` extends `pxg_scan_native_attribute_skip_map_xrefs.py` to include complete PE `.pdata` function dumps for the two callback targets recovered from `0x285FD0`: `0x28A7B0` (`g_things.loadDat`) and `0x287470` (`g_things.loadDatExtra`). The native scan is running as workflow [51681367884](https://github.com/SmiteBoost/pokesprdat/actions/runs/51681367884); inspect its artifact for each wrapper's direct calls and data references before inferring what populates the skip-size tree.
+
+The `.bss` raw-backing guard and regression self-test are included in this scanner revision. The prior syntax/self-test workflow [51681122405](https://github.com/SmiteBoost/pokesprdat/actions/runs/51681122405) completed successfully; the corresponding native scan [51681122381](https://github.com/SmiteBoost/pokesprdat/actions/runs/51681122381) is still executing. No new payload sizes or DAT/SPR production mappings are claimed.
