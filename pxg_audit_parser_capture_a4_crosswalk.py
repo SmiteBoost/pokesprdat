@@ -61,8 +61,11 @@ def build_capture_index(
 ) -> tuple[dict[int, set[tuple[int, int, int]]], list[dict[str, Any]], dict[str, int]]:
     by_id: dict[int, set[tuple[int, int, int]]] = defaultdict(set)
     hit_rows: list[dict[str, Any]] = []
-    raw_count = valid_count = invalid_count = 0
+    raw_count = valid_count = invalid_count = non_item_rows = 0
     for row in parser_rows:
+        if str(row.get("category", "")).lower() != "item":
+            non_item_rows += 1
+            continue
         thingtype_id = as_int(row.get("thingtype_id"))
         if thingtype_id is None:
             continue
@@ -86,6 +89,7 @@ def build_capture_index(
         "raw_tag_occurrences": raw_count,
         "valid_mode_bool_occurrences": valid_count,
         "invalid_or_truncated_occurrences": invalid_count,
+        "non_item_parser_rows_ignored": non_item_rows,
     }
 
 
@@ -244,6 +248,9 @@ def main() -> None:
     summary, output = crosswalk(a4_rows, candidate_map, capture_by_id)
     summary.update({
         "parser_capture_rows": len(parser_rows),
+        "parser_capture_item_rows": sum(
+            str(row.get("category", "")).lower() == "item" for row in parser_rows
+        ),
         "parser_capture_thingtype_ids_with_a4_signature": len(capture_by_id),
         **capture_stats,
         "parser_capture_a4_hit_rows": len(hit_rows),
