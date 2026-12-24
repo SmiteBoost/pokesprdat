@@ -3519,3 +3519,17 @@ The scanner now excludes RSP/RBP-based accesses. Corrected run [51674588600](htt
 ## Tree helper disassembly queued (2026-12-24)
 
 Added `pxg_disassemble_gthings_tree_helpers.py` to fully disassemble functions `0x28E770` and `0x295430`, enumerate their direct call targets, and disassemble each direct callee with runtime-function bounds. Wired syntax/self-test/full execution and artifact output into the native PE workflow. This follows the first caller scan, which narrowed the remaining useful candidates but did not identify a map insertion routine. Run [51674735349](https://github.com/SmiteBoost/pokesprdat/actions/runs/51674735349), commit `317d462837f8fdc2a3da54ee15bf968f85ab9223`, was still in progress at checkout when recorded; no output is claimed yet. The RSP/RBP-filtered caller scan run [51674588600](https://github.com/SmiteBoost/pokesprdat/actions/runs/51674588600) is also still pending. The next update should use the artifacts from these runs if they complete; no additional client capture is needed for this static pass.
+
+
+## g_things tree caller and helper disassembly completed (2026-12-24)
+
+The previously pending corrected scan, Python checks, and helper disassembly all completed successfully:
+- Corrected caller scan [51674588600](https://github.com/SmiteBoost/pokesprdat/actions/runs/51674588600), artifact `17805020606`.
+- Python syntax/self-tests [51674588627](https://github.com/SmiteBoost/pokesprdat/actions/runs/51674588627).
+- Helper disassembly [51674735349](https://github.com/SmiteBoost/pokesprdat/actions/runs/51674735349), artifact `17805220056`.
+
+The corrected scan retains 13 meaningful non-stack references across five functions; the 105 RSP-based false positives are excluded. Parser `0x28ECD0` is the confirmed generic skip-map lookup. Functions `0x28E770` and `0x295430` use an ordered-tree lower-bound helper at `0xEBB030`, but the helper compares a key at node +0x28 and is a lookup routine, not an insertion routine for the skip-map's distinct node layout (U16 key +0x20, U16 mode/value +0x22, 0x28-byte nodes). These functions do not expose the missing skip-size entries.
+
+The other candidate field hits are false positives from unrelated data structures: `0x242D00` initializes and accumulates elapsed-time fields at +0x208/+0x210 using timestamp deltas, while `0x306A10` reads +0x208 as a floating-point value. Neither is skip-map initialization or insertion.
+
+Detailed evidence and exact instruction RVAs: [pxg_gthings_tree_helper_disassembly_20261224.md](pxg_gthings_tree_helper_disassembly_20261224.md). This section supersedes the earlier queued/pending notes above. No per-case skip sizes were recovered. Next static target remains the PE CRT initializer table and the constructor call graph for the global `g_things` object; if that does not expose insertion, a live post-initialization memory snapshot is required. Do not infer sizes or change the partial DAT/SPR from these findings.
