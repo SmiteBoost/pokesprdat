@@ -1,3 +1,22 @@
+## Targeted KIDX resolver correlation and resolver-only mode (2026-12-24)
+
+The attempt-2 live snapshot recorded 31 resolver calls, but none could be joined to a ThingType frame record. The earlier probe only tried R14/R15 at resolver entry. Static consumer disassembly proves that RVA `0x28DC40` holds the ThingType pointer in R14 and the selected 12-byte frame record in R15, and calls the shared resolver at `0x28DD61` and `0x28DFB5`.
+
+The Frida probe now hooks both callsites, captures R14/R15/R8D before the resolver call, validates the record against the ThingType vector at `+0xB0/+0xB8` (12-byte stride), and carries the per-thread context into the resolver hook only when the KIDX matches. Resolver result rows identify `context_source` as `consumer_callsite` or `resolver_entry`; only the former with `context_valid=true` is suitable for a ThingType join.
+
+A fast `-ResolverOnly` mode was added to `run_pxg_thingtype_snapshot.ps1`. It skips the expensive 89,055-object frame snapshot and observes only resolver calls. The Python probe now permits resolver capture without `--capture-frame-references`, and its self-test checks both consumer callsites in the resolver-only agent.
+
+Detailed procedure and interpretation limits: `Saidas/pxg_targeted_kidx_resolver_context_capture_20261224.md`.
+
+Example targeted run (requires PXG already open and a preview that actually renders Item ThingType 100):
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run_pxg_thingtype_snapshot.ps1 -ResolverOnly -DurationSeconds 90 -OutputPath "Saidas\pxg_resolver_only_item100_20261224.jsonl"
+```
+
+Item 100 is a candidate because the prior partial vector snapshot shows low KIDX 1–16 with A=0/B=0. The improved live correlation has not yet been captured; no low-key resolution result is claimed. CI validation is pending for commits `96cca46`, `c61d011`, `2ad76e4`, and `4692d4c`.
+
+---
+
 ## Expanded partial ThingType-to-native-frame SPR crosswalk (2026-12-24)
 
 The previous 258-ThingType strict subset is preserved. The crosswalk now indexes the complete corrected physical KDAT export (21,194 groups / 55,258 ordered references), rather than only the older 7,606-row group manifest.
