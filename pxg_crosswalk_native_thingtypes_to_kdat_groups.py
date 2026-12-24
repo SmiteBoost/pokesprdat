@@ -64,13 +64,28 @@ def load_group_rows(path: Path) -> list[dict[str, Any]]:
         for row in csv.DictReader(handle):
             entries = parse_sprite_entries(row.get("sprite_entries", ""))
             row["_entries"] = entries
-            for field in (
-                "object_index", "kdat_record_index", "group_index",
-                "group_relative_offset", "width", "height", "layers",
-                "pattern_x", "pattern_y", "pattern_z", "phases",
-                "sprite_count",
-            ):
-                row["_" + field] = as_int(row.get(field))
+            field_sources = {
+                "object_index": row.get("object_index"),
+                "kdat_record_index": row.get("kdat_record_index"),
+                "group_index": row.get("group_index") or row.get("kdat_record_index"),
+                "group_relative_offset": (
+                    row.get("group_relative_offset")
+                    or row.get("refs_absolute_start")
+                    or row.get("absolute_marker")
+                ),
+                "width": row.get("width"),
+                "height": row.get("height"),
+                "layers": row.get("layers"),
+                "pattern_x": row.get("pattern_x"),
+                "pattern_y": row.get("pattern_y"),
+                "pattern_z": row.get("pattern_z"),
+                "phases": row.get("phases") or row.get("animation_phases"),
+                "sprite_count": (
+                    row.get("sprite_count") or row.get("sprite_reference_count")
+                ),
+            }
+            for field, value in field_sources.items():
+                row["_" + field] = as_int(value)
             rows.append(row)
     return rows
 
