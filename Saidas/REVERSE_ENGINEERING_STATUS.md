@@ -1362,7 +1362,7 @@ Joined all 113,646 accepted KDAT refs through the exact native-parent resolver. 
 
 Four direct native image samples have substantial partial alpha (263, 1,084, 2,346, 2,696 pixels with alpha 1..254 respectively). A RGB-only SPR writer would lose antialiased transparency. Upstream Redemption's regular SPR decoder reads RGBA when `GameSpritesAlphaChannel` is enabled, but the inspected protocol feature setup does not enable it by default for 1098; client feature setup must be patched.
 
-This establishes a practical regular-SPR tile expansion path, not a final conversion rule. KDAT group-to-ThingType IDs, A/B placement semantics, animation payloads, and full attribute records remain unresolved. A/B cannot be assumed to be simple top-left crop offsets because 32x32 parents also have nonzero A/B. Added `pxg_audit_redemption_tile_expansion.py` and report `Saidas/pxg_redemption_tile_expansion_audit_20261223.md`.
+This establishes a practical regular-SPR tile expansion path, not a final conversion rule. KDAT group-to-ThingType IDs, exact high-level A/B convention, animation payloads, and full attribute records remain unresolved. A/B cannot be assumed to be simple top-left crop offsets because 32x32 parents also have nonzero A/B. Added `pxg_audit_redemption_tile_expansion.py` and report `Saidas/pxg_redemption_tile_expansion_audit_20261223.md`.
 
 ## Complete KIDX -> native sprite ID bridge (2026-12-23)
 
@@ -1502,7 +1502,7 @@ Exact parent matches and KIDX links are still pending because the matcher must i
 - A second validated repeated 8-byte layout (`u16 A | u24 KIDX | u8 flags=0 | u16 B`) has 26,579 rows across 597 objects, 9,809 distinct KIDX indices and zero KIDX mapping mismatches. 9,787 distinct indices land inside parent payloads; 22 distinct indices are header pointers.
 - Across both validated layouts, 81,807 distinct KIDX indices appear; 210,130 of the 291,937 are still absent from these two parsed structures. Absence here does not mean unused.
 - The two layouts share 2,609 KIDX indices. For 2,553 (97.85%), at least one pair occurs in transposed order between the layouts; keep the raw A/B order per layout rather than normalizing it without native confirmation.
-- In the FF FF layout, `field_a` and `field_b` are always 0–31 over all 113,646 rows (676 pairs). They vary per animation phase in 436 group/KIDX combinations in the 7,606 multi-reference groups; 415/436 variations occur where animation phases >1. This supports per-reference placement/offset metadata, but does not determine whether the fields are origin, pivot, crop origin or anchor.
+- In the FF FF layout, `field_a` and `field_b` are always 0–31 over all 113,646 rows (676 pairs). They vary per animation phase in 436 group/KIDX combinations in the 7,606 multi-reference groups; 415/436 variations occur where animation phases >1. Native consumer `0x23E870` later confirms these are pixel-space clipping/offset inputs; exact high-level naming (trim margin/anchor/frame-local offset) remains open.
 - The u24 layout A/B fields range 1–64. Its flags byte is zero in all candidate rows.
 - 286 accepted FF FF reference rows (225 distinct KIDX indices across 123 objects) point inside SPR outer headers (`delta -8..-1`); preserve them as a separate class and do not pass them to zlib.
 - Object 838 has 50 accepted groups and 52 refs. A raw-byte search found five apparent KIDX numbers in its KDAT bytes, but only two are actual validated group references; the other three overlap the descriptor's animation-phase byte in rejected candidates.
@@ -1748,14 +1748,14 @@ Cross-checking `A/B` in `u32 KIDX | u16 A | u16 B` against the dimensions of the
 
 In the 77,931 entries of the multi-reference manifest, both A and B are always in the range 0–31 (32 distinct values for each field). This is consistent with pixel offsets inside a 32×32 cell, but it does not establish the exact rendering convention. A/B also varies within groups as animation phases and pattern positions change, so it is not simply a fixed property of KIDX.
 
-The full coordinate check is documented in `Saidas/pxg_kdat_sprite_coordinates_crosscheck_20261222.md`. The three-object sample does not cover all 77,931 references; exact meaning (draw origin, pivot, crop origin or another anchor) still requires native rendering/parser validation.
+The full coordinate check is documented in `Saidas/pxg_kdat_sprite_coordinates_crosscheck_20261222.md`. The three-object sample does not cover all 77,931 references. It is only a historical bounds statistic; native `0x23E870` shows A/B are clipping/offset inputs, not direct source crop origins.
 
 
 ## New: A/B varies per reference with animation phases and pattern positions
 
 A global analysis of the committed **7,606 multi-reference groups** (77,931 entries) found 43,385 distinct KIDX values. Of these, 42,871 keep one A/B pair across the manifest, while 514 have more than one pair. There are 436 group/KIDX combinations where the same KIDX has multiple A/B pairs inside one group, spanning 193 distinct groups. In 415/436 of these combinations the group has more than one animation phase; 93 are cases where animation phases are the only non-unit cardinality dimension. A further 21 combinations change A/B with animation_phases=1 but non-unit pattern/layer dimensions.
 
-Example: object 28, group marker 1323 has width/height/layers/patternX/Y/Z all 1 and animation_phases=4, yet the same KIDX 171502 is stored across phases with A/B values `8,6; 9,6; 10,6; 9,6`. Other object 28 groups show the same pattern for KIDX 171527 and 171503. This supports interpreting A/B as per-reference placement/offset values associated with animation phases or pattern positions, rather than a fixed property of KIDX. Exact meaning (draw origin, pivot, crop origin or another anchor) remains unconfirmed.
+Example: object 28, group marker 1323 has width/height/layers/patternX/Y/Z all 1 and animation_phases=4, yet the same KIDX 171502 is stored across phases with A/B values `8,6; 9,6; 10,6; 9,6`. Other object 28 groups show the same pattern for KIDX 171527 and 171503. This supports interpreting A/B as per-reference pixel-space clipping/offset values associated with animation phases or pattern positions, rather than a fixed property of KIDX. The native blitter applies them to the valid copy rectangle; exact high-level convention remains unconfirmed.
 
 Reproduction: `py pxg_analyze_kdat_sprite_ab.py`. Outputs:
 - `Saidas/pxg_kdat_sprite_ab_per_kidx_20261222.csv`
@@ -1951,7 +1951,7 @@ Aggregated all six committed flattened-reference CSV parts (113,646 accepted KDA
 - 46,861 rows have (0,0); 46,577 have both fields nonzero; 20,208 have exactly one zero;
 - 35,715 rows belong to single-reference groups; 77,931 to multi-reference groups.
 
-Most frequent pairs begin (0,0)=46,861; (9,9)=3,869; (1,1)=2,553; (1,0)=2,472; (0,1)=2,209; (2,2)=1,607. This is consistent with two coordinates/offsets in a 32x32 logical sprite space, but does not distinguish destination x/y, source crop origin, padding or other 5-bit-limited attributes. Retain neutral field_a/field_b names until runtime/pixel validation.
+Most frequent pairs begin (0,0)=46,861; (9,9)=3,869; (1,1)=2,553; (1,0)=2,472; (0,1)=2,209; (2,2)=1,607. This is consistent with two 5-bit-limited pixel-space clipping/offset values. The native consumer establishes horizontal effect for A and vertical effect for B in its U32 A/B tuple; do not label them as source crop origins or pivots.
 
 Important counterexample to using outer parent dimensions as the crop size: object 838 references KIDX 204585 and 204586 in parent shard27/ordinal8738 (5x32) with fields (0,20) and (20,0). The A/B pair may describe a region placement while the outer parent dimensions describe a different compressed buffer; do not enforce A+parent_width <=32 or B+parent_height <=32.
 
@@ -2142,7 +2142,7 @@ Full compressed-payload equality is still required before either parent can be l
 
 ## Cross-layout A/B synthesis (2026-12-23)
 
-Compared the two validated KDAT sprite-reference layouts: the conservative u24 layout (26,579 rows / 9,809 distinct KIDX) and the FF FF frame-group layout (113,646 rows / 74,607 distinct KIDX). Their overlap is 2,609 KIDX values. For 2,553/2,609 (97.85%), a reversed A/B pair exists in the FF FF layout; 1,409 have only the reversed orientation, 1,144 have both orientations, zero are same-order-only, and 56 have neither. This supports related 2D metadata serialized in opposite order across the two layouts, but does not establish which field is X/Y or whether the values are pivot, draw origin, crop origin, or offset.
+Compared the two validated KDAT sprite-reference layouts: the conservative u24 layout (26,579 rows / 9,809 distinct KIDX) and the FF FF frame-group layout (113,646 rows / 74,607 distinct KIDX). Their overlap is 2,609 KIDX values. For 2,553/2,609 (97.85%), a reversed A/B pair exists in the FF FF layout; 1,409 have only the reversed orientation, 1,144 have both orientations, zero are same-order-only, and 56 have neither. This supports related 2D metadata serialized in opposite order across the two layouts. For the native ThingType tuple, A affects horizontal clipping and B vertical clipping; the conservative u24 layout still requires its own field-order crosswalk before applying that naming.
 
 The phase analysis remains consistent: 98.8153% of distinct KIDX values in the multi-reference groups have one A/B pair globally; among 436 group/KIDX combinations that vary within a group, 415 (95.18%) are in groups with multiple animation phases. Treat A/B as per-reference or phase/pattern-associated metadata, not as a fixed property of the KIDX. Preserve raw field order and layout type; do not normalize or emit them as standard DAT attributes yet.
 
@@ -2966,5 +2966,5 @@ ThingType consumer `0x28DC40` passes the A/B words at `record+4` to `0x23E870` a
 The 77,931-entry multi-reference manifest fully joins to the all-shard KIDX parent map. Naive source-origin bounds checks fail for 1,062 X and 895 Y entries, which is consistent with the native arithmetic and demonstrates that A/B cannot be interpreted as source crop origins. Exact high-level naming (trim margin/anchor/frame offset) remains open.
 
 
-The parser now also proves the destination frame size source: parser RVA `0x28ECD0` reads two U8 values at `0x290E68/0x290E73` and stores them as U32 at ThingType `+0x4C/+0x50` (`0x290E93/0x290E97`). Consumer `0x28DC40` loads this pair and passes it to image initializer `0x240240`; the resulting image object stores width/height at `+0x30/+0x34` and RGBA storage at `+0x18`. This confirms the destination frame canvas is sized from ThingType's parsed U8 dimensions (subject to a still-unresolved scale constant). Combined with A/B semantics, native source crop origin and destination dimensions are now known; destination/clip placement and group ordering remain.
+The parser now also proves the destination frame size source: parser RVA `0x28ECD0` reads two U8 values at `0x290E68/0x290E73` and stores them as U32 at ThingType `+0x4C/+0x50` (`0x290E93/0x290E97`). Consumer `0x28DC40` loads this pair and passes it to image initializer `0x240240`; the resulting image object stores width/height at `+0x30/+0x34` and RGBA storage at `+0x18`. This confirms the destination frame canvas is sized from ThingType's parsed U8 dimensions (subject to a still-unresolved scale constant). Combined with A/B semantics, native clipping arithmetic and destination dimensions are now known; caller placement, group ordering and high-level A/B convention remain.
 
