@@ -61,3 +61,16 @@ The run from scanner commit `9cda8a5b1bb7324ead09d5c07aa86e84582aa36e` completed
 The first artifact did not contain `thingtype_vector_field_functions.json` because the workflow's upload-artifact allowlist omitted that path, even though the scanner had generated it. This was corrected in commit `a4e165263a23811f49994a17ad6c31132ee2f167` by adding the JSON to the workflow artifact paths. Workflow run 26 is the validation run for that correction. Do not classify any candidate function until its full instructions and base-register provenance are available from that artifact.
 
 The current metrics are a first-pass static scan of the checked-in PE. They are not evidence that all 17,294 operands refer to ThingTypes, and the 81-function shortlist must not be labeled as the KIDX resolver without further machine-code proof.
+
+
+## Full-context artifact triage: offset collisions confirmed (2026-12-24)
+
+Workflow run 26 completed successfully (run ID `51600258008`, artifact ID `17773956858`). The corrected ZIP contains `pxgme/thingtype_vector_field_functions.json` (139,940,296 bytes), with 2,539 function records and full instruction sequences. The export has no truncated function records, so this is now the first artifact suitable for base-register and local-control-flow triage.
+
+Initial inspection confirms why displacement-only matching is unsafe:
+
+- Function RVA `0x780C0..0x79397` reads `[RBX+0xB0]` as a pointer to a secondary structure, then reads fields such as `[RCX+4]` and `[RDX+0x20]`. The access pattern is not the ThingType vector header contract by itself; this is not promoted as a KIDX consumer.
+- Function RVA `0x86C30..0x872AA` initializes a sentinel-like linked structure at `RSI+0xB0`, clears `RSI+0xC0`, walks nodes through the first qword of each node, and reads node fields around `+0x28/+0x30`. It also reads pattern/dimension-like fields on the base object. This is a concrete offset collision with a non-vector/list-shaped use and must not be labeled the KIDX resolver based on offsets alone.
+- The broad non-stack filter still yields 1,109 functions. Even a function touching all three offsets is only a candidate until the base register is proven to be the parsed ThingType pointer and the code is shown to read 12-byte KIDX/A/B records.
+
+These two functions are negative triage examples, not claims about the exact C++ class names. No KIDX consumer, low/high namespace dispatch, or KDAT-to-SPR resolver is identified yet. Next analysis must prioritize provenance of the candidate base pointer (getter/category-vector slot or parser destination) and evidence of record iteration/stride 12, rather than sorting by offset frequency.
