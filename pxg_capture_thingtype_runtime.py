@@ -206,7 +206,7 @@ if (mod === null) {
             let idField = null;
             let objectMemoryAfter = null;
             try {
-                categoryField = this.thingTypePointer.add(0x1c).readU32();
+                categoryField = this.thingTypePointer.add(0x1c).readU8();
                 idField = this.thingTypePointer.add(0x20).readU32();
                 objectMemoryAfter = hexBytes(this.thingTypePointer, 0x30);
             } catch (e) {
