@@ -69,6 +69,7 @@ jobs:
             pxg_analyze_getthingtypes_runtime_capture.py \
             pxg_build_getthingtypes_id_inventory.py \
             pxg_build_thingtype_frame_reference_candidates.py \
+            pxg_build_native_item_sprite_crosswalk.py \
             pxg_build_kdat_native_item_id_candidate_crosswalk.py \
             pxg_audit_parser_crosswalk_object_ranges.py
       - name: Run getThingTypes bound-object audit self-test
@@ -171,6 +172,8 @@ jobs:
         run: python pxg_build_redemption_partial_spr.py --self-test
       - name: Run native ThingType blit geometry self-test
         run: python pxg_native_blit_geometry.py --self-test
+      - name: Run native Item to Redemption SPR crosswalk self-test
+        run: python pxg_build_native_item_sprite_crosswalk.py --self-test
       - name: Run native ThingType/KDAT group crosswalk self-test
         run: python pxg_crosswalk_native_thingtypes_to_kdat_groups.py --self-test
       - name: Run native Animation/KDAT A4 crosswalk self-test
