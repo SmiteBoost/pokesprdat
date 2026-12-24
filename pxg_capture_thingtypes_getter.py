@@ -787,6 +787,11 @@ if (mod === null) {
     .replace("__FRAME_BATCH_SIZE__", str(frame_batch_size)) \
     .replace("__MAX_FRAME_REFERENCES_PER_OBJECT__", str(max_frame_references_per_object)) \
     .replace("__MAX_FRAME_REFERENCE_RECORDS__", str(max_frame_reference_records)) \
+    .replace("__CAPTURE_KIDX_RESOLVER__", "true" if capture_kidx_resolver else "false") \
+    .replace("__RESOLVER_OBSERVATION_MS__", str(resolver_observation_seconds * 1000)) \
+    .replace("__MAX_RESOLVER_CONTEXTS__", str(max_resolver_contexts)) \
+    .replace("__EXPECTED_CONSUMER_SIGNATURE__", consumer_signature_hex) \
+    .replace("__EXPECTED_RESOLVER_SIGNATURE__", resolver_signature_hex) \
     .replace("__EXPECTED_SIGNATURE__", signature_hex)
 
 
@@ -801,6 +806,9 @@ def main() -> int:
     parser.add_argument("--frame-batch-size", type=int, default=128)
     parser.add_argument("--max-frame-references-per-object", type=int, default=4096)
     parser.add_argument("--max-frame-reference-records", type=int, default=2000000)
+    parser.add_argument("--capture-kidx-resolver", action="store_true")
+    parser.add_argument("--resolver-observation-seconds", type=int, default=15)
+    parser.add_argument("--max-resolver-contexts", type=int, default=50000)
     parser.add_argument(
         "--output",
         type=Path,
@@ -812,8 +820,13 @@ def main() -> int:
     if args.duration < 1 or args.max_events < 1:
         parser.error("--duration and --max-events must be positive")
     if min(args.max_frame_reference_objects, args.frame_batch_size,
-           args.max_frame_references_per_object, args.max_frame_reference_records) < 1:
-        parser.error("frame-reference limits must be positive")
+           args.max_frame_references_per_object, args.max_frame_reference_records,
+           args.max_resolver_contexts, args.resolver_observation_seconds) < 1:
+        parser.error("capture limits and resolver observation seconds must be positive")
+    if args.capture_kidx_resolver and not args.capture_frame_references:
+        parser.error("--capture-kidx-resolver requires --capture-frame-references")
+    if args.capture_kidx_resolver and args.duration <= args.resolver_observation_seconds:
+        parser.error("--duration must exceed --resolver-observation-seconds")
 
     if args.self_test:
         offsets = [0x60 + category * 0x18 for category in range(4)]
@@ -821,9 +834,20 @@ def main() -> int:
             raise SystemExit("category offset self-test failed")
         if len(EXPECTED_SIGNATURE) != 20:
             raise SystemExit("native signature length self-test failed")
-        agent = build_agent(10, capture_frame_references=True)
-        if "__MAX_FRAME_REFERENCE_RECORDS__" in agent or "scheduleFrameReferenceSnapshot" not in agent:
-            raise SystemExit("frame snapshot agent template self-test failed")
+        if len(EXPECTED_CONSUMER_SIGNATURE) != 19 or len(EXPECTED_RESOLVER_SIGNATURE) != 19:
+            raise SystemExit("native resolver signature length self-test failed")
+        agent = build_agent(
+            10, capture_frame_references=True, capture_kidx_resolver=True
+        )
+        placeholders = [
+            "__MAX_FRAME_REFERENCE_RECORDS__", "__CAPTURE_KIDX_RESOLVER__",
+            "__RESOLVER_OBSERVATION_MS__", "__MAX_RESOLVER_CONTEXTS__",
+            "__EXPECTED_CONSUMER_SIGNATURE__", "__EXPECTED_RESOLVER_SIGNATURE__",
+        ]
+        if any(token in agent for token in placeholders):
+            raise SystemExit("capture agent template replacement self-test failed")
+        if "scheduleFrameReferenceSnapshot" not in agent or "kidx_image_resolver_result" not in agent:
+            raise SystemExit("frame/resolver agent template self-test failed")
         if "setTimeout(sendNextBatch, 0)" not in agent:
             raise SystemExit("frame snapshot batch scheduler self-test failed")
         print(json.dumps({
@@ -832,6 +856,8 @@ def main() -> int:
             "signature_bytes": len(EXPECTED_SIGNATURE),
             "frame_reference_record_bytes": 12,
             "frame_vector_header_offset": "0xB0",
+            "consumer_rva": "0x{:X}".format(CONSUMER_RVA),
+            "resolver_rva": "0x{:X}".format(RESOLVER_RVA),
         }, indent=2))
         return 0
 
@@ -871,15 +897,18 @@ def main() -> int:
         "fatal": 0,
         "getthingtypes_return": 0,
         "thingtype_frame_reference_batch": 0,
+        "kidx_image_resolver_result": 0,
+        "kidx_image_resolver_context_update": 0,
     }
     fatal_seen = False
     snapshot_complete = False
+    resolver_summary_complete = False
     session: Any = None
     script: Any = None
 
     with args.output.open("w", encoding="utf-8") as output_handle:
         def on_message(message: dict[str, Any], data: Any) -> None:
-            nonlocal fatal_seen, snapshot_complete
+            nonlocal fatal_seen, snapshot_complete, resolver_summary_complete
             if message.get("type") == "send":
                 payload = message.get("payload", {})
                 kind = payload.get("kind", "event")
@@ -916,6 +945,22 @@ def main() -> int:
                             payload.get("truncated_vector_count"),
                         )
                     )
+                elif kind == "kidx_image_resolver_result":
+                    if counts[kind] <= 15:
+                        print(
+                            "KIDX resolver: kidx={} namespace={} resolved={} size={}x{} pixels={} context={}".format(
+                                payload.get("kidx"),
+                                payload.get("low_high_namespace"),
+                                payload.get("image_resolved"),
+                                payload.get("image_width"),
+                                payload.get("image_height"),
+                                payload.get("pixel_count"),
+                                payload.get("context_valid"),
+                            )
+                        )
+                elif kind == "kidx_image_resolver_snapshot_complete":
+                    resolver_summary_complete = True
+                    print("KIDX resolver summary: {}".format(json.dumps(payload, sort_keys=True)))
                 if kind == "fatal":
                     fatal_seen = True
             elif message.get("type") == "error":
@@ -935,6 +980,9 @@ def main() -> int:
                 frame_batch_size=args.frame_batch_size,
                 max_frame_references_per_object=args.max_frame_references_per_object,
                 max_frame_reference_records=args.max_frame_reference_records,
+                capture_kidx_resolver=args.capture_kidx_resolver,
+                resolver_observation_seconds=args.resolver_observation_seconds,
+                max_resolver_contexts=args.max_resolver_contexts,
             ))
             script.on("message", on_message)
             script.load()
@@ -942,10 +990,16 @@ def main() -> int:
             print("Open the PXG screen that initializes the animation/effect preview lists.")
             if args.capture_frame_references:
                 print("Frame-reference snapshot is enabled; the probe will read each unique ThingType pointer after the getter returns.")
+            if args.capture_kidx_resolver:
+                print("KIDX resolver capture is enabled; the probe records decoded image dimensions and pixel-vector validity.")
             print("Capture window: {} seconds.".format(args.duration))
             print("Output: {}".format(args.output.resolve()))
             deadline = time.monotonic() + args.duration
-            while time.monotonic() < deadline and not fatal_seen and not snapshot_complete:
+            while time.monotonic() < deadline and not fatal_seen:
+                if snapshot_complete and (
+                    not args.capture_kidx_resolver or resolver_summary_complete
+                ):
+                    break
                 time.sleep(0.25)
         except KeyboardInterrupt:
             print("Capture stopped by user.")
@@ -980,6 +1034,12 @@ def main() -> int:
             file=sys.stderr,
         )
         return 7
+    if args.capture_kidx_resolver and not resolver_summary_complete:
+        print(
+            "KIDX resolver observation did not complete. Keep the raw JSONL and inspect the capture log.",
+            file=sys.stderr,
+        )
+        return 9
     if counts.get("getthingtypes_return", 0) == 0:
         print(
             "No getter calls were observed. Run again and open the animation/effect preview screen.",
