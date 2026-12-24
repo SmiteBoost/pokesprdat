@@ -87,6 +87,26 @@ The output is:
 
 The capture is not complete until parser enter/leave counts, vector count/pattern products, truncation flags and category coverage have been checked. Commit the raw capture and analysis folder so CI can reproduce the native ThingType/KDAT group crosswalks.
 
+### Full live ThingType frame snapshot
+
+The startup parser capture above is not enough to inventory every already-loaded ThingType. A second runner attaches to a running PXG process and snapshots the four native `getThingTypes(category)` vectors plus every unique object's 12-byte KIDX/A/B frame-reference vector.
+
+1. Start PXG and reach the screen where animation/effect preview lists can be opened.
+2. Open PowerShell in the repository root.
+3. Run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run_pxg_thingtype_snapshot.ps1
+```
+
+The runner attaches to the existing `pxgme.exe`; it does not spawn a second client. After it attaches, open or reopen the animation/effect preview list to trigger the getter. It captures all four category pointer arrays, deduplicates object pointers, reads frame vectors at `ThingType + 0xB0`, validates vector bounds and the five-field pattern product, and builds the ordered KIDX/A/B candidate crosswalk.
+
+Default outputs:
+- `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl`
+- `Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224/`
+
+The runner refuses to overwrite existing attempts. Use `-OutputPath` and `-AnalysisDir` for a new attempt. This snapshot captures frame references only; it does not replace the startup parser capture for Animation and ThingAnimationTypes metadata. See [the snapshot tool report](Saidas/pxg_native_thingtype_frame_snapshot_tool_20261224.md).
+
 ## Working rules
 
 - Re-check the live `main` head before every write: multiple sessions may work in this repository.
