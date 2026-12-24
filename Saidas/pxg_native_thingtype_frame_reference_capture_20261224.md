@@ -83,8 +83,11 @@ To map captured Animation nodes to KDAT 0x00A4 tail records, first regenerate th
 py pxg_audit_kdat_true_intergroup_gaps.py
 py pxg_audit_kdat_a4_animation_tail.py
 py pxg_crosswalk_native_animation_to_kdat_a4.py
+py pxg_crosswalk_native_thing_animation_types_to_kdat.py
 ```
 
 The matcher uses phase count, first U8, normalized bool and U16 interval, and reports ambiguous duplicate keys separately. It also checks the existing candidate Item-ID crosswalk against the captured native ThingType ID; that equality is a validation signal, not an assignment rule. The Python workflow now runs both direct crosswalks automatically when the parser capture analysis CSV is committed.
 
 Capture scope note: ThingAnimationTypes is currently read as a single 0x28-byte node snapshot from ThingType `+0x3A8`. The parser passes the previous pointer to helper `0x28B8B0`; no in-node next pointer exists at `+0x28`, so the capture intentionally does not traverse beyond the current node. The helper's container/retention behavior is a separate native-analysis item.
+
+The final command performs an exact-byte search for the runtime ThingAnimationTypes payload (tag 0x0075, count, U32 vector, trailing U16 and bool) in the decrypted KDAT file, then maps exact matches to physical object segments. Empty vectors and repeated byte matches remain explicitly ambiguous. The workflow runs this crosswalk automatically when the native capture analysis CSV is committed.
