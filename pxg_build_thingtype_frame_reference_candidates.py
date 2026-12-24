@@ -22,7 +22,8 @@ OBJECT_MEMORY_SIZE = 0xC8
 CANDIDATE_FIELDS = [
     "category", "thingtype_id", "object_pointer", "frame_width_u8",
     "frame_height_u8", "layers", "pattern_x", "pattern_y", "pattern_z",
-    "animation_phases", "frame_ref_count",
+    "animation_phases", "dat_layers", "dat_pattern_x",
+    "dat_pattern_y", "dat_pattern_z", "dat_phases", "frame_ref_count",
     "frame_ref_count_matches_pattern_product", "frame_ref_vector_truncated",
     "frame_ref_vector_error", "frame_ref_records_json", "snapshot_slot_count",
 ]
@@ -138,11 +139,13 @@ def load_capture(path: Path, allow_partial: bool = False) -> tuple[dict[str, Any
 
 
 def decode_reference_index(index: int, row: dict[str, Any]) -> dict[str, int]:
-    phases = int(row["animation_phases"])
-    layers = int(row["layers"])
-    pattern_x = int(row["pattern_x"])
-    pattern_y = int(row["pattern_y"])
-    pattern_z = int(row["pattern_z"])
+    # The raw snapshot field labels are one position ahead of the DAT group
+    # semantics. The physical KDAT/SPR crosswalk proves this field mapping.
+    phases = int(row.get("dat_phases", row["pattern_z"]))
+    layers = int(row.get("dat_layers", row["animation_phases"]))
+    pattern_x = int(row.get("dat_pattern_x", row["layers"]))
+    pattern_y = int(row.get("dat_pattern_y", row["pattern_x"]))
+    pattern_z = int(row.get("dat_pattern_z", row["pattern_y"]))
     if min(phases, layers, pattern_x, pattern_y, pattern_z) <= 0:
         raise ValueError("non-positive ThingType pattern count")
     remaining = index
@@ -232,6 +235,11 @@ def build_candidate_rows(
             "pattern_y": snapshot.get("pattern_y"),
             "pattern_z": snapshot.get("pattern_z"),
             "animation_phases": snapshot.get("animation_phases"),
+            "dat_layers": snapshot.get("animation_phases"),
+            "dat_pattern_x": snapshot.get("layers"),
+            "dat_pattern_y": snapshot.get("pattern_x"),
+            "dat_pattern_z": snapshot.get("pattern_y"),
+            "dat_phases": snapshot.get("pattern_z"),
             "frame_ref_count": count,
             "frame_ref_count_matches_pattern_product": str(count_matches).lower(),
             "frame_ref_vector_truncated": str(is_truncated).lower(),
@@ -454,17 +462,22 @@ def self_test() -> None:
         "layers": 2,
         "pattern_x": 3,
         "pattern_y": 2,
-        "pattern_z": 2,
-        "animation_phases": 4,
+        "pattern_z": 4,
+        "animation_phases": 5,
+        "dat_layers": 5,
+        "dat_pattern_x": 2,
+        "dat_pattern_y": 3,
+        "dat_pattern_z": 2,
+        "dat_phases": 4,
     }
-    total = 2 * 3 * 2 * 2 * 4
+    total = 5 * 2 * 3 * 2 * 4
     for index in range(total):
         coords = decode_reference_index(index, row)
         rebuilt = (
-            ((((coords["pattern_z_index"] * row["pattern_y"] + coords["pattern_y_index"])
-                * row["pattern_x"] + coords["pattern_x_index"])
-                * row["layers"] + coords["layer_index"])
-                * row["animation_phases"] + coords["phase_index"])
+            (((((coords["pattern_z_index"] * row["dat_pattern_y"] + coords["pattern_y_index"])
+                * row["dat_pattern_x"] + coords["pattern_x_index"])
+                * row["dat_layers"] + coords["layer_index"])
+                * row["dat_phases"] + coords["phase_index"]))
         )
         if rebuilt != index:
             raise ValueError("frame reference index self-test failed at {}".format(index))
