@@ -97,7 +97,7 @@ The analyzer's default `--kdat` path now points to the decrypted file, so future
 
 ## Machine-readable crosswalk
 
-Committed `Saidas/pxg_parser_capture_attempt2_kdat_thingtype_crosswalk_20261223.csv` with all 4,687 parser calls. It includes the exact 256-byte stream-window check, global occurrence count, cursor-derived KDAT byte interval, physical segment overlap/containment, native post-parse field validation, and a strict `crosswalk_verified` flag. It contains 2,317 verified rows spanning 91 KDAT object indices; 19 fully contained rows are excluded for post-parse field mismatches. Partial and uncovered intervals remain explicitly unassigned.
+Committed `Saidas/pxg_parser_capture_attempt2_kdat_thingtype_crosswalk_20261223.csv` with all 4,687 parser calls. It includes the exact 256-byte stream-window check, global occurrence count, cursor-derived KDAT byte interval, physical segment overlap/containment, native post-parse field validation, and a strict `crosswalk_verified` flag. It contains 2,317 verified rows spanning 91 KDAT object indices; 19 fully contained rows are excluded for post-parse field mismatches. Partial and uncovered intervals remain explicitly unassigned. A companion summary, `Saidas/pxg_parser_capture_attempt2_kdat_object_item_ranges_20261223.csv`, aggregates the verified IDs per object and flags non-contiguous observed ID sets.
 
 ## Remaining limitations and next steps
 
