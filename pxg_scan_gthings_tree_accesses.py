@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from capstone import Cs, CS_ARCH_X86, CS_MODE_64, CS_AC_READ, CS_AC_WRITE
-from capstone.x86 import X86_OP_IMM, X86_OP_MEM, X86_REG_RIP
+from capstone.x86 import X86_OP_IMM, X86_OP_MEM, X86_REG_RIP, X86_REG_RBP, X86_REG_RSP
 
 from pxg_scan_native_pe_loader_xrefs import (
     PEImage,
@@ -38,11 +38,18 @@ def access_label(access: int) -> str:
     return "+".join(labels) if labels else "unknown"
 
 
+def is_object_base_register(register_id: int) -> bool:
+    return register_id not in (X86_REG_RSP, X86_REG_RBP)
+
+
 def self_test() -> None:
     assert rip_target_rva(0x14028EDD0, 7, 0x00EE9BB9, 0x140000000) == GLOBAL_POINTER_RVA
     assert access_label(CS_AC_READ) == "read"
     assert access_label(CS_AC_WRITE) == "write"
     assert access_label(CS_AC_READ | CS_AC_WRITE) == "read+write"
+    assert is_object_base_register(1)
+    assert not is_object_base_register(X86_REG_RSP)
+    assert not is_object_base_register(X86_REG_RBP)
     print("g_things tree access scanner self-test: PASS")
 
 
@@ -92,7 +99,7 @@ def scan(image_path: Path) -> dict[str, Any]:
         hits = []
         for index, insn in enumerate(instructions):
             for operand_index, operand in enumerate(insn.operands):
-                if operand.type != X86_OP_MEM:
+                if operand.type != X86_OP_MEM or not is_object_base_register(operand.mem.base):
                     continue
                 disp = int(operand.mem.disp)
                 if disp not in TREE_OFFSETS:
@@ -210,7 +217,7 @@ def main() -> int:
             ))
     lines += [
         "",
-        "This scan follows every function with a RIP-relative load of the g_things global pointer slot, then searches its disassembly for accesses at object offsets +0x208 and +0x210. It is a targeted static scan; register provenance is not proven for every matching displacement. A candidate write is not by itself proof of a tree insertion.",
+        "This scan follows every function with a RIP-relative load of the g_things global pointer slot, then searches its disassembly for accesses at object offsets +0x208 and +0x210. Stack-frame references based on RSP/RBP are excluded because matching local stack offsets are not object-field accesses. Register provenance is not proven for every remaining displacement; a candidate write is not by itself proof of a tree insertion.",
         "",
     ]
     (args.output_dir / "gthings_tree_accesses.md").write_text(
