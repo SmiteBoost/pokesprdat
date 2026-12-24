@@ -3256,3 +3256,31 @@ Interpretation boundary:
 - Same-number tag candidates and fixed-width gap-tail alignment are not a sequential KDAT parse; the case 25/26/29 tag associations remain candidate-only.
 - Ambiguous matches are not unique ThingType assignments.
 - No candidate is approved for the production DAT writer. Continue by tracing native field consumers for cases 25, 26, 29 and 104, and by extending the native snapshot before treating no-join results as negative evidence.
+
+
+## Partial native ThingType-to-frame SPR crosswalk (2026-12-24)
+
+The latest partial native-frame SPR build corrected the DAT frame-field mapping and completed an independently validated crosswalk on commit `73fa2510cab864ae87206ccb5d41ecb5874188f1` (Actions run `51656423735`).
+
+The raw snapshot labels are shifted relative to DAT group semantics. The candidate builder now preserves both raw fields and explicit DAT aliases:
+- DAT layers = raw `animation_phases`.
+- DAT pattern X = raw `layers`.
+- DAT pattern Y = raw `pattern_x`.
+- DAT pattern Z = raw `pattern_y`.
+- DAT phases = raw `pattern_z`.
+
+Reference-index decoding uses phase-fastest order with these DAT aliases. The corrected builder self-test and Python syntax workflow passed (Actions run `51656423651`).
+
+Build/crosswalk results from run `51656423735`:
+- Native A/B-composed frame SPR: 33,347 sprites; independent validation passed.
+- Partial native crosswalk: 6,911 ThingTypes, 18,704 native frame-reference records, 21,194 physical group rows and 55,258 physical reference rows.
+- Exact ordered `(KIDX, A, B)` validation: zero physical-reference tuple mismatches and zero SPR-map reference mismatches.
+- 491 `EXACT_SINGLE_GROUP_MATCH`, 234 `AMBIGUOUS_SINGLE_GROUP_MATCH`, and 6,186 `NO_EXACT_MATCH` ThingTypes.
+- 258 verified ThingTypes, all in category Item, with 2,365 verified reference rows across 256 KDAT groups.
+- The verified rows map 1,397 distinct native parent sprite IDs to 1,501 output sprite IDs (1,500 nonblank and one preserved blank record).
+- 233 exact ThingType/group matches are absent from the physical export; do not infer their sprite IDs.
+- Two ThingTypes (994 and 1004) each share two KDAT groups; the crosswalk preserves these as shared groups.
+
+Artifact `pxg-partial-thingtype-native-frame-spr-crosswalk` ID `17796644568`; artifact `pxg-redemption-1098-native-frame-sprites` ID `17796604545`. The former's summary reports `PASS`; its validation requires ordered tuple equality across the native vector, physical KDAT references and native-frame SPR map, including native parent sprite IDs.
+
+Interpretation boundary: this is a partial Item ThingType-to-SPR crosswalk, not a complete DAT or final client-ready asset pair. The artifact's mapping scope still marks the ThingType ID crosswalk as pending; do not promote all 2,365 rows directly into a production DAT without resolving the remaining object/group and category coverage.
