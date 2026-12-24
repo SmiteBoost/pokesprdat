@@ -1,3 +1,17 @@
+## Follow-up audit — parser intervals versus physical KDAT records (2026-12-23)
+
+New report: `Saidas/pxg_parser_capture_attempt2_record_envelope_audit_20261223.md`.
+
+The 4,687 parser-consumed intervals were compared with physical record envelopes reconstructed from the 2,966-row KIDX-derived segment manifest. Results: 3,335 intervals are wholly inside one known record envelope, 123 intersect across record envelopes, and 1,229 intersect no currently indexed record envelope. Cross-tab against the prior segment classification:
+
+- 2,336 strict full segment containments are also inside one record.
+- Of 193 partial segment overlaps, 90 are inside one record and 103 cross record envelopes.
+- Of 2,158 outside-known-segment intervals, 909 are nevertheless inside one known record, 20 cross record envelopes, and 1,229 intersect no indexed record envelope.
+
+This is a refinement of the meaning of `outside_known_segments`, not a promotion of new KDAT object mappings. Keep the 2,336 strict mappings unchanged. Record membership alone does not prove KIDX object ownership. Next: build an independent complete record-envelope table from the KDAT record dump, including records with no KIDX pointer, then investigate the 123 boundary crossings and first nine parser calls (Item IDs 100–108) before the first known envelope. No new capture is required for this offline step.
+
+---
+
 ## P0 breakthrough — attempt-2 parser capture aligned to decrypted KDAT (2026-12-23)
 
 The prior analysis command used the encrypted container path `assets/things/things.kdat`; the correct stream is `Saidas/pxg_kdat_decrypted/things.kdat` (SHA-256 `61528ebaf68184eb72f66afe5aa4ab0891d3d20d45bef0b284a24f27d7c9c15f`, 5,702,099 bytes). The runtime InputMessage buffer length is 5,702,091 bytes, exactly the decrypted payload length after its 8-byte header.
