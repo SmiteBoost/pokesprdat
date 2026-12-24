@@ -2,7 +2,7 @@
 
 `pxg_scan_native_pe_loader_xrefs.py` now scans executable code for immediate operands 2,967 (`0xB97`), 294,904 (`0x47FF8`) and 294,903 (`0x47FF7`), exporting each match with function bounds and nearby disassembly. Native PE CI uploads `kidx_namespace_constant_xrefs.json/csv`. Report: `Saidas/pxg_native_kidx_namespace_constant_scan_20261223.md`.
 
-Do not infer resolver semantics from a constant match alone. The checked-in binary is older/smaller than the updated runtime executable reported by the capture; exact-binary validation is still required. Native PE workflow #19 failed in Python compilation because the report list was not closed; fixed in commit `f9af84a97810`. Follow-up native PE workflow #20 and Python workflow #85 are queued; verify them before relying on scan output.
+Do not infer resolver semantics from a constant match alone. The checked-in binary is older/smaller than the updated runtime executable reported by the capture; exact-binary validation is still required. Native PE workflow #19 failed because the report list was not closed; commit `f9af84a97810` fixed that delimiter, and commit `6b28ae5a93fc` separated the following KIDX xref loop after a second syntax issue was found. Follow-up native PE workflow #21 (run `51479464741`) and Python workflow #87 (run `51479492988`) are in progress; verify them before relying on scan output.
 
 ---
 
