@@ -1,4 +1,4 @@
-# Parser-consumed KDAT ranges versus complete physical record boundaries
+# Parser-consumed KDAT ranges versus complete KIDX-derived offset envelopes
 
 Date: 2026-12-23
 Repository: `SmiteBoost/pokesprdat`
@@ -7,21 +7,21 @@ Repository: `SmiteBoost/pokesprdat`
 
 The attempt-2 crosswalk classified 2,158 parser-consumed ranges as `outside_known_segments`. That means the range did not fit inside or overlap a segment inferred from KIDX object pointers. It does **not** mean the bytes are outside a physical KDAT record.
 
-This audit compares each exact parser-consumed interval against the complete physical record table, including records that contain no KIDX pointer.
+This audit compares each exact parser-consumed interval against the complete KDAT offset-envelope table, including records that contain no KIDX pointer.
 
 ## Inputs and method
 
 - `Saidas/pxg_parser_capture_attempt2_kdat_thingtype_crosswalk_20261223.csv` (4,687 parser rows).
-- `Saidas/pxg_kdat_record_dump/kdat_records.csv` (2,967 physical records; columns `index, offset, end, size, sha256, strings`).
+- `Saidas/pxg_kdat_record_dump/kdat_records.csv` (2,967 KDAT offset envelopes; columns `index, offset, end, size, sha256, strings`).
 - `Saidas/pxg_kdat_object_segments.csv` (2,966 KIDX-derived segments; used only for the segment-status cross-tab).
 
 For each parser row, the consumed interval is:
 `[kdat_offset_start, kdat_offset_end)`.
 
-Record membership is evaluated against the complete physical record envelope:
+Record membership is evaluated against the complete KDAT offset envelope:
 `[offset, end)`.
 
-The full record CSV is essential. Reconstructing record envelopes from the KIDX segment CSV omits records that have no KIDX pointer, and falsely classifies their parser bytes as having no physical record.
+The full record CSV is essential. Reconstructing record envelopes from the KIDX segment CSV omits records that have no KIDX pointer, and falsely classifies their parser bytes as having no KDAT offset envelope.
 
 ## Results
 
@@ -66,7 +66,7 @@ Joining the complete record table to the KIDX segment manifest shows:
   - **909 calls** inside 63 records that do contain KIDX segments. Every one of these 909 intervals lies entirely **before the first KIDX-derived segment** in its physical record. None are after the final segment or in a gap between segments.
   - **1,229 calls** inside 28 physical records that contain no KIDX-derived segment at all.
 
-This strongly indicates that the KIDX-derived segment manifest is not a complete description of each parser-consumed ThingType record. In records that do contain KIDX references, the parser can consume a prefix before the first KIDX pointer-derived segment. Records without any KIDX pointer can still contain many parser calls. This is consistent with KIDX pointers describing sprite-reference subregions rather than the complete ThingType serialization, but that semantic interpretation remains a hypothesis until the native parser's field reads and KIDX pointer semantics are traced together.
+Important terminology limit: the 2,967-row dump is built from 2,967 unique KDAT offsets recovered through KIDX, and its `[offset,end)` ranges are envelopes between those offsets. These are not independently proven native ThingType record boundaries. The 909 prefix observations show that the KIDX-derived sprite-reference segments begin later than the native parser's consumed range in those envelopes, but do not by themselves prove the entire envelope is one ThingType. In records that do contain KIDX references, the parser can consume a prefix before the first KIDX pointer-derived segment. Records without any KIDX pointer can still contain many parser calls. This is consistent with KIDX pointers describing sprite-reference subregions rather than the complete ThingType serialization, but that semantic interpretation remains a hypothesis until the native parser's field reads and KIDX pointer semantics are traced together.
 
 The first nine Item IDs 100–108 are in record 2 `[235,1131)`, one of the 28 records with no KIDX-derived segment. IDs 133–136 are in record 4 before its first KIDX segment, which begins at offset 1993; IDs 168–178 are in record 6 before its first KIDX segment, which begins at offset 3454.
 
@@ -77,7 +77,7 @@ The 123 boundary-crossing calls have consumed-length distribution: minimum 17 by
 1. Keep the existing 2,336 strict KDAT-segment → Item ThingType mappings unchanged. They remain the only rows promoted by the strict KIDX-segment rule.
 2. The other 2,138 no-segment calls are physically located inside known records, but record membership alone does not identify a KIDX object or prove semantic ownership.
 3. Do not promote the 90 partial-but-in-record calls to object mappings without resolving why parser consumption crosses KIDX-derived segment boundaries.
-4. Do not split or merge KDAT records based only on the 123 cross-boundary parser intervals. First validate the record-dump framing and native parser consumption semantics.
+4. Do not split or merge KDAT records based only on the 123 cross-boundary parser intervals. First validate what the KIDX-derived offset envelopes represent and compare them with native parser consumption semantics.
 5. This audit covers only the attempt-2 capture: Item IDs 100–4,786. It does not establish complete Item coverage or any Creature/Effect/Missile mappings.
 
 ## Next technical step
@@ -86,4 +86,4 @@ Investigate the 123 cross-record intervals and 193 KIDX-segment partial overlaps
 
 ## Reproduction
 
-Join the parser crosswalk's `kdat_offset_start/end` against every `offset/end` row in `Saidas/pxg_kdat_record_dump/kdat_records.csv`. Separately cross-tab against `kdat_segment_mapping_status`. Use half-open interval logic: `record.offset <= parser.start && parser.end <= record.end` for full containment, and `record.offset < parser.end && record.end > parser.start` for intersection.
+Join the parser crosswalk's `kdat_offset_start/end` against every `offset/end` row in `Saidas/pxg_kdat_record_dump/kdat_records.csv` (KIDX-derived offset envelopes, not independently proven native record framing). Separately cross-tab against `kdat_segment_mapping_status`. Use half-open interval logic: `record.offset <= parser.start && parser.end <= record.end` for full containment, and `record.offset < parser.end && record.end > parser.start` for intersection.
