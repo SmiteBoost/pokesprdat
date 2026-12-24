@@ -272,7 +272,7 @@ def self_test() -> None:
     }
     summary, rows = crosswalk_rows(native, same_object_index, candidate_map)
     if rows[0]["match_type"] != "CANDIDATE_ID_DISAMBIGUATED_OBJECT_GROUP_AMBIGUOUS":
-        raise AssertionError("A4 object/group ambiguity self-test failed")
+        raise AssertionError("A4 object/group ambiguity self-test failed: {}".format(rows[0]))
     if rows[0]["candidate_group_record_disambiguated"] is not False or rows[0]["group_record_disambiguated"] is not False:
         raise AssertionError("A4 group-level ambiguity flag self-test failed")
 
