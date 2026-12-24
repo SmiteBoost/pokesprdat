@@ -51,21 +51,19 @@ def load_segments(path: Path) -> list[dict[str, Any]] | None:
     return segments
 
 
-def find_segment_matches(offsets: list[int], segments: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+def find_segment_range_matches(
+    start: int, end: int, segments: list[dict[str, Any]] | None
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    contained: list[dict[str, Any]] = []
+    overlapping: list[dict[str, Any]] = []
     if segments is None:
-        return []
-    matches = []
-    for offset in offsets:
-        for segment in segments:
-            if segment["absolute_start"] <= offset < segment["absolute_end"]:
-                matches.append({
-                    "offset": offset,
-                    "object_index": segment["object_index"],
-                    "record_index": segment["record_index"],
-                    "start": segment["absolute_start"],
-                    "end": segment["absolute_end"],
-                })
-    return matches
+        return contained, overlapping
+    for segment in segments:
+        if segment["absolute_start"] <= start and end <= segment["absolute_end"]:
+            contained.append(segment)
+        if segment["absolute_start"] < end and segment["absolute_end"] > start:
+            overlapping.append(segment)
+    return contained, overlapping
 
 
 def find_kdat_match(kdat_data: bytes | None, raw_hex: Any) -> dict[str, Any]:
@@ -126,6 +124,35 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
         elif kind == "thingtype_parser_leave":
             leaves[sequence] = event
 
+    # Infer the shared InputMessage-buffer to KDAT-file offset from globally
+    # unique byte windows. Do not infer it from parser event order.
+    base_offset_counts: Counter[int] = Counter()
+    for candidate_event in enters.values():
+        candidate_input = candidate_event.get("input_message_before") or {}
+        candidate_args = candidate_event.get("parser_arguments") or {}
+        candidate_mode = candidate_input.get("mode_flag")
+        candidate_hex = (
+            candidate_input.get("bytes_at_cursor_hex")
+            if candidate_mode == 0
+            else candidate_input.get("candidate_bytes_at_data_ptr_cursor_hex")
+        )
+        candidate_match = find_kdat_match(kdat_data, candidate_hex)
+        candidate_cursor = candidate_input.get("cursor")
+        if (
+            candidate_match.get("status") == "unique_match"
+            and len(candidate_match.get("match_offsets") or []) == 1
+            and isinstance(candidate_cursor, int)
+        ):
+            base_offset_counts[candidate_match["match_offsets"][0] - candidate_cursor] += 1
+    inferred_base_offset = None
+    inferred_base_support = 0
+    inferred_base_ratio = 0.0
+    if base_offset_counts:
+        inferred_base_offset, inferred_base_support = base_offset_counts.most_common(1)[0]
+        inferred_base_ratio = inferred_base_support / sum(base_offset_counts.values())
+        if inferred_base_support < 1 or inferred_base_ratio < 0.90:
+            inferred_base_offset = None
+
     rows: list[dict[str, Any]] = []
     for sequence, event in sorted(enters.items()):
         args = event.get("parser_arguments") or {}
@@ -185,6 +212,38 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
             else input_before.get("candidate_bytes_at_data_ptr_cursor_hex")
         )
         kdat_match = find_kdat_match(kdat_data, match_window_hex)
+        original_match_count = kdat_match.get("match_count")
+        aligned_offset = None
+        if (
+            inferred_base_offset is not None
+            and isinstance(cursor_before, int)
+            and isinstance(match_window_hex, str)
+            and kdat_data is not None
+        ):
+            try:
+                candidate_window = bytes.fromhex(match_window_hex)
+            except ValueError:
+                candidate_window = b""
+            expected_offset = cursor_before + inferred_base_offset
+            if (
+                candidate_window
+                and expected_offset >= 0
+                and kdat_data[expected_offset:expected_offset + len(candidate_window)] == candidate_window
+            ):
+                aligned_offset = expected_offset
+                if kdat_match.get("status") == "ambiguous_match":
+                    kdat_match["status"] = "stream_aligned_match"
+                    kdat_match["match_offsets"] = [expected_offset]
+                    kdat_match["match_bytes"] = len(candidate_window)
+                elif kdat_match.get("status") == "no_match":
+                    kdat_match["status"] = "stream_aligned_match"
+                    kdat_match["match_offsets"] = [expected_offset]
+                    kdat_match["match_count"] = 1
+                    kdat_match["match_bytes"] = len(candidate_window)
+                elif kdat_match.get("status") == "unique_match":
+                    if kdat_match["match_offsets"][0] != expected_offset:
+                        kdat_match["status"] = "stream_alignment_conflict"
+                        kdat_match["match_offsets"] = []
         match_window_source = (
             "fast_path_data_ptr_cursor" if mode_flag == 0
             else "diagnostic_data_ptr_cursor_nonzero_mode"
@@ -197,17 +256,31 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
             for offset in match_offsets
             if isinstance(cursor_before, int)
         ]
-        segment_matches = find_segment_matches(match_offsets, segments)
+        source_start = match_offsets[0] if len(match_offsets) == 1 else None
+        source_end = (
+            source_start + cursor_delta
+            if isinstance(source_start, int) and isinstance(cursor_delta, int) and cursor_delta > 0
+            else source_start + 1 if isinstance(source_start, int) else None
+        )
+        contained_segments: list[dict[str, Any]] = []
+        overlapping_segments: list[dict[str, Any]] = []
+        if isinstance(source_start, int) and isinstance(source_end, int):
+            contained_segments, overlapping_segments = find_segment_range_matches(
+                source_start, source_end, segments
+            )
+        segment_matches = contained_segments if contained_segments else overlapping_segments
         object_indices = sorted({item["object_index"] for item in segment_matches})
         record_indices = sorted({item["record_index"] for item in segment_matches})
         if segments is None:
             segment_mapping_status = "segments_not_loaded"
-        elif kdat_match.get("status") != "unique_match":
-            segment_mapping_status = "requires_unique_kdat_window"
-        elif len(segment_matches) == 1 and len(object_indices) == 1:
-            segment_mapping_status = "unique_segment"
-        elif segment_matches:
-            segment_mapping_status = "ambiguous_segments"
+        elif kdat_match.get("status") not in ("unique_match", "stream_aligned_match"):
+            segment_mapping_status = "requires_unique_or_aligned_kdat_window"
+        elif len(contained_segments) == 1:
+            segment_mapping_status = "unique_segment_range"
+        elif len(contained_segments) > 1:
+            segment_mapping_status = "ambiguous_segment_ranges"
+        elif overlapping_segments:
+            segment_mapping_status = "partial_segment_overlap"
         else:
             segment_mapping_status = "outside_known_segments"
 
@@ -237,6 +310,9 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
             "input_candidate_data_ptr_cursor": input_before.get("candidate_data_ptr_cursor"),
             "input_candidate_bytes_at_data_ptr_cursor_hex": input_before.get("candidate_bytes_at_data_ptr_cursor_hex"),
             "kdat_match_window_source": match_window_source,
+            "kdat_stream_alignment_base_offset": inferred_base_offset,
+            "kdat_stream_consumed_start": source_start,
+            "kdat_stream_consumed_end": source_end,
             "input_remaining_bytes": input_before.get("remaining_bytes"),
             "input_bytes_at_cursor_hex": input_before.get("bytes_at_cursor_hex"),
             "input_after_bytes_at_cursor_hex": input_after.get("bytes_at_cursor_hex"),
@@ -246,6 +322,7 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
             "kdat_window_match_offsets": ";".join(str(value) for value in match_offsets),
             "kdat_input_buffer_base_offsets": ";".join(str(value) for value in buffer_base_offsets),
             "kdat_segment_mapping_status": segment_mapping_status,
+            "kdat_segment_match_mode": "fully_contained" if contained_segments else "overlap_only" if overlapping_segments else "none",
             "kdat_segment_match_count": len(segment_matches),
             "kdat_segment_object_indices": ";".join(str(value) for value in object_indices),
             "kdat_segment_record_indices": ";".join(str(value) for value in record_indices),
@@ -294,8 +371,9 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
         "interpretation_limits": [
             "Parser ABI arguments directly identify the destination pointer, category and category-local ID.",
             "The RCX memory snapshot at parser entry predates the prologue stores at ThingType+0x1C and +0x20; legacy snapshots are not accepted as identity proof.",
-            "A valid native category/ID does not identify the source KDAT segment until the InputMessage byte window and cursor are matched against decrypted KDAT bytes.",
-            "For nonzero InputMessage mode, data_ptr+cursor windows are diagnostic candidates only; accept a KDAT join only after a unique byte match and consistent cursor progression, not from the pointer alone.",
+            "A valid native category/ID is joined to the decrypted KDAT stream only when its captured byte window matches at the globally inferred InputMessage buffer base offset.",
+            "Ambiguous repeated byte windows may use the inferred shared stream offset only when the full captured window also matches at cursor + that offset.",
+            "Physical object association uses the complete parser-consumed byte interval; partial overlaps and uncovered stream ranges remain explicitly unassigned.",
             "Do not use parser event order alone to associate KDAT objects."
         ],
     }
@@ -363,7 +441,7 @@ def self_test() -> None:
         "input_message_after": {"cursor": 64},
     }
     synthetic_window = bytes(range(64))
-    summary, rows = build_rows([enter, leave], kdat_data=b"prefix" + synthetic_window + b"suffix", segments=[{"object_index": 42, "record_index": 41, "absolute_start": 0, "absolute_end": 64}])
+    summary, rows = build_rows([enter, leave], kdat_data=b"prefix" + synthetic_window + b"suffix", segments=[{"object_index": 42, "record_index": 41, "absolute_start": 6, "absolute_end": 70}])
     row = rows[0]
     if row["status"] != "verified_parser_arguments_and_object_fields":
         raise ValueError("native parser ABI self-test failed")
@@ -373,7 +451,7 @@ def self_test() -> None:
         raise ValueError("KDAT byte-window matching self-test failed")
     if row["kdat_window_match_offsets"] != "6" or row["kdat_input_buffer_base_offsets"] != "6":
         raise ValueError("KDAT source offset self-test failed")
-    if row["kdat_segment_mapping_status"] != "unique_segment" or row["kdat_segment_object_indices"] != "42":
+    if row["kdat_segment_mapping_status"] != "unique_segment_range" or row["kdat_segment_object_indices"] != "42":
         raise ValueError("KDAT physical segment lookup self-test failed")
 
     alternate_enter = dict(enter)
@@ -412,7 +490,7 @@ def self_test() -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=DEFAULT_INPUT)
-    parser.add_argument("--kdat", type=Path, default=Path("assets/things/things.kdat"))
+    parser.add_argument("--kdat", type=Path, default=Path("Saidas/pxg_kdat_decrypted/things.kdat"))
     parser.add_argument("--segments", type=Path, default=Path("Saidas/pxg_kdat_object_segments.csv"))
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--self-test", action="store_true")
@@ -437,7 +515,8 @@ def main() -> int:
             "input_data_pointer", "input_current_data_pointer", "input_remaining_bytes",
             "input_bytes_at_cursor_hex", "input_after_bytes_at_cursor_hex",
             "input_candidate_data_ptr_cursor", "input_candidate_bytes_at_data_ptr_cursor_hex",
-            "kdat_match_window_source", "status",
+            "kdat_match_window_source", "kdat_stream_alignment_base_offset",
+            "kdat_stream_consumed_start", "kdat_stream_consumed_end", "status",
         ]
         with (args.output_dir / "parser_thingtype_candidates.csv").open(
             "w", newline="", encoding="utf-8"
