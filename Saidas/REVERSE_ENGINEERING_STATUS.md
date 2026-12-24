@@ -3549,3 +3549,15 @@ Workflow [51675832194](https://github.com/SmiteBoost/pokesprdat/actions/runs/516
 The review records the top candidate families, evidence and limitations in [pxg_gthings_crt_initializer_review_20261224.md](pxg_gthings_crt_initializer_review_20261224.md). No constructor, skip-map insertion routine, per-case size, or actual skip-map entry was recovered. The 120 generic parser cases remain unresolved and the partial DAT/SPR is unchanged.
 
 Next static route: inspect TLS/CRT startup dispatch data and trace the actual `_initterm`-style callback loop, then follow the relevant constructor to writes of the `g_things` tree. If that fails, a post-startup process-memory snapshot of the initialized tree is needed. Do not infer map sizes or production Item IDs.
+
+## TLS callback startup path: CRT dispatcher found, g_things constructor not yet identified (2026-12-24)
+
+The startup audit artifact from workflow run [51678441460](https://github.com/SmiteBoost/pokesprdat/actions/runs/51678441460) confirms three PE TLS callbacks (`0xAD1810`, `0xAD17E0`, `0xACE290`) and an import for `msvcrt.dll!_initterm` at IAT RVA `0x1479060`.
+
+Important correction: the first audit's `iat_xrefs` list contained references to several KERNEL32 imports because it also records imports referenced by TLS callbacks. It found **zero** references to the `_initterm` IAT slot. Therefore `_initterm` is imported but no callsite has yet been established; do not describe it as called.
+
+The TLS callback at RVA `0xAD1810` has a branch for reason 2 that walks an 8-byte callback-pointer range and invokes each non-null entry. Both computed range endpoints resolve to RVA `0x122BF08`, so this particular branch is empty in the captured image. The callback at RVA `0xAD17E0` calls internal routine `0xAD2280` for process attach (reason 0) and process detach (reason 3). This direct callee is the next concrete static target; it has not yet been shown to initialize `g_things`.
+
+To avoid disassembling adjacent functions as if they were part of a TLS callback, `pxg_audit_native_pe_startup.py` now uses the PE32+ exception directory's runtime-function boundaries and emits direct TLS call targets plus separate callee disassemblies. Commits: `b1950a0` (runtime-function bounds and callees) and `767e256` (Capstone immediate-operand correction). Syntax and native scan workflows are running for the updated head; inspect their results before treating the new disassembly as validated.
+
+Next: inspect routine `0xAD2280` and its direct callees for writes/references to the `g_things` pointer slot RVA `0x1178990`, the object RVA `0x13B6C40`, or its tree fields `+0x208/+0x210`. The 120 generic attribute cases and their payload sizes remain unresolved. The experimental partial DAT/SPR is unchanged.
