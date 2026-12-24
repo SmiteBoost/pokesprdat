@@ -172,7 +172,6 @@ function inspectThingAnimationTypesNode(node, nodeIndex) {
         vector_values_truncated: false,
         trailing_u16: safeReadU32(node, 0x20),
         flag_raw: safeReadU8(node, 0x24),
-        next_pointer: null,
         error: null
     };
     try {
@@ -201,7 +200,6 @@ function inspectThingAnimationTypesNode(node, nodeIndex) {
                     item.vector_values.push(begin.add(i * 4).readU32());
             }
         }
-        item.next_pointer = ptrText(safeReadPointer(node, 0x28));
     } catch (e) {
         item.error = e.message || String(e);
     }
@@ -244,29 +242,12 @@ function inspectAnimationMetadata(objectPointer) {
             result.animation_delay_u16 = safeReadU16(animationNode, 0x0e);
         }
 
-        let typesNode = safeReadPointer(objectPointer, 0x3a8);
-        const visited = new Set();
-        while (typesNode !== null && !typesNode.isNull()
-            && result.thing_animation_types_nodes.length < 64) {
-            const pointerText = ptrText(typesNode);
-            if (visited.has(pointerText)) {
-                result.error = 'cycle in ThingAnimationTypes linked list';
-                break;
-            }
-            visited.add(pointerText);
-            const nodeInfo = inspectThingAnimationTypesNode(
-                typesNode, result.thing_animation_types_nodes.length
-            );
-            result.thing_animation_types_nodes.push(nodeInfo);
-            typesNode = safeReadPointer(typesNode, 0x28);
-        }
-        result.thing_animation_types_node_count =
-            result.thing_animation_types_nodes.length;
-        result.thing_animation_types_nodes_truncated =
-            typesNode !== null && !typesNode.isNull();
-
-        if (result.thing_animation_types_nodes.length > 0) {
-            const head = result.thing_animation_types_nodes[0];
+        const typesNode = safeReadPointer(objectPointer, 0x3a8);
+        if (typesNode !== null && !typesNode.isNull()) {
+            const head = inspectThingAnimationTypesNode(typesNode, 0);
+            result.thing_animation_types_nodes = [head];
+            result.thing_animation_types_node_count = 1;
+            result.thing_animation_types_nodes_truncated = false;
             result.thing_animation_types_node_present = true;
             result.thing_animation_types_node_pointer = head.node_pointer;
             result.thing_animation_types_node_vtable = head.node_vtable;
@@ -279,9 +260,8 @@ function inspectAnimationMetadata(objectPointer) {
             result.thing_animation_types_values_truncated = head.vector_values_truncated;
             result.thing_animation_types_trailing_u16 = head.trailing_u16;
             result.thing_animation_types_flag_raw = head.flag_raw;
-            const nodeError = result.thing_animation_types_nodes.find(x => x.error);
-            if (nodeError && result.error === null)
-                result.error = nodeError.error;
+            if (head.error)
+                result.error = head.error;
         }
     } catch (e) {
         result.error = e.message || String(e);
