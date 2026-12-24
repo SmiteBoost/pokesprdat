@@ -372,6 +372,16 @@ jobs:
           python pxg_audit_kdat_native_case144.py
           python pxg_audit_kdat_native_zero_payload_cases.py
           python pxg_audit_kdat_direct_reader_case_candidates.py
+          if [ -f Saidas/pxg_native_thingtype_kdat_group_crosswalk_partial_20261224.csv ]; then
+            python pxg_crosswalk_direct_reader_cases.py \
+              --candidate-csv Saidas/pxg_kdat_direct_reader_case_candidates_20261223.csv \
+              --gap-manifest-csv Saidas/pxg_kdat_true_group_gap_manifest_20261223.csv \
+              --native-crosswalk-csv Saidas/pxg_native_thingtype_kdat_group_crosswalk_partial_20261224.csv \
+              --output-csv Saidas/pxg_direct_reader_native_thingtype_crosswalk_20261224.csv \
+              --report Saidas/pxg_direct_reader_native_thingtype_crosswalk_20261224.md
+          else
+            echo "No partial native ThingType group crosswalk; skipping direct-reader join."
+          fi
       - name: Upload native KDAT attribute audits
         uses: actions/upload-artifact@v4
         with:
@@ -389,6 +399,8 @@ jobs:
             Saidas/pxg_kdat_true_group_gap_manifest_20261223.csv
             Saidas/pxg_kdat_direct_reader_case_candidates_20261223.md
             Saidas/pxg_kdat_direct_reader_case_candidates_20261223.csv
+            Saidas/pxg_direct_reader_native_thingtype_crosswalk_20261224.md
+            Saidas/pxg_direct_reader_native_thingtype_crosswalk_20261224.csv
             Saidas/pxg_kdat_case144_native_payload_audit_20261223.md
             Saidas/pxg_kdat_case144_native_payloads_20261223.csv
             Saidas/pxg_kdat_native_zero_payload_case_audit_20261223.md
