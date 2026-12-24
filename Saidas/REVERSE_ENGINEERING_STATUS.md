@@ -3060,3 +3060,5 @@ Correction to case-117 object layout: the native parser allocates 0x28 bytes and
 CI integration safeguard: the native ThingType crosswalk outputs are now uploaded as a separate artifact only when `parser_thingtype_candidates.csv` exists. This prevents the regular KDAT audit artifact from failing before the user's local capture has been committed.
 
 A recent analyzer self-test caught a missing `as_int` helper in the new ThingAnimationTypes summary aggregation. It has been corrected to use the captured integer field directly in commit `b9a7492`; the rerun is pending. The capture code itself was not implicated by that failure.
+
+The scanner extension that exports native helper RVA `0x28B8B0` compiled and passed its parser RTTI/getThingTypes/Frida probe self-tests in workflow run `51620385721`; the full two-executable scan is still running. This will establish whether the previous type-erased holder is destroyed/replaced or retained elsewhere.
