@@ -2852,3 +2852,17 @@ The marker is written by the host polling loop at 250 ms intervals, so its times
 
 The earlier five-minute idle capture cannot establish the login boundary because it did not include a login marker. Its 2,492 completed calls remain valid observations, but must not be interpreted as the final startup parser count.
 
+
+
+## Confirmed login transition at capture duration boundary (2026-12-24)
+
+The user has now explicitly confirmed that when the runtime probe reports `Stop reason: duration_elapsed`, PXG proceeds to / displays the login screen. For the current startup workflow, the configured capture deadline is therefore a usable operational boundary for the login transition; a separate visual detector or manual marker-file workflow is not needed to identify that boundary in these runs.
+
+Interpretation:
+- `duration_elapsed` is still the probe's own stop condition, not a native PXG login event. The association with the login screen is based on the user's direct runtime observation.
+- The `cleanup_start` record is the best JSONL boundary for when the probe stopped collecting events and began Frida cleanup; `capture_end` is written after the bounded cleanup wait. Use these records and the final parser-enter/leave/vector-insert timestamps to audit the last captured parser operation.
+- Do not interpret the Frida cleanup warning as the cause of the login transition. The warning means the cleanup worker did not finish within its wait; it is temporally downstream of the capture deadline.
+- The earlier manual marker-file feature remains available for experiments where the capture duration is intentionally allowed to continue beyond the login transition, but it is unnecessary when using the confirmed duration-boundary workflow.
+- This confirmation establishes the observed relationship for the user's current launch procedure. It does not, by itself, prove that the parser's final event is the final ThingType loaded by every resource subsystem or that all four ThingType categories have been captured.
+
+Next: use a fresh capture with a duration chosen to end at the observed login transition, then inspect the last parser-enter and its matching parser-leave/vector-insert. Preserve the JSONL and compare the final completed ID/count against the prior runs.
