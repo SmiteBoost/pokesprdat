@@ -3013,3 +3013,6 @@ The remaining immediate gate is the direct local parser capture and exact sequen
 
 The KDAT multi-group manifest has 7,606 group rows, 6,467 unique ordered KIDX/A/B sequences, and 486 duplicate signatures (maximum multiplicity 160). The matcher was hardened to use the five pattern/count fields plus sprite count to disambiguate identical vector sequences; unresolved duplicate matches remain explicitly ambiguous.
 
+
+The exact group matcher now also joins matched KDAT object indices to the existing old-to-new Item-ID candidate crosswalk and reports whether the candidate new Item ID equals the captured native Item ThingType ID. This is a separate validation signal only; it does not assign IDs or promote the candidate mapping automatically.
+
