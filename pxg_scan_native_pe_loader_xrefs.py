@@ -1039,15 +1039,29 @@ def write_thingtype_vector_field_function_outputs(
 
 
 def write_thingtype_kidx_consumer_callee_outputs(
-    image: PEImage, output_dir: Path, functions: list[tuple[int, int, int]]
+    image: PEImage, output_dir: Path, functions: list[tuple[int, int, int]],
+    vector_field_rows: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """Export direct callees used by the confirmed ThingType frame-reference consumer."""
+    """Export direct callees using the consumer range established by field xrefs."""
     consumer_rva = 0x28DC40
     consumer = locate_function(consumer_rva, functions)
     if consumer is None:
+        # The full vector-field scan independently recorded the containing .pdata range.
+        matching = [
+            row for row in vector_field_rows
+            if int(row.get("function_start_rva", -1)) == consumer_rva
+            and int(row.get("function_end_rva", -1)) > consumer_rva
+        ]
+        if matching:
+            consumer = (
+                consumer_rva,
+                int(matching[0]["function_end_rva"]),
+                0,
+            )
+    if consumer is None:
         reports = [{
             "consumer_rva": consumer_rva,
-            "error": "consumer RVA is not covered by PE runtime-function metadata",
+            "error": "consumer range unavailable from both runtime-function lookup and vector-field xrefs",
             "callees": [],
         }]
     else:
@@ -1167,7 +1181,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         image, output_dir, thingtype_vector_field_xrefs
     )
     thingtype_kidx_consumer_callees = write_thingtype_kidx_consumer_callee_outputs(
-        image, output_dir, functions
+        image, output_dir, functions, thingtype_vector_field_xrefs
     )
 
     write_csv(output_dir / "candidate_strings.csv", strings)
