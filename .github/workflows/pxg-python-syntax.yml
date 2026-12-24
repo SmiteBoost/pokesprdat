@@ -292,15 +292,20 @@ jobs:
             Saidas/pxg_kdat_native_item_id_candidate_crosswalk_summary_20261223.json
           if-no-files-found: error
 
-      - name: Build ThingType candidates from full getter frame snapshot
+      - name: Detect complete ThingType frame snapshot
+        id: frame_snapshot
         if: ${{ hashFiles('Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl') != '' }}
+        run: |
+          python -c "import json,sys; p='Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl'; found=any(json.loads(line).get('kind')=='thingtype_frame_reference_snapshot_complete' for line in open(p, encoding='utf-8') if line.strip()); print('complete=' + str(found).lower()); sys.exit(0)" >> "$GITHUB_OUTPUT"
+      - name: Build ThingType candidates from full getter frame snapshot
+        if: ${{ steps.frame_snapshot.outputs.complete == 'true' }}
         run: |
           python pxg_build_thingtype_frame_reference_candidates.py \
             --input Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl \
             --output-dir Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224 \
             --require-complete
       - name: Upload full ThingType frame-reference snapshot
-        if: ${{ hashFiles('Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl') != '' }}
+        if: ${{ steps.frame_snapshot.outputs.complete == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: pxg-getthingtypes-frame-reference-snapshot
