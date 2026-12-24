@@ -1,5 +1,5 @@
 {
-  "status": "CROSSWALK_PASS_DAT_WRITER_VALIDATION_PENDING",
+  "status": "PASS_PARTIAL_STATIC_DAT_WRITER_VALIDATED",
   "source_workflow_run_id": 51656423735,
   "source_native_frame_artifact": "pxg-redemption-1098-native-frame-sprites",
   "source_native_frame_artifact_id": 17796604545,
@@ -133,8 +133,18 @@
     "build_workflow_run_id": 51658309014,
     "build_workflow_status": "in_progress",
     "python_syntax_workflow_run_id": 51658309043,
-    "python_syntax_workflow_status": "in_progress",
-    "expected_static_dat_artifact": "pxg-partial-thingtype-static-dat"
+    "python_syntax_workflow_status": "success",
+    "expected_static_dat_artifact": "pxg-partial-thingtype-static-dat",
+    "native_frame_spr_artifact_id": 17796768431,
+    "crosswalk_artifact_id": 17796973165,
+    "static_dat_artifact_id": 17798341076,
+    "dat_writer_validation_status": "PASS",
+    "dat_sha256": "10e896f2d19e596934a8446e12d67686bee27266cc5d5671a4d2e1599e369e3a",
+    "dat_file_size": 90671,
+    "dat_parsed_bytes": 90671,
+    "dat_trailing_bytes": 0,
+    "dat_sprite_reference_count": 7516,
+    "dat_artifact_run_url": "https://github.com/SmiteBoost/pokesprdat/actions/runs/51658309014"
   },
   "limitations": [
     "Partial Item-only crosswalk and static DAT, not a complete PXG DAT.",
