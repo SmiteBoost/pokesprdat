@@ -1502,7 +1502,7 @@ Exact parent matches and KIDX links are still pending because the matcher must i
 - A second validated repeated 8-byte layout (`u16 A | u24 KIDX | u8 flags=0 | u16 B`) has 26,579 rows across 597 objects, 9,809 distinct KIDX indices and zero KIDX mapping mismatches. 9,787 distinct indices land inside parent payloads; 22 distinct indices are header pointers.
 - Across both validated layouts, 81,807 distinct KIDX indices appear; 210,130 of the 291,937 are still absent from these two parsed structures. Absence here does not mean unused.
 - The two layouts share 2,609 KIDX indices. For 2,553 (97.85%), at least one pair occurs in transposed order between the layouts; keep the raw A/B order per layout rather than normalizing it without native confirmation.
-- In the FF FF layout, `field_a` and `field_b` are always 0–31 over all 113,646 rows (676 pairs). They vary per animation phase in 436 group/KIDX combinations in the 7,606 multi-reference groups; 415/436 variations occur where animation phases >1. Native consumer `0x23E870` later confirms these are pixel-space clipping/offset inputs; exact high-level naming (trim margin/anchor/frame-local offset) remains open.
+- In the FF FF layout, `field_a` and `field_b` are always 0–31 over all 113,646 rows (676 pairs). They vary per animation phase in 436 group/KIDX combinations in the 7,606 multi-reference groups; 415/436 variations occur where animation phases >1. Native consumer `0x23E870` confirms A is the horizontal destination offset (X) and B the vertical destination offset (Y), in pixels; the values vary per reference/phase.
 - The u24 layout A/B fields range 1–64. Its flags byte is zero in all candidate rows.
 - 286 accepted FF FF reference rows (225 distinct KIDX indices across 123 objects) point inside SPR outer headers (`delta -8..-1`); preserve them as a separate class and do not pass them to zlib.
 - Object 838 has 50 accepted groups and 52 refs. A raw-byte search found five apparent KIDX numbers in its KDAT bytes, but only two are actual validated group references; the other three overlap the descriptor's animation-phase byte in rejected candidates.
@@ -1748,7 +1748,7 @@ Cross-checking `A/B` in `u32 KIDX | u16 A | u16 B` against the dimensions of the
 
 In the 77,931 entries of the multi-reference manifest, both A and B are always in the range 0–31 (32 distinct values for each field). This is consistent with pixel offsets inside a 32×32 cell, but it does not establish the exact rendering convention. A/B also varies within groups as animation phases and pattern positions change, so it is not simply a fixed property of KIDX.
 
-The full coordinate check is documented in `Saidas/pxg_kdat_sprite_coordinates_crosscheck_20261222.md`. The three-object sample does not cover all 77,931 references. It is only a historical bounds statistic; native `0x23E870` shows A/B are clipping/offset inputs, not direct source crop origins.
+The full coordinate check is documented in `Saidas/pxg_kdat_sprite_coordinates_crosscheck_20261222.md`. The three-object sample does not cover all 77,931 references. It is only a historical bounds statistic; native `0x23E870` shows A/B are signed pixel-space destination offsets (A=X, B=Y), not source crop origins.
 
 
 ## New: A/B varies per reference with animation phases and pattern positions
@@ -1951,7 +1951,7 @@ Aggregated all six committed flattened-reference CSV parts (113,646 accepted KDA
 - 46,861 rows have (0,0); 46,577 have both fields nonzero; 20,208 have exactly one zero;
 - 35,715 rows belong to single-reference groups; 77,931 to multi-reference groups.
 
-Most frequent pairs begin (0,0)=46,861; (9,9)=3,869; (1,1)=2,553; (1,0)=2,472; (0,1)=2,209; (2,2)=1,607. This is consistent with two 5-bit-limited pixel-space clipping/offset values. The native consumer establishes horizontal effect for A and vertical effect for B in its U32 A/B tuple; do not label them as source crop origins or pivots.
+Most frequent pairs begin (0,0)=46,861; (9,9)=3,869; (1,1)=2,553; (1,0)=2,472; (0,1)=2,209; (2,2)=1,607. This is consistent with two 5-bit-limited pixel-space destination offsets. The native consumer establishes A as X and B as Y in its U32 A/B tuple; do not label them as source crop origins or pivots.
 
 Important counterexample to using outer parent dimensions as the crop size: object 838 references KIDX 204585 and 204586 in parent shard27/ordinal8738 (5x32) with fields (0,20) and (20,0). The A/B pair may describe a region placement while the outer parent dimensions describe a different compressed buffer; do not enforce A+parent_width <=32 or B+parent_height <=32.
 
