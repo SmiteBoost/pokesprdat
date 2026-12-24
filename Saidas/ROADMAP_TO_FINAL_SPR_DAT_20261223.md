@@ -77,9 +77,9 @@ Already available:
 
 Still required:
 1. Trace the writer/generator of the `-cached-spr` offset cache from the raw on-disk KIDX pointer table. The native cache loader `0x29E2C0` and consumer `0x29C9F0` are now proven: the cache supplies `(U32 stream_index, U32 outer_record_header_offset)` for each KIDX.
-2. Determine whether KIDX interior offsets represent restart points, uncompressed-output offsets, sprite boundaries inside one continuous stream, or another decoder-specific index. Do not treat them as independent zlib streams unless the native implementation proves that.
+2. Cross-validate the offline KIDX resolver against the native `(stream_index, outer_record_header_offset)` cache layout, including all holes and aliases. The consumer selects a whole parent record; the interior pointer delta is not a crop/restart coordinate.
 3. Confirm full parent-image pixel layout (channel order, row stride, alpha representation and transparent padding) against native decompression captures. Do not split parent images into final sprites before ThingType frame composition.
-4. Apply the proven A/B destination offsets while composing each frame; establish reference/layer order, low-KIDX object expansion and exact blend behavior.
+4. Implement the proven frame-index formula and phase-fastest order (`patternZ, patternY, patternX, layer, phase`), apply signed A/B destination offsets, and preserve low-KIDX object expansion. Blend mode 4 is identified; byte-exact alpha/channel behavior still needs validation.
 5. Build a golden corpus of native ThingType frames with byte-exact parent inputs and composed canvas outputs; include multi-phase, multi-layer, negative-offset and multi-tile examples.
 6. Expand to all accepted references and report unresolved/header-pointing cases separately.
 
