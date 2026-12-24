@@ -1241,8 +1241,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         "",
         "| Constant | Candidate meaning | Instruction RVA | Function | Instruction |",
         "|---:|---|---:|---|---|",
-    ]
-    for item in kidx_namespace_constant_xrefs:
+    ])    for item in kidx_namespace_constant_xrefs:
         function_text = (
             "0x{:X}..0x{:X}".format(item["function_start_rva"], item["function_end_rva"])
             if item["function_start_rva"] != "" else "unmapped"
