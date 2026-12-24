@@ -2953,3 +2953,8 @@ The missing-KIDX fallback's stream record is now cross-validated against the rec
 
 This identifies fallback `0x29C9F0` as the SPR parent-image loading path, not the parser for KDAT FF FF object groups. It does **not** yet settle how low KIDX object keys are registered/resolved before the fallback. Next: inspect `0x802830`, `0x8029F0`, `0x804F20` and trace KDAT cache population/lookup in `0x29D2F0`.
 
+
+### zlib inflate engine confirmed in native fallback (2026-12-24)
+
+Workflow run `51612194480`, artifact `17778787804`, exported the direct callees of wrapper `0x809240`: initializer `0x802830` (286 bytes; validates version prefix `'1'` and stream size `0x58`), inflate engine `0x8029F0` (9,516 bytes, fully decoded, DEFLATE block/Huffman state machine, calls fast helper `0x809440`), and cleanup `0x804F20` (149 bytes, releases state). This confirms a zlib-derived streaming inflate implementation, not just a status-code resemblance. Exact library version and source-file path are still unresolved.
+
