@@ -279,3 +279,18 @@ This is a major reduction in the SPR blocker: the crop origin is now statically 
 
 Evidence: `0x28DC40` callsites `0x28DD61` and `0x28DFB5`; A/B handoff at `0x28DD87`; `0x23E870` body `0x23E870..0x23F35E` (2,766 bytes, fully decoded); artifact `17778787804`.
 
+
+
+### Destination frame dimensions traced back to the native parser
+
+The ThingType parser body `0x28ECD0..0x2921AD` writes the two fields used to size the destination image:
+
+- At `0x290E68` and `0x290E73`, it reads two successive U8 values through `0x46FFB0`.
+- At `0x290E93`, the first value is stored at `ThingType+0x4C`; at `0x290E97`, the second is stored at `ThingType+0x50`. Both are zero-extended into U32 fields.
+- At `0x28DC71..0x28DC9B`, the frame consumer loads the pair from `ThingType+0x4C`, converts/scales it, and passes the two dimensions to the image-object initializer `0x240240`.
+- The image object created by `0x240240` stores dimensions at `+0x30/+0x34` and allocates a four-byte-per-pixel buffer at `+0x18`.
+
+Therefore the native composition target is sized from the ThingType's two U8 frame dimensions, not from the outer SPR parent dimensions. The exact scale constant loaded at `0x28DC7A` remains to be read from PE data, but the parser source fields and their widths are proven.
+
+Combined with the A/B trace, the per-reference operation is now: resolve the parent image, take source crop origin `(A,B)` in pixels, clip to the source and destination extents, and composite into the ThingType-sized RGBA frame buffer. Caller-provided destination/clip coordinates still need to be traced before implementing every multi-tile/pattern case.
+
