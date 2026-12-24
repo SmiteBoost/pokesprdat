@@ -1037,6 +1037,78 @@ def write_thingtype_vector_field_function_outputs(
     return reports
 
 
+
+def write_thingtype_kidx_consumer_callee_outputs(
+    image: PEImage, output_dir: Path, functions: list[tuple[int, int, int]]
+) -> list[dict[str, Any]]:
+    """Export direct callees used by the confirmed ThingType frame-reference consumer."""
+    consumer_rva = 0x28DC40
+    consumer = locate_function(consumer_rva, functions)
+    if consumer is None:
+        reports = [{
+            "consumer_rva": consumer_rva,
+            "error": "consumer RVA is not covered by PE runtime-function metadata",
+            "callees": [],
+        }]
+    else:
+        consumer_instructions = disassemble_function(
+            image, consumer[0], consumer[1], max_bytes=0x100000
+        )
+        targets: dict[int, list[int]] = {}
+        for insn in consumer_instructions:
+            if insn["mnemonic"] != "call":
+                continue
+            operand = insn["operands"].strip().split(",", 1)[0]
+            if not operand.startswith("0x"):
+                continue
+            target_va = int(operand, 16)
+            if image.image_base <= target_va < image.image_base + 0x100000000:
+                target_rva = target_va - image.image_base
+                targets.setdefault(target_rva, []).append(int(insn["rva"]))
+
+        callees = []
+        for target_rva, call_sites in sorted(targets.items()):
+            target_fn = locate_function(target_rva, functions)
+            if target_fn is None:
+                callees.append({
+                    "target_rva": target_rva,
+                    "call_sites": call_sites,
+                    "function_found": False,
+                    "instructions": [],
+                })
+                continue
+            instructions = disassemble_function(
+                image, target_fn[0], target_fn[1], max_bytes=0x100000
+            )
+            decoded_end = (
+                int(instructions[-1]["rva"]) + len(bytes.fromhex(instructions[-1]["bytes"]))
+                if instructions else target_fn[0]
+            )
+            callees.append({
+                "target_rva": target_rva,
+                "target_is_function_entry": target_rva == target_fn[0],
+                "function_start_rva": target_fn[0],
+                "function_end_rva": target_fn[1],
+                "function_size": target_fn[1] - target_fn[0],
+                "call_sites": call_sites,
+                "decoded_bytes": max(0, min(target_fn[1] - target_fn[0], decoded_end - target_fn[0])),
+                "truncated": decoded_end - target_fn[0] < target_fn[1] - target_fn[0],
+                "instructions": instructions,
+            })
+        reports = [{
+            "consumer_rva": consumer_rva,
+            "consumer_function_start_rva": consumer[0],
+            "consumer_function_end_rva": consumer[1],
+            "consumer_instructions": consumer_instructions,
+            "callees": callees,
+        }]
+
+    (output_dir / "thingtype_kidx_consumer_callees.json").write_text(
+        json.dumps(reports, indent=2) + "\n", encoding="utf-8"
+    )
+    return reports
+
+
 def write_kidx_constant_outputs(output_dir: Path, rows: list[dict[str, Any]]) -> None:
     (output_dir / "kidx_namespace_constant_xrefs.json").write_text(
         json.dumps(rows, indent=2) + "\n", encoding="utf-8"
@@ -1093,6 +1165,9 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
 
     thingtype_vector_field_functions = write_thingtype_vector_field_function_outputs(
         image, output_dir, thingtype_vector_field_xrefs
+    )
+    thingtype_kidx_consumer_callees = write_thingtype_kidx_consumer_callee_outputs(
+        image, output_dir, functions
     )
 
     write_csv(output_dir / "candidate_strings.csv", strings)
