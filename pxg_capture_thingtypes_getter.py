@@ -562,7 +562,7 @@ function inspectResolverImage(imagePointer) {
             result.first_pixel_u32 = vectorBegin.readU32();
         }
         result.image_vector_valid = true;
-        result.image_resolved = pixelCount > 0 && width > 0 && height > 0;
+        result.image_resolved = pixelCount > 0 && width > 0 && height > 0 && result.pixel_count_matches_dimensions;
         return result;
     } catch (e) {
         result.image_vector_error = e.message || String(e);
