@@ -84,10 +84,16 @@ def crosswalk_rows(
         if category == "Item" and any(value is not None for value in candidate_native_ids):
             candidate_id_match = thingtype_id in candidate_native_ids
 
+        candidate_filtered_matches = (
+            [row for row in matches if as_int(row.get("object_index")) == candidate_matches[0]]
+            if len(candidate_matches) == 1 else []
+        )
         if len(matches) == 1:
             match_type = "EXACT_UNIQUE_A4_TAIL_MATCH"
-        elif len(matches) > 1 and len(candidate_matches) == 1:
+        elif len(candidate_matches) == 1 and len(candidate_filtered_matches) == 1:
             match_type = "CANDIDATE_ID_DISAMBIGUATED_A4_MATCH"
+        elif len(candidate_matches) == 1 and len(candidate_filtered_matches) > 1:
+            match_type = "CANDIDATE_ID_DISAMBIGUATED_OBJECT_GROUP_AMBIGUOUS"
         elif len(matches) > 1:
             match_type = "AMBIGUOUS_A4_TAIL_MATCH"
         else:
@@ -120,6 +126,18 @@ def crosswalk_rows(
             "candidate_new_server_ids_json": json.dumps(candidate_new_ids),
             "candidate_native_item_ids_json": json.dumps(candidate_native_ids),
             "candidate_id_match_object_indices_json": json.dumps(candidate_matches),
+            "candidate_object_mapping_disambiguated": len(candidate_matches) == 1,
+            "candidate_filtered_occurrence_count": len(candidate_filtered_matches),
+            "candidate_filtered_offsets_json": json.dumps([
+                {
+                    "object_index": as_int(row.get("object_index")),
+                    "kdat_record_index": as_int(row.get("kdat_record_index")),
+                    "marker_offset": as_int(row.get("marker_offset")),
+                    "tag_offset_in_gap": as_int(row.get("tag_offset_in_gap")),
+                }
+                for row in candidate_filtered_matches
+            ], separators=(",", ":")),
+            "candidate_group_record_disambiguated": len(candidate_filtered_matches) == 1,
             "candidate_new_id_equals_thingtype_id": candidate_id_match,
         })
 
@@ -143,6 +161,18 @@ def crosswalk_rows(
         "candidate_item_id_mismatch_count": sum(
             row["candidate_new_id_equals_thingtype_id"] is False
             for row in comparisons
+        ),
+        "candidate_object_mapping_disambiguated_count": sum(
+            row["candidate_object_mapping_disambiguated"] is True
+            for row in output
+        ),
+        "candidate_group_record_disambiguated_count": sum(
+            row["candidate_group_record_disambiguated"] is True
+            for row in output
+        ),
+        "candidate_object_but_group_ambiguous_count": sum(
+            row["match_type"] == "CANDIDATE_ID_DISAMBIGUATED_OBJECT_GROUP_AMBIGUOUS"
+            for row in output
         ),
         "interpretation_limits": [
             "Only six-byte 0x00A4 records ending exactly at a KDAT group gap are considered.",
@@ -184,6 +214,19 @@ def self_test() -> None:
         raise AssertionError("A4 matched object self-test failed")
     if summary["candidate_item_id_match_count"] != 1:
         raise AssertionError("A4 candidate ID summary self-test failed")
+
+    same_object_index = {
+        (6, 0, 1, 100): [
+            {"object_index": "103", "kdat_record_index": "102", "marker_offset": "500", "tag_offset_in_gap": "10"},
+            {"object_index": "103", "kdat_record_index": "104", "marker_offset": "700", "tag_offset_in_gap": "30"},
+            {"object_index": "104", "kdat_record_index": "103", "marker_offset": "600", "tag_offset_in_gap": "20"},
+        ]
+    }
+    summary, rows = crosswalk_rows(native, same_object_index, candidate_map)
+    if rows[0]["match_type"] != "CANDIDATE_ID_DISAMBIGUATED_OBJECT_GROUP_AMBIGUOUS":
+        raise AssertionError("A4 object/group ambiguity self-test failed")
+    if rows[0]["candidate_group_record_disambiguated"] is not False:
+        raise AssertionError("A4 group-level ambiguity flag self-test failed")
 
 
 def main() -> None:
@@ -230,7 +273,9 @@ def main() -> None:
         "match_type", "matched_occurrence_count", "matched_object_indices_json",
         "matched_kdat_record_indices_json", "matched_offsets_json",
         "candidate_new_server_ids_json", "candidate_native_item_ids_json",
-        "candidate_id_match_object_indices_json", "candidate_new_id_equals_thingtype_id",
+        "candidate_id_match_object_indices_json", "candidate_object_mapping_disambiguated",
+        "candidate_filtered_occurrence_count", "candidate_filtered_offsets_json",
+        "candidate_group_record_disambiguated", "candidate_new_id_equals_thingtype_id",
     ]
     with args.output_csv.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
