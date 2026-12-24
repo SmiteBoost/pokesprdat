@@ -139,8 +139,8 @@ def self_test() -> None:
          "kdat_offset_end": "20", "segment_mapping_status": "outside_known_segments"},
         {"sequence": "2", "thingtype_id": "101", "kdat_offset_start": "20",
          "kdat_offset_end": "24", "segment_mapping_status": "outside_known_segments"},
-        {"sequence": "3", "thingtype_id": "102", "kdat_offset_start": "29",
-         "kdat_offset_end": "31", "segment_mapping_status": "partial_overlap"},
+        {"sequence": "3", "thingtype_id": "102", "kdat_offset_start": "19",
+         "kdat_offset_end": "21", "segment_mapping_status": "partial_overlap"},
     ]
     envelopes = [
         {"index": "0", "offset": "0", "end": "20"},
