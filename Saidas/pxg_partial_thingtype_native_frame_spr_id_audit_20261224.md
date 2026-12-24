@@ -112,7 +112,7 @@ The full build workflow run 51658309014 completed successfully. All three artifa
 - ThingType/KDAT/SPR crosswalk: pxg-partial-thingtype-native-frame-spr-crosswalk, artifact ID 17796973165.
 - Static partial Item DAT: pxg-partial-thingtype-static-dat, artifact ID 17798341076. Contains things.dat, the JSON input, item audit, and summary.
 
-The DAT must be paired with things.spr from the native-frame SPR artifact of the same workflow run. The pair manifest is Saidas/pxg_partial_asset_pair_manifest_20261224.json.
+The DAT must be paired with things.spr from the native-frame SPR artifact of the same workflow run. An independent local pair validator parsed the DAT, compared all mapped phase-zero sprite sequences to the crosswalk, checked every sprite ID against the SPR offset table, and passed with zero errors. Its repeatable CI step is now part of the build workflow (run 51659418957 queued). The pair manifest is Saidas/pxg_partial_asset_pair_manifest_20261224.json.
 
 ## Reproduction
 
