@@ -3226,3 +3226,33 @@ Extended each unique ThingType snapshot row to include the first `0xC8` bytes of
 The analyzer now writes `thingtype_object_memory.csv`, one row per ordinary category/ID slot, with the raw `0xC8`-byte hex image. It cross-checks the three pointers at `+0xB0/+0xB8/+0xC0` inside the raw bytes against the separately parsed vector header. Strict `PASS` requires every ordinary pointer to have exactly 0xC8 readable bytes, zero header mismatches and zero object-memory errors. The analyzer self-test covers this export. The raw memory is not yet a decoded DAT schema: pointed-to dynamic structures and Animation/ThingAnimationTypes still require separate analysis/capture.
 
 The one-command runner automatically includes this dump; no extra user flag is needed. It also preserves the resolver CSV and frame-reference crosswalk outputs. The base object-memory extension passed Python compilation, generated Frida JavaScript syntax, PowerShell runner syntax and the candidate-builder self-test in [Actions run 51641353274](https://github.com/SmiteBoost/pokesprdat/actions/runs/51641353274). The subsequent raw vector-header consistency check is being validated in [Actions run 51641789029](https://github.com/SmiteBoost/pokesprdat/actions/runs/51641789029).
+
+
+## Direct-reader KDAT candidates joined to native ThingTypes (2026-12-24)
+
+New reproducible join: `pxg_crosswalk_direct_reader_cases.py`. It joins exact physical-gap-tail candidate rows to the partial native ThingType/KDAT group crosswalk using KDAT object index plus the physical group reference offset, then retains `EXACT_SINGLE_GROUP_MATCH` and `AMBIGUOUS_SINGLE_GROUP_MATCH` classes separately. For crosswalk rows with one object and multiple group offsets, the object is paired with each offset; multi-object rows with a different number of offsets are left unresolved rather than guessed.
+
+Inputs reviewed:
+- KDAT attribute audit artifact ID `17795568294` (Actions run `51654180668`).
+- Partial native ThingType/KDAT crosswalk artifact ID `17796660152` (Actions run `51654229156`).
+- Native snapshot coverage: 6,911 object bodies from 89,055 inventory slots (7.76%).
+
+Results from the reviewed artifacts:
+- 417 native frame-group references expanded to physical gap rows.
+- 171 exact-tail candidate rows joined; 151 distinct KDAT object/group pairs and 146 distinct native ThingType IDs.
+- Case 25 / candidate tag `0x0019`: one exact group match, Item ThingType 4450; payload `F6 FF 86 00` (two U16 values 65526 and 134).
+- Case 26 / candidate tag `0x001A`: one exact group match, Item ThingType 1775; payload U16 8. RTTI identifies its holder as `int`, not a semantic field name.
+- Case 29 / candidate tag `0x001D`: 1,245 exact-tail candidates; 23 joined rows across 21 groups and 21 ThingType IDs (4 exact, 19 ambiguous). Native RTTI identifies a `uint16` holder. Joined values are led by 215 (14 rows), 90 (4), and 40 (2). This is the strongest new single-U16 lead by volume, but most joined rows remain ambiguous.
+- Case 104 / candidate tag `0x0068`: 368 exact-tail candidates, no join in this partial snapshot. Its two-U16 aggregate estimate remains unproven.
+- Case 100 / candidate tag `0x0064`: 246 exact-tail candidates, no join in this partial snapshot. The separate native scalar audit still identifies opacity as U8 × 0.01 stored at ThingType +0x8C; stock Redemption 10.98 does not consume a serialized opacity payload.
+- Case 164 / candidate tag `0x00A4`: 135 joined rows across 117 groups and 113 ThingType IDs (74 exact, 61 ambiguous). Native consumer evidence identifies mode U8, clamp/wrap bool and fixed U16 delay; mode 1 uses ThingType +0x59 time offset, and zero delay falls back to 250 ms. Async/timebase and exact start-phase conversion remain unresolved.
+- Case 22 / candidate tag `0x0016`: one exact group match, Item ThingType 841; native RTTI type is `Light`. This single association is not enough to promote the candidate tag.
+
+Report: `Saidas/pxg_direct_reader_native_thingtype_crosswalk_20261224.md`.
+The script has a synthetic self-test, passed locally, and is now included in Python compilation/self-test CI. The workflow also conditionally runs the join when the partial native group crosswalk is available and uploads its report/CSV. The CI run triggered by these commits has not yet been reviewed.
+
+Interpretation boundary:
+- Exact KIDX/A/B frame-vector matches are stronger than numeric ID equality, but the snapshot is partial.
+- Same-number tag candidates and fixed-width gap-tail alignment are not a sequential KDAT parse; the case 25/26/29 tag associations remain candidate-only.
+- Ambiguous matches are not unique ThingType assignments.
+- No candidate is approved for the production DAT writer. Continue by tracing native field consumers for cases 25, 26, 29 and 104, and by extending the native snapshot before treating no-join results as negative evidence.
