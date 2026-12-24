@@ -3445,3 +3445,14 @@ Build run `51659418957` completed successfully and included the independent DAT/
 The latest crosswalk's unique best field permutation expands the unique metadata-compatible physical group matches to 1,323 (371 ambiguous, two single-vector metadata mismatches), adding 1,065 mappings beyond the earlier legacy physical subset. It reports zero native-reference, physical tuple, SPR-map, coordinate or output-ID-range mismatches.
 
 Artifacts: DAT `17797278401`, native-frame SPR `17797083497`, crosswalk `17796454854`. This is a validated partial static Item pair, not a complete PXG pair or a visually verified in-client build.
+
+
+## Partial DAT crosswalk range accounting corrected (2026-12-24)
+
+The expanded native-frame crosswalk contains 6,557 reference rows for 3,293 unique Item ThingTypes across the full native ID space (ThingType IDs 115..13,401). The partial DAT intentionally emits only Item IDs 100..7,010, so the emitted range contains 3,657 crosswalk reference rows for 1,323 unique ThingTypes; 1,970 crosswalk ThingTypes and 2,900 reference rows lie outside that output range and are not DAT placeholders or missing IDs.
+
+A build run exposed stale validator assumptions: it compared the full crosswalk against the old in-range row count (3,657), and compared all-range ThingType totals against the in-range DAT. The DAT bytes were structurally parseable, but independent validation correctly failed because the validator did not filter the crosswalk to the emitted ID range. Fixed:
+- `pxg_build_partial_thingtype_dat.py` now reports mapped/placeholder counts only inside the emitted ID range and separately reports full-range/out-of-range crosswalk counts.
+- `pxg_validate_partial_thingtype_dat_spr_pair.py` filters crosswalk rows to IDs 100..7,010 before validating expected sprite references, frame metadata and mapped Item count; it also reports all-range vs emitted-range totals.
+
+The failed pre-fix run was `51662617501`; the failure was the stale range comparison, not a DAT parse/trailing-byte error. Corrected CI runs `51663223157` and `51663223173` are pending.
