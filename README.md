@@ -99,7 +99,7 @@ The startup parser capture above is not enough to inventory every already-loaded
 powershell -ExecutionPolicy Bypass -File .\run_pxg_thingtype_snapshot.ps1
 ```
 
-The runner attaches to the existing `pxgme.exe`; it does not spawn a second client. After it attaches, open or reopen the animation/effect preview list to trigger the getter. It captures all four category pointer arrays, deduplicates object pointers, reads frame vectors at `ThingType + 0xB0`, validates vector bounds and the five-field pattern product, and builds the ordered KIDX/A/B candidate crosswalk.
+The runner attaches to the existing `pxgme.exe`; it does not spawn a second client. After it attaches, open or reopen the animation/effect preview list to trigger the getter, then leave it open through the 20-second resolver observation window after the frame snapshot completes. It captures all four category pointer arrays, deduplicates object pointers, reads frame vectors at `ThingType + 0xB0`, validates vector bounds and the five-field pattern product, and builds the ordered KIDX/A/B candidate crosswalk.
 
 Default outputs:
 - `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl`
