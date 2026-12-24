@@ -1364,6 +1364,30 @@ def write_kidx_constant_outputs(output_dir: Path, rows: list[dict[str, Any]]) ->
         })
     write_csv(output_dir / "kidx_namespace_constant_xrefs.csv", csv_rows)
 
+def write_blit_mode_switch_output(image: PEImage, output_dir: Path) -> list[dict[str, Any]]:
+    """Decode the six-entry relative jump table used by pixel blitter 0x23E870."""
+    table_rva = 0xFDAAA0
+    table_offset = image.rva_to_offset(table_rva)
+    if table_offset is None or table_offset + 24 > len(image.data):
+        raise ValueError("blit mode jump table is outside mapped PE data")
+    raw = image.data[table_offset:table_offset + 24]
+    deltas = struct.unpack("<6i", raw)
+    rows = []
+    for mode, delta in enumerate(deltas):
+        rows.append({
+            "mode": mode,
+            "table_rva": table_rva,
+            "table_file_offset": table_offset,
+            "relative_delta": delta,
+            "target_rva": table_rva + delta,
+            "target_va": image.image_base + table_rva + delta,
+        })
+    (output_dir / "blit_mode_switch_23e870.json").write_text(
+        json.dumps(rows, indent=2) + "\\n", encoding="utf-8"
+    )
+    return rows
+
+
 def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     image = PEImage.load(path)
     strings = list(iter_ascii_strings(image)) + list(iter_utf16_strings(image))
@@ -1386,6 +1410,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     thingtype_parser_callers = find_direct_callers(image, 0x28ECD0, functions)
     write_parser_caller_outputs(output_dir, thingtype_parser_callers)
     sprite_stream_seek_callers = find_direct_callers(image, 0x46FEE0, functions)
+    blit_mode_switch = write_blit_mode_switch_output(image, output_dir)
     (output_dir / "sprite_stream_seek_callers.json").write_text(
         json.dumps(sprite_stream_seek_callers, indent=2) + "\n", encoding="utf-8"
     )
@@ -1827,6 +1852,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         ),
         "thingtype_parser_direct_call_sites": len(thingtype_parser_callers),
         "sprite_stream_seek_direct_call_sites": len(sprite_stream_seek_callers),
+        "blit_mode_switch_entry_count": len(blit_mode_switch),
         "thingtype_parser_caller_functions": len({
             (item["caller_function_start_rva"], item["caller_function_end_rva"])
             for item in thingtype_parser_callers
