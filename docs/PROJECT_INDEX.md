@@ -79,7 +79,7 @@ A partial SPR is not a complete output. The final DAT must reference the reindex
 - [Native getThingTypes registration evidence](../Saidas/pxg_getthingtypes_native_registration_audit_20261223.md)
 - [Native PE loader/xref scanner](../pxg_scan_native_pe_loader_xrefs.py)
 
-The Frida probe hooks parser RVA `0x28ECD0`. RCX/EDX/R8B/R9 meanings and the InputMessage fast-path cursor offsets are now statically verified; runtime KDAT byte-window correlation is still required.
+The Frida probe hooks parser RVA `0x28ECD0`. RCX/EDX/R8B/R9 meanings and InputMessage cursor offsets are statically verified. Attempt-2 runtime capture now correlates all 4,687 parser calls to the decrypted KDAT stream at `cursor + 8`; 2,336 calls have strict KIDX-segment-to-Item-ID mappings. Remaining partial/uncovered intervals are still unresolved.
 
 ## Reproduction and CI
 - [Successful native ThingType inventory CI run #18](https://github.com/SmiteBoost/pokesprdat/actions/runs/51446908154)
