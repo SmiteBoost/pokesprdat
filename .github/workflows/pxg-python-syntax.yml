@@ -282,10 +282,6 @@ jobs:
             Saidas/pxg_kdat_case117_thing_animation_types_20261224.md
             Saidas/pxg_kdat_case117_thing_animation_types_20261224.csv
             Saidas/pxg_kdat_case117_thing_animation_types_full_file_20261224.csv
-            Saidas/pxg_native_thingtype_kdat_group_crosswalk_20261224.csv
-            Saidas/pxg_native_thingtype_kdat_group_crosswalk_summary_20261224.json
-            Saidas/pxg_native_animation_kdat_a4_crosswalk_20261224.csv
-            Saidas/pxg_native_animation_kdat_a4_crosswalk_summary_20261224.json
             Saidas/pxg_kdat_a4_animation_tail_audit_20261223.md
             Saidas/pxg_kdat_a4_occurrences_20261223.csv
             Saidas/pxg_kdat_a4_tail_summary_20261223.csv
@@ -296,4 +292,15 @@ jobs:
             Saidas/pxg_kdat_case144_native_payloads_20261223.csv
             Saidas/pxg_kdat_native_zero_payload_case_audit_20261223.md
             Saidas/pxg_kdat_native_zero_payload_cases_20261223.csv
+          if-no-files-found: error
+      - name: Upload native ThingType-to-KDAT crosswalks
+        if: ${{ hashFiles('Saidas/pxg_thingtype_frame_reference_analysis_20261224/parser_thingtype_candidates.csv') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-native-thingtype-kdat-crosswalks
+          path: |
+            Saidas/pxg_native_thingtype_kdat_group_crosswalk_20261224.csv
+            Saidas/pxg_native_thingtype_kdat_group_crosswalk_summary_20261224.json
+            Saidas/pxg_native_animation_kdat_a4_crosswalk_20261224.csv
+            Saidas/pxg_native_animation_kdat_a4_crosswalk_summary_20261224.json
           if-no-files-found: error
