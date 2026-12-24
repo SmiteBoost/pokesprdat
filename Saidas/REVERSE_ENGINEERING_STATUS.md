@@ -15,7 +15,7 @@ Examples: KDAT object 3 → native Item IDs 110–131; object 4 → 138–151; o
 
 Important analyzer correction: `pxg_analyze_thingtype_parser_capture.py` now defaults to the decrypted KDAT, infers the shared buffer base from globally unique windows, validates each full window at the inferred cursor-derived offset, and maps the entire parser-consumed interval into physical segments. Commits: `a260fdcba32c6f54277267bf882eff38e7e7e8db`, `1868e75dcd5c682c983a9dbc0d938073d69e1256`. Workflow validation is pending.
 
-Full evidence and reproduction: `Saidas/pxg_parser_capture_attempt2_decrypted_kdat_alignment_20261223.md`. Re-run the already committed capture (no new Frida capture needed):
+Full evidence and reproduction: `Saidas/pxg_parser_capture_attempt2_decrypted_kdat_alignment_20261223.md`. Machine-readable evidence: `Saidas/pxg_parser_capture_attempt2_kdat_thingtype_crosswalk_20261223.csv` (4,687 rows, 2,317 verified) and `Saidas/pxg_parser_capture_attempt2_kdat_object_item_ranges_20261223.csv` (91 object summaries). Re-run the already committed capture (no new Frida capture needed):
 `py pxg_analyze_thingtype_parser_capture.py --input Saidas/pxg_thingtype_parser_kdat_join_attempt2.jsonl --kdat Saidas/pxg_kdat_decrypted/things.kdat --segments Saidas/pxg_kdat_object_segments.csv --output-dir Saidas/pxg_thingtype_parser_kdat_join_attempt2_analysis_decrypted`.
 
 ---
