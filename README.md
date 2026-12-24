@@ -7,7 +7,7 @@ This repository contains the evidence, tools, captures and intermediate assets u
 ## Start here
 
 1. [Current status and blockers](Saidas/REVERSE_ENGINEERING_STATUS.md) — authoritative rolling status.
-2. [Continuation handoff](Saidas/CONTINUATION_HANDOFF_20261223.md) — coordination notes for parallel sessions.
+2. [Continuation handoff](Saidas/CONTINUATION_HANDOFF_20261224.md) — coordination notes for parallel sessions.
 3. [Repository structure and safe organization policy](docs/REPOSITORY_STRUCTURE.md).
 4. [Saidas evidence directory index](Saidas/README.md).
 5. [Evidence index](docs/PROJECT_INDEX.md).
