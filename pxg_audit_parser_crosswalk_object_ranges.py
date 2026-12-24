@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent
 DEFAULT_INPUT = ROOT / "Saidas/pxg_parser_capture_attempt2_kdat_object_item_ranges_20261223.csv"
 
 
-def audit(path: Path) -> dict[str, Any]:
+def audit(path: Path, crosswalk_path: Path | None = None) -> dict[str, Any]:
     if not path.is_file():
         raise FileNotFoundError(path)
 
@@ -99,6 +99,48 @@ def audit(path: Path) -> dict[str, Any]:
 
     ids = sorted(seen_ids)
     envelope_size = ids[-1] - ids[0] + 1
+    capture_summary: dict[str, Any] = {}
+    if crosswalk_path is not None:
+        if not crosswalk_path.is_file():
+            raise FileNotFoundError(crosswalk_path)
+        capture_rows: list[dict[str, str]] = []
+        capture_ids: list[int] = []
+        verified_capture_ids: set[int] = set()
+        with crosswalk_path.open("r", encoding="utf-8-sig", newline="") as handle:
+            for row in csv.DictReader(handle):
+                thingtype_id = int(row["thingtype_id"])
+                if row.get("thingtype_category") != "Item":
+                    raise ValueError("Expected Item-only attempt-2 crosswalk")
+                if thingtype_id in capture_ids:
+                    raise ValueError("Duplicate parser ThingType ID {}".format(thingtype_id))
+                capture_ids.append(thingtype_id)
+                if row.get("crosswalk_verified", "").strip().lower() == "true":
+                    verified_capture_ids.add(thingtype_id)
+                capture_rows.append(row)
+        capture_id_set = set(capture_ids)
+        if verified_capture_ids != set(ids):
+            raise ValueError("Verified parser IDs disagree with object-range summary")
+        unverified_ids = capture_id_set - verified_capture_ids
+        below = sorted(value for value in unverified_ids if value < ids[0])
+        above = sorted(value for value in unverified_ids if value > ids[-1])
+        inside = sorted(value for value in unverified_ids if ids[0] <= value <= ids[-1])
+        capture_summary = {
+            "crosswalk_path": str(crosswalk_path),
+            "parser_event_count": len(capture_rows),
+            "unique_parser_item_id_count": len(capture_id_set),
+            "parser_item_id_min": min(capture_id_set),
+            "parser_item_id_max": max(capture_id_set),
+            "verified_parser_id_count": len(verified_capture_ids),
+            "unverified_parser_id_count": len(unverified_ids),
+            "unverified_ids_inside_verified_envelope": len(inside),
+            "unverified_ids_below_verified_envelope": len(below),
+            "unverified_ids_above_verified_envelope": len(above),
+            "unverified_ids_outside_verified_envelope": len(below) + len(above),
+            "unverified_id_partition_matches": (
+                len(inside) + len(below) + len(above) == len(unverified_ids)
+            ),
+        }
+
     summary = {
         "input": str(path),
         "input_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
@@ -119,6 +161,7 @@ def audit(path: Path) -> dict[str, Any]:
             == [item["object_index"] for item in by_id]
         ),
         "gaps": gaps,
+        "capture_crosswalk": capture_summary,
     }
     return summary
 
@@ -135,7 +178,15 @@ def self_test() -> None:
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "fixture.csv"
         path.write_text(fixture, encoding="utf-8")
-        result = audit(path)
+        crosswalk_path = Path(directory) / "crosswalk.csv"
+        crosswalk_path.write_text(
+            "thingtype_category,thingtype_id,crosswalk_verified\\n"
+            "Item,100,true\\nItem,101,true\\nItem,102,true\\n"
+            "Item,103,false\\nItem,104,false\\nItem,105,true\\n"
+            "Item,106,true\\nItem,107,false\\nItem,108,false\\n",
+            encoding="utf-8",
+        )
+        result = audit(path, crosswalk_path)
         if result["object_count"] != 2 or result["verified_thingtype_count"] != 5:
             raise ValueError("crosswalk range audit self-test count mismatch")
         if result["inter_object_gap_count"] != 1:
@@ -144,6 +195,15 @@ def self_test() -> None:
             raise ValueError("crosswalk range audit self-test missing-ID count mismatch")
         if result["overlapping_object_ranges"] != 0:
             raise ValueError("crosswalk range audit self-test overlap mismatch")
+        capture = result["capture_crosswalk"]
+        if capture["parser_event_count"] != 9 or capture["unverified_parser_id_count"] != 4:
+            raise ValueError("crosswalk range audit self-test parser count mismatch")
+        if capture["unverified_ids_inside_verified_envelope"] != 2:
+            raise ValueError("crosswalk range audit self-test interior gap mismatch")
+        if capture["unverified_ids_above_verified_envelope"] != 2:
+            raise ValueError("crosswalk range audit self-test upper edge mismatch")
+        if not capture["unverified_id_partition_matches"]:
+            raise ValueError("crosswalk range audit self-test partition mismatch")
 
 
 def render_report(summary: dict[str, Any]) -> str:
@@ -173,6 +233,25 @@ def render_report(summary: dict[str, Any]) -> str:
         "- KDAT object-index order equals native ID order: **{}**".format(
             summary["object_index_order_matches_native_id_order"]
         ),
+    ])
+    capture = summary.get("capture_crosswalk", {})
+    if capture:
+        lines.extend([
+            "- Parser events / unique Item IDs: **{} / {}**".format(
+                capture["parser_event_count"], capture["unique_parser_item_id_count"]
+            ),
+            "- Verified / unverified parser IDs: **{} / {}**".format(
+                capture["verified_parser_id_count"], capture["unverified_parser_id_count"]
+            ),
+            "- Unverified IDs inside verified envelope: **{}**".format(
+                capture["unverified_ids_inside_verified_envelope"]
+            ),
+            "- Unverified IDs below / above envelope: **{} / {}**".format(
+                capture["unverified_ids_below_verified_envelope"],
+                capture["unverified_ids_above_verified_envelope"],
+            ),
+        ])
+    lines.extend([
         "",
         "## Interpretation",
         "",
@@ -196,6 +275,8 @@ def render_report(summary: dict[str, Any]) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=DEFAULT_INPUT)
+    parser.add_argument("--crosswalk", type=Path, default=Path(
+        "Saidas/pxg_parser_capture_attempt2_kdat_thingtype_crosswalk_20261223.csv"))
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
@@ -205,7 +286,7 @@ def main() -> int:
         print("crosswalk object-range audit self-test: PASS")
         return 0
 
-    summary = audit(args.input)
+    summary = audit(args.input, args.crosswalk)
     print(json.dumps(summary, indent=2))
     if args.output_dir:
         args.output_dir.mkdir(parents=True, exist_ok=True)
