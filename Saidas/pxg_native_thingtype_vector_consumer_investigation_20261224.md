@@ -218,3 +218,16 @@ This is strong evidence that the missing-KIDX fallback reads a compressed resour
 3. Trace the input pointer/length and output pointer/capacity from `0x29C9F0` through `0x8093B0`; compare the compressed input and decompressed output against the checked-in KDAT decrypted bytes.
 4. Keep the KIDX namespace boundary and recursive object expansion unproven until the lookup and resource ownership paths are traced.
 
+
+
+### Fallback resource record layout narrowed further
+
+The direct callees already present in the same artifact clarify the stream record consumed before inflate:
+
+- RVA `0x470130` reads one U32 from the stream cursor (buffer-backed stream cursor at `+0x48`, data pointer at `+0x58)); the fallback XORs this value with `0xBABACA11` to recover the following byte count.
+- RVA `0x46FCA0` copies bytes from that same stream into a caller-provided buffer. At the fallback callsite, the recovered byte count is passed as the item width and the item count is one, so this reads one compressed payload block of that exact length.
+- Before that, two U16 fields are read and each XORed with `0xFACE`. They are passed to RVA `0x240240`, which stores the pair as dimensions and creates a pixel buffer sized for the dimension product (the allocation helper is a typed/vector allocation path).
+- The decompressor receives the pixel buffer, a capacity of `width * height * 4`, the compressed input buffer, and its length pointer. The output capacity therefore matches four bytes per pixel.
+
+The observed record is consequently consistent with: two encoded U16 dimensions, one encoded U32 compressed-byte length, then that many compressed bytes; zlib-compatible inflate expands the payload into a width-by-height, four-byte-per-pixel buffer. This is strong sprite-image-loader evidence. It still does not identify which on-disk container supplies the stream, prove the record is a KDAT object rather than a SPR resource, or establish how low KIDX values map to these records.
+
