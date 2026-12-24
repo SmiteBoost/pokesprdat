@@ -2959,9 +2959,13 @@ This identifies fallback `0x29C9F0` as the SPR parent-image loading path, not th
 Workflow run `51612194480`, artifact `17778787804`, exported the direct callees of wrapper `0x809240`: initializer `0x802830` (286 bytes; validates version prefix `'1'` and stream size `0x58`), inflate engine `0x8029F0` (9,516 bytes, fully decoded, DEFLATE block/Huffman state machine, calls fast helper `0x809440`), and cleanup `0x804F20` (149 bytes, releases state). This confirms a zlib-derived streaming inflate implementation, not just a status-code resemblance. Exact library version and source-file path are still unresolved.
 
 
-### KDAT A/B fields are pixel-space clipping/offset inputs (2026-12-24)
+### KDAT A/B fields are signed pixel-space destination offsets (2026-12-24)
 
-ThingType consumer `0x28DC40` passes the A/B words at `record+4` to `0x23E870` after resolving KIDX. The native blitter combines A/B with destination origin and source/destination dimensions to compute a clipped copy rectangle. For nonnegative values, A reduces the remaining destination width and B reduces the remaining destination height; negative values advance the start to clip the opposite edge. The pixel loop then copies/composites RGBA using adjusted source/destination coordinates. Therefore A/B are not direct source crop-origin coordinates and must not be emitted as pivots without reproducing the blitter arithmetic.
+ThingType consumer `0x28DC40` passes A/B at `record+4` to `0x23E870` after resolving KIDX. The caller supplies source origin `(0,0)` and the ThingType frame bounds. The blitter calculates destination start `(max(A,0), max(B,0))`, source start `(max(-A,0), max(-B,0))` (plus caller source origin), and clips width/height to source, destination and caller bounds. It then copies/composites RGBA pixels. Therefore A is the horizontal destination offset (X) and B is the vertical destination offset (Y), in pixel units. Positive values move the parent image right/down; negative values clip leading source pixels and begin at destination zero. The ThingType consumer passes blend mode 4.
+
+The 77,931-entry multi-reference manifest fully joins to the all-shard KIDX parent map. Naive `A < parent_width` / `B < parent_height` tests fail for 1,062 X and 895 Y entries because A/B are destination offsets, not source crop origins. These failures are not invalid references. The exact alpha/blend arithmetic for mode 4 still needs independent replication before byte-identical output.
+
+
 
 The 77,931-entry multi-reference manifest fully joins to the all-shard KIDX parent map. Naive source-origin bounds checks fail for 1,062 X and 895 Y entries, which is consistent with the native arithmetic and demonstrates that A/B cannot be interpreted as source crop origins. Exact high-level naming (trim margin/anchor/frame offset) remains open.
 
