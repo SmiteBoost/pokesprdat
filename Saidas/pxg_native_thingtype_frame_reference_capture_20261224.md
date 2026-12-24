@@ -92,3 +92,13 @@ The matcher uses phase count, first U8, normalized bool and U16 interval, and re
 Capture scope note: ThingAnimationTypes is currently read as a single 0x28-byte node snapshot from ThingType `+0x3A8`. The parser passes the previous pointer to helper `0x28B8B0`; no in-node next pointer exists at `+0x28`, so the capture intentionally does not traverse beyond the current node. The helper's container/retention behavior is a separate native-analysis item.
 
 The final command performs an exact-byte search for the runtime ThingAnimationTypes payload (tag 0x0075, count, U32 vector, trailing U16 and bool) in the decrypted KDAT file, then maps exact matches to physical object segments. Empty vectors and repeated byte matches remain explicitly ambiguous. The workflow runs this crosswalk automatically when the native capture analysis CSV is committed.
+
+## One-command PowerShell runner
+
+From the repository root, with PXG closed, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run_pxg_thingtype_capture.ps1
+```
+
+The runner checks the executable and Python launcher, spawns PXG with the Frida capture, analyzes the JSONL, rebuilds the KDAT gap/A4 audit inputs, and runs the three native crosswalks. It stops on a failed step and prints the exact output paths. To capture only (without local crosswalks), add `-SkipCrosswalks`; to change the executable path or capture duration, pass `-ExePath` or `-DurationSeconds`.
