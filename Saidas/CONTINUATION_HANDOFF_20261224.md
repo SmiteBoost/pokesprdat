@@ -61,9 +61,17 @@ Build result:
 - Independent validator PASS: 54,851 valid RLE records, offsets strictly increasing, last record ends at EOF, zero errors.
 - The build uses a zero-filled 32x32 canvas, signed U16 A/B offsets, source origin (0,0), and native clipping. It does not use provisional bottom-right parent tiling.
 - The output map links every `group_id/reference_index` to a contiguous SPR slot.
-- Exact RGBA hashing found 33,347 unique canvases (33,346 nonblank) and 21,911 duplicate reference slots. Deduplication is the next safe optimization; current artifact keeps one slot per reference.
+- Exact RGBA deduplication is now implemented. The latest artifact has 33,347 unique slots (33,346 nonblank, one blank) for all 55,258 references; 21,911 reference rows reuse an existing ID. File size 74,686,526 bytes, SHA-256 `810e26e5137000b650d8adf231cb295ca0b381a448068844e0e688ef8ed34eea`; 39.61% smaller than the first non-deduplicated build. It includes a 55,258-row reference map and 33,347-row unique-sprite manifest.
 - This is a high-KIDX diagnostic frame bank, not final ThingType-mapped SPR or DAT. Exact partial-alpha float32 rounding and channel order remain unverified.
 - Full report: `Saidas/pxg_native_frame_spr_build_20261224.md`.
+
+### Native common KIDX image resolver
+
+- Static 64-bit frame consumer RVA `0x28DC40` passes every selected KIDX to the same resolver RVA `0x29D2F0`; no branch against the observed 2967 low/high boundary appears in the selected-reference path.
+- On cache miss, the resolver converts the one-based KIDX to a zero-based index and calls fallback loader RVA `0x29C9F0`.
+- The fallback loads one compressed image record: XOR-decoded U16 dimensions (`0xFACE`), zero-initialized pixel buffer via `0x240240`, XOR-decoded payload size (`0xBABACA11`), payload read and decompression. It does not parse KDAT group headers or recursively walk KDAT object references.
+- Therefore the low-KIDX object graph is structural evidence only; it does not prove recursive frame composition. The next experiment must hook resolver entry/exit and compare returned image pointers/pixels for representative low and high KIDX values.
+- Report: `Saidas/pxg_native_kidx_common_image_resolver_audit_20261224.md`.
 
 ## Current important tools and artifacts
 
@@ -77,8 +85,7 @@ Build result:
 
 ## Next steps in priority order
 
-1. **Deduplicate the native frame SPR.** Use exact 4,096-byte RGBA canvas hashes. Build one unique SPR slot per canvas and preserve all 55,258 references in the crosswalk. Current expected unique count from the validated artifact is 33,347, including one blank canvas. Add a unique-sprite manifest and update independent validation to the deduplicated count.
-2. **Capture complete native ThingType frame vectors.** The repository already contains `run_pxg_thingtype_capture.ps1`, a one-command runner that uses `--capture-frame-references` and `--capture-animation-metadata`. On the user's Windows machine, close PXG and run from repository root:
+1. **Capture complete native ThingType frame vectors.** The repository already contains `run_pxg_thingtype_capture.ps1`, a one-command runner that uses `--capture-frame-references` and `--capture-animation-metadata`. On the user's Windows machine, close PXG and run from repository root:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\run_pxg_thingtype_capture.ps1
    ```
@@ -101,9 +108,12 @@ Build result:
 - `5a2d64a` — native frame-buffer zero initialization audit.
 - `9069ada` — parser capture repeatability audit.
 - `ad00dfd` / `29f143a` — native frame builder and self-test correction.
-- `5732551` — CI integration and successful native frame build.
-- `a3abc09` — native frame SPR build report.
-- `12f637d` — rolling status update.
+- `5732551` — CI integration and first native frame build.
+- `a3abc09` — first native frame SPR build report.
+- `4a14d90` — deduplicated frame builder workflow validation.
+- `36fba19` — deduplicated frame SPR report.
+- `65b54b6` — status update for deduplication and common resolver.
+- `7d08869` — common KIDX resolver audit.
 - `f841704` — evidence index update.
 - `78f7fb3` — root README update.
 
