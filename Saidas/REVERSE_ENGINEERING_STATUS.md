@@ -3038,3 +3038,13 @@ The first case-117 gap-only audit found zero 0x0075 candidates in the true inter
 A second exact crosswalk, `pxg_crosswalk_native_animation_to_kdat_a4.py`, now matches captured Animation nodes (`phases`, U8 mode, normalized bool, U16 delay) to KDAT `0x00A4` tail records and separately checks candidate Item-ID equality. It is wired into CI and will run automatically when the native parser capture analysis CSV is committed. Its self-test and workflow integration are pending validation.
 
 The full decrypted-KDAT case-117 scan passed CI in run `51618921690` (artifact `17780983961`): 820 raw `0x0075` occurrences, 735 structurally decodable candidates, 286 candidates fitting within mapped object segments, 273 with bool byte 0/1, and zero ending exactly at a segment boundary. This is still only candidate discovery; the high false-positive surface means we need the exact ThingAnimationTypes vector captured at runtime and a byte-for-byte payload search before mapping any object to a ThingType.
+
+
+## Current PXG reverse-engineering checkpoint (2026-12-24 15:56 UTC)
+
+- Frida parser capture plus Animation/ThingAnimationTypes metadata instrumentation and analyzer self-tests passed Python CI run `51618575698`.
+- Native blit geometry and exact ThingType-to-KDAT group crosswalk tests passed run `51618151600`.
+- Full decrypted-KDAT case-117 scan and artifact upload passed run `51618921690` / artifact `17780983961`; results are candidate-only and require runtime byte-for-byte matching.
+- Native Animation-to-KDAT-A4 crosswalk self-test and conditional workflow integration are being validated in runs `51619330367` and `51619366531`.
+- The only immediate operation that cannot be completed by GitHub CI is the local PXG Frida capture. The exact PowerShell command is in `Saidas/pxg_native_thingtype_frame_reference_capture_20261224.md`; it now captures frame references and both animation metadata nodes.
+
