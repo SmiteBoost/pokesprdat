@@ -296,3 +296,22 @@ Therefore the native composition target is sized from the ThingType's two U8 fra
 
 Combined with the A/B trace, the per-reference operation is now: resolve the parent image, apply the A/B pixel-space clipping/offset arithmetic, and composite the valid intersection into the ThingType-sized RGBA frame buffer. Caller-provided destination/clip coordinates and group ordering still need to be traced before implementing every multi-tile/pattern case.
 
+
+
+### Blend mode 4 is a straight-alpha source-over compositor (high-confidence)
+
+The ThingType consumer calls `0x23E870` with `R9D=4`. The mode-4 branch extracts source and destination channel bytes, normalizes them to floats, and performs the standard source-over sequence:
+
+[
+A_o = A_s + A_d(1-A_s)
+]
+
+[
+C_o = \frac{C_s A_s + C_d A_d(1-A_s)}{A_o}
+quad\text{when }A_o>0
+]
+
+It then scales the result back to 8-bit channels and uses `cvttss2si` (truncate) before packing the output pixel. If the destination is initially transparent, the first source layer reduces to the original source pixel; subsequent overlapping layers are alpha-composited in reference order.
+
+This is high-confidence from the arithmetic in `0x23EF28..0x23F019`, but exact byte-channel ordering, constant bit patterns, and any edge-case behavior at zero alpha still need a byte-level comparison against a native `0x23E870` output capture before claiming byte-identical replication.
+
