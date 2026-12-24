@@ -1,3 +1,11 @@
+## Correction: native attribute skip-map global xref target (2026-12-24)
+
+The first run of the new skip-map xref scanner reported zero references to RVA `0x1178997`. That negative result was invalid: the parser instruction at RVA `0x28EDD0` is `mov r9, qword ptr [rip + 0xee9bb9]`, whose RIP-relative target is `0x1178990`. The scanner's helper expects the instruction start address, but its initial self-test had supplied the next-instruction address and thereby encoded an off-by-seven error in the configured target.
+
+Commit `8f9c9ee` corrects `DEFAULT_GLOBAL_RVA` to `0x1178990` and fixes the self-test to pass instruction start RVA `0x28EDD0`. The corrected native PE scan is running as Actions run `51660299188`; inspect its artifact before making any claim about the number of code references or the map initializer. The earlier zero-reference result must not be used as evidence.
+
+---
+
 ## Targeted KIDX resolver correlation and resolver-only mode (2026-12-24)
 
 The attempt-2 live snapshot recorded 31 resolver calls, but none could be joined to a ThingType frame record. The earlier probe only tried R14/R15 at resolver entry. Static consumer disassembly proves that RVA `0x28DC40` holds the ThingType pointer in R14 and the selected 12-byte frame record in R15, and calls the shared resolver at `0x28DD61` and `0x28DFB5`.
