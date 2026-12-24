@@ -1398,6 +1398,10 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         image, output_dir, functions, 0x28B8B0,
         "thingtype_attribute_container_helper_28b8b0.json",
     )
+    thingtype_kidx_cache_lookup = write_explicit_function_report(
+        image, output_dir, functions, 0x29D2F0,
+        "thingtype_kidx_cache_lookup_29d2f0.json",
+    )
     thingtype_kidx_consumer_callees = write_thingtype_kidx_consumer_callee_outputs(
         image, output_dir, functions, thingtype_vector_field_xrefs
     )
@@ -1826,6 +1830,11 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
             "function_start_rva": thingtype_attribute_container_helper.get("function_start_rva"),
             "function_end_rva": thingtype_attribute_container_helper.get("function_end_rva"),
             "error": thingtype_attribute_container_helper.get("error"),
+        },
+        "thingtype_kidx_cache_lookup": {
+            "function_start_rva": thingtype_kidx_cache_lookup.get("function_start_rva"),
+            "function_end_rva": thingtype_kidx_cache_lookup.get("function_end_rva"),
+            "error": thingtype_kidx_cache_lookup.get("error"),
         },
         "kidx_namespace_constant_xrefs": len(kidx_namespace_constant_xrefs),
         "output_dir": output_dir.relative_to(ROOT).as_posix(),
