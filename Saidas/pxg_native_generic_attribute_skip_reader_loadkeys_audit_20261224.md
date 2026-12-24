@@ -73,3 +73,19 @@ The expanded scan provides the complete `.pdata`-bounded body for `loadKeys` at 
 The helper `0x2924B0–0x29253D` sets a per-record flag at `+0xA8`, compares/updates a field at `+0xA0`, and calls `0x2921B0`. Its positive-result path loads global pointer slot `0x1178990` and calls `0x287290` with an error/context object. This is a manager reference on an error path, not evidence of insertion into the manager tree at `+0x208/+0x210`. No tree-link writes or calls to the known ordered-tree insertion helper were found in `loadKeys` or its record helper.
 
 Conclusion: `loadKeys` is not supported as the source of the 120 generic attribute skip-size entries. The key file may still carry a distinct mapping, but the global skip-map population writer remains unidentified. Do not conflate per-record fields with the manager tree or per-ThingType attribute map.
+
+
+## Follow-up: exact seek contract and loadKeys record helper (2026-12-24)
+
+The expanded disassembly resolves the lower-level seek behavior:
+
+- `0x46FF70` computes `target = current_position + byte_count`. In the buffered/stateful stream mode it reads current position from `+0x48); in the alternate mode it obtains the current backing-stream position through `0x7DE8E4`.
+- `0x46FEE0` performs the seek. In buffered mode it checks `target <= stream_size` at `+0x50` and writes the new position to `+0x48`. In backing-stream mode it calls the stream vtable seek method at `0x7DE958`; failure follows an error-reporting path.
+- Therefore the non-`0xFFFF` U16 value is a fixed byte count to skip from the current position.
+- The `0xFFFF` path branches to parser RVA `0x291530`, reads a U16 length through `0x470070`, then uses the same skip helper. This is a U16-length-prefixed payload, not a sentinel value to skip literally.
+
+The `loadKeys` callback's record loop calls `0x2924B0`; that wrapper marks a per-record object at `+0xA8), updates its `+0xA0` key/reference and delegates to `0x2921B0`. It does not itself show writes to the global manager tree sentinel/root. The newly added scanner targets `0x2921B0`, `0x292540`, `0x287290`, and `0x46F640` to determine whether any deeper helper mutates the global tree or whether this is an unrelated key/resource cache.
+
+Scanner extension commit: `eab2fbd2ee756c688ba31fa5d593a6029d277e7b`; workflow run [51688665767](https://github.com/SmiteBoost/pokesprdat/actions/runs/51688665767) is the follow-up native scan. Its artifact is pending at report time.
+
+No global-tree key/value entries have been recovered in this follow-up. The 120 case IDs remain unresolved for their actual fixed byte counts or length-prefixed mode; do not infer values from the per-ThingType tree or from the unrelated `loadKeys` resource path.
