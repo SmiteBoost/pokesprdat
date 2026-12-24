@@ -3050,3 +3050,5 @@ The full decrypted-KDAT case-117 scan passed CI in run `51618921690` (artifact `
 
 
 The native Animation/KDAT A4 crosswalk self-test passed in workflow run `51619366531`; the same run also passed the ThingType/KDAT group crosswalk and case-117 scanner self-tests. The workflow now conditionally runs both crosswalks after rebuilding the KDAT A4 occurrence export whenever the parser capture analysis CSV is present.
+
+The A4 tail audit contains 1,345 exact six-byte records across 352 distinct KDAT object indices; 1,277 rows have a candidate native Item ID. Their `(phases, U8, bool, U16)` key space has 286 unique keys, 141 duplicated keys, and maximum multiplicity 91. The native Animation crosswalk therefore needs the captured ThingType ID plus candidate Item-ID equality to resolve repeated signatures; it must not use the animation tuple alone as a ThingType assignment.
