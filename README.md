@@ -15,9 +15,10 @@ This repository contains the evidence, tools, captures and intermediate assets u
 ## Current technical facts
 
 - The native ThingType parser is at PE RVA `0x28ECD0`; the native switch has 185 cases.
-- The native `ThingCategory` enum is Item=0, Creature=1, Effect=2, Missile=3, Invalid=4. Per-ThingType category assignments are not yet proven.
+- The native `ThingCategory` enum is Item=0, Creature=1, Effect=2, Missile=3, Invalid=4. The static loader loop passes each category-local vector index as the parser ID and stores the resulting pointer at that same 8-byte vector slot. Item parsing starts at ID 100; Creature, Effect and Missile start at ID 1. See `Saidas/pxg_native_thingtype_parser_callers_20261223.md`.
+- The attempt-2 runtime parser capture proves 2,336 KDAT physical-segment → native Item ID mappings across 91 KDAT objects; 2,351 captured Item IDs remain unassigned to a strict segment.
 - Native RTTI resolved 21/21 parser-referenced vtables; see the RTTI audit linked in the evidence index.
-- KDAT-to-client-ID joins are candidate crosswalks, not a complete proof of ThingType identity.
+- KDAT object index, OldClientId, NewServerId and native ThingType ID remain distinct namespaces; never equate them without an evidence-backed crosswalk.
 - KIDX indices, native SPR parent IDs and final contiguous Redemption SPR IDs are distinct namespaces.
 - KDAT reference fields A/B and several animation/extension payloads remain unresolved and must be preserved raw.
 - Never describe partial output or a self-tested writer as a completed asset pair.
