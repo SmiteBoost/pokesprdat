@@ -29,7 +29,7 @@ DEFAULT_EXE = Path(
 HOOK_RVA = 0x28ECD0
 
 
-def build_agent(max_events: int, dump_bytes: int, capture_vector_insertions: bool, max_vector_events: int, capture_frame_references: bool) -> str:
+def build_agent(max_events: int, dump_bytes: int, capture_vector_insertions: bool, max_vector_events: int, capture_frame_references: bool, capture_animation_metadata: bool) -> str:
     return r"""
 'use strict';
 
@@ -37,6 +37,7 @@ const MAX_EVENTS = __MAX_EVENTS__;
 const DUMP_BYTES = __DUMP_BYTES__;
 const CAPTURE_VECTOR_INSERTIONS = __CAPTURE_VECTOR_INSERTIONS__;
 const CAPTURE_FRAME_REFERENCES = __CAPTURE_FRAME_REFERENCES__;
+const CAPTURE_ANIMATION_METADATA = __CAPTURE_ANIMATION_METADATA__;
 const MAX_VECTOR_EVENTS = __MAX_VECTOR_EVENTS__;
 const HOOK_RVA = ptr('0x28ecd0');
 const VECTOR_INSERT_AFTER_STORE_RVA = ptr('0x28acf9');
@@ -71,6 +72,10 @@ function ptrText(value) {
 
 function safeReadU8(address, offset) {
     try { return address.add(offset).readU8(); } catch (e) { return null; }
+}
+
+function safeReadU16(address, offset) {
+    try { return address.add(offset).readU16(); } catch (e) { return null; }
 }
 
 function safeReadU32(address, offset) {
@@ -151,6 +156,80 @@ function inspectFrameReferences(objectPointer) {
         result.error = e.message || String(e);
         return result;
     }
+}
+
+function inspectAnimationMetadata(objectPointer) {
+    const result = {
+        animation_node_present: false,
+        animation_node_pointer: null,
+        animation_node_vtable: null,
+        animation_mode_u8: null,
+        animation_bool_raw: null,
+        animation_delay_u16: null,
+        thing_animation_types_node_present: false,
+        thing_animation_types_node_pointer: null,
+        thing_animation_types_node_vtable: null,
+        thing_animation_types_vector_begin: null,
+        thing_animation_types_vector_end: null,
+        thing_animation_types_vector_capacity_end: null,
+        thing_animation_types_vector_byte_length: null,
+        thing_animation_types_count: null,
+        thing_animation_types_values: [],
+        thing_animation_types_values_truncated: false,
+        thing_animation_types_trailing_u16: null,
+        thing_animation_types_flag_raw: null,
+        error: null
+    };
+    try {
+        const animationNode = safeReadPointer(objectPointer, 0x520);
+        if (animationNode !== null && !animationNode.isNull()) {
+            result.animation_node_present = true;
+            result.animation_node_pointer = ptrText(animationNode);
+            result.animation_node_vtable = ptrText(safeReadPointer(animationNode, 0));
+            result.animation_mode_u8 = safeReadU32(animationNode, 8);
+            result.animation_bool_raw = safeReadU8(animationNode, 0x0c);
+            result.animation_delay_u16 = safeReadU16(animationNode, 0x0e);
+        }
+
+        const typesNode = safeReadPointer(objectPointer, 0x3a8);
+        if (typesNode !== null && !typesNode.isNull()) {
+            result.thing_animation_types_node_present = true;
+            result.thing_animation_types_node_pointer = ptrText(typesNode);
+            result.thing_animation_types_node_vtable = ptrText(safeReadPointer(typesNode, 0));
+            result.thing_animation_types_trailing_u16 = safeReadU32(typesNode, 0x20);
+            result.thing_animation_types_flag_raw = safeReadU8(typesNode, 0x24);
+
+            const begin = safeReadPointer(typesNode, 8);
+            const end = safeReadPointer(typesNode, 0x10);
+            const capacityEnd = safeReadPointer(typesNode, 0x18);
+            result.thing_animation_types_vector_begin = begin === null ? null : ptrText(begin);
+            result.thing_animation_types_vector_end = end === null ? null : ptrText(end);
+            result.thing_animation_types_vector_capacity_end =
+                capacityEnd === null ? null : ptrText(capacityEnd);
+            if (begin !== null && end !== null && begin.isNull() && end.isNull()) {
+                result.thing_animation_types_vector_byte_length = 0;
+                result.thing_animation_types_count = 0;
+            } else if (begin === null || end === null || begin.isNull() || end.isNull()) {
+                result.error = 'null or unreadable ThingAnimationTypes vector';
+            } else {
+                const byteLength = end.sub(begin).toInt32();
+                result.thing_animation_types_vector_byte_length = byteLength;
+                if (byteLength < 0 || byteLength % 4 !== 0) {
+                    result.error = 'invalid ThingAnimationTypes vector byte length';
+                } else {
+                    const total = byteLength / 4;
+                    result.thing_animation_types_count = total;
+                    const limit = Math.min(total, 4096);
+                    result.thing_animation_types_values_truncated = total > limit;
+                    for (let i = 0; i < limit; i++)
+                        result.thing_animation_types_values.push(begin.add(i * 4).readU32());
+                }
+            }
+        }
+    } catch (e) {
+        result.error = e.message || String(e);
+    }
+    return result;
 }
 
 function inspectInputMessage(wrapper, dumpBytes) {
@@ -332,6 +411,8 @@ if (mod === null) {
                 frame_dimensions_hex: frameDimensionsHex,
                 frame_reference_vector: CAPTURE_FRAME_REFERENCES
                     ? inspectFrameReferences(this.thingTypePointer) : null,
+                animation_metadata: CAPTURE_ANIMATION_METADATA
+                    ? inspectAnimationMetadata(this.thingTypePointer) : null,
                 category_matches_argument: categoryField === this.thingTypeCategory,
                 id_matches_argument: idField === this.thingTypeId,
                 object_memory_after_hex: objectMemoryAfter,
@@ -422,6 +503,8 @@ if (mod === null) {
         "__MAX_VECTOR_EVENTS__", str(max_vector_events)
     ).replace(
         "__CAPTURE_FRAME_REFERENCES__", "true" if capture_frame_references else "false"
+    ).replace(
+        "__CAPTURE_ANIMATION_METADATA__", "true" if capture_animation_metadata else "false"
     )
 
 
@@ -476,6 +559,8 @@ def main() -> int:
                         help="also capture the verified post-store hook at RVA 0x28ACF9")
     parser.add_argument("--capture-frame-references", action="store_true",
                         help="capture each parsed ThingType's native 12-byte KIDX/A/B vector")
+    parser.add_argument("--capture-animation-metadata", action="store_true",
+                        help="capture native Animation and ThingAnimationTypes nodes")
     parser.add_argument("--max-vector-events", type=int, default=10000)
     parser.add_argument("--output", type=Path,
                         default=Path("Saidas/pxg_thingtype_runtime_capture.jsonl"))
@@ -556,7 +641,7 @@ def main() -> int:
         script = session.create_script(build_agent(
             args.max_events, args.dump_bytes,
             args.capture_vector_insertions, args.max_vector_events,
-            args.capture_frame_references
+            args.capture_frame_references, args.capture_animation_metadata
         ))
         script.on("message", on_message)
         capture_started = time.monotonic()
