@@ -1,3 +1,14 @@
+## Partial ThingType frame snapshot audit (2026-12-24)
+
+Independently audited committed raw snapshot `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl` (blob SHA `a655eb158aa8bae803fed9b7fcb9a086823893ba`). It contains 90 valid JSONL records and batches 0–53: 54 complete batches × 128 = 6,912 captured object bodies out of 89,055 selected unique objects (7.76%). These bodies represent 7,014 category/ID slots: Item 0–7,010 plus Creature/Effect/Missile ID 0. One shared placeholder body maps to 103 slots (Item 0–99 and the three non-Item category-zero slots); the other 6,911 bodies map one-to-one.
+
+The 6,912 bodies contain 18,704 frame-reference records (3,783 low KIDX and 14,921 high KIDX; 12,031 distinct KIDX values). All captured bodies passed memory/vector readability, non-truncation and pattern-product count checks. The capture has no full-snapshot completion marker and remains partial.
+
+There are 32 resolver result records; all resolved to valid image vectors with pixel_count = width × height, but all have `context_valid=false` and `kidx_argument_matches_record=false`. They cannot yet be joined reliably to ThingType rows and must not be promoted to a production crosswalk.
+
+Detailed audit and a reproducible PowerShell/Python check: `Saidas/pxg_partial_frame_snapshot_audit_20261224.md`. The parallel session has already added a partial candidate/crosswalk build to `.github/workflows/pxg-python-syntax.yml`; await its Actions run and inspect artifact `pxg-partial-thingtype-kdat-crosswalk` before duplicating that work.
+
+---
 ## Runtime ThingType capture — 90-second run (2026-12-24)
 
 The user committed `Saidas/pxg_thingtype_post_login_90s_20261224.jsonl` in commit `24191c0d0ba097bb40f93f871b4b979bb64903d3` (capture file: 10,499,341 bytes; blob SHA `59c33a34bcc70da5a23fb888eca8892393db2932`). Independent JSONL audit: 5,031 lines, zero malformed records, one `ready`, 1,676 parser-enter, 1,676 parser-leave, 1,676 vector-insert, one `cleanup_start`, and one `capture_end`.
