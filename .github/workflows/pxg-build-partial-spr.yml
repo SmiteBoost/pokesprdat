@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "pxg_build_redemption_partial_spr.py"
+      - "pxg_build_kidx_to_native_sprite_map.py"
       - "pxg_export_corrected_kdat_sprite_refs.py"
       - "pxg_audit_kdat_attribute_suffixes.py"
       - "pxg_audit_kdat_unframed_preamble_refs.py"
@@ -47,6 +48,7 @@ jobs:
             pxg_export_corrected_kdat_sprite_refs.py \
             pxg_audit_kdat_attribute_suffixes.py \
             pxg_build_redemption_partial_spr.py \
+            pxg_build_kidx_to_native_sprite_map.py \
             pxg_validate_redemption_spr_artifact.py \
             pxg_validate_redemption_tile_crosswalk.py \
             pxg_salsa20_8.py \
@@ -57,6 +59,9 @@ jobs:
 
       - name: Run SPR writer self-test
         run: python pxg_build_redemption_partial_spr.py --self-test
+
+      - name: Build native KIDX-to-SPR stream map
+        run: python pxg_build_kidx_to_native_sprite_map.py
 
       - name: Run Redemption 10.98 DAT writer self-test
         run: python pxg_write_redemption_1098_dat.py --self-test
@@ -102,6 +107,8 @@ jobs:
           name: pxg-redemption-1098-partial-spr
           path: |
             Saidas/redemption_1098_partial/things.spr
+            Saidas/pxg_kidx_to_native_sprite_map_20261223.csv
+            Saidas/pxg_kidx_to_native_sprite_map_20261223.md
             Saidas/redemption_1098_partial/native_parent_to_redemption_tiles.csv
             Saidas/redemption_1098_partial/kdat_reference_to_redemption_tiles.csv
             Saidas/redemption_1098_partial/spr_export_report.json
