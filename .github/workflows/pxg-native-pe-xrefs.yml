@@ -7,6 +7,7 @@ on:
       - "pxg_audit_native_parser_vtable_rtti.py"
       - "pxg_audit_getthingtypes_binding_target.py"
       - "pxg_capture_thingtypes_getter.py"
+      - "pxg_scan_native_attribute_skip_map_xrefs.py"
       - "pxgme.exe"
       - "win32/pxgme32.exe"
       - ".github/workflows/pxg-native-pe-xrefs.yml"
@@ -36,17 +37,21 @@ jobs:
           python -m py_compile pxg_audit_native_parser_vtable_rtti.py
           python -m py_compile pxg_audit_getthingtypes_binding_target.py
           python -m py_compile pxg_capture_thingtypes_getter.py
+          python -m py_compile pxg_scan_native_attribute_skip_map_xrefs.py
       - name: Run parser vtable RTTI self-test
         run: python pxg_audit_native_parser_vtable_rtti.py --self-test
       - name: Run getThingTypes bound-object audit self-test
         run: python pxg_audit_getthingtypes_binding_target.py --self-test
       - name: Run native getThingTypes Frida capture probe self-test
         run: python pxg_capture_thingtypes_getter.py --self-test
+      - name: Run native attribute skip-map xref self-test
+        run: python pxg_scan_native_attribute_skip_map_xrefs.py --self-test
       - name: Scan both client executables and audit parser RTTI
         run: |
           python pxg_scan_native_pe_loader_xrefs.py
           python pxg_audit_native_parser_vtable_rtti.py
           python pxg_audit_getthingtypes_binding_target.py
+          python pxg_scan_native_attribute_skip_map_xrefs.py
       - name: Upload native loader xref reports
         uses: actions/upload-artifact@v4
         with:
@@ -92,4 +97,5 @@ jobs:
             Saidas/pxg_native_pe_loader_xrefs_20261223/**/native_pe_xref_report.md
             Saidas/pxg_native_pe_loader_xrefs_20261223/summary.json
             Saidas/pxg_getthingtypes_binding_target_20261223/**
+            Saidas/pxg_native_attribute_skip_map_xrefs_20261224/**
           if-no-files-found: error
