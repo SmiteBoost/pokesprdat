@@ -6,7 +6,7 @@ All 4,687 captured 256-byte windows match the decrypted KDAT at `cursor + 8`; 4,
 
 Mapping parser-consumed intervals `[cursor_before+8, cursor_after+8)` to the existing 2,966 physical segments yields 2,336 fully contained intervals, 193 partial overlaps, 2,158 uncovered intervals. Fully contained ranges span 91 KDAT object indices; 2,317 also pass post-parse category/ID checks, while 19 mismatched rows remain excluded. Examples: object 3 → Item IDs 110–131; object 4 → 138–151; object 25 → 620–706; object 79 → 4077–4193. Capture coverage remains partial (IDs 100–4,786, Item only).
 
-Report: `Saidas/pxg_parser_capture_attempt2_decrypted_kdat_alignment_20261223.md`.
+Report: `Saidas/pxg_parser_capture_attempt2_decrypted_kdat_alignment_20261223.md`. Machine-readable evidence: `Saidas/pxg_parser_capture_attempt2_kdat_thingtype_crosswalk_20261223.csv` (4,687 rows, 2,317 verified) and `Saidas/pxg_parser_capture_attempt2_kdat_object_item_ranges_20261223.csv` (91 object summaries).
 Analyzer commits: `a260fdcba32c6f54277267bf882eff38e7e7e8db`, `1868e75dcd5c682c983a9dbc0d938073d69e1256`. Analyzer defaults to decrypted KDAT, infers +8 from unique windows and maps complete consumed intervals. Check CI before relying on the latest script.
 
 Re-analyze existing capture (no new Frida run):
