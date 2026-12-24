@@ -11,6 +11,10 @@ on:
       - "pxg_audit_kdat_unframed_preamble_refs.py"
       - "pxg_audit_kdat_object_clientid_crosswalk.py"
       - "pxg_write_redemption_1098_dat.py"
+      - "pxg_crosswalk_partial_thingtypes_to_native_frame_spr.py"
+      - "pxg_build_thingtype_frame_reference_candidates.py"
+      - "pxg_crosswalk_native_thingtypes_to_kdat_groups.py"
+      - "Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl"
       - "pxg_validate_redemption_tile_crosswalk.py"
       - "pxg_native_blit_geometry.py"
       - "pxg_audit_kdat_group_id_range_collisions.py"
@@ -60,12 +64,18 @@ jobs:
             pxg_audit_kdat_object_clientid_crosswalk.py \
             pxg_audit_kdat_group_id_range_collisions.py \
             pxg_write_redemption_1098_dat.py
+            pxg_build_thingtype_frame_reference_candidates.py \
+            pxg_crosswalk_native_thingtypes_to_kdat_groups.py \
+            pxg_crosswalk_partial_thingtypes_to_native_frame_spr.py
 
       - name: Run SPR writer self-test
         run: python pxg_build_redemption_partial_spr.py --self-test
 
       - name: Run native frame builder self-test
         run: python pxg_build_native_kdat_frame_sprites.py --self-test
+
+      - name: Run partial ThingType to native-frame SPR crosswalk self-test
+        run: python pxg_crosswalk_partial_thingtypes_to_native_frame_spr.py --self-test
 
       - name: Validate native A/B blit geometry
         run: python pxg_native_blit_geometry.py --self-test
@@ -94,6 +104,29 @@ jobs:
             Saidas/redemption_1098_native_frames/things.spr \
             --expected-count 33347 \
             --json Saidas/redemption_1098_native_frames/independent_spr_validation.json
+
+      - name: Build partial native ThingType frame candidates and KDAT crosswalk
+        run: |
+          python pxg_build_thingtype_frame_reference_candidates.py \
+            --input Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl \
+            --output-dir Saidas/pxg_thingtype_frame_reference_partial_analysis_20261224 \
+            --allow-partial
+          python pxg_crosswalk_native_thingtypes_to_kdat_groups.py \
+            --native-csv Saidas/pxg_thingtype_frame_reference_partial_analysis_20261224/parser_thingtype_candidates.csv \
+            --output-csv Saidas/pxg_native_thingtype_kdat_group_crosswalk_partial_20261224.csv \
+            --summary-json Saidas/pxg_native_thingtype_kdat_group_crosswalk_partial_summary_20261224.json
+
+      - name: Map verified ThingTypes to native-frame SPR IDs
+        run: python pxg_crosswalk_partial_thingtypes_to_native_frame_spr.py
+
+      - name: Upload partial ThingType native-frame SPR crosswalk
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-partial-thingtype-native-frame-spr-crosswalk
+          path: Saidas/pxg_partial_thingtype_native_frame_spr_crosswalk_20261224/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
 
       - name: Upload native frame SPR and crosswalk
         uses: actions/upload-artifact@v4
