@@ -2643,7 +2643,7 @@ Report: Saidas/pxg_luajit_loader_signature_contract_20261223.md.
 - LuaJIT disassembly proves separate startup APIs: g_sprites.loadSpr(path), g_things.loadDat(path), and (dev-server only) g_things.loadDatExtra(path). The protocol LuaJIT wrapper separately reads getDatSignature() and getSprSignature() and serializes each as U32. These signatures are not yet proven file headers/checksums; trace the native getters before using them.
 - Native PE workflow #21 (51479464741) succeeded, but the immediate-constant scan returned zero xrefs for 2,967 / 294,904 / 294,903 in both checked-in x64 and x86 images. This rejects only the immediate-operand search approach; it does not show that the bounds are unused. Next trace native load/getter implementations through RTTI/vtables and pointer-slot references.
 
-The exact updated runtime executable remains larger (21,606,400 bytes) than the checked-in PE used in static workflow #21, so native code layout and semantics must be revalidated against the updated executable. The targeted attempt-3 parser capture remains the external evidence needed to validate candidate Item IDs 6,080 and 7,477–8,062.
+The static PE workflow analyzed the repository-root `pxgme.exe`, which the user confirmed is the updated runtime executable. Its 20,762,624-byte on-disk file size and Frida's 21,606,400-byte loaded-module extent are different measurements and are not directly comparable. Runtime memory hashing has not yet established byte-for-byte identity. The targeted attempt-3 parser capture remains the external evidence needed to validate candidate Item IDs 6,080 and 7,477–8,062.
 ## Native ThingAttr identity and Redemption compatibility (2026-12-23)
 
 Report: Saidas/pxg_native_attribute_redemption_compatibility_20261223.md.
@@ -2655,3 +2655,13 @@ Report: Saidas/pxg_native_attribute_redemption_compatibility_20261223.md.
 - Cases 103/134 / 0x0067/0x0086 are zero-payload bool holders; their semantic flag names remain unknown. Cases 128/174 remain unmatched/weak KDAT tag candidates.
 
 CI correction: Python runs #88, #90 and #91 passed; native PE run #21 passed. Earlier entries in this file referring to #87/#88 as queued/in progress are historical and superseded by these completed runs.
+
+## Native parser-to-vector insertion capture added (2026-12-23)
+
+The parser caller disassembly identifies a runtime post-store observation point in the four-category loader loop. The parser callsite at RVA `0x28ACDC` returns at `0x28ACE1`; after computing the vector slot, the loader stores the parsed ThingType pointer with `mov qword ptr [r12], rsi`. RVA `0x28ACF9` is the instruction immediately after that store.
+
+Commit `2f0c3f81aee50c4e2edc9ab8acb2940191ac247e` adds optional `--capture-vector-insertions` instrumentation to `pxg_capture_thingtype_runtime.py`. At RVA `0x28ACF9`, it records RBP (vector header), R12 (computed slot), RSI (parsed ThingType pointer), RDI (category-local ID), and R14 (category enum). It verifies that the slot equals vector-begin + ID * 8 and that the pointer stored at the slot equals RSI. The preceding parser return event is correlated by thread and parser sequence when its return address is `0x28ACE1`.
+
+The experiment and bounded validation command are documented in `Saidas/pxg_thingtype_parser_capture_experiment_20261223.md`; documentation commit: `a25e8138189a68ecfca699b330664d735b0cf639`.
+
+This adds a way to independently validate the native ThingType vector insertion, but no new user runtime capture has been collected yet. It does not itself prove KDAT ownership; parser cursor bytes must still be matched against the decrypted KDAT and mapped to physical segments. Python workflow #92 (run ID `51491250949`) for the instrumentation commit was still in progress at the time of this status update; verify it before marking the change green.
