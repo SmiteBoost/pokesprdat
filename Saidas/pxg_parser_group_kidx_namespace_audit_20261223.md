@@ -113,3 +113,8 @@ This graph remains structural evidence, not proof that the native client recursi
 ## Reproduction basis
 
 The counts were computed by scanning each parser interval from `Saidas/pxg_parser_capture_attempt2_kdat_thingtype_crosswalk_20261223.csv` in the decrypted KDAT byte stream, accepting a group only when its marker, descriptor cardinality, complete 8-byte tuple array, KIDX range (0..294903), and A/B bounds (0..31) all validate. Low-index resolution was checked against `Saidas/pxg_kdat_object_segments.csv`.
+
+
+## Native parser confirmation of tuple layout (2026-12-23)
+
+The native parser disassembly independently confirms the 8-byte physical tuple `u32 KIDX | u16 A | u16 B`. After the attribute terminator, the parser reads one U32 and two U16 values per entry at `0x291340..0x291358`, then stores them as three U32 fields in a 12-byte native vector record at ThingType `+0xB0`. See `Saidas/pxg_native_thingtype_kidx_ab_reader_20261223.md`. This confirms the tuple grammar but not the meaning of A/B or the downstream resolution of low versus high KIDX namespaces.
