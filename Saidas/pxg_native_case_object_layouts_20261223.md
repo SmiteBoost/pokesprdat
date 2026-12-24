@@ -138,3 +138,5 @@ A conservative post-filter of the full-file candidates (record inside segment, b
 ### Helper 0x28B8B0 — confirmed type-erased holder destruction
 
 The function is 17 bytes (`0x28B8B0..0x28B8C1`): `test rcx,rcx`; `je return`; `mov rax,[rcx]`; `jmp [rax+8]`; `ret`. It is a generic virtual-destructor dispatcher for the old holder pointer. Both A4 Animation and case-117 ThingAnimationTypes parser branches install the new holder and pass the previous pointer to this helper. This confirms replacement semantics and validates capturing only the current holder pointer from the ThingType field.
+
+A second independent check against the committed parser-capture attempt-2 input windows found 20 raw 0x0075 byte-pair hits and 16 structurally bounded candidates. All 16 decode as count 0, trailing U16 4, bool byte 4, repeated twice for Item ThingType IDs 147-154. Since the parser normalizes this bool to 0/1, raw flag 4 is incompatible with the native case-117 payload. These are additional false positives, not valid ThingAnimationTypes records.
