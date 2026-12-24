@@ -231,3 +231,18 @@ The direct callees already present in the same artifact clarify the stream recor
 
 The observed record is consequently consistent with: two encoded U16 dimensions, one encoded U32 compressed-byte length, then that many compressed bytes; zlib-compatible inflate expands the payload into a width-by-height, four-byte-per-pixel buffer. This is strong sprite-image-loader evidence. It still does not identify which on-disk container supplies the stream, prove the record is a KDAT object rather than a SPR resource, or establish how low KIDX values map to these records.
 
+
+
+### Cross-check against the already recovered 45-shard SPR corpus
+
+This stream layout can now be tied to the actual SPR corpus rather than left as a generic image-loader hypothesis:
+
+- The repository has all 45 decrypted outer SPR shards, with 294,858 parent records. The full report audit records 294,858/294,858 successful ZLIB decompressions and 294,858/294,858 decoded sizes equal to `width * height * 4`.
+- The existing 500-entry native sprite capture report records 500 successful decompressions, zero errors, and four-byte-aligned output sizes.
+- The first four native captures have IDs 145360–145363 and compressed sizes 469, 1666, 2940, and 2725 bytes. The shard-13 KIDX-to-SPR mapping independently identifies the same four records (ordinals 2097–2100), with matching dimensions 17x19, 38x44, 52x68, and 54x71. Their expected RGBA output lengths are exactly 1292, 6688, 14144, and 15336 bytes, matching the native capture report.
+- The trace-v3 audit independently states that those first four native captures are byte-exact against shard-13 records 2097–2100 and that the first four parser-origin trace calls have the same ordered compressed lengths.
+
+This closes the identity of the fallback's compressed record format: it is the outer SPR parent-image record shape (encoded dimensions, encoded compressed length, compressed bytes, ZLIB RGBA output), not a KDAT FF FF object-group record. The fallback therefore represents the native SPR-image load path. It still does not by itself prove the low-KIDX object-namespace behavior; that requires tracing the cache population/lookup paths in `0x29D2F0` and the KDAT object registration path.
+
+Supporting reports: `Saidas/pxg_spr_full_validation_20261222.md`, `Saidas/pxg_sprite_correlate/decompression_report.json`, `Saidas/pxg_trace_v3_sprite_parser_call_audit_20261222.md`, and `Saidas/pxg_kidx_shard13_analysis/kidx_to_spr.csv`.
+
