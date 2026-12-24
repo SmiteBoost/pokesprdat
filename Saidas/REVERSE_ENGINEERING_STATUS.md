@@ -1,3 +1,23 @@
+## Verified partial native ThingType-to-physical-sprite bridge (2026-12-24)
+
+Workflow #235 completed successfully after the partial-snapshot JSONL self-test correction. Its partial getter snapshot yielded 6,911 complete ordinary Item ThingType vectors and 18,704 ordered KIDX/A/B references. The native-to-KDAT-group crosswalk classified 491 as `EXACT_SINGLE_GROUP_MATCH`, 234 as `AMBIGUOUS_SINGLE_GROUP_MATCH`, and 6,186 as `NO_EXACT_MATCH`; no native rows were skipped as incomplete or invalid.
+
+A new strict audit, `pxg_audit_partial_crosswalk_to_physical_sprites.py`, joins only unique exact matches into the corrected physical KDAT export using `object_index + kdat_record_index + (group_marker_absolute + 9)`. It then re-compares every ordered KIDX/A/B tuple against the physical reference rows before emitting native sprite IDs.
+
+Verified result:
+- 258 Item ThingTypes joined to physical KDAT groups.
+- 2,365 ordered reference rows passed exact tuple comparison; zero mismatches.
+- These rows identify 1,397 distinct native sprite IDs.
+- 233 additional exact manifest matches were absent from the corrected physical export and remain unresolved.
+- Ambiguous and no-exact-match rows are excluded; no speculative mapping is emitted.
+
+Report: `Saidas/pxg_partial_thingtype_physical_sprite_audit_20261224.md`.
+The generator is included in the Python syntax workflow with a positive mapping and deliberate A/B-mismatch rejection self-test. Workflow now also publishes `pxg-partial-thingtype-physical-sprite-crosswalk`.
+
+This is a verified ThingType-reference-to-native-sprite-ID subset, not yet a final SPR/DAT: pixel/crop reconstruction, DAT attributes, animation metadata, remaining ThingTypes, and Creature/Effect/Missile categories remain outstanding. The separate candidate Item-ID comparison still had zero equality matches across 410 comparisons, so native ThingType IDs must not be copied from candidate KDAT/legacy ID fields.
+
+---
+
 ## Partial ThingType frame snapshot audit (2026-12-24)
 
 Independently audited committed raw snapshot `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl` (blob SHA `a655eb158aa8bae803fed9b7fcb9a086823893ba`). It contains 90 valid JSONL records and batches 0–53: 54 complete batches × 128 = 6,912 captured object bodies out of 89,055 selected unique objects (7.76%). These bodies represent 7,014 category/ID slots: Item 0–7,010 plus Creature/Effect/Missile ID 0. One shared placeholder body maps to 103 slots (Item 0–99 and the three non-Item category-zero slots); the other 6,911 bodies map one-to-one.
