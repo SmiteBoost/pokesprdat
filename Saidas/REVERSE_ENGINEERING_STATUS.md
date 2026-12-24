@@ -2836,3 +2836,19 @@ Keep the capture terminal running. As soon as the login screen is visible, open 
 New-Item -ItemType File -Path Saidas\pxg_login_visible.marker -Force
 ```
 This gives an approximate login transition timestamp (polling resolution 250 ms). The client should remain open until the capture ends. Use a fresh output file for every run.
+
+## Login transition capture — revised interpretation (2026-12-24)
+
+The user clarified the observed runtime behavior: ThingType parser calls stop when the login screen appears. Therefore, the purpose of the manual login marker is **not** to search for parser calls after login or to classify a long post-login interval. It is to timestamp the visible login transition and compare it against the final parser activity.
+
+For the next capture:
+- Start PXG suspended under Frida so startup parsing is observed from the beginning.
+- Create the marker file manually as soon as the login screen becomes visible.
+- Identify the final `thingtype_parser_enter`, matching `thingtype_parser_leave` and `thingtype_vector_insert`, and compare their hook timestamps with the marker timestamp.
+- Check whether the final parser call completed and whether its vector insertion was recorded. Distinguish a genuine final completed call from a capture cut-off or event-cap truncation.
+- Check whether any parser events occur after the marker, but treat zero post-marker events as a consistency check, not the main objective.
+
+The marker is written by the host polling loop at 250 ms intervals, so its timestamp has up to approximately 250 ms of observation delay. It does not instrument the login UI itself. The user's observation that parser activity stops at login is a working runtime observation to test against the capture, not yet a conclusion about whether every required ThingType or category was fully loaded.
+
+The earlier five-minute idle capture cannot establish the login boundary because it did not include a login marker. Its 2,492 completed calls remain valid observations, but must not be interpreted as the final startup parser count.
+
