@@ -36,6 +36,7 @@ The probe hooks getter RVA `0x285070` and reads the four manager vectors:
 
 It deduplicates object pointers while retaining every category/ID slot that references each pointer. For each unique object it also captures the first `0xC8` bytes, which include inline fields and the complete vector header. The previous attempt-4 inventory baseline is 89,157 slots, 89,055 unique pointers and 89,054 ordinary ThingTypes (Item 70,401 slots; Creature 11,421; Effect 6,544; Missile 791). These are comparison values, not hard-coded assumptions; the new capture's own four-vector inventory is authoritative. For each unique object it reads:
 
+- raw first `0xC8` bytes of the inline ThingType object
 - frame width/height bytes at `+0x4C` and `+0x50`;
 - layers at `+0x70`;
 - pattern X/Y/Z at `+0x74`, `+0x78`, `+0x7C`;
