@@ -87,6 +87,7 @@ A partial SPR is not a complete output. The final DAT must reference the reindex
 - [Native getThingTypes registration evidence](../Saidas/pxg_getthingtypes_native_registration_audit_20261223.md)
 - [Native PE loader/xref scanner](../pxg_scan_native_pe_loader_xrefs.py)
 - [Native KIDX namespace-bound constant scan](../Saidas/pxg_native_kidx_namespace_constant_scan_20261223.md)
+- [Native KIDX scan binary-version limitation and exact updated-EXE command](../Saidas/pxg_native_kidx_constant_scan_binary_limit_20261223.md)
 
 The Frida probe hooks parser RVA `0x28ECD0`. RCX/EDX/R8B/R9 meanings and InputMessage cursor offsets are statically verified. Attempt-2 runtime capture now correlates all 4,687 parser calls to the decrypted KDAT stream at `cursor + 8`; 2,336 calls have strict KIDX-segment-to-Item-ID mappings. Remaining partial/uncovered intervals are still unresolved.
 
