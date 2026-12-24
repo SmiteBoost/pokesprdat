@@ -69,11 +69,11 @@ Both fields use exactly the integer range **0–31** in this manifest. This is c
 
 ## Native consumer follow-up (2026-12-24)
 
-The native ThingType consumer now shows how A/B affect the actual RGBA composition. It passes the pair to `0x23E870`, which combines them with the destination origin and source/destination dimensions to calculate a clipped copy rectangle. For nonnegative values, A reduces the remaining destination width and B reduces the remaining destination height; negative values shift the start to clip the opposite edge. The routine then copies/composites RGBA pixels using the adjusted coordinates.
+The native ThingType consumer resolves the high-level convention: A/B are signed pixel-space destination offsets. It passes the pair to `0x23E870), which computes destination start `(max(A,0), max(B,0))` and source start `(max(-A,0), max(-B,0))` (plus the caller's source origin), then clips the copy rectangle to source and destination bounds. Positive A/B move the parent image right/down; negative values skip leading source pixels and start at destination zero. The ThingType consumer passes source origin `(0,0)` and blend mode 4.
 
-Therefore A/B are pixel-space per-reference clipping/offset inputs. They are not direct source crop-origin coordinates, normalized coordinates, or fixed properties of KIDX. The values can vary per phase/pattern because they affect how each reference is clipped during composition.
+Thus A is X offset and B is Y offset, in pixels. They are not source crop origins, normalized coordinates, or fixed properties of KIDX. Their per-phase variation is consistent with per-reference placement. The current KDAT multi-reference rows have values 0..31, so the observed data uses nonnegative offsets.
 
-The full 77,931-entry multi-reference manifest joins to the all-shard KIDX parent map. A naive `A < parent_width` / `B < parent_height` check fails for 1,062 X and 895 Y entries; that test was based on the now-rejected source-crop-origin hypothesis and must not be used as a validity test. The exact high-level convention (trim margin, anchor, or another frame-local offset) remains open; reproduce the native clipping arithmetic rather than assigning a semantic label prematurely.
+The full 77,931-entry multi-reference manifest joins to the all-shard KIDX parent map. The old `A < parent_width` / `B < parent_height` check is not a validity test: those values are destination offsets and the native blitter clips the placed parent to the frame canvas. Exact blend-mode-4 pixel arithmetic still needs to be reproduced for byte-identical output.
 
 
 ## Reproducible artifacts
