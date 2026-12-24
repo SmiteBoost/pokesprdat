@@ -1000,7 +1000,7 @@ def write_thingtype_vector_field_xrefs(
     output_dir: Path, rows: list[dict[str, Any]]
 ) -> None:
     (output_dir / "thingtype_vector_field_xrefs.json").write_text(
-        json.dumps(rows, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(rows, indent=2) + "\n", encoding="utf-8"
     )
     write_csv(output_dir / "thingtype_vector_field_xrefs.csv", rows)
 
