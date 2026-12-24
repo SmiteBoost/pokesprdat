@@ -294,7 +294,7 @@ The ThingType parser body `0x28ECD0..0x2921AD` writes the two fields used to siz
 
 Therefore the native composition target is sized from the ThingType's two U8 frame dimensions, not from the outer SPR parent dimensions. The exact scale constant loaded at `0x28DC7A` remains to be read from PE data, but the parser source fields and their widths are proven.
 
-Combined with the A/B trace, the per-reference operation is now: resolve the parent image, apply the A/B pixel-space clipping/offset arithmetic, and composite the valid intersection into the ThingType-sized RGBA frame buffer. Caller-provided destination/clip coordinates and group ordering still need to be traced before implementing every multi-tile/pattern case.
+Combined with the A/B trace, the per-reference operation is now: resolve the parent image, apply the A/B pixel-space clipping/offset arithmetic, and composite the valid intersection into the ThingType-sized RGBA frame buffer. The ThingType caller's source origin `(0,0)` and no-extra-clip sentinel are now known; group ordering and frame ownership still need to be traced before implementing every multi-tile/pattern case.
 
 
 
