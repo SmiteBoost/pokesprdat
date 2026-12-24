@@ -9,7 +9,7 @@ import argparse, json, struct
 from pathlib import Path
 from typing import Any
 from capstone import Cs, CS_ARCH_X86, CS_MODE_64
-from capstone.x86 import X86_OP_MEM, X86_REG_RIP
+from capstone.x86 import X86_OP_IMM, X86_OP_MEM, X86_REG_RIP
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_IMAGE = ROOT / "pxgme.exe"
@@ -131,7 +131,7 @@ def parse_pe(path: Path) -> dict[str, Any]:
                     for sym in iat_symbols:
                         if target==int(sym["iat_rva"],16):
                             iat_xrefs.append({"callback_rva":callback["rva"],"instruction":row,"symbol":sym})
-                elif operand.type==1 and insn.mnemonic=="call":
+                elif operand.type==X86_OP_IMM and insn.mnemonic=="call":
                     target=operand.imm-image_base
                     tls_direct_calls.append({"callback_rva":callback["rva"],"target_rva":"0x%X"%target})
         tls_disassembly.append({"callback_rva":callback["rva"],"instructions":ins})
