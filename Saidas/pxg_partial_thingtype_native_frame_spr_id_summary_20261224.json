@@ -1,57 +1,148 @@
 {
-  "status": "PASS",
-  "source_artifact": "pxg-redemption-1098-native-frame-sprites",
-  "source_artifact_id": 17788841733,
-  "source_workflow_run_id": 51635556444,
-  "source_spr_sha256": "903d856b24d6e868ff4be033db21eefaeff74e84465acdfccf01b1288ff97061",
+  "status": "CROSSWALK_PASS_DAT_WRITER_VALIDATION_PENDING",
+  "source_workflow_run_id": 51656423735,
+  "source_native_frame_artifact": "pxg-redemption-1098-native-frame-sprites",
+  "source_native_frame_artifact_id": 17796604545,
+  "source_physical_kdat_artifact": "pxg-redemption-1098-partial-spr",
+  "source_physical_kdat_artifact_id": 17797451530,
+  "source_spr_sha256": "810e26e5137000b650d8adf231cb295ca0b381a448068844e0e688ef8ed34eea",
   "source_spr_signature": "0x57BBD603",
-  "source_spr_sprite_count": 55258,
-  "native_thingtypes_verified": 258,
-  "verified_reference_rows": 2365,
-  "unique_kdat_groups": 256,
-  "unique_native_parent_sprite_ids": 1397,
-  "unique_output_sprite_ids": 2357,
-  "unique_output_sprite_ids_nonblank": 2338,
-  "unique_output_sprite_ids_blank": 19,
-  "exact_matches_missing_from_physical_export": 233,
-  "physical_reference_tuple_mismatches": 0,
-  "spr_map_reference_mismatches": 0,
-  "shared_groups_by_thingtype": {
-    "994": [
-      4722,
-      4734
-    ],
-    "1004": [
-      4721,
-      4733
-    ]
-  },
-  "blank_output_sprite_ids": [
-    29662,
-    29663,
-    35927,
-    35928,
-    35929,
-    35935,
-    35936,
-    35938,
-    36739,
-    36740,
-    36741,
-    36742,
-    36743,
-    37265,
-    37266,
-    37267,
-    37268,
-    37269,
-    37270
+  "source_spr_sprite_count": 33347,
+  "source_spr_nonblank_count": 33346,
+  "source_spr_blank_count": 1,
+  "native_candidate_rows": 6911,
+  "native_reference_rows": 18704,
+  "physical_kdat_group_rows": 21194,
+  "physical_kdat_reference_rows": 55258,
+  "native_frame_spr_map_rows": 55258,
+  "exact_vector_match_thingtypes": 1696,
+  "native_thingtypes_verified": 1323,
+  "ambiguous_thingtypes": 371,
+  "single_vector_metadata_mismatches": 2,
+  "metadata_mismatch_thingtypes": [
+    1491,
+    1495
   ],
-  "interpretation_limits": [
-    "Only 258 Item ThingTypes with unique exact KDAT group matches and physical-export rows are included.",
-    "Two KDAT groups are shared by two ThingTypes each; their output SPR IDs are intentionally reused.",
-    "19 unique output SPR IDs in this subset have zero offsets in the SPR file; they are blank records, not parse errors, and require runtime/visual review.",
-    "The SPR is a partial native A/B-composed frame bank, not a complete ThingType-to-DAT mapping or final client-ready asset pair.",
-    "Pixel details listed as unverified by the source SPR report (partial-alpha float rounding and exact channel order) remain open."
+  "metadata_mismatch_group_id": 20740,
+  "no_exact_vector_match_thingtypes": 5215,
+  "verified_reference_rows": 3657,
+  "unique_kdat_groups": 1279,
+  "shared_group_count": 41,
+  "shared_group_extra_thingtype_assignments": 44,
+  "unique_native_parent_sprite_ids": 2333,
+  "unique_output_sprite_ids": 2563,
+  "unique_output_sprite_ids_nonblank": 2562,
+  "unique_output_sprite_ids_blank": 1,
+  "blank_output_sprite_ids": [
+    1854
+  ],
+  "physical_reference_tuple_mismatches": 0,
+  "native_reference_csv_mismatches": 0,
+  "native_frame_spr_map_mismatches": 0,
+  "coordinate_mismatches": 0,
+  "output_sprite_id_range_errors": 0,
+  "legacy_exact_manifest_matches": 491,
+  "legacy_exact_matches_missing_from_physical_export": 233,
+  "legacy_physical_overlap_preserved": 258,
+  "newly_verified_beyond_legacy_physical_subset": 1065,
+  "field_permutation_audit": {
+    "permutations_tested": 120,
+    "unique_best_mapping": true,
+    "best_unique_matches": 1323,
+    "second_best_unique_matches": 1315,
+    "native_to_physical_mapping": {
+      "layers": "pattern_x",
+      "pattern_x": "pattern_y",
+      "pattern_y": "pattern_z",
+      "pattern_z": "animation_phases",
+      "animation_phases": "layers"
+    }
+  },
+  "native_to_dat_field_mapping": {
+    "dat_layers": "native.animation_phases",
+    "dat_pattern_x": "native.layers",
+    "dat_pattern_y": "native.pattern_x",
+    "dat_pattern_z": "native.pattern_y",
+    "dat_phases": "native.pattern_z"
+  },
+  "dat_phase_count_distribution": {
+    "1": 1113,
+    "2": 17,
+    "3": 6,
+    "4": 87,
+    "5": 10,
+    "6": 16,
+    "7": 1,
+    "8": 1,
+    "9": 4,
+    "10": 2,
+    "12": 1,
+    "13": 3,
+    "14": 47,
+    "15": 3,
+    "16": 4,
+    "20": 2,
+    "25": 1,
+    "27": 1,
+    "28": 1,
+    "29": 1,
+    "30": 1,
+    "52": 1
+  },
+  "dat_layer_count_distribution": {
+    "1": 1315,
+    "2": 8
+  },
+  "a4_tail_groups": 87,
+  "a4_tail_thingtype_assignments": 93,
+  "a4_tail_mode_counts": {
+    "0": 67,
+    "1": 26
+  },
+  "a4_tail_bool_counts": {
+    "1": 93
+  },
+  "thingtype_animation_offset_u32_counts": {
+    "0": 1321,
+    "16777215": 2
+  },
+  "valid_nonzero_animation_offsets": 0,
+  "partial_static_dat_input": {
+    "item_id_min": 100,
+    "item_id_max": 7010,
+    "item_records": 6911,
+    "mapped_item_thingtypes": 1323,
+    "placeholder_item_records": 5588,
+    "phase_zero_sprite_references": 1928,
+    "unique_phase_zero_output_sprite_ids": 1534,
+    "blank_phase_zero_references": 20,
+    "multiphase_thingtypes_rendered_static": 210,
+    "recognized_attributes_unique_groups": 3385,
+    "recognized_attribute_assignments_by_thingtype": 3489,
+    "unique_group_attribute_parse_status": {
+      "end_of_gap": 395,
+      "unknown_pxg_tag_or_attribute": 826,
+      "ff_ff_extension_or_nested_group": 54,
+      "odd_trailing_byte": 4,
+      "no_recognized_standard_attributes": 70
+    },
+    "serialized_attribute_id_policy": "raw_serialized_id preserved except raw 16 -> 253; thing_attr_id is internal enum ID and is not written"
+  },
+  "ci": {
+    "commit": "c843e485323eba02e19bb3b01bdb34966395fe17",
+    "build_workflow_run_id": 51658309014,
+    "build_workflow_status": "in_progress",
+    "python_syntax_workflow_run_id": 51658309043,
+    "python_syntax_workflow_status": "in_progress",
+    "expected_static_dat_artifact": "pxg-partial-thingtype-static-dat"
+  },
+  "limitations": [
+    "Partial Item-only crosswalk and static DAT, not a complete PXG DAT.",
+    "371 ambiguous and two metadata-mismatch ThingTypes remain unmapped.",
+    "5,588 Item IDs are placeholders.",
+    "Only phase zero is emitted; Animator conversion is deliberately omitted.",
+    "Opaque PXG extension tails and unrecognized attributes are not serialized.",
+    "Creature, Effect, and Missile categories are not included.",
+    "Redemption 10.98 runtime validation remains outstanding."
   ]
 }
