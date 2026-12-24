@@ -29,13 +29,14 @@ DEFAULT_EXE = Path(
 HOOK_RVA = 0x28ECD0
 
 
-def build_agent(max_events: int, dump_bytes: int, capture_vector_insertions: bool, max_vector_events: int) -> str:
+def build_agent(max_events: int, dump_bytes: int, capture_vector_insertions: bool, max_vector_events: int, capture_frame_references: bool) -> str:
     return r"""
 'use strict';
 
 const MAX_EVENTS = __MAX_EVENTS__;
 const DUMP_BYTES = __DUMP_BYTES__;
 const CAPTURE_VECTOR_INSERTIONS = __CAPTURE_VECTOR_INSERTIONS__;
+const CAPTURE_FRAME_REFERENCES = __CAPTURE_FRAME_REFERENCES__;
 const MAX_VECTOR_EVENTS = __MAX_VECTOR_EVENTS__;
 const HOOK_RVA = ptr('0x28ecd0');
 const VECTOR_INSERT_AFTER_STORE_RVA = ptr('0x28acf9');
@@ -78,6 +79,75 @@ function safeReadU32(address, offset) {
 
 function safeReadPointer(address, offset) {
     try { return address.add(offset).readPointer(); } catch (e) { return null; }
+}
+
+function inspectFrameReferences(objectPointer) {
+    const result = {
+        vector_begin: null,
+        vector_end: null,
+        vector_capacity_end: null,
+        vector_byte_length: null,
+        record_count: null,
+        expected_reference_count: null,
+        pattern_x: safeReadU8(objectPointer, 0x70),
+        pattern_y: safeReadU8(objectPointer, 0x74),
+        pattern_z: safeReadU8(objectPointer, 0x78),
+        layers: safeReadU8(objectPointer, 0x7c),
+        animation_phases: safeReadU8(objectPointer, 0x80),
+        record_count_matches_pattern_product: null,
+        records_truncated: false,
+        records: [],
+        error: null
+    };
+    try {
+        const begin = safeReadPointer(objectPointer, 0xb0);
+        const end = safeReadPointer(objectPointer, 0xb8);
+        const capacityEnd = safeReadPointer(objectPointer, 0xc0);
+        result.vector_begin = begin === null ? null : begin.toString();
+        result.vector_end = end === null ? null : end.toString();
+        result.vector_capacity_end = capacityEnd === null ? null : capacityEnd.toString();
+        if (begin === null || end === null || begin.isNull() || end.isNull()) {
+            if (begin !== null && end !== null && begin.isNull() && end.isNull()) {
+                result.vector_byte_length = 0;
+                result.record_count = 0;
+                result.expected_reference_count = 0;
+            } else {
+                result.error = 'null or unreadable frame-reference vector';
+            }
+            return result;
+        }
+        const byteLength = end.sub(begin).toInt32();
+        result.vector_byte_length = byteLength;
+        if (byteLength < 0 || byteLength % 12 !== 0) {
+            result.error = 'invalid frame-reference vector byte length';
+            return result;
+        }
+        const total = byteLength / 12;
+        result.record_count = total;
+        const counts = [
+            result.pattern_x, result.pattern_y, result.pattern_z,
+            result.layers, result.animation_phases
+        ];
+        if (counts.every(value => value !== null)) {
+            result.expected_reference_count = counts.reduce((value, item) => value * item, 1);
+            result.record_count_matches_pattern_product =
+                result.expected_reference_count === total;
+        }
+        const limit = Math.min(total, 4096);
+        result.records_truncated = total > limit;
+        for (let i = 0; i < limit; i++) {
+            const record = begin.add(i * 12);
+            result.records.push({
+                kidx: record.readU32(),
+                a: record.add(4).readU32(),
+                b: record.add(8).readU32()
+            });
+        }
+        return result;
+    } catch (e) {
+        result.error = e.message || String(e);
+        return result;
+    }
 }
 
 function inspectInputMessage(wrapper, dumpBytes) {
@@ -257,6 +327,8 @@ if (mod === null) {
                 frame_width_u8: frameWidth,
                 frame_height_u8: frameHeight,
                 frame_dimensions_hex: frameDimensionsHex,
+                frame_reference_vector: CAPTURE_FRAME_REFERENCES
+                    ? inspectFrameReferences(this.thingTypePointer) : null,
                 category_matches_argument: categoryField === this.thingTypeCategory,
                 id_matches_argument: idField === this.thingTypeId,
                 object_memory_after_hex: objectMemoryAfter,
@@ -345,6 +417,8 @@ if (mod === null) {
         "__CAPTURE_VECTOR_INSERTIONS__", "true" if capture_vector_insertions else "false"
     ).replace(
         "__MAX_VECTOR_EVENTS__", str(max_vector_events)
+    ).replace(
+        "__CAPTURE_FRAME_REFERENCES__", "true" if capture_frame_references else "false"
     )
 
 
@@ -397,6 +471,8 @@ def main() -> int:
     parser.add_argument("--dump-bytes", type=lambda x: int(x, 0), default=0x80)
     parser.add_argument("--capture-vector-insertions", action="store_true",
                         help="also capture the verified post-store hook at RVA 0x28ACF9")
+    parser.add_argument("--capture-frame-references", action="store_true",
+                        help="capture each parsed ThingType's native 12-byte KIDX/A/B vector")
     parser.add_argument("--max-vector-events", type=int, default=10000)
     parser.add_argument("--output", type=Path,
                         default=Path("Saidas/pxg_thingtype_runtime_capture.jsonl"))
@@ -476,7 +552,8 @@ def main() -> int:
         session = device.attach(pid)
         script = session.create_script(build_agent(
             args.max_events, args.dump_bytes,
-            args.capture_vector_insertions, args.max_vector_events
+            args.capture_vector_insertions, args.max_vector_events,
+            args.capture_frame_references
         ))
         script.on("message", on_message)
         capture_started = time.monotonic()
