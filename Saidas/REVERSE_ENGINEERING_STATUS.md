@@ -1,3 +1,11 @@
+## Candidate sprite reachability audit added (2026-12-23)
+
+Added `pxg_audit_low_kidx_candidate_sprite_reachability.py`. It joins the low-KIDX object graph to the existing high-KIDX sprite-reference manifest, starting from the 91 KDAT objects with strict Item-ID ranges. It emits a cycle-safe object reachability closure and candidate sprite-reference rows, preserving root Item IDs and minimum low-KIDX depth. This is explicitly exploratory: transitive reachability does not prove native recursive expansion, A/B semantics, or final DAT frame-group order.
+
+CI now compiles the tool, runs its synthetic cycle/reachability self-test, builds the candidate join after the low-KIDX graph, and uploads a separate artifact. See `Saidas/pxg_low_kidx_candidate_sprite_reachability_20261223.md`. Do not promote these rows to production SPR/DAT until the native low-KIDX consumer is traced.
+
+---
+
 ## New structural finding — low and high KIDX namespaces in parser groups (2026-12-23)
 
 Report: `Saidas/pxg_parser_group_kidx_namespace_audit_20261223.md`.
