@@ -315,3 +315,11 @@ It then scales the result back to 8-bit channels and uses `cvttss2si` (truncate)
 
 This is high-confidence from the arithmetic in `0x23EF28..0x23F019`, but exact byte-channel ordering, constant bit patterns, and any edge-case behavior at zero alpha still need a byte-level comparison against a native `0x23E870` output capture before claiming byte-identical replication.
 
+
+
+### Embedded zlib version strings and resource-path scan
+
+The follow-up PE string scan (scanner commit `86c39ae527d96d5cebee0db3320b2230f67665c8`, workflow run `51614185443`, artifact `17780900119`) finds embedded `1.3.1` version strings and the explicit strings `deflate 1.3.1 Copyright 1995-2024 Jean-loup Gailly and Mark Adler` and `inflate 1.3.1 Copyright 1995-2024 Mark Adler` in the 64-bit client. This identifies the bundled zlib code as 1.3.1 with high confidence. The exact version string pointer passed by the initializer at RVA `0x10E4000` has not yet been matched to one of the extracted string entries.
+
+The same scan did not find literal `things.spr` or `things0.spr` strings in the 64-bit executable. The fallback's stream record is still byte-shape-compatible with the recovered outer SPR records, but the actual stream/file path may be assembled or selected by the resource manager and remains unresolved.
+
