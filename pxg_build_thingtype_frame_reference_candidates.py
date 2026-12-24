@@ -31,6 +31,7 @@ def load_capture(path: Path) -> tuple[dict[str, Any], dict[str, dict[str, Any]],
     complete_events: list[dict[str, Any]] = []
     started_events: list[dict[str, Any]] = []
     batch_count = 0
+    batch_indices: list[int] = []
 
     with path.open("r", encoding="utf-8") as handle:
         for line_no, line in enumerate(handle, 1):
@@ -47,6 +48,7 @@ def load_capture(path: Path) -> tuple[dict[str, Any], dict[str, dict[str, Any]],
                 started_events.append(event)
             elif kind == "thingtype_frame_reference_batch":
                 batch_count += 1
+                batch_indices.append(int(event.get("batch_index", -1)))
                 for item in event.get("objects", []):
                     pointer = normalize_pointer(item.get("object_pointer", ""))
                     if pointer in snapshots:
@@ -68,6 +70,13 @@ def load_capture(path: Path) -> tuple[dict[str, Any], dict[str, dict[str, Any]],
         ),
     )
     complete = complete_events[-1]
+    expected_batches = int(complete.get("batch_count", -1))
+    if batch_indices != list(range(expected_batches)):
+        raise ValueError("frame snapshot batch indices are incomplete or out of order")
+    if batch_count != expected_batches:
+        raise ValueError("frame snapshot batch count mismatch")
+    if int(complete.get("captured_object_count", -1)) != len(snapshots):
+        raise ValueError("captured object count does not match snapshot rows")
     complete["observed_batch_count"] = batch_count
     return inventory, snapshots, complete
 
@@ -193,7 +202,7 @@ def build_candidate_rows(
             })
 
     summary = {
-        "ordinary_inventory_rows": sum(category_counts.values()) + len(missing_pointers),
+        "ordinary_inventory_rows": sum(category_counts.values()),
         "candidate_rows_emitted": len(candidates),
         "complete_candidate_rows": sum(category_complete.values()),
         "missing_snapshot_pointer_count": len(missing_pointers),
@@ -288,8 +297,15 @@ def main() -> int:
     candidates, references, candidate_summary = build_candidate_rows(
         inventory_rows, snapshots
     )
+    pointer_inventory_matches = (
+        len(snapshots) == inventory_summary["unique_object_pointers"]
+        and int(complete.get("unique_object_count", -1)) == inventory_summary["unique_object_pointers"]
+        and int(complete.get("slot_count", -1)) == inventory_summary["category_total_slots"]
+    )
 
     snapshot_complete = (
+        pointer_inventory_matches
+        and
         int(complete.get("omitted_object_count", -1)) == 0
         and int(complete.get("read_error_count", -1)) == 0
         and int(complete.get("truncated_vector_count", -1)) == 0
@@ -330,6 +346,7 @@ def main() -> int:
     inventory_summary["frame_reference_snapshot"] = {
         "status": status,
         "snapshot_complete_event": complete,
+        "pointer_inventory_matches": pointer_inventory_matches,
         **candidate_summary,
     }
     inventory_summary_path.write_text(
@@ -340,6 +357,7 @@ def main() -> int:
         "input": str(args.input.resolve()),
         "output_dir": str(output_dir),
         "snapshot_complete_event": complete,
+        "pointer_inventory_matches": pointer_inventory_matches,
         "inventory": {
             "category_total_slots": inventory_summary["category_total_slots"],
             "unique_object_pointers": inventory_summary["unique_object_pointers"],
