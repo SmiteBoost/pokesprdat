@@ -2757,3 +2757,13 @@ Important timing distinction: the capture script starts cleanup only after its c
 Probe instrumentation update: commit `d902c581cd36aaa9dacad322b35da137d4585738` adds a monotonic `capture_elapsed_seconds` value to received events and writes an explicit `cleanup_start` JSONL record with the stop reason and event counts before attempting Frida unload/detach. The existing `capture_end` record remains after the bounded cleanup wait. This gives the next capture a timestamped boundary between data collection and cleanup, without changing game memory or the hook addresses.
 
 Next test should use a fresh output file and a capture duration long enough to continue past the login screen (for example, 90 seconds), with PXG launched under the same `--spawn` workflow. Compare the login-screen time against the event elapsed values and the `cleanup_start` record. Do not use the cleanup warning itself as a login-screen detector. Preserve the 30-second smoke capture unchanged. Before running, ensure no previous capture process is still active.
+
+
+## JSONL cleanup marker newline correction (2026-12-24)
+
+Reviewing the latest runtime probe after the 627-event smoke capture exposed a serialization defect in the new `cleanup_start` record: its writer appended a literal backslash-n sequence instead of an actual newline. That could concatenate `cleanup_start` and `capture_end` into one invalid JSONL line, even though the captured ThingType events before cleanup remained individually written and valid.
+
+Fixed the writer to append a real newline. This is a log-format correction only; it does not change hook addresses, capture duration, parser behavior, or PXG runtime behavior. The next smoke capture should be checked for independently parseable `cleanup_start` and `capture_end` records.
+
+Code commit: `0f86077f8d7d218168308cf6e34202c57e57762b` — `fix: write cleanup start as valid JSONL`.
+
