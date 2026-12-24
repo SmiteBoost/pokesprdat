@@ -1,3 +1,18 @@
+## Next required runtime capture — updated Item range with nonzero-mode diagnostic bytes
+
+The current updated-executable trace covers Item IDs 100–6,062 and stops near cursor 256,025 (about 4.5% of the 5.7 MB input). The updated probe now records a diagnostic `data_ptr + cursor` window when InputMessage mode is nonzero. This window is not authoritative until it matches the decrypted KDAT at a stable source offset and maps to exactly one validated physical segment.
+
+The next targeted capture should extend beyond candidate NewServerIds 6,080 and 7,477–8,062. The previous rate was about 19.9 parser calls/second, so 450 seconds should capture roughly 8,900 Item IDs if the load continues at that rate. It is not expected to reach Creature/Effect/Missile; the static loader parses the Item vector first.
+
+Run from the repository root with PXG closed:
+
+```powershell
+py pxg_capture_thingtype_runtime.py --spawn --duration 450 --max-events 10000 --dump-bytes 0x100 --output Saidas/pxg_thingtype_parser_kdat_join_attempt3.jsonl
+py pxg_analyze_thingtype_parser_capture.py --input Saidas/pxg_thingtype_parser_kdat_join_attempt3.jsonl --kdat Saidas/pxg_kdat_decrypted/things.kdat --segments Saidas/pxg_kdat_object_segments.csv --output-dir Saidas/pxg_thingtype_parser_kdat_join_attempt3_analysis_decrypted
+```
+
+Do not overwrite attempts 1 or 2. Commit the raw JSONL and the analyzer's `parser_capture_summary.json` / `parser_thingtype_candidates.csv`. The analyzer's default KDAT is the decrypted file, but the command passes it explicitly to prevent accidentally searching the encrypted `assets/things/things.kdat` container.
+
 ## New structural finding — ThingType groups use low and high KIDX namespaces (2026-12-23)
 
 Read `Saidas/pxg_parser_group_kidx_namespace_audit_20261223.md` and tool `pxg_audit_parser_group_kidx_namespaces.py`.
