@@ -1217,6 +1217,50 @@ def write_thingtype_kidx_fallback_outputs(
             + len(bytes.fromhex(nested_instructions[-1]["bytes"]))
             if nested_instructions else nested_fn[0]
         )
+        nested_targets: dict[int, list[int]] = {}
+        for insn in nested_instructions:
+            if insn["mnemonic"] != "call":
+                continue
+            operand = insn["operands"].strip().split(",", 1)[0]
+            if not operand.startswith("0x"):
+                continue
+            target_va = int(operand, 16)
+            if image.image_base <= target_va < image.image_base + 0x100000000:
+                nested_targets.setdefault(target_va - image.image_base, []).append(
+                    int(insn["rva"])
+                )
+        nested_direct_callees = []
+        for callee_rva, call_sites in sorted(nested_targets.items()):
+            callee_fn = locate_function(callee_rva, functions)
+            if callee_fn is None:
+                nested_direct_callees.append({
+                    "target_rva": callee_rva,
+                    "call_sites": call_sites,
+                    "function_found": False,
+                    "instructions": [],
+                })
+                continue
+            callee_instructions = disassemble_function(
+                image, callee_fn[0], callee_fn[1], max_bytes=0x100000
+            )
+            callee_end = (
+                int(callee_instructions[-1]["rva"])
+                + len(bytes.fromhex(callee_instructions[-1]["bytes"]))
+                if callee_instructions else callee_fn[0]
+            )
+            nested_direct_callees.append({
+                "target_rva": callee_rva,
+                "target_is_function_entry": callee_rva == callee_fn[0],
+                "function_start_rva": callee_fn[0],
+                "function_end_rva": callee_fn[1],
+                "function_size": callee_fn[1] - callee_fn[0],
+                "call_sites": call_sites,
+                "decoded_bytes": max(
+                    0, min(callee_fn[1] - callee_fn[0], callee_end - callee_fn[0])
+                ),
+                "truncated": callee_end - callee_fn[0] < callee_fn[1] - callee_fn[0],
+                "instructions": callee_instructions,
+            })
         nested_callees.append({
             "target_rva": nested_rva,
             "function_start_rva": nested_fn[0],
@@ -1227,6 +1271,7 @@ def write_thingtype_kidx_fallback_outputs(
             ),
             "truncated": nested_end - nested_fn[0] < nested_fn[1] - nested_fn[0],
             "instructions": nested_instructions,
+            "direct_callees": nested_direct_callees,
         })
     if reports:
         reports[0]["nested_callees"] = nested_callees
