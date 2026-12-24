@@ -3455,7 +3455,7 @@ A build run exposed stale validator assumptions: it compared the full crosswalk 
 - `pxg_build_partial_thingtype_dat.py` now reports mapped/placeholder counts only inside the emitted ID range and separately reports full-range/out-of-range crosswalk counts.
 - `pxg_validate_partial_thingtype_dat_spr_pair.py` filters crosswalk rows to IDs 100..7,010 before validating expected sprite references, frame metadata and mapped Item count; it also reports all-range vs emitted-range totals.
 
-The failed pre-fix run was `51662617501`; the failure was the stale range comparison, not a DAT parse/trailing-byte error. Corrected CI runs `51663223157` and `51663223173` are pending.
+The failed pre-fix run was `51662617501`; the failure was the stale range comparison, not a DAT parse/trailing-byte error. The post-validator-fix build run `51663228355` and the latest self-test/build runs `51663676619` are pending.
 
 
 ## Critical ID-namespace limitation retained for the partial DAT (2026-12-24)
