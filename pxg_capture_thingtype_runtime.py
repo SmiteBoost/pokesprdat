@@ -214,6 +214,7 @@ function inspectAnimationMetadata(objectPointer) {
         animation_mode_u8: null,
         animation_bool_raw: null,
         animation_delay_u16: null,
+        thingtype_animation_offset_u32: safeReadU32(objectPointer, 0x59),
         thing_animation_types_node_present: false,
         thing_animation_types_node_pointer: null,
         thing_animation_types_node_vtable: null,
