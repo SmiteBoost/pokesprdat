@@ -77,3 +77,8 @@ This is a useful test set for future native-consumer tracing because it separate
 4. The unresolved task is to recover the grammar/meaning of the wrapper prefix and the record-level boundaries that connect groups to ThingType IDs and attributes.
 
 No final Redemption `.spr` or `.dat` is produced by this audit.
+
+
+## Native read-width confirmation (2026-12-23)
+
+The native ThingType parser reads each frame reference with a U32 helper followed by two U16 helpers and consumes exactly 8 bytes. It widens those two U16 values into separate U32 fields in a 12-byte native record. This confirms the physical tuple width; it does not establish whether A/B are coordinates, offsets, anchors or other placement values. See `Saidas/pxg_native_thingtype_kidx_ab_reader_20261223.md`.
