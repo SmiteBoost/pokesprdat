@@ -2979,3 +2979,6 @@ Run instructions and validation gates: `Saidas/pxg_native_thingtype_frame_refere
 
 This is the next required local capture to close the direct KDAT-object-to-ThingType association and build the per-frame composition inputs without relying on the incomplete parser byte-interval crosswalk. Python CI is running for the capture/analyzer changes; do not treat them as validated until the latest workflow run passes.
 
+
+The ThingType consumer passes blend mode 4 to `0x23E870`. Its mode-4 branch is high-confidence straight-alpha source-over: `Aout = As + Ad*(1-As)`, `Cout = (Cs*As + Cd*Ad*(1-As))/Aout` when output alpha is nonzero, then float-to-byte truncation and pixel packing. First layer over transparent destination reduces to the source pixels; overlapping later references blend in reference order. Exact channel order/constants/zero-alpha edge cases still require native output comparison.
+
