@@ -7,7 +7,7 @@ This index points to the current evidence rather than duplicating every report.
 - [Remaining final SPR/DAT blockers and execution plan](../Saidas/FINAL_DAT_SPR_BLOCKERS_AND_EXECUTION_PLAN_20261223.md)
 
 - [Rolling reverse-engineering status](../Saidas/REVERSE_ENGINEERING_STATUS.md)
-- [Parallel-work continuation handoff](../Saidas/CONTINUATION_HANDOFF_20261223.md)
+- [Parallel-work continuation handoff](../Saidas/CONTINUATION_HANDOFF_20261224.md)
 - [Repository structure and migration rules](REPOSITORY_STRUCTURE.md)
 
 ## Historical working log
@@ -46,18 +46,23 @@ Unknown bytes and fields must remain preserved; candidate tag matches are not au
 
 ## SPR and DAT output pipeline
 
-- [Partial Redemption SPR builder](../pxg_build_redemption_partial_spr.py)
+- [Partial Redemption SPR builder (provisional parent-tile atlas)](../pxg_build_redemption_partial_spr.py)
+- [Native A/B-composed, exact-RGBA-deduplicated frame SPR builder](../pxg_build_native_kdat_frame_sprites.py)
+- [First native frame SPR build report](../Saidas/pxg_native_frame_spr_build_20261224.md)
+- [Deduplicated native frame SPR build report](../Saidas/pxg_native_frame_spr_dedup_build_20261224.md)
+- [Native frame-buffer zero initialization audit](../Saidas/pxg_native_frame_buffer_zero_init_audit_20261224.md)
 - [Redemption 10.98 DAT writer](../pxg_write_redemption_1098_dat.py)
 - [SPR artifact validator](../pxg_validate_redemption_spr_artifact.py)
 - [Global SPR ID validator](../pxg_validate_spr_global_ids.py)
 - [Native SPR match verifier](../pxg_verify_native_spr_matches.py)
 
-A partial SPR is not a complete output. The final DAT must reference the reindexed contiguous SPR IDs, not KIDX values or native parent IDs.
+A partial SPR is not a complete output. The latest diagnostic frame bank has 33,347 unique slots covering 55,258 high-KIDX KDAT references; its map is keyed by KDAT group/reference, not final ThingType IDs. The final DAT must reference these reindexed SPR IDs, not KIDX values or native parent IDs.
 
 - [Updated executable and parser capture findings (5,963 calls; nonzero-mode cursor diagnosis)](../Saidas/pxg_updated_exe_parser_capture_findings_20261223.md)
 - [Attempt-2 decrypted KDAT stream alignment breakthrough (4,687 parser calls)](../Saidas/pxg_parser_capture_attempt2_decrypted_kdat_alignment_20261223.md)
 - [Attempt-2 runtime parser → KDAT interval crosswalk (4,687 rows; 2,336 verified)](../Saidas/pxg_parser_capture_attempt2_kdat_thingtype_crosswalk_20261223.csv)
 - [Attempt-2 parser ranges versus KIDX-derived KDAT offset envelopes](../Saidas/pxg_parser_capture_attempt2_record_envelope_audit_20261223.md)
+- [2026-12-24 parser capture repeatability audit](../Saidas/pxg_parser_capture_repeatability_audit_20261224.md)
 - [Attempt-2 ThingType frame-group low/high KIDX namespace audit](../Saidas/pxg_parser_group_kidx_namespace_audit_20261223.md)
 - [Low-KIDX object-reference tuple audit](../Saidas/pxg_parser_low_kidx_object_reference_audit_20261223.md)
 - [Recursive low-KIDX object-reference graph audit](../Saidas/pxg_low_kidx_object_graph_audit_20261223.md)
@@ -79,6 +84,9 @@ A partial SPR is not a complete output. The final DAT must reference the reindex
 - [Runtime ThingType vector insertion capture plan](../Saidas/pxg_thingtype_vector_insert_capture_plan_20261223.md)
 - [Runtime vector insertion capture analyzer](../pxg_analyze_thingtype_vector_insert_capture.py)
 - [Native ThingType parser callers and vector insertion evidence](../Saidas/pxg_native_thingtype_parser_callers_20261223.md)
+- [Native ThingType frame-reference consumer investigation](../Saidas/pxg_native_thingtype_vector_consumer_investigation_20261224.md)
+- [Native ThingType frame-reference capture guide](../Saidas/pxg_native_thingtype_frame_reference_capture_20261224.md)
+- [One-command ThingType parser capture runner](../run_pxg_thingtype_capture.ps1)
 - [Verified parser crosswalk object-range consistency audit](../Saidas/pxg_parser_crosswalk_object_range_audit_20261223.md)
 - [Parser crosswalk object-range audit tool](../pxg_audit_parser_crosswalk_object_ranges.py)
 - [Parser capture analyzer with exact KDAT byte-window lookup](../pxg_analyze_thingtype_parser_capture.py)
@@ -93,18 +101,21 @@ A partial SPR is not a complete output. The final DAT must reference the reindex
 - [Native PE loader/xref scanner](../pxg_scan_native_pe_loader_xrefs.py)
 - [Revalidated repository pxgme.exe, parser callers and image-size clarification](../Saidas/pxg_native_pxgme_updated_binary_revalidation_20261223.md)
 - [Native KIDX namespace-bound constant scan](../Saidas/pxg_native_kidx_namespace_constant_scan_20261223.md)
+- [Native common KIDX image resolver audit (no 2967 branch in frame consumer)](../Saidas/pxg_native_kidx_common_image_resolver_audit_20261224.md)
 - [Historical KIDX scan size-comparison note (superseded by pxgme revalidation)](../Saidas/pxg_native_kidx_constant_scan_binary_limit_20261223.md)
 
 The Frida probe hooks parser RVA `0x28ECD0`. RCX/EDX/R8B/R9 meanings and InputMessage cursor offsets are statically verified. Attempt-2 runtime capture now correlates all 4,687 parser calls to the decrypted KDAT stream at `cursor + 8`; 2,336 calls have strict KIDX-segment-to-Item-ID mappings. Remaining partial/uncovered intervals are still unresolved.
 
 ## Reproduction and CI
 - [Successful native ThingType inventory CI run #18](https://github.com/SmiteBoost/pokesprdat/actions/runs/51446908154)
+- [Successful native A/B frame SPR build #51635556444](https://github.com/SmiteBoost/pokesprdat/actions/runs/51635556444)
+- [Successful deduplicated native frame SPR build #51636560352](https://github.com/SmiteBoost/pokesprdat/actions/runs/51636560352)
 
 - [Python syntax workflow](../.github/workflows/pxg-python-syntax.yml)
 - [Native PE workflow](../.github/workflows/pxg-native-pe-xrefs.yml)
 - [Partial SPR workflow](../.github/workflows/pxg-build-partial-spr.yml)
 
-Check the current branch head and workflow run status before relying on an artifact; workflow run IDs and output manifests are recorded in the rolling status file.
+Check the current branch head and workflow run status before relying on an artifact; workflow run IDs and output manifests are recorded in the rolling status file. The low-KIDX object graph is structural evidence only; the native frame consumer uses one common image resolver and low-key success still requires runtime capture.
 
 ## Runtime ThingType pointer inventory
 
