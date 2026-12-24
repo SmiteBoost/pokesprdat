@@ -74,15 +74,17 @@ Consumers of the ThingType animation node at `ThingType+0x520` provide additiona
 
 ## Redemption 10.98 Animator comparison
 
-The existing `pxg_write_redemption_1098_dat.py` writer serializes `Animator` as: async byte (0 when true, 1 when false), signed 32-bit loop count, signed 8-bit start phase, then one `[minimum, maximum]` U32 duration pair per phase. The native A4 payload has only a U8 mode/count, a bool controlling clamp/wrap behavior, and one U16 interval.
+The pinned OTClient Animator::unserialize contract reads an async byte, signed I32 loop count, signed I8 start phase, then one U32 min/max duration pair per phase. In that implementation, loop count 0 means infinite forward looping, positive 1 means one pass, and negative values select ping-pong behavior.
 
-Candidate mapping for investigation only:
-- A4 U8 at node `+8` -> possible `Animator.loop_count` source; native code treats value 1 specially, but its full convention is unknown.
-- A4 bool at node `+0xC` -> possible `Animator.async` source; native code proves it selects clamp versus wrap, but exact equivalence to OTClient async is not yet proven.
-- A4 U16 at node `+0xE` -> candidate fixed per-phase duration; a first approximation would repeat `[delay, delay]` for each phase, using 250 ms when the source value is zero in the observed native timing paths.
-- `start_phase` is not directly present in this six-byte A4 tail; it may be derived from another ThingType field or animation-type attribute, or use the target default `-1`.
+The native A4 payload is not a direct (loop_count, async, delay) tuple. Further control-flow tracing in consumers 0x33A900 and 0x33AC30 establishes:
 
-Do not emit this candidate mapping into final DAT yet. It needs validation against the nonzero-phase call path, the other animation-related native case(s), and a rendered frame/timing comparison.
+- The U8 stored at Animation node +8 is a mode flag. Only value 1 activates a time offset read as a U32 from ThingType +0x59; it is not the loop count.
+- The bool at Animation node +0xC controls clamp versus wrap. False clamps elapsed time to total_duration - 1 before phase division; true allows elapsed time to wrap modulo total duration. This is consistent with OTClient loop_count=1 when false and loop_count=0 when true.
+- The U16 at Animation node +0xE is the fixed per-phase interval. The consumers calculate phase_count * delay; when delay is zero, the observed paths use 250 ms. Candidate durations are therefore [delay, delay] repeated for each phase, with 250 ms as the zero-delay fallback.
+- When mode is 1, the consumers subtract the ThingType +0x59 U32 from elapsed time; another path returns that value modulo total duration. This is a per-ThingType time offset. Its exact source-level name and how it should map to OTClient start_phase are not yet proven.
+- OTClient async is a separate internal-clock versus global-clock behavior. The native code observed here uses global time plus an optional ThingType offset, so equating mode 1 directly with Animator.async=true would be premature.
+
+Candidate conversion, still not production-safe: map the bool to loop count (0 for wrap, 1 for clamp); repeat the fixed delay as [min,max] per phase; capture ThingType +0x59 and determine whether it is always aligned to the delay so it can be converted to a phase index. Keep Animator.async unresolved until the timebase behavior is compared. Do not emit this mapping into final DAT before runtime capture and rendered timing validation.
 
 
 ## A4 key multiplicity and candidate Item crosswalk (2026-12-24)
