@@ -3284,3 +3284,22 @@ Build/crosswalk results from run `51656423735`:
 Artifact `pxg-partial-thingtype-native-frame-spr-crosswalk` ID `17796644568`; artifact `pxg-redemption-1098-native-frame-sprites` ID `17796604545`. The former's summary reports `PASS`; its validation requires ordered tuple equality across the native vector, physical KDAT references and native-frame SPR map, including native parent sprite IDs.
 
 Interpretation boundary: this is a partial Item ThingType-to-SPR crosswalk, not a complete DAT or final client-ready asset pair. The artifact's mapping scope still marks the ThingType ID crosswalk as pending; do not promote all 2,365 rows directly into a production DAT without resolving the remaining object/group and category coverage.
+
+
+## Full partial SPR build validation (2026-12-24)
+
+Actions run `51656423735` completed with conclusion `success` on source commit `73fa2510cab864ae87206ccb5d41ecb5874188f1`. All 26 build steps passed, including the Redemption 10.98 DAT writer self-test.
+
+Two distinct SPR outputs were validated; do not conflate them:
+
+1. Native A/B-composed frame SPR: signature `0x57BBD603`, 33,347 sprite IDs, 33,346 nonblank RLE records, one blank offset, 74,686,526 bytes, SHA-256 `810e26e5137000b650d8adf231cb295ca0b381a448068844e0e688ef8ed34eea`. Independent SPR validation passed. Its ThingType crosswalk covers 258 Item ThingTypes and 2,365 references; 1,500 output IDs are nonblank and one deduplicated blank ID is preserved.
+2. Partial KDAT parent-tile SPR: 68,906 sprite IDs, 64,013 nonblank RLE records, 4,893 blank offsets, 135,625,953 bytes, SHA-256 `0f529d841f0816acafbb79301359e3a353ed5741d136810b27f8d99fee887c85`. Independent SPR validation passed. The parent/tile crosswalk also passed with 68,906 parent-tile rows and 55,258 KDAT reference rows; all reference parent, tile sequence, count, first-ID and dimension mismatch counters were zero.
+
+The parent/tile validator reports 55,258 `unresolved_scope_rows` by design: its scope note explicitly says it maps outer SPR parent tiles, not the final ThingType frame/tile map. This is not a byte-level validation failure, but it confirms the output is not a final DAT-ready mapping.
+
+Artifacts from run `51656423735`:
+- `pxg-redemption-1098-partial-spr`, ID `17797451530` (partial KDAT parent-tile SPR and manifests).
+- `pxg-partial-thingtype-native-frame-spr-crosswalk`, ID `17796644568`.
+- `pxg-redemption-1098-native-frame-sprites`, ID `17796604545`.
+
+The workflow proves reproducible SPR generation and internal crosswalk consistency, not final pixel fidelity, complete ThingType coverage, full DAT attributes, or successful in-client loading. No production `things.dat` was emitted by this run.
