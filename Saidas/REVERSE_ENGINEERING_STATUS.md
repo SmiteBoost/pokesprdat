@@ -3080,3 +3080,5 @@ The Frida capture and analyzer now also record the U32 at ThingType `+0x59`, whi
 The native Animation/KDAT A4 crosswalk now derives a candidate start phase from the captured ThingType `+0x59` time offset modulo total duration and reports the residual milliseconds. A nonzero remainder means OTClient's integer start_phase alone cannot represent the native offset exactly. It also exports candidate loop_count (0 for wrap, 1 for clamp) and fixed per-phase durations; async remains unresolved.
 
 The rerun artifact `17783240715` contains the exact 17-byte helper `0x28B8B0..0x28B8C1`: it tests RCX, returns if null, otherwise loads the old holder's vtable and tail-jumps to vtable slot `+8` (virtual destructor). This proves the parser replaces and destroys the previous type-erased Animation/ThingAnimationTypes holder; it does not maintain a linked list. The single current-node snapshot at ThingType `+0x3A8` is therefore appropriate.
+
+The first A4 offset-conversion self-test exposed a fixture mismatch in the new mode/offset case. The test now prints the full row on failure and the duplicate-key fixture uses mode 1 consistently; rerun is pending in commit `5a9a0dc`.
