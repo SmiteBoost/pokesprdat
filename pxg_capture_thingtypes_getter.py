@@ -965,11 +965,12 @@ def main() -> int:
                 elif kind == "thingtype_frame_reference_snapshot_complete":
                     snapshot_complete = True
                     print(
-                        "Frame-reference snapshot complete: unique_objects={} slots={} errors={} truncated={}".format(
+                        "Frame-reference snapshot complete: unique_objects={} slots={} errors={} truncated={} object_memory_errors={}".format(
                             payload.get("captured_object_count"),
                             payload.get("slot_count"),
                             payload.get("read_error_count"),
                             payload.get("truncated_vector_count"),
+                            payload.get("object_memory_error_count"),
                         )
                     )
                 elif kind == "kidx_image_resolver_result":
