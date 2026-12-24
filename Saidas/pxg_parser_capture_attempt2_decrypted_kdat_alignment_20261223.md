@@ -95,6 +95,10 @@ py pxg_analyze_thingtype_parser_capture.py --input Saidas/pxg_thingtype_parser_k
 
 The analyzer's default `--kdat` path now points to the decrypted file, so future runs can omit that argument when using the repository's current decryption output.
 
+## Machine-readable crosswalk
+
+Committed `Saidas/pxg_parser_capture_attempt2_kdat_thingtype_crosswalk_20261223.csv` with all 4,687 parser calls. It includes the exact 256-byte stream-window check, global occurrence count, cursor-derived KDAT byte interval, physical segment overlap/containment, native post-parse field validation, and a strict `crosswalk_verified` flag. It contains 2,317 verified rows spanning 91 KDAT object indices; 19 fully contained rows are excluded for post-parse field mismatches. Partial and uncovered intervals remain explicitly unassigned.
+
 ## Remaining limitations and next steps
 
 1. The capture covers Item IDs 100–4,786 only, not the full 70,401-slot native Item vector or Creature/Effect/Missile categories.
