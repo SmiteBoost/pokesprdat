@@ -2,9 +2,9 @@
 
 ## Scope
 
-A partial static Item DAT builder was added after the expanded native ThingType → physical KDAT → native-frame SPR crosswalk. It consumes only ThingTypes with a unique exact KDAT group match and a fully verified output SPR reference map.
+The partial static Item DAT was generated from the expanded native ThingType → physical KDAT → native-frame SPR crosswalk. It contains only uniquely mapped Item ThingTypes and placeholders for the remaining IDs in the captured Item range.
 
-Local input generation passed structural checks before binary writer validation:
+The binary passed the pinned Redemption 10.98 writer and round-trip validator.
 
 | Metric | Result |
 |---|---:|
@@ -19,6 +19,17 @@ Local input generation passed structural checks before binary writer validation:
 | Multi-phase ThingTypes reduced to static | 210 |
 | Recognized attribute records across unique KDAT groups | 3,385 |
 | Attribute assignments across ThingTypes | 3,489 |
+| things.dat size | 90,671 bytes |
+| things.dat SHA-256 | 10e896f2d19e596934a8446e12d67686bee27266cc5d5671a4d2e1599e369e3a |
+
+## Writer validation
+
+- Status: PASS.
+- Signature: 1098.
+- Item records: 6,911; max Item ID: 7010.
+- Total sprite references parsed: 7,516, including placeholders.
+- Parsed bytes: 90,671.
+- Trailing bytes: 0.
 
 ## Frame-group policy
 
@@ -52,8 +63,14 @@ The generated DAT is partial and static:
 - It does not include Creature, Effect, or Missile categories.
 - It omits animation phases after phase zero.
 - It omits opaque PXG extension records and any standard attributes beyond the recognized prefix.
-- It is not a final client-ready DAT until the binary writer validation and Redemption runtime checks pass.
+- It still requires runtime validation in Redemption 10.98.
 
-## CI
+## Published artifacts
 
-The builder and workflow are committed in c843e485323eba02e19bb3b01bdb34966395fe17. Build workflow run 51658309014 is executing the expanded crosswalk, DAT generation, and the pinned Redemption 10.98 writer round-trip validation. The output artifact is configured as pxg-partial-thingtype-static-dat.
+All artifacts are from workflow run 51658309014:
+
+- Native-frame SPR artifact: pxg-redemption-1098-native-frame-sprites, ID 17796768431.
+- Crosswalk artifact: pxg-partial-thingtype-native-frame-spr-crosswalk, ID 17796973165.
+- DAT artifact: pxg-partial-thingtype-static-dat, ID 17798341076.
+
+Download both things.dat and things.spr from their respective artifacts in the same workflow run. The pair manifest is Saidas/pxg_partial_asset_pair_manifest_20261224.json.
