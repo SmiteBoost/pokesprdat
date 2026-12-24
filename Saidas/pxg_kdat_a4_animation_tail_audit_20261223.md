@@ -94,3 +94,10 @@ Joining the 1,345 exact six-byte A4 tail records to the existing KDAT object-ID 
 The crosswalk now distinguishes object-level and group-record-level resolution. A candidate Item-ID equality can isolate one KDAT object index while multiple A4 tail records within that same object remain; those cases are labeled `CANDIDATE_ID_DISAMBIGUATED_OBJECT_GROUP_AMBIGUOUS` rather than treated as a unique A4 record.
 
 The runtime A4 crosswalk now exports the candidate start phase derived from `(ThingType[+0x59] % (phases * effective_delay)) // effective_delay`, plus the remaining milliseconds within that phase. If the remainder is nonzero, this cannot be represented exactly by OTClient's integer start_phase alone. The candidate loop count and repeated fixed durations are also emitted, while async remains null/unresolved.
+
+
+## Existing parser-window A4 evidence
+
+A scan of the committed parser-capture attempt-2 windows found 1,168 raw A4 tag occurrences across 783 distinct ThingType IDs. All 1,168 had a bounded six-byte record with mode U8 <=1 and bool U8 <=1; there are 34 distinct (mode, bool, delay) signatures, and 273 ThingType IDs have multiple hits (maximum five). The most frequent signatures overlap strongly with the KDAT A4 tail audit, including (0,1,100), (1,1,100), (0,1,175), (1,1,150), and (0,1,200).
+
+This is useful independent evidence that the parser-capture byte windows contain real A4 metadata, but the windows are bounded diagnostic slices and do not include phase count. The new CI audit `pxg_audit_parser_capture_a4_crosswalk.py` joins these signatures to KDAT A4 tail rows and the candidate object-to-Item-ID map. It is a consistency check, not a final ThingType assignment; repeated signatures remain ambiguous.
