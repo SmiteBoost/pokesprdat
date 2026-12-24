@@ -260,6 +260,7 @@ jobs:
       - name: Rebuild physical KDAT group gaps and audit native attributes
         run: |
           python pxg_audit_kdat_true_intergroup_gaps.py
+          python pxg_audit_kdat_case117_thing_animation_types.py
           python pxg_audit_kdat_a4_animation_tail.py
           python pxg_audit_kdat_native_case144.py
           python pxg_audit_kdat_native_zero_payload_cases.py
@@ -269,6 +270,8 @@ jobs:
         with:
           name: pxg-kdat-native-case-attribute-audit
           path: |
+            Saidas/pxg_kdat_case117_thing_animation_types_20261224.md
+            Saidas/pxg_kdat_case117_thing_animation_types_20261224.csv
             Saidas/pxg_kdat_a4_animation_tail_audit_20261223.md
             Saidas/pxg_kdat_a4_occurrences_20261223.csv
             Saidas/pxg_kdat_a4_tail_summary_20261223.csv
