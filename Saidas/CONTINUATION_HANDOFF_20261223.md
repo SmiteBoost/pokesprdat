@@ -580,3 +580,15 @@ The Python Actions workflow now runs the analyzer on the tracked attempt-4 captu
 ## CI verification update (2026-12-23)
 
 Workflow #23 (run ID `51449346133`, commit `0d2d500031a87c73812ca37698950a729bdf1c9c`) has passed Python compilation and all 14 completed self-test steps, including the native ThingType ID audit, partial SPR builder, and Redemption DAT writer. The full workflow remains in progress while its LuaJIT/native evidence-generation steps run; do not yet label the entire workflow completed. The newer workflow #29 (run ID `51449797242`, commit `c469dd9954ec3e015d08dd8cdcd7af993fe08e01`) includes compilation and self-test of the new parser capture analyzer and is still in progress at this update.
+
+## Follow-up: LuaJIT loader contract and completed native scan
+
+Read Saidas/pxg_luajit_loader_signature_contract_20261223.md.
+
+Python run #90 (51480441714) and run #91 (51480506007) both passed. The corrected physical exporter produced 21,194 groups and 55,258 raw KIDX/A/B references, resolving to 29,613 computed native sprite IDs. Candidate reachability produced 12,921 rows (3,146 direct and 9,775 transitive); the transitive portion remains hypothetical until the native low-KIDX consumer is traced.
+
+The init LuaJIT wrappers establish separate calls to g_sprites.loadSpr(path), g_things.loadDat(path), and dev-server-only g_things.loadDatExtra(path). Protocol LuaJIT calls the separate DAT and SPR signature getters and serializes both as U32. Do not assume those signatures are file headers or write guessed values to generated assets.
+
+Native PE run #21 (51479464741) passed, but found zero immediate-operand xrefs for 0xB97, 0x47FF8 and 0x47FF7. The xref strategy is inconclusive, not proof the namespace bounds are unused. Trace the native load/getter implementations through RTTI/vtables and pointer-slot data. Static PE still differs in size from the updated runtime executable.
+
+The remaining high-value external task is still the 450-second attempt-3 capture from the updated client, to test candidate Item IDs 6,080 and 7,477–8,062. Do not claim final SPR/DAT completion before confirming ThingType ownership, low-KIDX expansion, A/B placement, crop ordering, alpha serialization and signatures.
