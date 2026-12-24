@@ -377,7 +377,7 @@ def main() -> int:
         "- All-zero 8-byte suffixes parse as two zero-valued Ground records under the generic grammar, but most occur in gaps that contain opaque data. Treat them as likely padding/neutral wrapper bytes until context confirms otherwise.",
         "- Some suffixes begin with known attributes and then end at PXG markers such as 0x0067, 0x0086 or 0x00A4; these are not complete standard suffixes.",
         "- This audit does not prove that an accepted FF FF block is a final ThingType or identify its client ID/category.",
-        "- It does not decode A/B placement or 0x00A4 animation metadata.",
+        "- A/B placement is independently resolved as signed pixel-space destination offsets by native blitter 0x23E870; this attribute-suffix audit does not parse those fields. It still does not decode 0x00A4 animation metadata.",
         "",
         "## Outputs",
         "",
