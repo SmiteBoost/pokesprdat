@@ -31,6 +31,10 @@ This is the canonical location for PXG reverse-engineering evidence. The existin
 18. [Deduplicated native A/B-composed frame SPR build](pxg_native_frame_spr_dedup_build_20261224.md)
 19. [Native common KIDX image resolver audit](pxg_native_kidx_common_image_resolver_audit_20261224.md)
 20. [Current continuation handoff](CONTINUATION_HANDOFF_20261224.md)
+21. [Full native ThingType frame-reference snapshot tool](pxg_native_thingtype_frame_snapshot_tool_20261224.md)
+22. [Live getThingTypes Frida capture probe](../pxg_capture_thingtypes_getter.py)
+23. [ThingType frame snapshot candidate builder](../pxg_build_thingtype_frame_reference_candidates.py)
+24. [One-command live ThingType snapshot runner](../run_pxg_thingtype_snapshot.ps1)
 
 ## Rules for new files
 
