@@ -2767,3 +2767,13 @@ Fixed the writer to append a real newline. This is a log-format correction only;
 
 Code commit: `0f86077f8d7d218168308cf6e34202c57e57762b` — `fix: write cleanup start as valid JSONL`.
 
+
+
+## Distinguish hook time from host callback time (2026-12-24)
+
+Review of the elapsed-time instrumentation found an important measurement distinction: a timestamp added only inside the Python Frida message callback is the time the host received/processed the message, not necessarily the instant the native hook executed. Frida message delivery and per-event disk writes can introduce queueing delay under load.
+
+The runtime probe now records `hook_timestamp_ms` with `Date.now()` inside the Frida JavaScript handler for parser-enter, parser-leave and vector-insert events. The Python-side timestamp field is renamed to `host_receive_elapsed_seconds` to make its meaning explicit. Compare hook timestamps for event ordering/rate; use host receive elapsed only to diagnose callback backlog. This is wall-clock milliseconds from the injected JavaScript runtime, not a monotonic clock, so it should not be used to measure precise duration across system clock adjustments.
+
+Code commit: `9e68605dddf0f484cb072b3d53484a024be46aa0` — `feat: timestamp ThingType events at hook execution`.
+
