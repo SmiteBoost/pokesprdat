@@ -46,6 +46,20 @@ Expected outputs:
 
 The flattened CSV labels KIDX values below 2967 as `low_kdat_object_candidate` and values at/above 2967 as `high_spr_parent_candidate`. These labels are audit candidates only; the native dispatch boundary is still unproven.
 
+## Direct KDAT group crosswalk
+
+Run the exact-sequence matcher:
+
+```powershell
+py pxg_crosswalk_native_thingtypes_to_kdat_groups.py
+```
+
+It compares each complete native ThingType vector against KDAT frame-group KIDX/A/B sequences. Exact single-group matches also require the five pattern/count fields and sprite count to agree. It writes:
+- `pxg_native_thingtype_kdat_group_crosswalk_20261224.csv`
+- `pxg_native_thingtype_kdat_group_crosswalk_summary_20261224.json`
+
+Statuses distinguish exact single-group matches, exact concatenated-object candidates, ambiguous duplicate signatures, metadata mismatches and no exact match. Exact sequence matches are direct crosswalk evidence; concatenated matches remain weaker because group concatenation order is inferred from physical offsets.
+
 ## Validation gates
 
 Do not use the capture as a complete inventory unless:
