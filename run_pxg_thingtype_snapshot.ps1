@@ -36,7 +36,7 @@ Write-Host "Capture output: $OutputPath"
 Write-Host "Analysis directory: $AnalysisDir"
 Write-Host ""
 Write-Host "The probe will attach now. After it attaches, open or reopen the animation/effect preview list."
-Write-Host "The first getThingTypes call snapshots all four category vectors and each unique ThingType frame-reference vector."
+Write-Host "The first getThingTypes call snapshots all four category vectors, each unique ThingType frame-reference vector, and the first 0xC8 bytes of every ThingType object."
 Write-Host "The native KIDX resolver hook also records image dimensions and pixel-vector validity for keys used by the frame consumer."
 Write-Host ""
 
