@@ -58,3 +58,18 @@ A second pass over the complete `.pdata`-bounded body of `loadDat` at RVA `0x28A
 This ties the global tree lifecycle directly to `loadDat`: it is destroyed and reinitialized at the beginning of a DAT load. It does **not** identify the writer that repopulates it. The parser later consults this tree for the 120 generic attribute cases, while the only confirmed `0x28CAD0` insertion call remains the separate ThingType-owned string map.
 
 This narrows the missing path: identify what populates the manager tree after this reset and before/during generic attribute parsing. `loadKeys` remains a candidate because it processes a resource named `key`, but its record helper `0x2924B0` still needs a bounded disassembly. The new scanner commit adds raw-backed windows for targets without `.pdata` entries; those windows are explicitly labeled as bounded code windows, not complete function bodies.
+
+
+### 5. The `loadKeys` callback is a key-file reader, not the skip-map writer
+
+The expanded scan provides the complete `.pdata`-bounded body for `loadKeys` at RVA `0x285760–0x285FC6`. Its flow reads and validates a separate key resource:
+
+- `0x285794–0x2857F2` builds the resource name `key` and opens it through `0x45A440`.
+- `0x2858AA–0x2858B8` creates a stream with `0x45C700`.
+- `0x2858BD–0x28591D` reads header/checksum-related values and validates a checksum.
+- `0x28592E–0x285966` reads record counts/fields; `0x285980–0x2859C9` iterates the record vector and calls `0x2924B0` per record.
+- Error strings later in the function include invalid ThingType/category and missing-sprite diagnostics, consistent with key/index validation rather than generic DAT payload sizing.
+
+The helper `0x2924B0–0x29253D` sets a per-record flag at `+0xA8`, compares/updates a field at `+0xA0`, and calls `0x2921B0`. Its positive-result path loads global pointer slot `0x1178990` and calls `0x287290` with an error/context object. This is a manager reference on an error path, not evidence of insertion into the manager tree at `+0x208/+0x210`. No tree-link writes or calls to the known ordered-tree insertion helper were found in `loadKeys` or its record helper.
+
+Conclusion: `loadKeys` is not supported as the source of the 120 generic attribute skip-size entries. The key file may still carry a distinct mapping, but the global skip-map population writer remains unidentified. Do not conflate per-record fields with the manager tree or per-ThingType attribute map.
