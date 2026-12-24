@@ -4,7 +4,7 @@
 
 The partial static Item DAT was generated from the expanded native ThingType → physical KDAT → native-frame SPR crosswalk. It contains only uniquely mapped Item ThingTypes and placeholders for the remaining IDs in the captured Item range.
 
-The binary passed the pinned Redemption 10.98 writer and round-trip validator.
+The binary passed the pinned Redemption 10.98 writer and round-trip validator, and the full build workflow run 51658309014 completed successfully.
 
 | Metric | Result |
 |---|---:|
