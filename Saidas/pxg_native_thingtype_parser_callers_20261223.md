@@ -7,9 +7,7 @@ Artifact: `pxg-native-pe-loader-xrefs` (artifact ID `17713935241`)
 
 ## Scope and binary identity
 
-The successful native PE workflow analyzed the repository's `pxgme.exe` as PE32+, image base `0x140000000`, file size 20,762,624 bytes. The scanner found exactly two direct CALL instructions to the native ThingType parser at RVA `0x28ECD0`, in two distinct caller functions. Both caller contexts were decoded successfully.
-
-This is static evidence for that exact checked-in binary. A separate runtime capture from the updated executable reported image size 21,606,400 bytes. Although its observed parser return address `0x28ACE1` equals the return address after static callsite `0x28ACDC`, the binaries are not byte-identical by size. Treat the matching RVA as a useful correlation, not proof that all surrounding code is identical. Re-run the static scanner against the exact updated executable before promoting the complete caller interpretation.
+The successful native PE workflow analyzed the repository-root `pxgme.exe` as PE32+, image base `0x140000000`, file size 20,762,624 bytes. The user confirmed this is the updated executable used for runtime capture. The Frida-reported 21,606,400-byte module size is a loaded-image extent, not the file's on-disk length; the two measurements are not directly comparable. The scanner found exactly two direct CALL instructions to parser RVA `0x28ECD0`, in two distinct caller functions. The runtime parser return address `0x28ACE1` matches the static return address after callsite `0x28ACDC`. This is a useful cross-check, though a runtime memory hash was not captured to prove byte-for-byte identity.
 
 ## Caller 1 — dynamic category/ID path
 
@@ -120,14 +118,13 @@ The successful workflow exports:
 
 Next static/runtime work:
 
-1. Run `pxg_scan_native_pe_loader_xrefs.py` against the exact updated `pxgme.exe` build used by the 5,963-call runtime capture; verify image hash, size, parser callsites and caller function bounds.
-2. Extend the Frida capture to correlate the parser return address with the vector slot write immediately after return. Capture category, category-local index, destination pointer, vector base and the KDAT cursor interval in one event.
-3. Determine whether the second caller is the Item-specific loader and locate analogous insertion callers for Creature, Effect and Missile.
-4. Use the combined evidence to expand the KDAT-segment-to-native-ThingType crosswalk. Preserve partial and uncovered intervals as unresolved.
+1. Extend the Frida capture to correlate parser return with the vector slot write immediately after return. Capture category, category-local index, destination pointer, vector base and KDAT cursor interval in one event.
+2. Determine whether the second caller is the Item-specific loader and locate analogous insertion callers for Creature, Effect and Missile.
+3. Use the combined evidence to expand the KDAT-segment-to-native-ThingType crosswalk. Preserve partial and uncovered intervals as unresolved.
 
 ## Limits
 
-- The artifact's static binary is 20,762,624 bytes; the updated runtime executable is 21,606,400 bytes.
-- Matching return-address RVA `0x28ACE1` is a correlation, not build identity. The four-category loop is proven for the checked-in static PE, not yet revalidated against the larger updated runtime executable.
+- The static artifact analyzes the repository-root `pxgme.exe`, which the user identified as the updated runtime executable. The 20,762,624-byte file length and 21,606,400-byte loaded-module extent are different metrics.
+- Matching return-address RVA `0x28ACE1` is corroborating evidence, but no runtime memory hash was captured for a byte-for-byte identity proof.
 - This report does not decode all KDAT attribute payloads, frame-group semantics, animation conversion, sprite crops or A/B placement.
 - No complete DAT manifest or final matching SPR/DAT pair is produced by this work.
