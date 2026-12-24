@@ -209,19 +209,19 @@ def self_test() -> None:
     fixture = [
         {"sequence": "1", "thingtype_category": "Item", "thingtype_id": "100",
          "segment_mapping_status": "unique_full_containment", "source_kdat_object_index": "1",
-         "group_index": "0", "namespace": "low_kdat_object", "kidx": "2",
+         "group_index": "0", "reference_index": "0", "namespace": "low_kdat_object", "kidx": "2",
          "a": "0", "b": "0", "low_kidx_resolved": "true", "target_kdat_object_index": "2"},
         {"sequence": "1", "thingtype_category": "Item", "thingtype_id": "100",
          "segment_mapping_status": "unique_full_containment", "source_kdat_object_index": "1",
-         "group_index": "0", "namespace": "high_spr_parent", "kidx": "200950",
+         "group_index": "0", "reference_index": "1", "namespace": "high_spr_parent", "kidx": "200950",
          "a": "0", "b": "1", "low_kidx_resolved": "", "target_kdat_object_index": ""},
         {"sequence": "2", "thingtype_category": "Item", "thingtype_id": "101",
          "segment_mapping_status": "unique_full_containment", "source_kdat_object_index": "2",
-         "group_index": "0", "namespace": "low_kdat_object", "kidx": "1",
+         "group_index": "0", "reference_index": "0", "namespace": "low_kdat_object", "kidx": "1",
          "a": "1", "b": "0", "low_kidx_resolved": "true", "target_kdat_object_index": "1"},
         {"sequence": "3", "thingtype_category": "Item", "thingtype_id": "102",
          "segment_mapping_status": "outside_known_segments", "source_kdat_object_index": "",
-         "group_index": "0", "namespace": "low_kdat_object", "kidx": "99",
+         "group_index": "0", "reference_index": "0", "namespace": "low_kdat_object", "kidx": "99",
          "a": "0", "b": "0", "low_kidx_resolved": "false", "target_kdat_object_index": "99"},
     ]
     summary, edges, unresolved = analyze(fixture)
