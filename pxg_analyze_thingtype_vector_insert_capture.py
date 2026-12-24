@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Any
 
 
-DEFAULT_INPUT = Path("Saidas/pxg_thingtype_vector_insert_capture_20261223.jsonl")
-DEFAULT_OUTPUT = Path("Saidas/pxg_thingtype_vector_insert_analysis_20261223")
+DEFAULT_INPUT = Path("Saidas/pxg_thingtype_vector_insert_validation.jsonl")
+DEFAULT_OUTPUT = Path("Saidas/pxg_thingtype_vector_insert_validation_analysis")
 
 
 def pointer_value(value: Any) -> int | None:
@@ -43,6 +43,9 @@ def analyze_events(events: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], 
     parser_leaves: dict[tuple[int, int], dict[str, Any]] = {}
     vector_events = []
     kind_counts = Counter(event.get("kind", "unknown") for event in events)
+    ready_event = next((event for event in events if event.get("kind") == "ready"), {})
+    module_base = pointer_value(ready_event.get("base"))
+    expected_return = module_base + 0x28ACE1 if module_base is not None else None
 
     for event in events:
         if event.get("kind") == "thingtype_parser_leave":
@@ -101,9 +104,9 @@ def analyze_events(events: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], 
             parser_leave.get("thingtype_id_argument") == thingtype_id and
             parser_leave.get("category_argument") == category
         )
+        return_address = pointer_value(previous_return)
         return_address_matches = (
-            isinstance(previous_return, str) and
-            previous_return.lower().endswith("28ace1")
+            expected_return is not None and return_address == expected_return
         )
         category_id_valid = (
             isinstance(category, int) and isinstance(thingtype_id, int) and
@@ -147,6 +150,11 @@ def analyze_events(events: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], 
     summary = {
         "event_count": len(events),
         "event_kind_counts": dict(sorted(kind_counts.items())),
+        "module_base": ready_event.get("base"),
+        "expected_parser_return_rva": "0x28ACE1",
+        "expected_parser_return_address": (
+            "0x{:X}".format(expected_return) if expected_return is not None else None
+        ),
         "parser_leave_count": len(parser_leaves),
         "vector_insert_count": len(vector_events),
         "vector_insert_checks_passed": passed,
@@ -154,6 +162,15 @@ def analyze_events(events: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], 
         "all_vector_insert_checks_pass": bool(vector_events) and passed == len(vector_events),
         "category_insert_counts": dict(sorted(category_counts.items())),
         "categories": {},
+        "check_failure_counts": {
+            name: sum(not row[name] for row in vector_events)
+            for name in (
+                "parser_event_matches", "return_address_matches_0x28ace1",
+                "category_id_valid", "vector_layout_valid",
+                "slot_matches_id_times_8", "slot_inside_live_vector",
+                "stored_pointer_matches_parser_object",
+            )
+        },
     }
     for category in sorted({row["category"] for row in vector_events if row["category"] is not None}):
         rows = [row for row in vector_events if row["category"] == category]
@@ -244,7 +261,11 @@ def self_test() -> None:
         "previous_parser_event": previous,
         "read_error": None,
     }
-    rows, summary = analyze_events([parser_leave, vector_event])
+    rows, summary = analyze_events([
+        {"kind": "ready", "base": "0x140000000"},
+        parser_leave,
+        vector_event,
+    ])
     if len(rows) != 1 or not rows[0]["all_checks_pass"]:
         raise ValueError("valid vector insertion fixture failed")
     if summary["vector_insert_count"] != 1 or not summary["all_vector_insert_checks_pass"]:
@@ -252,7 +273,11 @@ def self_test() -> None:
 
     invalid = dict(vector_event)
     invalid["slot_pointer"] = "0x1328"
-    rows, _ = analyze_events([parser_leave, invalid])
+    rows, _ = analyze_events([
+        {"kind": "ready", "base": "0x140000000"},
+        parser_leave,
+        invalid,
+    ])
     if rows[0]["slot_matches_id_times_8"]:
         raise ValueError("invalid slot fixture was accepted")
     print("self-test passed")
