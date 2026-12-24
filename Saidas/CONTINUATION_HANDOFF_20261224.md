@@ -120,6 +120,9 @@ Build result:
 - `fb6b56e` / `fcc57f8` — Frida JS syntax and CI integration.
 - `d0b73e7` — live snapshot tool report.
 - `ed948ce` — README update for live snapshot runner.
+- `92fa082` — strict snapshot summary gate in the PowerShell runner.
+- `935f695` — CI crosswalk gate on complete snapshot status.
+- `1235e33` — snapshot tool report update.
 - `f841704` — evidence index update.
 - `78f7fb3` — root README update.
 
