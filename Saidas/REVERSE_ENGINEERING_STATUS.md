@@ -3165,3 +3165,22 @@ CI integration in `.github/workflows/pxg-python-syntax.yml` compiles the new ana
 The relevant Python compile/self-tests and generated Frida JavaScript syntax check passed in Actions run [51638562293](https://github.com/SmiteBoost/pokesprdat/actions/runs/51638562293). The latest workflow run [51638889262](https://github.com/SmiteBoost/pokesprdat/actions/runs/51638889262) includes the added PowerShell parser validation and is pending at time of this update. The live Frida snapshot has not yet been executed against the user's running PXG process.
 
 Tool report: `Saidas/pxg_native_thingtype_frame_snapshot_tool_20261224.md`. Next user-side action: start PXG, reach the preview-list screen, then run `powershell -ExecutionPolicy Bypass -File .\\run_pxg_thingtype_snapshot.ps1`; reopen the preview list after the probe attaches, then commit the raw JSONL so CI can build the complete crosswalk.
+
+
+## Runtime KIDX image-resolver hook added to the live snapshot (2026-12-24; live execution pending)
+
+Extended the getter snapshot probe so the same one-command capture also instruments the native frame consumer and common image resolver. Before installing the optional resolver hook, it verifies 19-byte signatures for consumer RVA `0x28DC40` and resolver RVA `0x29D2F0`; mismatch is fatal and prevents an unsafe hook. At resolver entry it records R8D KIDX and attempts to validate caller R14 (ThingType pointer) and R15 (12-byte frame-reference record), including reference index and A/B. At resolver return it reads the output image pointer and validates the decoded image object's vector at `+0x18`, dimensions at `+0x30/+0x34`, pixel count, first pixel and vector bounds.
+
+The hook records one row per unique KIDX, updates context if a later call supplies a valid ThingType/reference pair, and emits low/high call and resolved/unresolved totals after a 20-second observation window following the frame snapshot. The capture CLI now requires `--capture-frame-references` when `--capture-kidx-resolver` is enabled and waits for both snapshot and resolver-summary completion. `run_pxg_thingtype_snapshot.ps1` now enables this resolver capture automatically.
+
+Extended `pxg_build_thingtype_frame_reference_candidates.py` to join resolver results back to the captured ThingType pointer and frame-reference index, verify the KIDX/A/B tuple against the snapshot, and emit `kidx_image_resolver_results.csv` plus `kidx_image_resolver_summary.json`. This will directly show whether low KIDX values used by the frame consumer return valid decoded images. One row is retained per unique KIDX; repeated calls are aggregated in the resolver summary.
+
+The resolver-enabled generated Frida agent is included in the Node syntax CI check; the candidate-builder self-test now checks resolver-to-snapshot cross-referencing. Runtime evidence has not yet been collected because the probe must attach to the user's running PXG client and the preview UI must render frames during capture. Next user-side action remains:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\\run_pxg_thingtype_snapshot.ps1
+```
+
+Open/reopen the animation/effect preview list after the probe attaches. The output analysis folder will include the low/high resolver CSV and summary. If no low KIDX appears, open a preview for a ThingType known to contain low references and repeat with a new `-OutputPath` and `-AnalysisDir`.
+
+Report: `Saidas/pxg_native_thingtype_frame_snapshot_tool_20261224.md`. Static resolver audit remains `Saidas/pxg_native_kidx_common_image_resolver_audit_20261224.md`.
