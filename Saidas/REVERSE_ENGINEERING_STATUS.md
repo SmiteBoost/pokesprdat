@@ -2965,3 +2965,6 @@ Native ThingType consumer `0x28DC40` passes the A/B words at `record+4` to `0x23
 
 This resolves A/B as non-normalized pixel crop offsets (X=A, Y=B) for the observed KDAT references (values 0..31), rather than unknown placement metadata. The exact destination size and group/frame ownership still need to be proven for every ThingType; the partial SPR builder must not yet be promoted to final.
 
+
+The parser now also proves the destination frame size source: parser RVA `0x28ECD0` reads two U8 values at `0x290E68/0x290E73` and stores them as U32 at ThingType `+0x4C/+0x50` (`0x290E93/0x290E97`). Consumer `0x28DC40` loads this pair and passes it to image initializer `0x240240`; the resulting image object stores width/height at `+0x30/+0x34` and RGBA storage at `+0x18`. This confirms the destination frame canvas is sized from ThingType's parsed U8 dimensions (subject to a still-unresolved scale constant). Combined with A/B semantics, native source crop origin and destination dimensions are now known; destination/clip placement and group ordering remain.
+
