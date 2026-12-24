@@ -2985,3 +2985,6 @@ The ThingType consumer passes blend mode 4 to `0x23E870`. Its mode-4 branch is h
 
 PE string scan workflow `51614185443` / artifact `17780900119` finds embedded zlib `1.3.1` strings, including explicit `deflate 1.3.1` and `inflate 1.3.1` copyright strings. The native inflate engine is therefore identified as bundled zlib 1.3.1 with high confidence. The exact initializer version-string pointer at RVA `0x10E4000` is not yet matched, and no literal `things.spr` path was found in the 64-bit executable; resource stream selection remains unresolved.
 
+
+Added `pxg_native_blit_geometry.py` to reproduce the `0x23E870` source/destination rectangle calculation from signed A/B offsets. It is geometry-only and does not yet perform pixel compositing. Its self-test is now part of the Python workflow; latest CI run is pending.
+
