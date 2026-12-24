@@ -157,6 +157,32 @@ def scan(image_path: Path, global_rva: int) -> dict:
             "section": describe_section(image, fn[0]),
             "instructions": instructions,
         })
+    # Some small native helpers have direct call targets but no .pdata entry.
+    # Disassemble bounded raw-backed windows for these targets; do not label them
+    # complete functions or infer boundaries from the window end.
+    unregistered_ranges = []
+    raw_windows = (
+        (0x2924B0, 0x90, "loadKeys_record_helper"),
+        (0x46FEE0, 0x90, "stream_position_advance_helper"),
+        (0x7DE8E4, 0x100, "stream_backing_position_helper"),
+        (0x45A440, 0x100, "resource_open_helper"),
+        (0x45C700, 0x100, "resource_read_helper"),
+    )
+    for start_rva, max_size, label in raw_windows:
+        start_offset = raw_backed_offset(image, start_rva)
+        section = image.section_for_rva(start_rva)
+        if start_offset is None or section is None:
+            unregistered_ranges.append({"start_rva": "0x{:06X}".format(start_rva), "label": label, "status": "not_raw_backed", "instructions": []})
+            continue
+        available = min(max_size, section.raw_size - (start_rva - section.virtual_address), len(image.data) - start_offset)
+        raw = image.data[start_offset:start_offset + available]
+        instructions = [{
+            "rva": "0x{:06X}".format(insn.address - image.image_base),
+            "bytes": insn.bytes.hex(" "),
+            "mnemonic": insn.mnemonic,
+            "operands": insn.op_str,
+        } for insn in decoder.disasm(raw, image.image_base + start_rva)]
+        unregistered_ranges.append({"start_rva": "0x{:06X}".format(start_rva), "size": available, "label": label, "status": "bounded_window_not_function_boundary", "instructions": instructions})
     if pointer_rva is not None:
         object_offset = raw_backed_offset(image, pointer_rva)
         if object_offset is not None:
@@ -177,6 +203,7 @@ def scan(image_path: Path, global_rva: int) -> dict:
         "global_map_object_dump_hex": object_dump.hex(" "),
         "global_map_object_qwords": object_fields,
         "referenced_functions": referenced_functions,
+        "unregistered_code_windows": unregistered_ranges,
         "reference_count": len(rows),
         "references": rows,
     }
@@ -225,6 +252,10 @@ def main() -> int:
     for fn in result["referenced_functions"]:
         lines += ["", "## Function {}-{}".format(fn["start_rva"], fn["end_rva"]), "", "Section: {}".format(fn["section"]), "", "| RVA | Bytes | Instruction |", "|---|---|---|"]
         for insn in fn["instructions"]:
+            lines.append("| {} | {} | {} {} |".format(insn["rva"], insn["bytes"], insn["mnemonic"], insn["operands"]))
+    for window in result["unregistered_code_windows"]:
+        lines += ["", "## Bounded code window {} ({})".format(window["start_rva"], window["label"]), "", "Status: {}".format(window["status"]), "", "| RVA | Bytes | Instruction |", "|---|---|---|"]
+        for insn in window["instructions"]:
             lines.append("| {} | {} | {} {} |".format(insn["rva"], insn["bytes"], insn["mnemonic"], insn["operands"]))
     lines += ["", "The pointer target section and complete containing functions are included to distinguish executable code from data and inspect initialization candidates. Object bytes are emitted only when the target RVA is covered by raw section data; a .bss target is explicitly reported as not_file_backed and has no usable on-disk object bytes. A reference is not proof that a function initializes the map; inspect the containing function before assigning semantics.", ""]
     report_path.write_text("\n".join(lines), encoding="utf-8")
