@@ -3630,3 +3630,8 @@ Therefore there are two different structures with matching offsets:
 - Global generic-attribute map: U16 case key at node `+0x20), U16 mode/value at `+0x22), consulted by the 120 dynamic cases.
 
 The 120-case lookup path is now confirmed, but the global map's population source and the meaning of all U16 values are still unresolved. Do not use `0x28CAD0) as its insertion helper. Updated interpretation: [ThingType-owned tree correction and dual-tree scope](pxg_thingtype_owned_attribute_tree_correction_20261224.md).
+
+
+## g_things.loadKeys callback identified (2026-12-24)
+
+The Lua binding registration function `0x285FD0` constructs the method name `loadKeys` (immediate bytes decode to ASCII `loadKeys`) and registers callback RVA `0x285760` through the function pointer LEA at `0x2861C5`. This is distinct from `loadDat` (`0x28A7B0`) and `loadDatExtra` (`0x287470`). Because a key-loading method may be related to the global generic-attribute skip metadata, scanner commit `23b4b3f4151f1aa583f9b94dfc91b4c2013f317c` adds `0x285760` as an explicit `.pdata`-bounded disassembly target. Its native scan and syntax workflow should be inspected before assigning semantics. The per-ThingType insertion helper `0x28CAD0` remains separate and is not evidence of global skip-size population.
