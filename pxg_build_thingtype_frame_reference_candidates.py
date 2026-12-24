@@ -84,7 +84,7 @@ def load_capture(path: Path) -> tuple[dict[str, Any], dict[str, dict[str, Any]],
                 complete_events.append(event)
             elif kind == "kidx_image_resolver_result":
                 resolver_results[int(event["kidx"])] = event
-            elif kind == "kidx_image_resolver_context_update":
+            elif kind in ("kidx_image_resolver_context_update", "kidx_image_resolver_image_update"):
                 kidx = int(event["kidx"])
                 if kidx in resolver_results:
                     resolver_results[kidx].update(event)
