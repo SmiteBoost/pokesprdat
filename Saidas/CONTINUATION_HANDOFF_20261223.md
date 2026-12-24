@@ -1,3 +1,13 @@
+## New structural finding — ThingType groups use low and high KIDX namespaces (2026-12-23)
+
+Read `Saidas/pxg_parser_group_kidx_namespace_audit_20261223.md` and tool `pxg_audit_parser_group_kidx_namespaces.py`.
+
+All 4,687 attempt-2 parser intervals were scanned. 3,080 contain one accepted frame group: 1,218 low-KIDX-only, 1,840 high-KIDX-only and 22 mixed; 1,607 have no accepted group. The group tuple remains `u32 KIDX | u16 A | u16 B`, but KIDX values 0..2966 point into KDAT object pointers while 2967..294903 point into SPR parents. Counts: 2,713 low references (2,712 resolve to object segments, one unresolved) and 6,454 high SPR-parent references. Item 100 references low KIDX 1..16; Item 110 references KIDX 82, which resolves to object 82; Item 105 references high KIDX 270248; Item 383 contains a two-layer mixed group with alternating low/high references.
+
+This explains why the 55,258-row high-KIDX SPR export is not a complete description of all ThingType group payloads. Preserve low KIDX tuples separately; do not treat them as sprite IDs or flatten them until the native lookup behavior is known. The strict 2,336 parser-to-object mappings remain unchanged. Next: build a low-KIDX object-reference graph, inspect target objects for their own low/high groups, and detect cycles/fan-in.
+
+---
+
 ## Attempt-2 verified object ranges pass global consistency audit
 
 Run `py pxg_audit_parser_crosswalk_object_ranges.py` (synthetic test: `--self-test`). Report: `Saidas/pxg_parser_crosswalk_object_range_audit_20261223.md`.
