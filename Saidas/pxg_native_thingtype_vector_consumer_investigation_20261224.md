@@ -194,3 +194,27 @@ Next static targets: inspect `0x809240` and its callees; inspect the stream/reso
 The compile/audit workflow for scanner commit `0aded02f520eaed4a93e9cb3c41a3d275f6c3034` regenerated artifact `pxg-thingtype-low-kidx-object-graph` (artifact ID `17779215066`; summary status `PASS`). Its current summary reports 9,167 parser-observed reference rows: 2,713 low-KIDX/KDAT-object references and 6,454 high-KIDX/SPR-parent references. The low-KIDX subset targets 1,568 distinct object indices in the range 0..2965; 2,712 resolve in the physical target-object map and one does not. Source-object mapping is available for 1,091 low-KIDX reference rows and unavailable for 1,622; the mapped subset forms 847 distinct resolved object edges from 45 distinct source KDAT objects and 1,240 distinct source ThingType IDs. No self-reference edges were found.
 
 This refresh is useful for quantifying the observed parser graph, but does not change the native interpretation boundary: source mapping is incomplete, the graph is derived from parser observations plus strict KDAT segment mappings, and recursive expansion/rendering behavior is not established by these counts. Do not flatten these edges into final SPR references or production DAT records. The unresolved single target and the 1,622 unmapped source references remain explicit limitations.
+
+
+## Missing-KIDX fallback reaches a zlib-compatible streaming inflate wrapper (2026-12-24)
+
+Evidence: native PE artifact from workflow run `51610871994`, artifact `17777748177`, binary `pxgme.exe`; scanner commit `0aded02f520eaed4a93e9cb3c41a3d275f6c3034`.
+
+The complete fallback body at RVA `0x29C9F0..0x29D2E9` calls RVA `0x8093B0` at `0x29CBF1`. The latter is a short wrapper that forwards to RVA `0x809240`. The exported body of `0x809240` is 368 bytes (`0x809240..0x8093B0`), fully decoded with no truncation.
+
+The wrapper's call pattern is strongly consistent with the zlib streaming inflate API:
+
+- It initializes a stack-resident stream-like structure, passes its address plus a pointer to a version string and size `0x58` to RVA `0x802830`. The three-argument shape matches `inflateInit_` (stream, version, structure size).
+- It repeatedly calls RVA `0x8029F0` with the stream and flush value zero, matching `inflate(stream, Z_NO_FLUSH)`.
+- It handles return values `0`, `1`, `2`, `-5`, and `-3`. These align with zlib's `Z_OK`, `Z_STREAM_END`, `Z_NEED_DICT`, `Z_BUF_ERROR`, and `Z_DATA_ERROR` status values.
+- It calls RVA `0x804F20` on cleanup, matching the one-argument shape of `inflateEnd`.
+
+This is strong evidence that the missing-KIDX fallback reads a compressed resource payload and invokes a zlib-compatible streaming decompressor before materializing the result. It does **not yet** prove that the resource is specifically KDAT, identify the exact compressed framing/headers, or establish the meaning of the preceding hash/cache-key derivation. The initialization, inflate, and cleanup callees still need their own disassembly and cross-check against the version string and known resource bytes.
+
+### Next static checks
+
+1. Export and inspect the direct callees at `0x802830`, `0x8029F0`, and `0x804F20` from the nested `0x809240` wrapper.
+2. Resolve the version-string address passed to `0x802830` and check whether it identifies zlib and a concrete version.
+3. Trace the input pointer/length and output pointer/capacity from `0x29C9F0` through `0x8093B0`; compare the compressed input and decompressed output against the checked-in KDAT decrypted bytes.
+4. Keep the KIDX namespace boundary and recursive object expansion unproven until the lookup and resource ownership paths are traced.
+
