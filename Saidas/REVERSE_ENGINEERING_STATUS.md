@@ -3610,3 +3610,12 @@ The helper is an ordered associative-container insertion routine (allocates a `0
 **Conclusion:** `0x28CAD0` inserts per-ThingType attribute entries. It is not evidence for the global `g_things` skip-size tree, and must not be used to infer any of the 120 generic payload sizes. This rejects the previous tentative hypothesis that the `0x290C65` call populated the global skip-size map. The global manager's skip lookup remains the separate path in parser `0x28EDD0`, which loads the manager pointer from slot RVA `0x1178990` and looks up the U16 attribute key in the manager-owned tree.
 
 The two Lua load callbacks remain validated as parser entry paths, but no insertion routine or table supplying the global skip-size values has yet been proven. Next work should trace `loadDatExtra` and manager initialization/lookup callers for writes to the manager-owned tree, keeping per-ThingType attribute maps separate. The experimental partial DAT/SPR is unchanged.
+
+
+## 0x28CAD0 identified as ThingType string-map insertion, not skip-size table (2026-12-24)
+
+Workflow [51682418972](https://github.com/SmiteBoost/pokesprdat/actions/runs/51682418972) completed successfully; artifact ID `17807467440` was inspected. The parser `0x28ECD0` calls `0x28CAD0` at `0x290C7F`, passing `ThingType+0x208` as the tree, an insertion hint, and a temporary string-range descriptor. The helper allocates a `0x48)-byte node, constructs a string key at `+0x20) (inline buffer at `+0x30)), initializes the U32 mapped field at `+0x40) to zero, compares string keys, and inserts into an ordered tree via `0xEE1500`.
+
+Lookup helper `0x28E770` reads node `+0x40), validates it against the current category's ThingType vector length, and uses `0x284D00` to retrieve a ThingType by category/index. Thus the per-ThingType tree is a text-keyed ThingType lookup/remapping structure (or closely related name-to-category-index map), not the source of the 120 generic attribute skip sizes. Do not transfer these node values into the missing size table.
+
+Detailed disassembly and argument evidence: [ThingType string-map helper 0x28CAD0](pxg_thingtype_string_map_helper_28cad0_20261224.md). The 120 dynamic sizes remain unresolved; resume analysis at the generic attribute parser dispatch and its actual size-table initialization/source.
