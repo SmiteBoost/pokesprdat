@@ -1198,6 +1198,39 @@ def write_thingtype_kidx_fallback_outputs(
             "callees": callees,
         }]
 
+    # Follow the wrapper to the actual lower-level data transform.
+    nested_callees = []
+    for nested_rva in (0x809240,):
+        nested_fn = locate_function(nested_rva, functions)
+        if nested_fn is None:
+            nested_callees.append({
+                "target_rva": nested_rva,
+                "function_found": False,
+                "instructions": [],
+            })
+            continue
+        nested_instructions = disassemble_function(
+            image, nested_fn[0], nested_fn[1], max_bytes=0x100000
+        )
+        nested_end = (
+            int(nested_instructions[-1]["rva"])
+            + len(bytes.fromhex(nested_instructions[-1]["bytes"]))
+            if nested_instructions else nested_fn[0]
+        )
+        nested_callees.append({
+            "target_rva": nested_rva,
+            "function_start_rva": nested_fn[0],
+            "function_end_rva": nested_fn[1],
+            "function_size": nested_fn[1] - nested_fn[0],
+            "decoded_bytes": max(
+                0, min(nested_fn[1] - nested_fn[0], nested_end - nested_fn[0])
+            ),
+            "truncated": nested_end - nested_fn[0] < nested_fn[1] - nested_fn[0],
+            "instructions": nested_instructions,
+        })
+    if reports:
+        reports[0]["nested_callees"] = nested_callees
+
     (output_dir / "thingtype_kidx_fallback_callees.json").write_text(
         json.dumps(reports, indent=2) + "\n", encoding="utf-8"
     )
