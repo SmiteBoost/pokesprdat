@@ -1383,7 +1383,7 @@ def write_blit_mode_switch_output(image: PEImage, output_dir: Path) -> list[dict
             "target_va": image.image_base + table_rva + delta,
         })
     (output_dir / "blit_mode_switch_23e870.json").write_text(
-        json.dumps(rows, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(rows, indent=2) + "\n", encoding="utf-8"
     )
     return rows
 
