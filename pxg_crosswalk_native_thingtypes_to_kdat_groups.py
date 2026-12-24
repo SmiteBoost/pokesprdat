@@ -313,6 +313,58 @@ def self_test() -> None:
     if summary["match_type_counts"].get("EXACT_SINGLE_GROUP_MATCH") != 1:
         raise AssertionError("match summary self-test failed")
 
+    manifest_path = Path("Saidas/pxg_kdat_frame_group_manifest_multi_20261222.csv")
+    candidate_path = Path("Saidas/pxg_kdat_native_item_id_candidate_crosswalk_20261223.csv")
+    if manifest_path.is_file() and candidate_path.is_file():
+        real_groups = load_group_rows(manifest_path)
+        real_candidates: dict[int, dict[str, Any]] = {}
+        with candidate_path.open("r", newline="", encoding="utf-8-sig") as handle:
+            for candidate in csv.DictReader(handle):
+                object_index = as_int(candidate.get("kidx_object_index"))
+                if object_index is not None:
+                    real_candidates[object_index] = candidate
+        real_match = None
+        for candidate_group in real_groups:
+            object_index = candidate_group.get("_object_index")
+            candidate = real_candidates.get(object_index)
+            native_id = as_int(
+                candidate.get("native_item_id_candidate") if candidate else None
+            )
+            if native_id is not None and candidate_group["_entries"]:
+                real_match = (candidate_group, candidate, native_id)
+                break
+        if real_match is None:
+            raise AssertionError("real KDAT manifest/candidate fixture not found")
+        candidate_group, candidate, native_id = real_match
+        real_entries = candidate_group["_entries"]
+        real_native = [{
+            "category": "Item",
+            "thingtype_id": str(native_id),
+            "frame_width_u8": "32",
+            "frame_height_u8": "32",
+            "pattern_x": str(candidate_group["_pattern_x"]),
+            "pattern_y": str(candidate_group["_pattern_y"]),
+            "pattern_z": str(candidate_group["_pattern_z"]),
+            "layers": str(candidate_group["_layers"]),
+            "animation_phases": str(candidate_group["_phases"]),
+            "frame_ref_count": str(len(real_entries)),
+            "frame_ref_count_matches_pattern_product": "true",
+            "frame_ref_vector_truncated": "false",
+            "frame_ref_records_json": json.dumps([
+                {"kidx": kidx, "a": a, "b": b}
+                for kidx, a, b in real_entries
+            ], separators=(",", ":")),
+        }]
+        real_summary, real_rows = crosswalk_rows(
+            real_native, [candidate_group], real_candidates
+        )
+        if (
+            len(real_rows) != 1
+            or real_rows[0]["match_type"] != "EXACT_SINGLE_GROUP_MATCH"
+            or real_rows[0]["candidate_id_matches_native_thingtype"] is not True
+        ):
+            raise AssertionError("real manifest/candidate crosswalk self-test failed")
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
