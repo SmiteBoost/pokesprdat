@@ -36,10 +36,16 @@ Write-Host "PXG process: $($pxgProcesses[0].Id) ($ProcessName)"
 Write-Host "Capture output: $OutputPath"
 Write-Host "Analysis directory: $AnalysisDir"
 Write-Host ""
-Write-Host "The probe will attach now. After it attaches, open or reopen the animation/effect preview list."
-Write-Host "The first getThingTypes call snapshots all four category vectors, each unique ThingType frame-reference vector, and the first 0xC8 bytes of every ThingType object."
-Write-Host "The native KIDX resolver hook also records image dimensions and pixel-vector validity for keys used by the frame consumer."
-Write-Host "Keep the preview list open through the 20-second resolver observation window after the frame snapshot completes."
+Write-Host "The probe will attach now. After it attaches, open or reopen a preview that renders the target ThingType."
+if ($ResolverOnly) {
+    Write-Host "Resolver-only mode records the four category vectors and correlates KIDX resolver calls at the two ThingType frame-consumer callsites."
+    Write-Host "It does not read all 89,055 ThingType frame-reference vectors."
+    Write-Host "Keep the target preview rendering during the capture window."
+} else {
+    Write-Host "The first getThingTypes call snapshots all four category vectors, each unique ThingType frame-reference vector, and the first 0xC8 bytes of every ThingType object."
+    Write-Host "The native KIDX resolver hook also records image dimensions and pixel-vector validity for keys used by the frame consumer."
+    Write-Host "Keep the preview list open through the 20-second resolver observation window after the frame snapshot completes."
+}
 Write-Host ""
 
 Write-Host "Running capture probe self-test..."
