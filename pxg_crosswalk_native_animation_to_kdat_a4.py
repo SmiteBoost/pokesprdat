@@ -61,6 +61,25 @@ def crosswalk_rows(
             continue
         key = (phases, mode, int(flag != 0), delay)
         matches = a4_index.get(key, [])
+        time_offset = as_int(native.get("thingtype_animation_offset_u32"))
+        effective_delay = delay if delay > 0 else 250
+        total_duration = phases * effective_delay
+        offset_mod_total = (
+            time_offset % total_duration
+            if time_offset is not None and total_duration > 0 and mode == 1
+            else None
+        )
+        candidate_start_phase = (
+            offset_mod_total // effective_delay
+            if offset_mod_total is not None else None
+        )
+        candidate_offset_remainder = (
+            offset_mod_total % effective_delay
+            if offset_mod_total is not None else None
+        )
+        candidate_durations = [
+            [effective_delay, effective_delay] for _ in range(phases)
+        ]
         object_indices = sorted({
             as_int(row.get("object_index"))
             for row in matches if as_int(row.get("object_index")) is not None
@@ -107,6 +126,18 @@ def crosswalk_rows(
             "animation_bool_raw": flag,
             "animation_bool_normalized": int(flag != 0),
             "animation_delay_u16": delay,
+            "thingtype_animation_offset_u32": time_offset,
+            "mode_uses_time_offset": mode == 1,
+            "candidate_loop_count": 0 if flag != 0 else 1,
+            "candidate_durations_json": json.dumps(candidate_durations, separators=(",", ":")),
+            "candidate_start_phase_from_offset": candidate_start_phase,
+            "candidate_offset_mod_total_ms": offset_mod_total,
+            "candidate_offset_remainder_ms": candidate_offset_remainder,
+            "candidate_start_phase_aligned_to_delay": (
+                candidate_offset_remainder == 0
+                if candidate_offset_remainder is not None else None
+            ),
+            "candidate_async_mapping": None,
             "match_type": match_type,
             "matched_occurrence_count": len(matches),
             "matched_object_indices_json": json.dumps(object_indices),
@@ -175,6 +206,12 @@ def crosswalk_rows(
             row["match_type"] == "CANDIDATE_ID_DISAMBIGUATED_OBJECT_GROUP_AMBIGUOUS"
             for row in output
         ),
+        "candidate_start_phase_aligned_count": sum(
+            row["candidate_start_phase_aligned_to_delay"] is True for row in output
+        ),
+        "candidate_start_phase_unaligned_count": sum(
+            row["candidate_start_phase_aligned_to_delay"] is False for row in output
+        ),
         "group_record_disambiguated_count": sum(
             row["group_record_disambiguated"] is True for row in output
         ),
@@ -198,6 +235,7 @@ def self_test() -> None:
         "animation_mode_u8": "0",
         "animation_bool_raw": "1",
         "animation_delay_u16": "100",
+        "thingtype_animation_offset_u32": "650",
     }]
     a4_index = {
         (6, 0, 1, 100): [
@@ -218,6 +256,12 @@ def self_test() -> None:
         raise AssertionError("A4 matched object self-test failed")
     if summary["candidate_item_id_match_count"] != 1:
         raise AssertionError("A4 candidate ID summary self-test failed")
+    if rows[0]["candidate_start_phase_from_offset"] != 0:
+        raise AssertionError("A4 candidate start phase self-test failed")
+    if rows[0]["candidate_offset_remainder_ms"] != 50:
+        raise AssertionError("A4 candidate offset remainder self-test failed")
+    if rows[0]["candidate_loop_count"] != 0:
+        raise AssertionError("A4 candidate loop count self-test failed")
 
     same_object_index = {
         (6, 0, 1, 100): [
@@ -274,6 +318,10 @@ def main() -> None:
     fields = list(output[0]) if output else [
         "category", "thingtype_id", "animation_phases", "animation_mode_u8",
         "animation_bool_raw", "animation_bool_normalized", "animation_delay_u16",
+        "thingtype_animation_offset_u32", "mode_uses_time_offset", "candidate_loop_count",
+        "candidate_durations_json", "candidate_start_phase_from_offset",
+        "candidate_offset_mod_total_ms", "candidate_offset_remainder_ms",
+        "candidate_start_phase_aligned_to_delay", "candidate_async_mapping",
         "match_type", "matched_occurrence_count", "matched_object_indices_json",
         "matched_kdat_record_indices_json", "matched_offsets_json",
         "candidate_new_server_ids_json", "candidate_native_item_ids_json",
