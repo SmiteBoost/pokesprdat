@@ -82,3 +82,22 @@ Further triage examples from the same artifact:
 - RVA `0x7A880..0x7ABE2` interprets values at `+0xB0/+0xB8/+0xC0` as floating-point inputs, another unrelated offset collision.
 
 The practical filter must therefore go beyond identifying a three-pointer vector header: it must establish that the container belongs to the parsed ThingType and that a caller/callee consumes its elements as 12-byte records. Generic allocator/vector helpers should be followed only when a caller supplies a proven ThingType base.
+
+
+## Confirmed ThingType frame-reference consumer at RVA 0x28DC40 (2026-12-24)
+
+The full-context artifact from workflow run 26 contains a decisive consumer candidate at RVA `0x28DC40..0x28E27C`. This is promoted from candidate to **confirmed reader of the per-ThingType frame-reference vector** based on the following instruction-level chain:
+
+1. The function receives the object pointer in `RDX` and preserves it as `R14` (`0x28DC53: mov r14, rdx`). It reads the same pattern/count fields previously established by the parser at `ThingType+0x70`, `+0x74`, `+0x78`, `+0x7C`, and `+0x80` to calculate a frame-reference index.
+2. It loads vector end from `[R14+0xB8]` and begin from `[R14+0xB0]`, computes the byte span, and converts it to a count of 12-byte entries. The arithmetic is `(end-begin)/4/3`; the second division uses the 64-bit reciprocal constant `0xAAAAAAAAAAAAAAAB`.
+3. It checks the computed index against that count, then forms the record address as `begin + index*12`: `lea rax,[rax+rax*2]` followed by `lea r15,[r8+rax*4]`.
+4. It reads the first U32 at `[R15]` into `R8D`, which is the KIDX field, and calls `0x14029D2F0` (RVA `0x29D2F0`). The call also receives the ThingType ID/category-related values and the ThingType's `+0xA0` field. This is the first statically proven handoff of a stored KIDX to a downstream resolver-like function.
+5. On the subsequent successful path, it passes `R15+4` to RVA `0x23E870`, corresponding to the remaining A/B words in the 12-byte native record. This places A/B handling downstream of the KIDX lookup.
+
+The same function has an error path that constructs the message `invalid sprite index %d for thing %d`, supporting the interpretation that this routine is selecting a sprite frame for a ThingType. The index bounds check and 12-byte stride are independent structural confirmation; this is not a displacement-only match.
+
+### What is and is not established
+
+- **Established:** RVA `0x28DC40` reads the ThingType frame-reference vector, computes the selected 12-byte record, extracts its U32 KIDX, and passes that KIDX to RVA `0x29D2F0`.
+- **Not yet established:** whether `0x29D2F0` dispatches low KDAT-object KIDX versus high SPR-parent KIDX, whether it recursively expands KDAT objects, or the exact meaning of A/B.
+- **Next:** the scanner now exports the complete disassembly of every direct callee invoked by `0x28DC40` to `thingtype_kidx_consumer_callees.json`. Inspect RVA `0x29D2F0` first, then follow any helper it calls for namespace checks, KDAT lookup, SPR parent lookup, and recursion. Workflow artifact upload was extended for this output in commit `c5750ee8932013e581a28eafea58839eb3bcb03f`; scanner export was added in `6e4e7aa4ab726c568a00f8281cc6eb00756ff9da`.
