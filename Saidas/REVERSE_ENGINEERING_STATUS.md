@@ -2988,3 +2988,8 @@ PE string scan workflow `51614185443` / artifact `17780900119` finds embedded zl
 
 Added `pxg_native_blit_geometry.py` to reproduce the `0x23E870` source/destination rectangle calculation from signed A/B offsets. It is geometry-only and does not yet perform pixel compositing. Its self-test is now part of the Python workflow; latest CI run is pending.
 
+
+### Default SPR resource family identified from Lua loader (2026-12-24)
+
+LuaJIT root prototype 19 captures `/assets/things/` in R0; child prototype 1 calls `g_sprites.loadSpr("/assets/things/things")`. Child prototype 2 calls the separate `g_things.loadDat("/assets/things/things")`. The repository contains 45 SPR shards `assets/things/things0.spr` through `things44.spr`, plus `things.kdat` and `things.kidx`. The native fallback record and 500-capture cross-check identify the image payload as the outer SPR parent record format, so the `0x29C9F0` path is strongly tied to the `g_sprites.loadSpr` shard family. Exact native shard enumeration/open order and KIDX-to-stream offset lookup remain to be disassembled; the Lua wrapper passes only the base path.
+
