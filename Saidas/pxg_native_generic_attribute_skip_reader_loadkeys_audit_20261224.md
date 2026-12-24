@@ -42,3 +42,19 @@ The disassembly of `0x285760` itself does not show direct writes to the manager 
 The scanner has been extended to emit complete `.pdata`-bounded disassembly for `0x46FEE0`, `0x7DE8E4`, `0x2924B0`, `0x45C700`, and `0x45A440`, in addition to the existing targets. Review the next workflow artifact to establish (a) whether `0x46FEE0` performs a seek/skip and the precise stream semantics, and (b) whether `0x2924B0` inserts or builds the global key table.
 
 No numeric values for the 120 cases have been recovered in this pass. Do not substitute guessed values or alter the partial DAT/SPR outputs.
+
+
+### 4. `g_things.loadDat` explicitly resets the global skip-map tree
+
+A second pass over the complete `.pdata`-bounded body of `loadDat` at RVA `0x28A7B0` confirms that its incoming `this` pointer is preserved in `r13` and the manager-owned tree is cleared before the DAT stream is parsed:
+
+- `0x28A7D2`: `r13 = rcx` (the manager / `g_things` instance).
+- `0x28A7E2`: loads the existing root from `[this+0x210]` and passes it to cleanup helper `0x2849A0`.
+- `0x28A7EE`: forms the sentinel address `this+0x208`.
+- `0x28A7F5`: clears `this+0x210` (root).
+- `0x28A800` and `0x28A807`: resets the tree's left/right sentinel links to `this+0x208`.
+- `0x28A80E`: clears the associated count/size field at `this+0x228`.
+
+This ties the global tree lifecycle directly to `loadDat`: it is destroyed and reinitialized at the beginning of a DAT load. It does **not** identify the writer that repopulates it. The parser later consults this tree for the 120 generic attribute cases, while the only confirmed `0x28CAD0` insertion call remains the separate ThingType-owned string map.
+
+This narrows the missing path: identify what populates the manager tree after this reset and before/during generic attribute parsing. `loadKeys` remains a candidate because it processes a resource named `key`, but its record helper `0x2924B0` still needs a bounded disassembly. The new scanner commit adds raw-backed windows for targets without `.pdata` entries; those windows are explicitly labeled as bounded code windows, not complete function bodies.
