@@ -2789,3 +2789,10 @@ The runtime probe now records `hook_timestamp_ms` with `Date.now()` inside the F
 
 Code commit: `9e68605dddf0f484cb072b3d53484a024be46aa0` — `feat: timestamp ThingType events at hook execution`.
 
+## Login state confirmed for the extended startup capture (2026-12-24)
+
+The user confirmed that when the login screen appears, the client has finished loading its resources and is idle awaiting credentials. This resolves the earlier ambiguity about the 90-second run: the 1,676-event JSONL is a time-bounded startup capture that may have ended during resource loading or near the transition to the login screen. Its event count alone cannot show whether all Item ThingTypes were parsed, because the capture ended at the configured 90-second deadline and did not wait for the login-idle state.
+
+The next experiment should keep the same spawn-from-start instrumentation but extend the observation window to 300 seconds, leaving the PXG client open at the login screen for the remainder of the capture. Use a new JSONL filename and keep both event ceilings high (50,000) so neither is the limiting factor. The key comparison is whether any ThingType parser/vector events occur after the login screen is visible, and whether new category enum values (1 Creature, 2 Effect, 3 Missile) appear. If the event stream becomes idle after login, that is evidence about this startup path only; it does not establish that other categories are never loaded by later game actions or other resource paths.
+
+The previous 90-second capture and its cleanup warning remain valid evidence. The cleanup warning is emitted after the capture deadline when the script attempts unload/detach; it is not a signal that the client loading was cancelled. PXG continuing to the login screen is consistent with the capture ending independently of the game process.
