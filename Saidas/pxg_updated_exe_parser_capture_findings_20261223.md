@@ -33,8 +33,8 @@ Analyzer output: `Saidas/pxg_thingtype_parser_kdat_join_attempt1_analysis/`
 - Unique native ThingTypes: 5,963.
 - Category observed: Item only.
 - IDs observed: 100 through 6062.
-- Post-parse category/ID fields match ABI arguments: 5,956.
-- Post-parse field mismatches: 7.
+- Post-parse category/ID fields match ABI arguments: 5,963/5,963 (category read as U8).
+- Post-parse field mismatches: 0.
 - Unique KDAT byte-window matches: 0.
 - Unique physical KDAT segment joins: 0.
 
