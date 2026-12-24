@@ -138,7 +138,7 @@ def self_test() -> None:
         {"sequence": "1", "thingtype_id": "100", "kdat_offset_start": "10",
          "kdat_offset_end": "20", "segment_mapping_status": "outside_known_segments"},
         {"sequence": "2", "thingtype_id": "101", "kdat_offset_start": "20",
-         "kdat_offset_end": "30", "segment_mapping_status": "outside_known_segments"},
+         "kdat_offset_end": "24", "segment_mapping_status": "outside_known_segments"},
         {"sequence": "3", "thingtype_id": "102", "kdat_offset_start": "29",
          "kdat_offset_end": "31", "segment_mapping_status": "partial_overlap"},
     ]
