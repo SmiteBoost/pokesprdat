@@ -3016,3 +3016,8 @@ The KDAT multi-group manifest has 7,606 group rows, 6,467 unique ordered KIDX/A/
 
 The exact group matcher now also joins matched KDAT object indices to the existing old-to-new Item-ID candidate crosswalk and reports whether the candidate new Item ID equals the captured native Item ThingType ID. This is a separate validation signal only; it does not assign IDs or promote the candidate mapping automatically.
 
+
+
+### Native A4 Animation type and consumers identified (2026-12-24)
+
+Case 164 / tag `0x00A4` now has RTTI: parser node vtable `0x121D980` resolves to `stdext::any::holder<Animation>`. Its payload is U8 at `+8`, bool at `+0xC`, U16 at `+0xE`. Consumers `0x33A900`, `0x33AC30`, and `0x2D8D40` use the U16 as a per-frame time interval, multiply it by a ThingType frame-count field, and use the U8/bool in one-shot/clamp/wrap phase branches. The bool is consistent with loop/wrap control but is not yet safely named; the U8's exact loop-count convention also remains open. This is a concrete bridge toward Redemption Animator, not yet a complete serialization mapping. Details: `Saidas/pxg_kdat_a4_animation_tail_audit_20261223.md`.
