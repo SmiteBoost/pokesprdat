@@ -8,6 +8,7 @@ boundary. Unknown bytes are never scanned for signatures or discarded.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import struct
 from pathlib import Path
@@ -200,14 +201,55 @@ def self_test() -> None:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--input", type=Path, default=INPUT)
+    parser.add_argument("--output", type=Path, default=OUTPUT)
     args = parser.parse_args()
     if args.self_test:
         self_test()
         return 0
-    raise SystemExit(
-        "The full manifest runner is intentionally not enabled yet: first regenerate "
-        "the physical gap manifest and review the sequential parse coverage."
-    )
+    if not args.input.is_file():
+        raise FileNotFoundError(
+            "Run pxg_audit_kdat_true_intergroup_gaps.py first: {}".format(args.input)
+        )
+
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    total = full = partial = malformed = 0
+    record_counts: dict[str, int] = {}
+    stop_counts: dict[str, int] = {}
+    with args.input.open("r", encoding="utf-8-sig", newline="") as source, args.output.open(
+        "w", encoding="utf-8", newline="\\n"
+    ) as destination:
+        for row in csv.DictReader(source):
+            gap_hex = row.get("gap_hex", "")
+            gap = bytes.fromhex(gap_hex) if gap_hex else b""
+            parsed = parse_gap(gap)
+            result = {
+                "object_index": row.get("object_index"),
+                "kdat_record_index": row.get("kdat_record_index"),
+                "group_index_in_object": row.get("group_index_in_object"),
+                "marker_offset": row.get("marker_offset"),
+                "gap_length": len(gap),
+                **parsed,
+            }
+            destination.write(json.dumps(result, ensure_ascii=False) + "\\n")
+            total += 1
+            full += int(parsed["fully_consumed"])
+            partial += int(bool(parsed["pxg_records"]) and not parsed["fully_consumed"])
+            malformed += int(bool(parsed["standard_malformed"]))
+            stop = str(parsed["extension_stop_reason"])
+            stop_counts[stop] = stop_counts.get(stop, 0) + 1
+            for record in parsed["pxg_records"]:
+                key = "0x{:04X}".format(record["tag"])
+                record_counts[key] = record_counts.get(key, 0) + 1
+
+    print("Gap rows: {}".format(total))
+    print("Fully consumed: {}; with parsed records + opaque tail: {}; malformed standard prefix: {}".format(
+        full, partial, malformed
+    ))
+    print("PXG records: {}".format(json.dumps(record_counts, sort_keys=True)))
+    print("Stop reasons: {}".format(json.dumps(stop_counts, sort_keys=True)))
+    print("JSONL: {}".format(args.output))
+    return 0
 
 
 if __name__ == "__main__":

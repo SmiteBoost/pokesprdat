@@ -47,6 +47,8 @@ Run:
 ```powershell
 py -m py_compile pxg_parse_kdat_gap_records.py
 py pxg_parse_kdat_gap_records.py --self-test
+py pxg_audit_kdat_true_intergroup_gaps.py
+py pxg_parse_kdat_gap_records.py
 ```
 
 The self-test covers a mixed attribute/extension sequence, all five known
@@ -55,7 +57,9 @@ containing a fake `0x0064` signature.
 
 ## Current limit
 
-This is a parser primitive plus synthetic validation, not yet a complete
+The script can process the regenerated physical gap manifest and emit one
+JSONL record per group gap, with object/record/group identity, offsets, decoded
+records, and the exact unparsed tail. It still is not a complete
 segment-to-ThingType parser. It deliberately does not infer record ownership,
 ThingType IDs, frame-group association, or preamble semantics. Those remain
 separate Phase 1 tasks.
