@@ -1,0 +1,57 @@
+{
+  "status": "PASS",
+  "source_artifact": "pxg-redemption-1098-native-frame-sprites",
+  "source_artifact_id": 17788841733,
+  "source_workflow_run_id": 51635556444,
+  "source_spr_sha256": "903d856b24d6e868ff4be033db21eefaeff74e84465acdfccf01b1288ff97061",
+  "source_spr_signature": "0x57BBD603",
+  "source_spr_sprite_count": 55258,
+  "native_thingtypes_verified": 258,
+  "verified_reference_rows": 2365,
+  "unique_kdat_groups": 256,
+  "unique_native_parent_sprite_ids": 1397,
+  "unique_output_sprite_ids": 2357,
+  "unique_output_sprite_ids_nonblank": 2338,
+  "unique_output_sprite_ids_blank": 19,
+  "exact_matches_missing_from_physical_export": 233,
+  "physical_reference_tuple_mismatches": 0,
+  "spr_map_reference_mismatches": 0,
+  "shared_groups_by_thingtype": {
+    "994": [
+      4722,
+      4734
+    ],
+    "1004": [
+      4721,
+      4733
+    ]
+  },
+  "blank_output_sprite_ids": [
+    29662,
+    29663,
+    35927,
+    35928,
+    35929,
+    35935,
+    35936,
+    35938,
+    36739,
+    36740,
+    36741,
+    36742,
+    36743,
+    37265,
+    37266,
+    37267,
+    37268,
+    37269,
+    37270
+  ],
+  "interpretation_limits": [
+    "Only 258 Item ThingTypes with unique exact KDAT group matches and physical-export rows are included.",
+    "Two KDAT groups are shared by two ThingTypes each; their output SPR IDs are intentionally reused.",
+    "19 unique output SPR IDs in this subset have zero offsets in the SPR file; they are blank records, not parse errors, and require runtime/visual review.",
+    "The SPR is a partial native A/B-composed frame bank, not a complete ThingType-to-DAT mapping or final client-ready asset pair.",
+    "Pixel details listed as unverified by the source SPR report (partial-alpha float rounding and exact channel order) remain open."
+  ]
+}
