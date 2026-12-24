@@ -57,6 +57,7 @@ jobs:
             pxg_audit_low_kidx_object_graph.py \
             pxg_analyze_parser_group_kidx_graph.py \
             pxg_audit_low_kidx_candidate_sprite_reachability.py \
+            pxg_export_corrected_kdat_sprite_refs.py \
             pxg_analyze_getthingtypes_runtime_capture.py \
             pxg_build_getthingtypes_id_inventory.py \
             pxg_build_kdat_native_item_id_candidate_crosswalk.py \
@@ -100,6 +101,17 @@ jobs:
         with:
           name: pxg-thingtype-low-kidx-object-graph
           path: Saidas/pxg_parser_group_kidx_graph_20261223/
+          if-no-files-found: error
+      - name: Export corrected KDAT sprite references
+        run: python pxg_export_corrected_kdat_sprite_refs.py
+      - name: Upload corrected KDAT sprite reference export
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-corrected-kdat-sprite-references
+          path: |
+            Saidas/pxg_kdat_physical_groups_20261223.csv
+            Saidas/pxg_kdat_physical_refs_20261223.csv
+            Saidas/pxg_kdat_physical_export_audit_20261223.md
           if-no-files-found: error
       - name: Build low-KIDX candidate sprite reachability audit
         run: python pxg_audit_low_kidx_candidate_sprite_reachability.py
