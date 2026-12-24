@@ -1,8 +1,8 @@
 ## Native KIDX namespace-bound constant scan added (2026-12-23)
 
-Extended `pxg_scan_native_pe_loader_xrefs.py` to find immediate operands matching the observed KIDX boundaries/counts 2,967 (`0xB97`), 294,904 (`0x47F98`) and 294,903 (`0x47F97`). It preserves instruction RVA, containing function and surrounding disassembly in JSON/CSV, and the native PE workflow uploads the new outputs. The JSON newline writer was corrected before the follow-up workflow.
+Extended `pxg_scan_native_pe_loader_xrefs.py` to find immediate operands matching the observed KIDX boundaries/counts 2,967 (`0xB97`), 294,904 (`0x47FF8`) and 294,903 (`0x47FF7`). It preserves instruction RVA, containing function and surrounding disassembly in JSON/CSV, and the native PE workflow uploads the new outputs. The JSON newline writer was corrected before the follow-up workflow.
 
-This is a static narrowing tool only; constants may be unrelated. The checked-in `pxgme.exe` (20,762,624 bytes) differs in size from the updated runtime executable observed in the user's capture (21,606,400 bytes). Re-run against the exact updated binary before claiming the lookup semantics are identical. Report: `Saidas/pxg_native_kidx_namespace_constant_scan_20261223.md`. Native PE workflow #17/#18 and Python CI #76/#77 are pending at this status update.
+This is a static narrowing tool only; constants may be unrelated. The checked-in `pxgme.exe` (20,762,624 bytes) differs in size from the updated runtime executable observed in the user's capture (21,606,400 bytes). Re-run against the exact updated binary before claiming the lookup semantics are identical. Report: `Saidas/pxg_native_kidx_namespace_constant_scan_20261223.md`. Native PE workflow #19 failed during Python compilation because the new report list was not closed; this was corrected in commit `f9af84a97810`. Follow-up native workflow #20 and Python workflow #85 are queued. Do not mark the scanner validated until the follow-up run passes.
 
 ---
 
@@ -19,9 +19,9 @@ This is a structural graph based only on accepted FF FF groups and valid KIDX/A/
 
 ## Candidate sprite reachability audit added (2026-12-23)
 
-Added `pxg_audit_low_kidx_candidate_sprite_reachability.py`. It joins the low-KIDX object graph to the existing high-KIDX sprite-reference manifest, starting from the 91 KDAT objects with strict Item-ID ranges. It emits a cycle-safe object reachability closure and candidate sprite-reference rows, preserving root Item IDs and minimum low-KIDX depth. This is explicitly exploratory: transitive reachability does not prove native recursive expansion, A/B semantics, or final DAT frame-group order.
+Added `pxg_audit_low_kidx_candidate_sprite_reachability.py`. It combines strict parser-source-object → low-KIDX edges with recursively scanned KDAT object → object edges, then performs cycle-safe BFS from the 91 KDAT objects with strict Item-ID ranges and joins each reachable object to the high-KIDX sprite-reference manifest. It preserves root Item IDs, reachable object and minimum low-KIDX depth. The recursive closure currently finds 1,697 nodes (1,696 resolved, one unresolved KIDX 2), 1,229 unique object edges and 23,271 high SPR-parent references within the closure. This remains a structural candidate graph, not proof that the native renderer recursively expands these references or that A/B semantics and final DAT ordering are known.
 
-CI now compiles the tool, runs its synthetic cycle/reachability self-test, builds the candidate join after the low-KIDX graph, and uploads a separate artifact. See `Saidas/pxg_low_kidx_candidate_sprite_reachability_20261223.md`. Do not promote these rows to production SPR/DAT until the native low-KIDX consumer is traced.
+CI compiles and self-tests both graph tools, builds the recursive object graph before the candidate sprite join, and uploads separate artifacts. See `Saidas/pxg_low_kidx_candidate_sprite_reachability_20261223.md` and `Saidas/pxg_low_kidx_object_graph_audit_20261223.md`. Do not promote transitive rows to production SPR/DAT until native consumer behavior is confirmed.
 
 ---
 
