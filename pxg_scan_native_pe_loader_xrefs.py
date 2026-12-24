@@ -931,6 +931,80 @@ def find_kidx_namespace_constant_xrefs(
     return found
 
 
+THINGTYPE_VECTOR_FIELD_OFFSETS = {
+    0xB0: "thingtype_sprite_refs_begin",
+    0xB8: "thingtype_sprite_refs_end",
+    0xC0: "thingtype_sprite_refs_capacity",
+}
+
+
+def find_thingtype_vector_field_xrefs(
+    image: PEImage, functions: list[tuple[int, int, int]]
+) -> list[dict[str, Any]]:
+    """Find native code operands accessing the ThingType sprite-reference vector header.
+
+    The parser's native vector starts at ThingType+0xB0 and has begin/end/capacity
+    pointers at +0xB0/+0xB8/+0xC0. A matching displacement alone does not prove
+    that the base register is a ThingType pointer.
+    """
+    if not image.is_64:
+        return []
+    decoder = Cs(CS_ARCH_X86, CS_MODE_64)
+    decoder.detail = True
+    found = []
+    seen = set()
+    for section in image.sections:
+        if not (section.characteristics & 0x20000000):
+            continue
+        code = image.raw_bytes_for_section(section)
+        base_va = image.image_base + section.virtual_address
+        for insn in decoder.disasm(code, base_va):
+            rva = insn.address - image.image_base
+            function = locate_function(rva, functions)
+            if function is None:
+                continue
+            for operand_index, operand in enumerate(insn.operands):
+                if operand.type != X86_OP_MEM:
+                    continue
+                mem = operand.mem
+                if mem.base in (0, X86_REG_RIP) or mem.index != 0:
+                    continue
+                displacement = int(mem.disp)
+                label = THINGTYPE_VECTOR_FIELD_OFFSETS.get(displacement)
+                if label is None:
+                    continue
+                key = (rva, operand_index, displacement)
+                if key in seen:
+                    continue
+                seen.add(key)
+                found.append({
+                    "instruction_rva": rva,
+                    "instruction_bytes": insn.bytes.hex(" "),
+                    "mnemonic": insn.mnemonic,
+                    "operands": insn.op_str,
+                    "operand_index": operand_index,
+                    "base_register": insn.reg_name(mem.base),
+                    "field_displacement": displacement,
+                    "field_displacement_hex": "0x{:X}".format(displacement),
+                    "field_label_candidate": label,
+                    "access_size": operand.size,
+                    "function_start_rva": function[0],
+                    "function_end_rva": function[1],
+                    "function_size": function[1] - function[0],
+                })
+    found.sort(key=lambda row: (row["function_start_rva"], row["instruction_rva"]))
+    return found
+
+
+def write_thingtype_vector_field_xrefs(
+    output_dir: Path, rows: list[dict[str, Any]]
+) -> None:
+    (output_dir / "thingtype_vector_field_xrefs.json").write_text(
+        json.dumps(rows, indent=2) + "\\n", encoding="utf-8"
+    )
+    write_csv(output_dir / "thingtype_vector_field_xrefs.csv", rows)
+
+
 def write_kidx_constant_outputs(output_dir: Path, rows: list[dict[str, Any]]) -> None:
     (output_dir / "kidx_namespace_constant_xrefs.json").write_text(
         json.dumps(rows, indent=2) + "\n", encoding="utf-8"
@@ -982,6 +1056,8 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
 
     kidx_namespace_constant_xrefs = find_kidx_namespace_constant_xrefs(image, functions)
     write_kidx_constant_outputs(output_dir, kidx_namespace_constant_xrefs)
+    thingtype_vector_field_xrefs = find_thingtype_vector_field_xrefs(image, functions)
+    write_thingtype_vector_field_xrefs(output_dir, thingtype_vector_field_xrefs)
 
     write_csv(output_dir / "candidate_strings.csv", strings)
     write_csv(output_dir / "string_xrefs.csv", direct_xrefs)
@@ -1189,6 +1265,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         "File bytes: {:,}".format(len(image.data)),
         "Runtime function entries: {:,}".format(len(functions)),
         "Candidate strings: {:,}".format(len(strings)),
+        "ThingType vector field-offset candidate xrefs (+0xB0/+0xB8/+0xC0): {:,}".format(len(thingtype_vector_field_xrefs)),
         "Direct code references: {:,}".format(len(direct_xrefs)),
         "Data pointer slots resolving to candidate strings/RTTI anchors: {:,}".format(len(pointer_slots)),
         "Code references to those pointer slots: {:,}".format(len(pointer_code_xrefs)),
@@ -1250,6 +1327,27 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         report_lines.append("| 0x{:X} | {} | 0x{:X} | {} | {} {} |".format(
             item["constant"], item["constant_label"], item["instruction_rva"],
             function_text, item["mnemonic"], item["operands"]
+        ))
+    report_lines.extend([
+        "",
+        "## ThingType sprite-reference vector field-offset candidates",
+        "",
+        "The parser stores its native KIDX/A/B vector at ThingType+0xB0. This broad scan finds code operands with displacements +0xB0, +0xB8 or +0xC0; each is only a candidate until the base register and function context are verified.",
+        "",
+        "- Candidate memory operands: {}".format(len(thingtype_vector_field_xrefs)),
+        "- Functions containing candidate operands: {}".format(len({
+            (item["function_start_rva"], item["function_end_rva"])
+            for item in thingtype_vector_field_xrefs
+        })),
+        "",
+        "| Function | Instruction RVA | Base | Field | Instruction |",
+        "|---|---:|---|---|---|",
+    ])
+    for item in thingtype_vector_field_xrefs:
+        report_lines.append("| 0x{:X}..0x{:X} | 0x{:X} | {} | {} | {} {} |".format(
+            item["function_start_rva"], item["function_end_rva"],
+            item["instruction_rva"], item["base_register"],
+            item["field_displacement_hex"], item["mnemonic"], item["operands"]
         ))
     report_lines.extend([
         "",
