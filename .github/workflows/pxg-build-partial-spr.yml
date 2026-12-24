@@ -12,6 +12,7 @@ on:
       - "pxg_audit_kdat_object_clientid_crosswalk.py"
       - "pxg_write_redemption_1098_dat.py"
       - "pxg_crosswalk_partial_thingtypes_to_native_frame_spr.py"
+      - "pxg_build_partial_thingtype_dat.py"
       - "pxg_build_thingtype_frame_reference_candidates.py"
       - "pxg_crosswalk_native_thingtypes_to_kdat_groups.py"
       - "Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl"
@@ -66,7 +67,8 @@ jobs:
             pxg_write_redemption_1098_dat.py \
             pxg_build_thingtype_frame_reference_candidates.py \
             pxg_crosswalk_native_thingtypes_to_kdat_groups.py \
-            pxg_crosswalk_partial_thingtypes_to_native_frame_spr.py
+            pxg_crosswalk_partial_thingtypes_to_native_frame_spr.py \
+            pxg_build_partial_thingtype_dat.py
 
       - name: Run SPR writer self-test
         run: python pxg_build_redemption_partial_spr.py --self-test
@@ -76,6 +78,9 @@ jobs:
 
       - name: Run partial ThingType to native-frame SPR crosswalk self-test
         run: python pxg_crosswalk_partial_thingtypes_to_native_frame_spr.py --self-test
+
+      - name: Run partial static ThingType DAT builder self-test
+        run: python pxg_build_partial_thingtype_dat.py --self-test
 
       - name: Validate native A/B blit geometry
         run: python pxg_native_blit_geometry.py --self-test
@@ -144,6 +149,19 @@ jobs:
 
       - name: Audit 10.98 attribute suffixes
         run: python pxg_audit_kdat_attribute_suffixes.py
+
+      
+      - name: Build static partial ThingType DAT
+        run: python pxg_build_partial_thingtype_dat.py
+
+      - name: Upload static partial ThingType DAT
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-partial-thingtype-static-dat
+          path: Saidas/pxg_partial_thingtype_dat_20261224/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
 
       - name: Audit unframed KDAT preamble references
         run: python pxg_audit_kdat_unframed_preamble_refs.py

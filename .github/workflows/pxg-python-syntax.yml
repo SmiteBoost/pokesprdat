@@ -72,7 +72,9 @@ jobs:
             pxg_build_thingtype_frame_reference_candidates.py \
             pxg_build_native_item_sprite_crosswalk.py \
             pxg_build_kdat_native_item_id_candidate_crosswalk.py \
-            pxg_audit_parser_crosswalk_object_ranges.py
+            pxg_audit_parser_crosswalk_object_ranges.py \
+            pxg_crosswalk_partial_thingtypes_to_native_frame_spr.py \
+            pxg_build_partial_thingtype_dat.py
       - name: Run getThingTypes bound-object audit self-test
         run: python pxg_audit_getthingtypes_binding_target.py --self-test
       - name: Run native getThingTypes Frida capture probe self-test
@@ -96,6 +98,10 @@ jobs:
           if ($errors.Count -gt 0) { $errors | Format-List; exit 1 }
       - name: Run full ThingType frame snapshot candidate builder self-test
         run: python pxg_build_thingtype_frame_reference_candidates.py --self-test
+      - name: Run expanded native ThingType to physical KDAT/SPR crosswalk self-test
+        run: python pxg_crosswalk_partial_thingtypes_to_native_frame_spr.py --self-test
+      - name: Run partial static ThingType DAT builder self-test
+        run: python pxg_build_partial_thingtype_dat.py --self-test
       - name: Run native ThingType parser capture analyzer self-test
         run: python pxg_analyze_thingtype_parser_capture.py --self-test
       - name: Run native ThingType vector insertion analyzer self-test
