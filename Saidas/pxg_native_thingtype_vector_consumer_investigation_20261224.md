@@ -323,3 +323,9 @@ The follow-up PE string scan (scanner commit `86c39ae527d96d5cebee0db3320b2230f6
 
 The same scan did not find literal `things.spr` or `things0.spr` strings in the 64-bit executable. The fallback's stream record is still byte-shape-compatible with the recovered outer SPR records, but the actual stream/file path may be assembled or selected by the resource manager and remains unresolved.
 
+
+
+### Native blit geometry helper added
+
+Added `pxg_native_blit_geometry.py` to encode the geometry observed in `0x23E870`: signed A/B destination offsets, source-origin compensation for negative offsets, source/destination bounds intersection, and optional clip rectangle handling. The helper is deliberately geometry-only; it does not yet implement blend-mode-4 pixel arithmetic or final ThingType/group ordering. It includes cases for positive, negative, fully clipped and optional-clip scenarios and is wired into Python CI.
+
