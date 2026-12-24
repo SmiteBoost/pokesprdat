@@ -270,7 +270,7 @@ def self_test() -> dict[str, int]:
         "destination_x": 0,
         "destination_y": 1,
         "blit_width": 3,
-        "blit_height": 2,
+        "blit_height": 3,
         "offset_x_signed": -1,
         "offset_y_signed": 1,
     }
