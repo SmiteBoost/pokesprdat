@@ -13,6 +13,7 @@ on:
       - "pxg_write_redemption_1098_dat.py"
       - "pxg_crosswalk_partial_thingtypes_to_native_frame_spr.py"
       - "pxg_build_partial_thingtype_dat.py"
+      - "pxg_validate_partial_thingtype_dat_spr_pair.py"
       - "pxg_build_thingtype_frame_reference_candidates.py"
       - "pxg_crosswalk_native_thingtypes_to_kdat_groups.py"
       - "Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl"
@@ -68,7 +69,8 @@ jobs:
             pxg_build_thingtype_frame_reference_candidates.py \
             pxg_crosswalk_native_thingtypes_to_kdat_groups.py \
             pxg_crosswalk_partial_thingtypes_to_native_frame_spr.py \
-            pxg_build_partial_thingtype_dat.py
+            pxg_build_partial_thingtype_dat.py \
+            pxg_validate_partial_thingtype_dat_spr_pair.py
 
       - name: Run SPR writer self-test
         run: python pxg_build_redemption_partial_spr.py --self-test
@@ -81,6 +83,9 @@ jobs:
 
       - name: Run partial static ThingType DAT builder self-test
         run: python pxg_build_partial_thingtype_dat.py --self-test
+
+      - name: Run partial DAT/SPR pair validator self-test
+        run: python pxg_validate_partial_thingtype_dat_spr_pair.py --self-test
 
       - name: Validate native A/B blit geometry
         run: python pxg_native_blit_geometry.py --self-test
@@ -153,6 +158,9 @@ jobs:
       
       - name: Build static partial ThingType DAT
         run: python pxg_build_partial_thingtype_dat.py
+
+      - name: Independently validate partial DAT and native-frame SPR pair
+        run: python pxg_validate_partial_thingtype_dat_spr_pair.py
 
       - name: Upload static partial ThingType DAT
         uses: actions/upload-artifact@v4
