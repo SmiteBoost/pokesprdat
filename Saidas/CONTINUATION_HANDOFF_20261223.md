@@ -1,6 +1,6 @@
 ## Corrected sprite-export and candidate reachability result (2026-12-23)
 
-GitHub Actions run `51480441714` successfully executed the corrected KDAT sprite exporter before candidate reachability.
+GitHub Actions run `51480441714` completed successfully with the corrected KDAT sprite exporter and candidate reachability artifacts. Follow-up run `51480506007` also passed the Python compile and self-test workflow after the graph field-label correction.
 
 - Corrected physical export: 21,194 groups, 55,258 KIDX/A/B references, 291,937 high-KIDX parent mappings available, 29,613 outer parents used, 29,613 native sprite IDs.
 - 32x32 legacy expansion model: 172,697 padded DAT slots; largest group 3,136; zero groups exceed 4,096 slots. This is numeric feasibility only; crop order, A/B placement and alpha handling remain unresolved.
