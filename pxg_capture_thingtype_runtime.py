@@ -106,11 +106,19 @@ function inspectFrameReferences(objectPointer) {
         result.vector_begin = begin === null ? null : begin.toString();
         result.vector_end = end === null ? null : end.toString();
         result.vector_capacity_end = capacityEnd === null ? null : capacityEnd.toString();
+        const counts = [
+            result.pattern_x, result.pattern_y, result.pattern_z,
+            result.layers, result.animation_phases
+        ];
+        if (counts.every(value => value !== null)) {
+            result.expected_reference_count = counts.reduce((value, item) => value * item, 1);
+        }
         if (begin === null || end === null || begin.isNull() || end.isNull()) {
             if (begin !== null && end !== null && begin.isNull() && end.isNull()) {
                 result.vector_byte_length = 0;
                 result.record_count = 0;
-                result.expected_reference_count = 0;
+                result.record_count_matches_pattern_product =
+                    result.expected_reference_count === 0;
             } else {
                 result.error = 'null or unreadable frame-reference vector';
             }
@@ -124,12 +132,7 @@ function inspectFrameReferences(objectPointer) {
         }
         const total = byteLength / 12;
         result.record_count = total;
-        const counts = [
-            result.pattern_x, result.pattern_y, result.pattern_z,
-            result.layers, result.animation_phases
-        ];
-        if (counts.every(value => value !== null)) {
-            result.expected_reference_count = counts.reduce((value, item) => value * item, 1);
+        if (result.expected_reference_count !== null) {
             result.record_count_matches_pattern_product =
                 result.expected_reference_count === total;
         }
