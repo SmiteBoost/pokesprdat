@@ -474,9 +474,9 @@ def main() -> int:
         resolver_results, inventory_rows, snapshots
     )
     resolver_capture_summary = {
+        **resolver_row_summary,
         "status": "NOT_CAPTURED" if resolver_summary_event is None else resolver_row_summary["status"],
         "summary_event": resolver_summary_event,
-        **resolver_row_summary,
     }
     snapshot_slot_count = sum(len(item.get("slots", [])) for item in snapshots.values())
     pointer_inventory_matches = (
