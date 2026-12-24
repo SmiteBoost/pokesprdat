@@ -49,6 +49,40 @@ py pxg_analyze_thingtype_parser_capture.py --input Saidas/pxg_thingtype_parser_k
 
 If spawn fails because the local launcher supplies required arguments/environment, open PXG normally and rerun the probe without `--spawn` immediately before triggering a supported data reload. Record the exact action used; do not invent reload commands.
 
+## Native vector insertion correlation hook (added 2026-12-23)
+
+The parser caller disassembly identifies a second observation point in the four-category loader loop:
+
+- The parser call at RVA `0x28ACDC` returns at `0x28ACE1`.
+- Immediately after return, the loader computes the destination slot from the current vector begin pointer and category-local index, releases/replaces the old shared pointer, then stores the parsed ThingType pointer.
+- RVA `0x28ACF9` is the instruction immediately after `mov qword ptr [r12], rsi`; it is therefore a post-store observation point, not a pre-store hook.
+- At this hook, the relevant registers are RBP = vector header, R12 = computed slot address, RSI = parsed ThingType pointer, RDI = category-local ID, and R14 = category enum.
+
+The optional `--capture-vector-insertions` mode in `pxg_capture_thingtype_runtime.py` hooks RVA `0x28ACF9` and emits `thingtype_vector_insert` events. Each event checks:
+
+- `slot_matches_category_id`: whether R12 equals vector-begin + ID * 8.
+- `stored_pointer_matches_parser_object`: whether the pointer now stored at R12 equals RSI.
+- `previous_parser_event`: the parser-return event on the same thread, when the return address is the expected `0x28ACE1` callsite.
+
+This is an independent runtime check of the static caller interpretation. The event is not itself a KDAT ownership proof: join its parser sequence to the corresponding parser enter/leave event, then use the captured InputMessage bytes/cursor to identify the exact decrypted KDAT source interval and physical segment.
+
+For a bounded validation run, close PXG and run:
+
+```powershell
+py pxg_capture_thingtype_runtime.py --spawn --duration 120 --max-events 1000 --dump-bytes 0x100 --capture-vector-insertions --max-vector-events 1000 --output Saidas/pxg_thingtype_vector_insert_validation.jsonl
+```
+
+After confirming that events are present and both pointer/slot checks behave as expected, run a longer capture with larger limits. Do not start with an unbounded capture: Frida callbacks and per-event disk writes can make the client appear unresponsive. The current script limits vector events independently from parser events.
+
+Expected validation:
+1. At least one `thingtype_parser_leave` has return address `0x28ACE1`.
+2. The matching `thingtype_vector_insert` has the same parser sequence and thread ID.
+3. `slot_matches_category_id` and `stored_pointer_matches_parser_object` are both true.
+4. The vector header is one of the four category vectors and the category/ID agree with the parser arguments.
+5. The parser cursor window independently matches the decrypted KDAT stream and maps to a validated physical segment before promoting a KDAT → ThingType assignment.
+
+The first bounded run is a hook-validation experiment only; it is not expected to capture every ThingType or complete the DAT manifest.
+
 ## Required validation before claiming a crosswalk
 
 1. At least one parser enter/leave pair has matching post-return category and ID fields.
