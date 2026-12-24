@@ -100,13 +100,29 @@ def parse_pe(path: Path) -> dict[str, Any]:
                         symbol=data[hn+2:end].decode("ascii","replace"); names.append(symbol)
                         if iat_off is not None: iat_symbols.append({"dll":dll,"name":symbol,"iat_rva":"0x%X"%(ft+j*ptr)})
             imports.append({"dll":dll,"names":names})
-    tls_disassembly=[]; iat_xrefs=[]
+    tls_disassembly=[]; iat_xrefs=[]; tls_direct_calls=[]
     decoder=Cs(CS_ARCH_X86,CS_MODE_64); decoder.detail=True
+    # PE32+ exception directory contains exact runtime-function boundaries.
+    runtime_functions=[]
+    ex_rva,ex_size=directory(3); ex_off=rva_off(ex_rva) if ex_rva else None
+    if ex_off is not None:
+        for pos in range(ex_off, min(ex_off+ex_size, len(data))-11, 12):
+            begin,end,unwind=struct.unpack_from("<III",data,pos)
+            if begin and end>begin:
+                runtime_functions.append((begin,end,unwind))
+    def function_bounds(rva):
+        for begin,end,unwind in runtime_functions:
+            if begin <= rva < end:
+                return begin,end
+        return rva,rva+0x300
+    def disassemble_rva(rva):
+        begin,end=function_bounds(rva); off=rva_off(begin)
+        if off is None: return []
+        size=min(end-begin, len(data)-off)
+        return list(decoder.disasm(data[off:off+size],image_base+begin))
     for callback in callbacks:
-        rva=int(callback["rva"],16); off=rva_off(rva)
-        if off is None: continue
-        ins=[]
-        for insn in decoder.disasm(data[off:off+0x300],image_base+rva):
+        rva=int(callback["rva"],16); ins=[]
+        for insn in disassemble_rva(rva):
             row={"rva":"0x%X"%(insn.address-image_base),"mnemonic":insn.mnemonic,"operands":insn.op_str,"bytes":insn.bytes.hex()}
             ins.append(row)
             for operand in insn.operands:
@@ -115,7 +131,23 @@ def parse_pe(path: Path) -> dict[str, Any]:
                     for sym in iat_symbols:
                         if target==int(sym["iat_rva"],16):
                             iat_xrefs.append({"callback_rva":callback["rva"],"instruction":row,"symbol":sym})
+                elif operand.type==1 and insn.mnemonic=="call":
+                    target=operand.imm-image_base
+                    tls_direct_calls.append({"callback_rva":callback["rva"],"target_rva":"0x%X"%target})
         tls_disassembly.append({"callback_rva":callback["rva"],"instructions":ins})
+    # Disassemble direct callees of TLS callbacks separately; do not confuse
+    # adjacent functions with callback body instructions.
+    tls_callee_disassembly=[]
+    seen=set()
+    for call in tls_direct_calls:
+        target=int(call["target_rva"],16)
+        if target in seen: continue
+        seen.add(target)
+        rows=[]
+        for insn in disassemble_rva(target):
+            row={"rva":"0x%X"%(insn.address-image_base),"mnemonic":insn.mnemonic,"operands":insn.op_str,"bytes":insn.bytes.hex()}
+            rows.append(row)
+        tls_callee_disassembly.append({"target_rva":call["target_rva"],"instructions":rows})
     init_slots={int(x["iat_rva"],16):x for x in iat_symbols if x["name"] in ("_initterm","_initterm_e")}
     if init_slots:
         for sec in sections:
@@ -139,7 +171,7 @@ def parse_pe(path: Path) -> dict[str, Any]:
     return {"status":"PASS","image":str(path),"image_base":"0x%X"%image_base,
             "is_64":is64,"sections":sections,"directories":dirs,
             "tls_directory":tls,"tls_callbacks":callbacks,"imports":imports,"iat_symbols":iat_symbols,
-            "tls_disassembly":tls_disassembly,"iat_xrefs":iat_xrefs,
+            "tls_disassembly":tls_disassembly,"tls_direct_calls":tls_direct_calls,"tls_callee_disassembly":tls_callee_disassembly,"iat_xrefs":iat_xrefs,
             "crt_marker_occurrences":found}
 
 def self_test():
