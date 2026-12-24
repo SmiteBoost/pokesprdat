@@ -55,7 +55,7 @@ When resolver capture is enabled, it verifies the native frame consumer signatur
 - `getthingtypes_id_inventory.csv`
 - `parser_thingtype_candidates.csv` — the schema consumed by `pxg_crosswalk_native_thingtypes_to_kdat_groups.py`
 - `thingtype_frame_references.csv` — flattened category/ID/reference/KIDX/A/B rows
-- `thingtype_object_memory.csv` — raw `0xC8`-byte inline memory image for each ordinary ThingType slot
+- `thingtype_object_memory.csv` — raw `0xC8`-byte inline memory image for each ordinary ThingType slot, with parsed vector-header pointer cross-check fields
 - `kidx_image_resolver_results.csv` — runtime resolver results cross-referenced to ThingType pointer/reference index where possible
 - `kidx_image_resolver_summary.json` — low/high KIDX resolution totals and resolver call counts
 - `getthingtypes_id_inventory_summary.json`
@@ -76,7 +76,7 @@ When `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl` is committed, `.gi
 - `pxg-getthingtypes-frame-reference-snapshot`
 - `pxg-native-thingtype-kdat-group-crosswalk`
 
-The workflow also compiles the Python tools, runs the candidate-builder self-test, checks the resolver-enabled generated Frida JavaScript syntax with Node and parses the PowerShell runner with PowerShell's language parser. The resolver-enabled pipeline passed in [Actions run 51640377754](https://github.com/SmiteBoost/pokesprdat/actions/runs/51640377754). The subsequent object-memory extension passed Python compilation, generated Frida JavaScript syntax, PowerShell runner syntax and the candidate-builder self-test in [Actions run 51641353274](https://github.com/SmiteBoost/pokesprdat/actions/runs/51641353274).
+The workflow also compiles the Python tools, runs the candidate-builder self-test, checks the resolver-enabled generated Frida JavaScript syntax with Node and parses the PowerShell runner with PowerShell's language parser. The resolver-enabled pipeline passed in [Actions run 51640377754](https://github.com/SmiteBoost/pokesprdat/actions/runs/51640377754). The base object-memory extension passed Python compilation, generated Frida JavaScript syntax, PowerShell runner syntax and the candidate-builder self-test in [Actions run 51641353274](https://github.com/SmiteBoost/pokesprdat/actions/runs/51641353274). The later raw vector-header consistency check is being validated in [Actions run 51641789029](https://github.com/SmiteBoost/pokesprdat/actions/runs/51641789029).
 
 ## Scope and limits
 

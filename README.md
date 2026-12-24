@@ -99,13 +99,13 @@ The startup parser capture above is not enough to inventory every already-loaded
 powershell -ExecutionPolicy Bypass -File .\run_pxg_thingtype_snapshot.ps1
 ```
 
-The runner attaches to the existing `pxgme.exe`; it does not spawn a second client. After it attaches, open or reopen the animation/effect preview list to trigger the getter, then leave it open through the 20-second resolver observation window after the frame snapshot completes. It captures all four category pointer arrays, deduplicates object pointers, reads frame vectors at `ThingType + 0xB0`, validates vector bounds and the five-field pattern product, and builds the ordered KIDX/A/B candidate crosswalk.
+The runner attaches to the existing `pxgme.exe`; it does not spawn a second client. After it attaches, open or reopen the animation/effect preview list to trigger the getter, then leave it open through the 20-second resolver observation window after the frame snapshot completes. It captures all four category pointer arrays, saves the first `0xC8` bytes of each unique ThingType object, reads frame vectors at `ThingType + 0xB0`, validates vector bounds and the five-field pattern product, and hooks the common KIDX image resolver to record decoded image dimensions and pixel-vector validity for keys used by the renderer. It then builds the ordered KIDX/A/B candidate crosswalk.
 
 Default outputs:
 - `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl`
 - `Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224/` (includes `thingtype_object_memory.csv`, `kidx_image_resolver_results.csv` and their summaries)
 
-The runner refuses to overwrite existing attempts. Use `-OutputPath` and `-AnalysisDir` for a new attempt. This snapshot captures frame references only; it does not replace the startup parser capture for Animation and ThingAnimationTypes metadata. See [the snapshot tool report](Saidas/pxg_native_thingtype_frame_snapshot_tool_20261224.md).
+The runner refuses to overwrite existing attempts. Use `-OutputPath` and `-AnalysisDir` for a new attempt. This is a raw data-capture step, not a fully decoded DAT schema. The object-memory CSV preserves inline bytes but does not decode every attribute or capture all pointed-to dynamic structures; it also does not replace the startup parser capture for Animation and ThingAnimationTypes metadata. See [the snapshot tool report](Saidas/pxg_native_thingtype_frame_snapshot_tool_20261224.md).
 
 ## Working rules
 

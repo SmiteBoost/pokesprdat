@@ -32,6 +32,8 @@ REFERENCE_FIELDS = [
 ]
 OBJECT_MEMORY_FIELDS = [
     "category", "thingtype_id", "object_pointer", "object_memory_size",
+    "vector_begin_from_memory", "vector_end_from_memory",
+    "vector_capacity_end_from_memory", "vector_header_matches_snapshot",
     "object_memory_hex",
 ]
 RESOLVER_FIELDS = [
@@ -272,6 +274,7 @@ def build_object_memory_rows(
     rows: list[dict[str, Any]] = []
     missing_pointers: set[str] = set()
     unique_with_memory: set[str] = set()
+    vector_header_mismatch_pointers: set[str] = set()
     for inventory_row in inventory_rows:
         if inventory_row["is_shared_sentinel"] == "true":
             continue
@@ -288,18 +291,38 @@ def build_object_memory_rows(
         ):
             missing_pointers.add(pointer)
             continue
+
+        raw = bytes.fromhex(memory_hex)
+        memory_vector = (
+            int.from_bytes(raw[0xB0:0xB8], "little"),
+            int.from_bytes(raw[0xB8:0xC0], "little"),
+            int.from_bytes(raw[0xC0:0xC8], "little"),
+        )
+        snapshot_vector = tuple(
+            int(snapshot[name], 16) if snapshot.get(name) else 0
+            for name in ("vector_begin", "vector_end", "vector_capacity_end")
+        )
+        header_matches = memory_vector == snapshot_vector
+        if not header_matches:
+            vector_header_mismatch_pointers.add(pointer)
+
         unique_with_memory.add(pointer)
         rows.append({
             "category": inventory_row["category"],
             "thingtype_id": inventory_row["native_thingtype_id"],
             "object_pointer": pointer,
             "object_memory_size": memory_size,
+            "vector_begin_from_memory": "0x{:016X}".format(memory_vector[0]),
+            "vector_end_from_memory": "0x{:016X}".format(memory_vector[1]),
+            "vector_capacity_end_from_memory": "0x{:016X}".format(memory_vector[2]),
+            "vector_header_matches_snapshot": str(header_matches).lower(),
             "object_memory_hex": memory_hex,
         })
     return rows, {
         "expected_object_memory_size": OBJECT_MEMORY_SIZE,
         "unique_objects_with_memory": len(unique_with_memory),
         "missing_unique_object_memory_count": len(missing_pointers),
+        "vector_header_mismatch_count": len(vector_header_mismatch_pointers),
         "object_memory_rows_emitted": len(rows),
     }
 
@@ -460,13 +483,24 @@ def self_test() -> None:
     candidates, refs, summary = build_candidate_rows(
         inventory_rows, {"0x0000000000002000": snapshot}
     )
+    memory_image = bytearray(OBJECT_MEMORY_SIZE)
+    memory_image[0xB0:0xB8] = (0x3000).to_bytes(8, "little")
+    memory_image[0xB8:0xC0] = (0x3018).to_bytes(8, "little")
+    memory_image[0xC0:0xC8] = (0x3018).to_bytes(8, "little")
+    snapshot["vector_begin"] = "0x0000000000003000"
+    snapshot["vector_end"] = "0x0000000000003018"
+    snapshot["vector_capacity_end"] = "0x0000000000003018"
     snapshot["object_memory_size"] = OBJECT_MEMORY_SIZE
-    snapshot["object_memory_hex"] = "00" * OBJECT_MEMORY_SIZE
+    snapshot["object_memory_hex"] = memory_image.hex()
     snapshot["object_memory_error"] = None
     if len(candidates) != 1 or len(refs) != 2:
         raise ValueError("frame candidate output self-test failed")
     memory_rows, memory_summary = build_object_memory_rows(inventory_rows, {"0x0000000000002000": snapshot})
-    if len(memory_rows) != 1 or memory_summary["missing_unique_object_memory_count"] != 0:
+    if (
+        len(memory_rows) != 1
+        or memory_summary["missing_unique_object_memory_count"] != 0
+        or memory_summary["vector_header_mismatch_count"] != 0
+    ):
         raise ValueError("ThingType object-memory capture self-test failed")
     if summary["missing_snapshot_pointer_count"] != 0:
         raise ValueError("frame snapshot pointer join self-test failed")
@@ -541,9 +575,15 @@ def main() -> int:
     )
 
     object_memory_missing_count = object_memory_summary["missing_unique_object_memory_count"]
+    captured_reference_count = sum(
+        len(item.get("frame_ref_records", [])) for item in snapshots.values()
+    )
     snapshot_complete = (
         pointer_inventory_matches
+        and int(complete.get("captured_object_count", -1)) == len(snapshots)
+        and int(complete.get("total_reference_records_captured", -1)) == captured_reference_count
         and object_memory_missing_count == 0
+        and object_memory_summary["vector_header_mismatch_count"] == 0
         and int(complete.get("object_memory_error_count", -1)) == 0
         and int(complete.get("object_memory_size", -1)) == OBJECT_MEMORY_SIZE
         and
