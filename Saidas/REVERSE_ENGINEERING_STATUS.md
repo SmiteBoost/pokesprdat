@@ -3090,3 +3090,10 @@ The existing parser-capture attempt-2 raw input windows provide an independent c
 An exploratory scan of the committed parser-capture attempt-2 byte windows found 1,168 bounded A4 records across 783 ThingType IDs, all with valid mode/bool bytes, and 34 distinct (mode, bool, delay) signatures. These signatures overlap strongly with the KDAT A4 tail audit. New CI script `pxg_audit_parser_capture_a4_crosswalk.py` now joins the parser-window signatures to A4 tail records and candidate Item IDs; because the windows are bounded and omit phase count, this remains a consistency audit rather than a final mapping.
 
 To reduce the remaining local step to one action, `run_pxg_thingtype_capture.ps1` now automates Frida spawn/capture, parser analysis, KDAT gap/A4 audit regeneration, and all three native crosswalks. It validates the PXG executable and requires the running client to be closed. The documented invocation is `powershell -ExecutionPolicy Bypass -File .\\run_pxg_thingtype_capture.ps1` from the repository root.
+
+
+## Native KIDX fallback: zlib inflate confirmed (2026-12-24)
+
+- The successful native PE scan artifact `17782411939` includes the full nested fallback routine `0x809240` and its direct callees. The initializer `0x802830` checks a version string beginning with ASCII `1` and stream ABI size `0x58`; the streaming engine `0x8029F0` is fully decoded (9,516 bytes / 2,343 instructions); cleanup is `0x804F20`.
+- The wrapper's return handling (`1`, `2`, `-5`) matches zlib stream-end / need-dictionary / buffer-error statuses. Embedded `inflate 1.3.1` and `deflate 1.3.1` copyright strings identify the bundled implementation as zlib 1.3.1.
+- The fallback therefore demonstrably includes zlib inflate. The input/output pointer and length plumbing is visible, but the actual resource identity and outer record framing are not yet proven; do not label this input as `things.kdat` without correlating it to the decrypted KDAT bytes or resource-open path.
