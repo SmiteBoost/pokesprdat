@@ -18,6 +18,19 @@ DEFAULT_OUTPUT = ROOT / "Saidas/pxg_native_attribute_skip_map_xrefs_20261224"
 def rip_target_rva(address: int, size: int, displacement: int, image_base: int) -> int:
     return address + size + displacement - image_base
 
+
+def raw_backed_offset(image: PEImage, rva: int) -> int | None:
+    """Return a file offset only when the RVA is covered by raw section data."""
+    section = image.section_for_rva(rva)
+    if section is None:
+        return None
+    delta = rva - section.virtual_address
+    if delta < 0 or delta >= section.raw_size:
+        return None
+    offset = section.raw_offset + delta
+    return offset if 0 <= offset < len(image.data) else None
+
+
 def describe_section(image: PEImage, rva: int | None) -> dict | None:
     if rva is None:
         return None
@@ -37,6 +50,17 @@ def describe_section(image: PEImage, rva: int | None) -> dict | None:
 
 def self_test() -> None:
     assert rip_target_rva(0x14028EDD0, 7, 0x00EE9BB9, 0x140000000) == DEFAULT_GLOBAL_RVA
+    class SectionStub:
+        virtual_address = 0x13AF000
+        raw_offset = 0
+        raw_size = 0
+    class ImageStub:
+        sections = [SectionStub()]
+        data = bytes(0x200000)
+        def section_for_rva(self, rva):
+            sec = self.sections[0]
+            return sec if sec.virtual_address <= rva < sec.virtual_address + 0xC6020 else None
+    assert raw_backed_offset(ImageStub(), 0x13B6C40) is None
     print("native attribute skip-map xref self-test: PASS")
 
 def scan(image_path: Path, global_rva: int) -> dict:
@@ -46,7 +70,7 @@ def scan(image_path: Path, global_rva: int) -> dict:
     functions = runtime_functions(image)
     decoder = Cs(CS_ARCH_X86, CS_MODE_64)
     decoder.detail = True
-    global_offset = image.rva_to_offset(global_rva)
+    global_offset = raw_backed_offset(image, global_rva)
     initial_bytes = image.data[global_offset:global_offset + 8] if global_offset is not None else b""
     initial_qword = int.from_bytes(initial_bytes, "little") if len(initial_bytes) == 8 else None
     pointer_rva = None
@@ -132,7 +156,7 @@ def scan(image_path: Path, global_rva: int) -> dict:
             "instructions": instructions,
         })
     if pointer_rva is not None:
-        object_offset = image.rva_to_offset(pointer_rva)
+        object_offset = raw_backed_offset(image, pointer_rva)
         if object_offset is not None:
             object_dump = image.data[object_offset:object_offset + 0x240]
             for field_offset in range(0, min(len(object_dump), 0x240), 8):
@@ -147,6 +171,7 @@ def scan(image_path: Path, global_rva: int) -> dict:
         "global_map_initial_qword": "0x{:X}".format(initial_qword) if initial_qword is not None else None,
         "global_map_initial_pointer_rva": "0x{:06X}".format(pointer_rva) if pointer_rva is not None else None,
         "global_map_pointer_section": pointer_section,
+        "global_map_object_dump_status": "file_backed" if object_dump else "not_file_backed",
         "global_map_object_dump_hex": object_dump.hex(" "),
         "global_map_object_qwords": object_fields,
         "referenced_functions": referenced_functions,
@@ -183,6 +208,7 @@ def main() -> int:
         "- Initial qword: {}".format(result["global_map_initial_qword"]),
         "- Initial pointer RVA: {}".format(result["global_map_initial_pointer_rva"]),
         "- Pointer target section: {}".format(result["global_map_pointer_section"]),
+        "- Object dump status: {}".format(result["global_map_object_dump_status"]),
         "- Object dump bytes: {}".format(len(bytes.fromhex(result["global_map_object_dump_hex"])) if result["global_map_object_dump_hex"] else 0),
         "- Code references: {}".format(result["reference_count"]), "",
         "| Source RVA | Function | Target | Label | Instruction |", "|---|---|---|---|---|",
@@ -198,7 +224,7 @@ def main() -> int:
         lines += ["", "## Function {}-{}".format(fn["start_rva"], fn["end_rva"]), "", "Section: {}".format(fn["section"]), "", "| RVA | Bytes | Instruction |", "|---|---|---|"]
         for insn in fn["instructions"]:
             lines.append("| {} | {} | {} {} |".format(insn["rva"], insn["bytes"], insn["mnemonic"], insn["operands"]))
-    lines += ["", "The pointer target section and complete containing functions are included to distinguish executable code from data and inspect initialization candidates. Object bytes are the on-disk PE image, not live post-initialization memory. A reference is not proof that a function initializes the map; inspect the containing function before assigning semantics.", ""]
+    lines += ["", "The pointer target section and complete containing functions are included to distinguish executable code from data and inspect initialization candidates. Object bytes are emitted only when the target RVA is covered by raw section data; a .bss target is explicitly reported as not_file_backed and has no usable on-disk object bytes. A reference is not proof that a function initializes the map; inspect the containing function before assigning semantics.", ""]
     report_path.write_text("\n".join(lines), encoding="utf-8")
     print("\n".join(lines[:16]))
     return 0
