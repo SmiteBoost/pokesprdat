@@ -262,3 +262,20 @@ This removes the remaining ambiguity about whether the wrapper merely resembles 
 
 Artifact: workflow run `51612194480`, artifact `17778787804`. Scanner CI passed, including Python compilation and native scanner self-tests. The scan and artifact are complete; no live PXG recapture was needed for this static confirmation.
 
+
+
+## A/B fields are native source-image crop offsets (2026-12-24)
+
+The consumer call chain now resolves the meaning of the two remaining U32 values in each 12-byte ThingType frame-reference record:
+
+1. In `0x28DC40`, after resolving the record's KIDX through `0x29D2F0`, the caller passes `R15+4` to `0x23E870`. Since the native record is `U32 KIDX | U32 A | U32 B`, this pointer addresses A at offset 0 and B at offset 4.
+2. The call also passes the resolved image object and a destination image object. The destination image is allocated earlier in the same consumer using the two-dword size pair at ThingType `+0x4C`; the source and destination image objects expose width/height at `+0x30/+0x34` and RGBA pixels at `+0x18`.
+3. At entry to `0x23E870`, the function reads `A=[RDX]` and `B=[RDX+4]`. A is used in the horizontal clipping/source-column calculations; B is used in the vertical clipping/source-row calculations. The function computes the intersection of the source rectangle and destination bounds, then walks source pixels using `(y * source_width + x) * 4` and writes/composites them into the destination RGBA buffer.
+4. The code adjusts the source start for clipped negative offsets and shifts the destination origin correspondingly. For the accepted KDAT wire rows, A/B were observed in the bounded 0..31 range and are zero-extended U16 values in the native record, so these KDAT values are nonnegative pixel offsets.
+
+**Conclusion:** A is the horizontal source-image crop offset (X); B is the vertical source-image crop offset (Y), in pixel units. They are not normalized 0..1 coordinates and not a generic tile index. The native consumer uses them to crop/blit a region from the resolved parent image into the ThingType's destination frame canvas, with bounds clipping and alpha-aware pixel composition.
+
+This is a major reduction in the SPR blocker: the crop origin is now statically understood. Still to establish before promoting the writer: exact destination frame dimensions for every ThingType, frame-group ownership/order, whether every KDAT reference uses the same composition mode, and visual/byte-level checks against representative native rendered frames. The ThingType `+0x4C` size pair is the next field to trace back through the parser and compare with known 32x32/multi-tile examples.
+
+Evidence: `0x28DC40` callsites `0x28DD61` and `0x28DFB5`; A/B handoff at `0x28DD87`; `0x23E870` body `0x23E870..0x23F35E` (2,766 bytes, fully decoded); artifact `17778787804`.
+
