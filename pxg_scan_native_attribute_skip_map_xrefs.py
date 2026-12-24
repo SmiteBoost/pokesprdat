@@ -33,7 +33,6 @@ def scan(image_path: Path, global_rva: int) -> dict:
         global_rva: "global_map_base",
         global_rva + 0x208: "map_tree_sentinel",
         global_rva + 0x210: "map_tree_root",
-        global_rva + 0x220: "first_node_key_or_value_region",
     }
     rows = []
     for section in image.sections:
