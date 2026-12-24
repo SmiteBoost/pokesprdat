@@ -20,6 +20,7 @@ This repository contains the evidence, tools, captures and intermediate assets u
 - Native RTTI resolved 21/21 parser-referenced vtables; see the RTTI audit linked in the evidence index.
 - KDAT object index, OldClientId, NewServerId and native ThingType ID remain distinct namespaces; never equate them without an evidence-backed crosswalk.
 - KIDX indices, native SPR parent IDs and final contiguous Redemption SPR IDs are distinct namespaces.
+- Attempt-2 frame-group parsing found two KIDX namespaces: low values reference KDAT objects (2,713 tuples) and high values reference SPR parents (6,454 tuples); 22 groups mix both. Low KIDX values must not be flattened directly into SPR IDs. The low-reference graph is being exported for analysis.
 - KDAT reference fields A/B and several animation/extension payloads remain unresolved and must be preserved raw.
 - Never describe partial output or a self-tested writer as a completed asset pair.
 
