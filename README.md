@@ -2,7 +2,7 @@
 
 This repository contains the evidence, tools, captures and intermediate assets used to reconstruct the PokeXGames client resources and produce a compatible Redemption 10.98 `things.spr` / `things.dat` pair.
 
-**Status:** work in progress. A validated partial SPR and a tested DAT writer exist, but there is not yet a complete, mutually compatible final pair. See [the current reverse-engineering status](Saidas/REVERSE_ENGINEERING_STATUS.md) before running tools or drawing conclusions.
+**Status:** work in progress. A native-geometry partial frame SPR and a tested DAT writer exist, but there is not yet a complete, mutually compatible final pair. See [the current reverse-engineering status](Saidas/REVERSE_ENGINEERING_STATUS.md) before running tools or drawing conclusions.
 
 ## Start here
 
@@ -10,7 +10,7 @@ This repository contains the evidence, tools, captures and intermediate assets u
 2. [Continuation handoff](Saidas/CONTINUATION_HANDOFF_20261223.md) — coordination notes for parallel sessions.
 3. [Repository structure and safe organization policy](docs/REPOSITORY_STRUCTURE.md).
 4. [Saidas evidence directory index](Saidas/README.md).
-4. [Evidence index](docs/PROJECT_INDEX.md).
+5. [Evidence index](docs/PROJECT_INDEX.md).
 
 ## Current technical facts
 
@@ -21,7 +21,9 @@ This repository contains the evidence, tools, captures and intermediate assets u
 - KDAT object index, OldClientId, NewServerId and native ThingType ID remain distinct namespaces; never equate them without an evidence-backed crosswalk.
 - KIDX indices, native SPR parent IDs and final contiguous Redemption SPR IDs are distinct namespaces.
 - Attempt-2 frame-group parsing found two KIDX namespaces: low values reference KDAT objects (2,713 tuples) and high values reference SPR parents (6,454 tuples); 22 groups mix both. Low KIDX values must not be flattened directly into SPR IDs. The low-reference graph is being exported for analysis.
-- KDAT reference fields A/B and several animation/extension payloads remain unresolved and must be preserved raw.
+- Native A/B are signed pixel-space destination offsets (A=X, B=Y); the native clipping geometry and transparent destination initialization are now confirmed. Exact float32 partial-alpha rounding and channel order still need a native pixel-buffer comparison.
+- A native-geometry partial frame SPR was independently validated on 2026-12-24: 55,258 reference slots from 21,194 accepted high-KIDX groups, 54,851 nonblank records and 407 blank offsets. It is not a final ThingType-mapped SPR; group-to-ThingType mapping and low-KIDX expansion remain open.
+- Exact RGBA hashing found 33,347 unique canvases across those 55,258 slots, so deduplication can reduce the diagnostic frame bank while preserving its reference crosswalk.
 - Never describe partial output or a self-tested writer as a completed asset pair.
 
 ## Runtime capture: ThingType parser
@@ -64,6 +66,26 @@ py pxg_analyze_getthingtypes_runtime_capture.py --input Saidas/pxg_getthingtypes
 ~~~
 
 The analyzer exports category/index/object-pointer CSV rows. These are object addresses, not numeric ThingType IDs; their ID field still needs native layout analysis. A log with no getthingtypes_inventory event or incomplete vectors is not a successful inventory.
+
+## One-command runtime capture: native ThingType frame references
+
+The next important runtime dataset is the full per-ThingType KIDX/A/B vector, plus Animation and ThingAnimationTypes metadata. The repository includes a one-command PowerShell runner:
+
+1. Close PXG completely.
+2. Open PowerShell in the repository root.
+3. Run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\\run_pxg_thingtype_capture.ps1
+```
+
+The runner spawns `pxgme.exe`, captures parser output and frame-reference vectors for up to 300 seconds, analyzes the JSONL, rebuilds the KDAT gap/A4 inputs, and runs the native crosswalk scripts. The default executable path is the installed PXG path used by this workspace. Override it with `-ExePath`; increase the capture window with `-DurationSeconds`. Do not start PXG manually before running the script: it refuses to spawn over an existing process.
+
+The output is:
+- `Saidas/pxg_thingtype_frame_reference_capture_20261224.jsonl`
+- `Saidas/pxg_thingtype_frame_reference_analysis_20261224/`
+
+The capture is not complete until parser enter/leave counts, vector count/pattern products, truncation flags and category coverage have been checked. Commit the raw capture and analysis folder so CI can reproduce the native ThingType/KDAT group crosswalks.
 
 ## Working rules
 
