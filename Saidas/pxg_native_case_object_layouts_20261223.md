@@ -123,7 +123,7 @@ Physical-location note: the first scan of the true inter-group gap manifest foun
 
 Full-file location audit (CI run `51618921690`, artifact `17780983961`) scanned the decrypted KDAT: 820 raw `0x0075` occurrences, 735 structurally decodable candidates, 286 candidates whose decoded record fits inside a mapped physical object segment, and 273 with a bool byte of 0 or 1. None ended exactly at a segment boundary. These counts are still far too permissive to establish real case-117 records; many candidates are likely coincidental byte patterns. The exact runtime-captured U32 vector plus trailing U16/bool must be matched byte-for-byte before assigning an object index.
 
-The parser allocates exactly 0x28 bytes for this node. There is no in-node next pointer at `+0x28`; the previous ThingType `+0x3A8` pointer is passed separately to helper `0x28B8B0` after the new node is stored. This call pattern is consistent with replacement/cleanup of a prior type-erased holder, but the helper body has not yet been disassembled. The runtime capture therefore snapshots the current node at `+0x3A8` only.
+The parser allocates exactly 0x28 bytes for this node. There is no in-node next pointer at `+0x28`; the previous ThingType `+0x3A8` pointer is passed separately to helper `0x28B8B0` after the new node is stored. The helper body at RVA `0x28B8B0` is now confirmed: it tests RCX, returns if null, otherwise loads the holder vtable and tail-jumps to vtable slot `+8` (the virtual destructor). Thus the parser replaces the prior type-erased holder and destroys it; it does not retain an in-node linked list. The runtime capture of the current node at `+0x3A8` is the correct snapshot.
 
 RTTI vtable-method corroboration from the native parser vtable report:
 
@@ -133,3 +133,8 @@ RTTI vtable-method corroboration from the native parser vtable report:
 This confirms the two holder sizes and that neither payload has an in-node link field. The parser's `0x28B8B0` helper receives the previous holder pointer after the new holder is installed; this is consistent with a type-erased replacement/assignment path, though the helper body is still pending direct disassembly.
 
 A conservative post-filter of the full-file candidates (record inside segment, bool byte 0/1, all vector U32 values below 100,000, count <=64 and trailing U16 <=4096) leaves 75 rows. All 75 have count zero and flag zero; 65 are repeated within object index 525 at regular offsets. There are zero non-empty vectors under this filter. This strongly suggests the remaining rows are coincidental zero/padding patterns, not reliable case-117 records. No KDAT object assignment is made from this scan.
+
+
+### Helper 0x28B8B0 — confirmed type-erased holder destruction
+
+The function is 17 bytes (`0x28B8B0..0x28B8C1`): `test rcx,rcx`; `je return`; `mov rax,[rcx]`; `jmp [rax+8]`; `ret`. It is a generic virtual-destructor dispatcher for the old holder pointer. Both A4 Animation and case-117 ThingAnimationTypes parser branches install the new holder and pass the previous pointer to this helper. This confirms replacement semantics and validates capturing only the current holder pointer from the ThingType field.
