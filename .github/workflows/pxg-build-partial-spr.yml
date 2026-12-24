@@ -17,6 +17,7 @@ on:
       - "pxg_build_thingtype_frame_reference_candidates.py"
       - "pxg_crosswalk_native_thingtypes_to_kdat_groups.py"
       - "Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl"
+      - "Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl.gz"
       - "pxg_validate_redemption_tile_crosswalk.py"
       - "pxg_native_blit_geometry.py"
       - "pxg_audit_kdat_group_id_range_collisions.py"
@@ -117,8 +118,10 @@ jobs:
 
       - name: Build partial native ThingType frame candidates and KDAT crosswalk
         run: |
+          SNAPSHOT_INPUT=Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl
+          if [ -f "${SNAPSHOT_INPUT}.gz" ]; then SNAPSHOT_INPUT="${SNAPSHOT_INPUT}.gz"; fi
           python pxg_build_thingtype_frame_reference_candidates.py \
-            --input Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl \
+            --input "$SNAPSHOT_INPUT" \
             --output-dir Saidas/pxg_thingtype_frame_reference_partial_analysis_20261224 \
             --allow-partial
           python pxg_crosswalk_native_thingtypes_to_kdat_groups.py \
