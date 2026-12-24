@@ -137,11 +137,6 @@ npc-duel-difficulty-selected:
 npc-duel-character-difficulty-selected:
 hotkeys-minigame-music:
 duel-pokemon-select-legacy: false
-analyzer:
-  damagePanels:
-    damage: false
-    damageTaken: false
-    damageDealt: false
 crafting-favorites:
 tv-channel-name:
 tv-channel-password:
@@ -158,14 +153,6 @@ battlelist-hide-enemies: false
 battlelist-hide-party-pokemon: false
 discovers-favorites:
 discover-minimized-questlogs:
-game_console:
-  position:
-    x: 10
-    y: 754
-  size:
-    height: 200
-    width: 500
-  messageHistory:
 IgnorePlayers:
 game-interface-splitter-margin: 190
 game-interface-skin:
@@ -176,127 +163,143 @@ hide-account-diamonds6f978d769a466974f12747b42c66cab5af114c2c: false
 login_account: prW5/omo+sPRr+RL2+GimpYxgpjj1dW/g6bw
 login_password: M758gamo+sO4/6QIgr0=
 login_remember: true
-last-character-6f978d769a466974f12747b42c66cab5af114c2c:
-  name: Brisa Myers
-  world: rainbow
-  avatar: rare46
-hotkeys-profiles:
-  -
-    name: Padrão
-    preset: 1
-    index: 1
-    hotkeys:
-    customHotkeys:
-  -
-    name: Legado
-    index: 2
-    preset: 2
-MDIWindows:
-  damagePanel:
-    isClosed: true
-    position:
-      x: 0
-      y: 0
-    isLocked: false
-    mdiDockIndex: 2
-    size:
-      height: 62
-      width: 50
-    isMinimized: false
-    parentId: analyzerDock
-  damageDealtPanel:
-    isClosed: false
-    mdiDockIndex: 8
-    isMinimized: false
-    position:
-      x: 0
-      y: 0
-    size:
-      height: 95
-      width: 50
-    isLocked: false
-    parentId: analyzerDock
-  expPanel:
-    isClosed: false
-    position:
-      x: 0
-      y: 0
-    isLocked: false
-    mdiDockIndex: 6
-    size:
-      height: 71
-      width: 50
-    isMinimized: false
-    parentId: analyzerDock
-  damageTakenPanel:
-    isClosed: false
-    position:
-      x: 0
-      y: 0
-    isLocked: false
-    mdiDockIndex: 7
-    size:
-      height: 95
-      width: 50
-    isMinimized: false
-    parentId: analyzerDock
-  dropsPanel:
-    isClosed: false
-    mdiDockIndex: 5
-    isMinimized: false
-    position:
-      x: 0
-      y: 0
-    size:
-      height: 71
-      width: 50
-    isLocked: false
-    parentId: analyzerDock
-  suppliesPanel:
-    isClosed: false
-    position:
-      x: 0
-      y: 0
-    isLocked: false
-    mdiDockIndex: 4
-    size:
-      height: 71
-      width: 50
-    isMinimized: false
-    parentId: analyzerDock
-  killsPanel:
-    isClosed: false
-    mdiDockIndex: 3
-    isMinimized: false
-    position:
-      x: 0
-      y: 0
-    size:
-      height: 139
-      width: 50
-    isLocked: false
-    parentId: analyzerDock
-  analyzerWindow:
-    isClosed: true
-    mdiDockIndex: 9
-    isMinimized: false
-    position:
-      x: 0
-      y: 0
-    size:
-      height: 200
-      width: 50
-    isLocked: false
-    parentId: gameRightPanel
-game_usedballs:
-  showAll: true
-  hideCaughtPokemon: false
 Minimap:
   zoom: 0
   flags:
 seen-update-content:
   3903: true
 log-errors:
+game_usedballs:
+  hideCaughtPokemon: false
+  showAll: true
+windowedResolution:
+  height: 1080
+  width: 1920
+last-character-6f978d769a466974f12747b42c66cab5af114c2c:
+  name: Brisa Myers
+  world: rainbow
+  avatar: rare46
+hotkeys-profiles:
+  -
+    index: 1
+    name: Padrão
+    hotkeys:
+    customHotkeys:
+    preset: 1
+  -
+    name: Legado
+    index: 2
+    preset: 2
+analyzer:
+  damagePanels:
+    damageDealt: false
+    damageTaken: false
+    damage: false
+MDIWindows:
+  expPanel:
+    mdiDockIndex: 6
+    isLocked: false
+    parentId: analyzerDock
+    position:
+      x: 0
+      y: 0
+    size:
+      height: 71
+      width: 50
+    isClosed: false
+    isMinimized: false
+  damageTakenPanel:
+    mdiDockIndex: 7
+    isLocked: false
+    parentId: analyzerDock
+    position:
+      x: 0
+      y: 0
+    size:
+      height: 95
+      width: 50
+    isClosed: false
+    isMinimized: false
+  dropsPanel:
+    mdiDockIndex: 5
+    size:
+      height: 71
+      width: 50
+    parentId: analyzerDock
+    position:
+      x: 0
+      y: 0
+    isLocked: false
+    isClosed: false
+    isMinimized: false
+  suppliesPanel:
+    mdiDockIndex: 4
+    isLocked: false
+    parentId: analyzerDock
+    position:
+      x: 0
+      y: 0
+    size:
+      height: 71
+      width: 50
+    isClosed: false
+    isMinimized: false
+  analyzerWindow:
+    mdiDockIndex: 9
+    size:
+      height: 200
+      width: 50
+    parentId: gameRightPanel
+    position:
+      x: 0
+      y: 0
+    isLocked: false
+    isClosed: true
+    isMinimized: false
+  killsPanel:
+    mdiDockIndex: 3
+    size:
+      height: 139
+      width: 50
+    parentId: analyzerDock
+    position:
+      x: 0
+      y: 0
+    isLocked: false
+    isClosed: false
+    isMinimized: false
+  damagePanel:
+    mdiDockIndex: 2
+    isLocked: false
+    parentId: analyzerDock
+    position:
+      x: 0
+      y: 0
+    size:
+      height: 62
+      width: 50
+    isClosed: true
+    isMinimized: false
+  damageDealtPanel:
+    mdiDockIndex: 8
+    size:
+      height: 95
+      width: 50
+    parentId: analyzerDock
+    position:
+      x: 0
+      y: 0
+    isLocked: false
+    isClosed: false
+    isMinimized: false
+game_console:
+  position:
+    x: 10
+    y: 754
+  size:
+    height: 200
+    width: 500
+  messageHistory:
 window:
   fullscreen: false
   maximized: true
@@ -308,6 +311,3 @@ window:
     width: 640
   borderless: false
 sgpproxies:
-windowedResolution:
-  width: 1920
-  height: 1080

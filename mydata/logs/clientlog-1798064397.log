@@ -199,3 +199,132 @@ Level 250-350 at 06:00PM (Brazilian Time) "
 19:22:15: Settings saved (9.35 ms) 
 19:22:15: Leave state menu_login
 19:22:15: Enter state menu_characters
+19:22:34: Stopping with code 0... 
+19:22:34: Leave state menu_characters
+19:22:34: Unloaded module game_look 
+19:22:34: Unloaded module game_hotkeys 
+19:22:34: Unloaded module game_customization 
+19:22:34: Unloaded module discord 
+19:22:34: Unloaded module game_talents 
+19:22:34: Unloaded module game_mtsilver 
+19:22:34: Unloaded module game_collection 
+19:22:34: Unloaded module game_localplayer 
+19:22:34: Unloaded module game_creature 
+19:22:34: Unloaded module game_join_dungeon 
+19:22:34: Unloaded module game_gamepass 
+19:22:34: Unloaded module game_nightmare_gauntlet 
+19:22:34: Unloaded module game_cinematics 
+19:22:34: Unloaded module game_community 
+19:22:34: Unloaded module game_report 
+19:22:34: Unloaded module game_image 
+19:22:34: Unloaded module game_sounds 
+19:22:34: Unloaded module game_shaders 
+19:22:34: Unloaded module game_twitch 
+19:22:34: Unloaded module game_nightmare 
+19:22:34: Unloaded module game_party 
+19:22:34: Unloaded module game_groupcooldown 
+19:22:34: Unloaded module game_lugia_fortress 
+19:22:34: Unloaded module game_login_rewards 
+19:22:34: Unloaded module game_improvedduel 
+19:22:34: Unloaded module game_confirmation 
+19:22:34: Unloaded module game_calendar 
+19:22:34: Unloaded module game_brotherhood 
+19:22:34: Unloaded module game_worldcup_album 
+19:22:34: Unloaded module game_battlegrounds 
+19:22:34: Unloaded module game_tg 
+19:22:34: Unloaded module game_duel 
+19:22:34: Unloaded module game_warning_system 
+19:22:34: Unloaded module game_tower 
+19:22:34: Unloaded module game_safe 
+19:22:34: Unloaded module game_mail 
+19:22:34: could not find widget server-information-widget to unregister
+19:22:34: unable to unload module game_management: LUA ERROR: /assets/modules/stdlib/observer.klua:106: observer.unbind: no key bound for observer
+stack traceback:
+	[C]: at 0x7ff65e2c7310
+	[C]: in function 'error'
+	/assets/modules/stdlib/observer.klua:106: in function 'unbind'
+	/assets/modules/menu_options/menu_options.klua:659: in function 'unregisterOptions'
+	/assets/modules/game_management/management.klua:57: in function 'terminate'
+	...s/modules/game_management/management.klmod:7:[@onUnload]:1: in main chunk 
+19:22:34: Unloaded module game_management 
+19:22:34: Unloaded module game_poll 
+19:22:34: Unloaded module game_poke_album 
+19:22:34: Unloaded module game_picklock 
+19:22:34: Unloaded module game_dungeon 
+19:22:34: Unloaded module game_computer 
+19:22:34: Unloaded module game_chronometer 
+19:22:34: Unloaded module game_catch 
+19:22:34: Unloaded module game_berryinfo 
+19:22:34: Unloaded module game_story 
+19:22:34: Unloaded module game_depot 
+19:22:34: Unloaded module game_hints 
+19:22:34: Unloaded module game_arena 
+19:22:34: Unloaded module game_guild 
+19:22:34: Unloaded module game_textwindow 
+19:22:34: Unloaded module game_slotmachine 
+19:22:34: Unloaded module game_analyzer 
+19:22:34: Unloaded module game_house_floor 
+19:22:34: Unloaded module game_house 
+19:22:34: Unloaded module game_crafting 
+19:22:34: Unloaded module game_mentoring 
+19:22:34: Unloaded module game_tv 
+19:22:34: Unloaded module game_market 
+19:22:34: Unloaded module game_tutorial 
+19:22:34: Unloaded module game_usedballs 
+19:22:34: Unloaded module game_pokedex 
+19:22:34: Unloaded module game_playertrade 
+19:22:34: Unloaded module game_ruleviolation 
+19:22:34: Unloaded module game_shop 
+19:22:34: Unloaded module game_profile 
+19:22:34: Unloaded module game_trainer_customization 
+19:22:34: Unloaded module game_npcchat 
+19:22:34: Unloaded module game_npctrade 
+19:22:34: Unloaded module game_pokemoves 
+19:22:34: Unloaded module game_actionbar 
+19:22:34: Unloaded module game_pokemon_legacy 
+19:22:34: Unloaded module game_playerdeath 
+19:22:34: Unloaded module game_textmessage 
+19:22:34: Unloaded module game_battle 
+19:22:34: Unloaded module game_viplist 
+19:22:34: Unloaded module game_containers 
+19:22:34: Unloaded module game_questlog 
+19:22:34: Saving minimap to C:/Users/iago_/OneDrive/Documentos/GitHub/pokesprdat/mydata/minimap.otmm 
+19:22:35: Minimap saved (1417.08 ms) 
+19:22:35: Unloaded module game_minimap 
+19:22:35: Unloaded module game_pokemon 
+19:22:35: Unloaded module game_console 
+19:22:35: Unloaded module game_notification 
+19:22:35: Unloaded module game_topmenu 
+19:22:35: Unloaded module game_autoloot 
+19:22:35: Unloaded module game_resources 
+19:22:35: Unloaded module menu_streamstore 
+19:22:35: Unloaded module menu_game 
+19:22:35: Unloaded module menu_gamewatch 
+19:22:35: Unloaded module menu_watch 
+19:22:35: Unloaded module menu_updater 
+19:22:35: Unloaded module menu_community 
+19:22:35: Unloaded module menu_createcharacter 
+19:22:35: Unloaded module menu_characters 
+19:22:35: Unloaded module menu_createaccount 
+19:22:35: Unloaded module menu_news 
+19:22:35: Unloaded module menu_navbar 
+19:22:35: Unloaded module menu_login 
+19:22:35: Unloaded module menu_status 
+19:22:35: Unloaded module menu_background 
+19:22:35: Unloaded module stats 
+19:22:35: Unloaded module inspect 
+19:22:35: Unloaded module gameui 
+19:22:35: Unloaded module menu_options 
+19:22:35: Unloaded module uikit 
+19:22:35: Unloaded module gamelib 
+19:22:35: Unloaded module locales 
+19:22:35: Unloaded module scenelib 
+19:22:35: Unloaded module uilib 
+19:22:35: Unloaded module netlib 
+19:22:35: Unloaded module gameconstlib 
+19:22:35: Unloaded module stdlib 
+19:22:35: Unloaded module loading 
+19:22:36: Terminating... 
+19:22:36: Saving settings to C:/Users/iago_/OneDrive/Documentos/GitHub/pokesprdat/mydata/settings.otml 
+19:22:36: Settings saved (3.52 ms) 
+19:22:36: LEAKED lua references: 3 
