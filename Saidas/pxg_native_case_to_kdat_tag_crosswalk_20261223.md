@@ -149,3 +149,5 @@ The parser switch case 117 has now been traced in the full native parser body. I
 Expected payload size after the U16 tag is `5 + 4*count` bytes. This is a parser-derived wire shape; a dedicated physical KDAT gap audit is still needed to confirm exact occurrences, count distribution and record boundaries. The vector contents, trailing U16 and bool semantics are unknown and must remain opaque. Do not map this case to Redemption Animator or start phase yet.
 
 Native layout details: `Saidas/pxg_native_case_object_layouts_20261223.md`.
+
+Reproduction for the new case-117 gap audit: `py pxg_audit_kdat_case117_thing_animation_types.py --self-test`, then `py pxg_audit_kdat_case117_thing_animation_types.py` after rebuilding the physical group-gap manifest. The Python workflow now runs and uploads the CSV/Markdown audit with the other native KDAT attribute artifacts.
