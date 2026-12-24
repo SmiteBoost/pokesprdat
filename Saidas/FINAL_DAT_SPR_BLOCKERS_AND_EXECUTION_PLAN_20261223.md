@@ -26,10 +26,13 @@ We have enough verified input and tooling to build structurally valid candidate 
 
 The KIDX index resolves to an outer parent record, but its delta commonly points inside the parent's compressed ZLIB/DEFLATE stream. Five low-level examples showed that the delta is inside a continuous DEFLATE block, not at a new ZLIB stream boundary; decompressing the suffix from that byte fails. Some KDAT references even point into the 8-byte outer header and must remain a separately classified case.
 
-Required evidence:
-- Capture the native decompressor/parser state when the client consumes a KIDX reference.
-- Establish whether the KIDX delta is a compressed-input cursor, a decoder restart/state marker, or another lookup coordinate.
-- Reconstruct the exact RGBA subimage/crop and dimensions used by the native renderer.
+Confirmed native path:
+- The native fallback reads XOR-`0xFACE` width/height, allocates a four-byte-per-pixel image buffer, reads a XOR-`0xBABACA11` compressed length and inflates the full compressed payload with bundled zlib 1.3.1.
+- The decompressed output is written to the image object's RGBA-sized buffer and cached. Exact callsites and the complete inflate callee chain are recorded in `Saidas/pxg_native_thingtype_vector_consumer_investigation_20261224.md`.
+
+Still required:
+- Trace how the KIDX interior delta is consumed relative to the already-inflated parent image; do not assume it is a restart point or an RGBA byte offset.
+- Reconstruct the exact subimage/crop or prove that a KIDX aliases the full parent image, including dimensions and transparent padding.
 - Validate against byte-exact native sprite captures and several visually distinct examples.
 
 Do not treat the KIDX delta as an RGBA byte offset or feed every KIDX as a separate sprite.
