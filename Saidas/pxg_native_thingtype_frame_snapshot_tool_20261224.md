@@ -16,7 +16,7 @@ This is a read-only capture. It does not patch the client or write to its memory
 powershell -ExecutionPolicy Bypass -File .\run_pxg_thingtype_snapshot.ps1
 ```
 
-The runner attaches to the existing `pxgme.exe` process. After the probe attaches, open or reopen the animation/effect preview list so the native `getThingTypes(category)` getter is called. The first valid getter return snapshots all four category vectors and every unique object pointer in those vectors.
+The runner attaches to the existing `pxgme.exe` process. After the probe attaches, open or reopen the animation/effect preview list so the native `getThingTypes(category)` getter is called. The first valid getter return snapshots all four category vectors and every unique object pointer in those vectors. The same probe also hooks the native frame consumer and KIDX image resolver, capturing image outputs for keys used by the frame renderer.
 
 The runner refuses to overwrite an existing raw capture or analysis directory. Use `-OutputPath` and `-AnalysisDir` to create a separately named attempt. Defaults:
 
@@ -45,6 +45,8 @@ It deduplicates object pointers while retaining every category/ID slot that refe
 
 The probe checks begin/end/capacity ordering, 12-byte alignment, readable memory bounds and the native vector-count product. It emits object batches of 128, with a maximum of 4,096 records per object and 2,000,000 records total. Any omitted object, unreadable vector, truncated record list or pattern-product mismatch causes the strict analyzer to report `INCOMPLETE` rather than silently accepting partial data.
 
+When resolver capture is enabled, it verifies the native frame consumer signature at RVA `0x28DC40` and image resolver signature at RVA `0x29D2F0` before hooking. At resolver entry it captures R8D KIDX and the caller's R14/R15 ThingType/reference-record context. At resolver return it reads the output image pointer, dimensions at image `+0x30/+0x34`, pixel vector at `+0x18`, pixel count, vector validity and first pixel. It records one result per unique KIDX, plus a context update if a later call supplies a valid ThingType/reference pair. A summary is emitted after a 20-second observation window following the frame snapshot.
+
 ## Generated analysis
 
 `pxg_build_thingtype_frame_reference_candidates.py` joins the snapshot rows to the four-vector ID inventory and writes:
@@ -52,6 +54,8 @@ The probe checks begin/end/capacity ordering, 12-byte alignment, readable memory
 - `getthingtypes_id_inventory.csv`
 - `parser_thingtype_candidates.csv` — the schema consumed by `pxg_crosswalk_native_thingtypes_to_kdat_groups.py`
 - `thingtype_frame_references.csv` — flattened category/ID/reference/KIDX/A/B rows
+- `kidx_image_resolver_results.csv` — runtime resolver results cross-referenced to ThingType pointer/reference index where possible
+- `kidx_image_resolver_summary.json` — low/high KIDX resolution totals and resolver call counts
 - `getthingtypes_id_inventory_summary.json`
 - `frame_snapshot_summary.json`
 
@@ -70,12 +74,14 @@ When `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl` is committed, `.gi
 - `pxg-getthingtypes-frame-reference-snapshot`
 - `pxg-native-thingtype-kdat-group-crosswalk`
 
-The workflow also compiles the Python tools, runs the candidate-builder self-test and checks the generated Frida JavaScript syntax with Node.
+The workflow also compiles the Python tools, runs the candidate-builder self-test and checks the resolver-enabled generated Frida JavaScript syntax with Node.
 
 ## Scope and limits
 
 - This snapshot captures frame-reference vectors only. It does not capture Animation or ThingAnimationTypes metadata; the startup parser capture remains the source for those fields.
 - It records the native vectors as they exist when the getter is triggered. Reopen the preview list after the probe attaches so the getter runs during capture.
-- The snapshot does not decide whether low KIDX values are recursive KDAT objects or direct image-resolver keys. See `pxg_native_kidx_common_image_resolver_audit_20261224.md`; runtime resolver output is still required.
+- The snapshot does not recursively expand low KIDX values. It records whether the common native resolver returns a valid decoded image for each low/high KIDX actually used by the frame renderer. See `pxg_native_kidx_common_image_resolver_audit_20261224.md` for the static call path and interpret the runtime CSV alongside it.
+- Resolver results are opportunistic: only KIDX values requested while the preview UI renders during capture are observed. If the target low-KIDX values are absent, open the relevant ThingType preview and repeat with a new output path.
+- One resolver row is retained per unique KIDX, with the first valid ThingType context; repeated calls are counted in the summary rather than stored as duplicate rows.
 - A complete pointer/frame snapshot does not itself prove a KDAT group match. The ordered KIDX/A/B crosswalk must produce exact matches.
 - This is a data-capture and mapping step, not a final `things.spr`/`things.dat` generator.
