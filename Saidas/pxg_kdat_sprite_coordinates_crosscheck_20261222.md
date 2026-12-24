@@ -2,41 +2,14 @@
 
 Date: 2026-12-22
 
-## Hypothesis tested
+## Historical bounds check and corrected interpretation
 
-Each accepted 8-byte KDAT frame-group entry has the observed layout:
+The original test checked whether A is less than the referenced SPR parent width and B is less than its height. That was a useful hypothesis test, but it is not a valid general constraint now that the native blitter has been disassembled.
 
-`u32 KIDX | u16 A | u16 B`
+Native ThingType consumer `0x28DC40` passes A/B to `0x23E870`. The blitter combines them with destination origin and source/destination dimensions to compute a clipped copy rectangle. For nonnegative A/B, A reduces the remaining destination width and B reduces the remaining destination height; negative values shift the copy start to clip the opposite edge. It then copies/composites RGBA pixels. Thus A/B are pixel-space clipping/offset inputs, not direct source crop-origin coordinates.
 
-The test checked whether A is less than the referenced SPR parent-record width and B is less than its height. Dimensions were joined by the exact KIDX index against `Saidas/pxg_kidx_all_shards_analysis/all_shards_mapping.csv`.
+The historical 637/637 in-bounds sample across three objects remains a descriptive statistic only; it does not prove crop-origin semantics. A full join of the 77,931-entry multi-reference manifest against the all-shard KIDX parent map resolves all entries, but naive source-origin checks fail for 1,062 X and 895 Y entries. These are not invalid references under the native clipping model. The exact high-level convention (trim margin, anchor, or frame-local offset) remains open.
 
-## Results
-
-| KDAT object | Object label | Groups | Entries | KIDX range | Valid KIDX mappings | A/B within parent SPR bounds |
-|---|---|---:|---:|---:|---:|---:|
-| 843 | `items/hoothootd` | 80 | 413 | 169231–205982 | 413/413 | 413/413 |
-| 2385 | `natal2019 / halloweenEvent` | 7 | 116 | 45097–126838 | 116/116 | 116/116 |
-| 242 | `Bags` | 9 | 108 | 184706–203280 | 108/108 | 108/108 |
-| **Total** | **3 objects** | **96** | **637** | — | **637/637** | **637/637** |
-
-No out-of-bounds coordinate pair was found in this three-object sample.
-
-The event object also validates group cardinality with two layers:
-- object 2385 includes three groups with fields `width=1, height=1, layers=2, patternX=4, patternY=1, patternZ=1, phases=3`;
-- each has exactly `1*1*2*4*1*1*3 = 24` entries;
-- the three blocks contain 72 references total.
-
-Other accepted event blocks contain 12, 4, 16 and 12 references, matching the same cardinality product.
-
-## Additional A/B range check
-
-Across all 77,931 entries in the multi-reference manifest, A and B both range from 0 to 31, with exactly 32 distinct values per field and no values above 31. This is consistent with pixel-space positions within a 32×32 cell, but the coordinate convention is not proven.
-
-## Interpretation boundary
-
-The bounds test supports interpreting A/B as coordinates associated with the referenced SPR image. It does not establish whether they mean drawing origin, pivot, crop origin, per-phase shift, anchor, or another pixel-space value. These semantics require native rendering/parser confirmation.
-
-This is **not** a blanket validation of all 77,931 multi-reference entries; it covers the three named object intervals only.
 
 ## Reproduction sources
 
