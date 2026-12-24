@@ -47,7 +47,7 @@ The root `pxgme.exe` is the updated client identified by the user. Do not treat 
 GitHub Actions run `51480441714` completed successfully with the corrected KDAT sprite exporter and candidate reachability artifacts. Follow-up run `51480506007` also passed the Python compile and self-test workflow after the graph field-label correction.
 
 - Corrected physical export: 21,194 groups, 55,258 KIDX/A/B references, 291,937 high-KIDX parent mappings available, 29,613 outer parents used, 29,613 native sprite IDs.
-- 32x32 legacy expansion model: 172,697 padded DAT slots; largest group 3,136; zero groups exceed 4,096 slots. This is numeric feasibility only; crop order, A/B placement and alpha handling remain unresolved.
+- 32x32 legacy expansion model: 172,697 padded DAT slots; largest group 3,136; zero groups exceed 4,096 slots. This is numeric feasibility only; native A/B X/Y destination offsets are now proven, while crop order and exact alpha handling remain unresolved.
 - Candidate reachability from 91 strict source-object roots: 847 direct low-KIDX edges, 3,039 recursive low-KIDX edge occurrences, 1,295 combined unique object edges.
 - 12,921 candidate sprite-reference rows: 3,146 direct and 9,775 transitive; 79/91 roots have at least one candidate (75 direct, 29 transitive, overlap25); 12 roots have none.
 - Candidate rows cover 322 reachable KDAT objects, 8,745 distinct high KIDX values and 6,866 computed native sprite IDs.
@@ -273,7 +273,7 @@ Created `Saidas/FINAL_DAT_SPR_BLOCKERS_AND_EXECUTION_PLAN_20261223.md` as a shar
 The key unresolved dependencies are:
 1. Prove KDAT object/group → native ThingType pointer/category/ID; 75 runtime memory samples validate ID field offsets but do not identify the source KDAT record for each native object.
 2. Resolve KIDX interior-DEFLATE state to exact subimage/crop and native pixel rectangle.
-3. Resolve KDAT A/B placement semantics.
+3. Reproduce the native A/B X/Y placement and blend-mode-4 composition exactly.
 4. Decode group ownership/count/type, wrapper prefixes, opaque extensions and remaining native attribute cases.
 5. Convert PXG Animation holder data into the Redemption Animator contract.
 6. Build and test a matching SPR/DAT pair in Redemption 10.98 with RGBA feature 56 enabled.
@@ -1207,7 +1207,7 @@ The exporter preserves raw A/B, parent dimensions, shard/ordinal, parent delta a
 - Groups with more than one parent tile-grid size: 1,107.
 - Largest padded group: 3,136 references.
 - Groups exceeding the 4,096 legacy ThingType ref limit: 0.
-- A values >= parent width: 753; B values >= parent height: 702. A/B must remain raw until placement semantics are proven.
+- A values >= parent width: 753; B values >= parent height: 702. At the time of this audit A/B remained raw; later native consumer analysis resolves them as signed pixel-space X/Y destination offsets.
 
 Group maximum-grid distribution begins: 1x1=16,219; 2x2=2,828; 2x1=533; 1x2=464; 3x3=325; 3x2=153; 2x3=144; 4x4=58; 5x5=53; 7x7=40; 5x4=40.
 
@@ -1237,7 +1237,7 @@ The PXG executable contains `xteaDec`, `setXteaKey`, `getXteaKey`, `encryptR` an
 No complete Redemption `things.spr` / `things.dat` pair has been produced or validated. Remaining hard blockers:
 1. Map each KDAT resource/group to the correct final client ThingType ID and category.
 2. Decode PXG extension tags and nested group records.
-3. Determine A/B placement semantics.
+3. Reproduce A/B placement with the native clipping and blend-mode-4 arithmetic.
 4. Validate variable-size RGBA parent tiling, crop ordering and alpha handling.
 5. Decode 0x00A4 animation metadata and convert it to the 10.98 Animator format.
 6. Produce and test a standard SPR writer and DAT serializer.
@@ -1362,7 +1362,7 @@ Joined all 113,646 accepted KDAT refs through the exact native-parent resolver. 
 
 Four direct native image samples have substantial partial alpha (263, 1,084, 2,346, 2,696 pixels with alpha 1..254 respectively). A RGB-only SPR writer would lose antialiased transparency. Upstream Redemption's regular SPR decoder reads RGBA when `GameSpritesAlphaChannel` is enabled, but the inspected protocol feature setup does not enable it by default for 1098; client feature setup must be patched.
 
-This establishes a practical regular-SPR tile expansion path, not a final conversion rule. KDAT group-to-ThingType IDs, exact high-level A/B convention, animation payloads, and full attribute records remain unresolved. A/B cannot be assumed to be simple top-left crop offsets because 32x32 parents also have nonzero A/B. Added `pxg_audit_redemption_tile_expansion.py` and report `Saidas/pxg_redemption_tile_expansion_audit_20261223.md`.
+This establishes a practical regular-SPR tile expansion path, not a final conversion rule. KDAT group-to-ThingType IDs, exact blend-mode-4 pixel arithmetic, animation payloads, and full attribute records remain unresolved. A/B are now proven signed pixel-space X/Y destination offsets. A/B cannot be assumed to be simple top-left crop offsets because 32x32 parents also have nonzero A/B. Added `pxg_audit_redemption_tile_expansion.py` and report `Saidas/pxg_redemption_tile_expansion_audit_20261223.md`.
 
 ## Complete KIDX -> native sprite ID bridge (2026-12-23)
 
@@ -1805,7 +1805,7 @@ The 500-capture exact matcher is `pxg_match_native_captures_exact.py`; its outpu
 **Remaining blockers:** resolve KIDX interior-pointer semantics and native sprite/crop mapping; classify the surrounding KDAT attribute grammar and its mapping to Redemption attributes; then compile and test a complete 10.98 `.spr`/`.dat` pair.
 
 
-## Exploratory finding: KDAT A/B may place cropped images inside a 32x32 cell
+## Native consumer confirmation: KDAT A/B are signed X/Y placement offsets in the frame canvas
 
 An exploratory join of the 7,606 multi-reference frame groups (77,931 reference occurrences) against the 500 native capture IDs found 374 numeric-overlap occurrences across 257 distinct IDs. Of those, 312 occurrences across 216 distinct IDs had exactly one size-pair dimension candidate; all 312 fit inside a 32x32 cell at the KDAT A/B values. 132 end exactly at both right and bottom edges; 163 end at the right edge and 144 at the bottom edge.
 
@@ -1953,7 +1953,7 @@ Aggregated all six committed flattened-reference CSV parts (113,646 accepted KDA
 
 Most frequent pairs begin (0,0)=46,861; (9,9)=3,869; (1,1)=2,553; (1,0)=2,472; (0,1)=2,209; (2,2)=1,607. This is consistent with two 5-bit-limited pixel-space destination offsets. The native consumer establishes A as X and B as Y in its U32 A/B tuple; do not label them as source crop origins or pivots.
 
-Important counterexample to using outer parent dimensions as the crop size: object 838 references KIDX 204585 and 204586 in parent shard27/ordinal8738 (5x32) with fields (0,20) and (20,0). The A/B pair may describe a region placement while the outer parent dimensions describe a different compressed buffer; do not enforce A+parent_width <=32 or B+parent_height <=32.
+Important counterexample to using outer parent dimensions as the crop size: object 838 references KIDX 204585 and 204586 in parent shard27/ordinal8738 (5x32) with fields (0,20) and (20,0). The A/B pair is a destination placement offset while the outer parent dimensions describe the source buffer; native blitter clipping determines the visible intersection. Do not enforce A+parent_width <=32 or B+parent_height <=32 as a source-origin rule.
 
 Committed analysis artifacts:
 - pxg_analyze_kdat_frame_ab_fields.py
@@ -2270,7 +2270,7 @@ Correction in `pxg_build_redemption_partial_spr.py`:
 - Default SPR signature is now `0x57BBD603` for the 10.98 target. Override it with `--signature` only when targeting a client with a different signature.
 - The existing `--self-test` is now included in GitHub Actions alongside Python compilation. It also synthesizes encrypted/non-ZLIB and valid/decrypted shard records to test the source selector.
 
-This hardens input selection and verifies serialization mechanics. It does not validate the bottom-right crop hypothesis, A/B semantics, group-to-ThingType identity or final DAT. The partial output must still be inspected in the target client before being treated as final.
+This hardens input selection and verifies serialization mechanics. It does not validate the bottom-right crop hypothesis, exact mode-4 alpha blending, group-to-ThingType identity or final DAT. A/B X/Y destination offsets are now established by native disassembly. The partial output must still be inspected in the target client before being treated as final.
 
  
 ## Partial SPR RLE self-test diagnostic (2026-12-23)
@@ -2302,7 +2302,7 @@ Added `.github/workflows/pxg-build-partial-spr.yml` to run the conversion using 
 5. Build the 68,906-cell partial 32x32 SPR and native-parent-to-output-tile crosswalk.
 6. Upload the SPR, crosswalk, export report, group/reference manifests and attribute audit as the `pxg-redemption-1098-partial-spr` workflow artifact (14-day retention).
 
-The artifact is explicitly partial: it does not include a final DAT, ThingType client ID/category assignment, resolved A/B placement or runtime-confirmed parent crop alignment. The workflow is triggered by relevant asset/script changes and can also be run manually from GitHub Actions.
+The artifact is explicitly partial: it does not include a final DAT, ThingType client ID/category assignment, exact mode-4 alpha blending or runtime-confirmed group/frame composition. The workflow is triggered by relevant asset/script changes and can also be run manually from GitHub Actions.
 
 ## CI checkpoint: DAT writer and full Python toolchain self-tests pass (2026-12-23)
 
@@ -2323,7 +2323,7 @@ This establishes that the existing deterministic DAT serialization writer is exe
 Current critical blockers remain:
 1. Prove the KDAT object/group -> ThingType client ID and category (Item/Creature/Effect/Missile) mapping.
 2. Decode all object-level/group-level metadata, including wrapper prefixes, group count/type and PXG extensions; preserve unknown bytes rather than guessing.
-3. Resolve A/B placement and 0x00A4 animation-tail semantics against native runtime/render evidence.
+3. Reproduce A/B X/Y destination placement and 0x00A4 animation-tail semantics against native runtime/render evidence.
 4. Build the final DAT manifest using the already-tested writer, then validate the matching SPR/DAT pair in Redemption 10.98.
 
 The native PE switch-table extraction has been added to the scanner, but the available successful native scan artifact predates that extraction commit; rerun the native PE workflow after the latest scanner change before treating the 185-case table artifact as CI-verified.
@@ -2674,7 +2674,7 @@ Workflow #23 (run ID `51449346133`, commit `0d2d500031a87c73812ca37698950a729bdf
 Report: Saidas/pxg_luajit_loader_signature_contract_20261223.md.
 
 - Python workflow #90 (51480441714) completed successfully and uploaded the corrected KDAT physical export and candidate sprite reachability artifacts. Python workflow #91 (51480506007) also passed compilation and self-tests.
-- Corrected physical export: 21,194 accepted groups; 55,258 raw KIDX/A/B refs; 29,613 distinct computed native sprite IDs. Numeric 32x32 expansion model: 172,697 padded DAT slots, maximum group 3,136 (below the 4,096 slot limit). This is feasibility only; crop order, alpha treatment and A/B placement remain unresolved.
+- Corrected physical export: 21,194 accepted groups; 55,258 raw KIDX/A/B refs; 29,613 distinct computed native sprite IDs. Numeric 32x32 expansion model: 172,697 padded DAT slots, maximum group 3,136 (below the 4,096 slot limit). This is feasibility only; A/B X/Y destination placement is resolved, while crop order and alpha treatment remain unresolved.
 - Reachability artifact: 12,921 sprite-reference candidates (3,146 direct, 9,775 transitive), from 91 strict Item roots. Transitive candidates are not confirmed renderer expansion and must not be flattened into final DAT/SPR yet.
 - LuaJIT disassembly proves separate startup APIs: g_sprites.loadSpr(path), g_things.loadDat(path), and (dev-server only) g_things.loadDatExtra(path). The protocol LuaJIT wrapper separately reads getDatSignature() and getSprSignature() and serializes each as U32. These signatures are not yet proven file headers/checksums; trace the native getters before using them.
 - Native PE workflow #21 (51479464741) succeeded, but the immediate-constant scan returned zero xrefs for 2,967 / 294,904 / 294,903 in both checked-in x64 and x86 images. This rejects only the immediate-operand search approach; it does not show that the bounds are unused. Next trace native load/getter implementations through RTTI/vtables and pointer-slot references.
@@ -2967,7 +2967,7 @@ The 77,931-entry multi-reference manifest fully joins to the all-shard KIDX pare
 
 
 
-The parser now also proves the destination frame size source: parser RVA `0x28ECD0` reads two U8 values at `0x290E68/0x290E73` and stores them as U32 at ThingType `+0x4C/+0x50` (`0x290E93/0x290E97`). Consumer `0x28DC40` loads this pair and passes it to image initializer `0x240240`; the resulting image object stores width/height at `+0x30/+0x34` and RGBA storage at `+0x18`. This confirms the destination frame canvas is sized from ThingType's parsed U8 dimensions (subject to a still-unresolved scale constant). Combined with A/B semantics, native clipping arithmetic and destination dimensions are now known; caller placement, group ordering and high-level A/B convention remain.
+The parser now also proves the destination frame size source: parser RVA `0x28ECD0` reads two U8 values at `0x290E68/0x290E73` and stores them as U32 at ThingType `+0x4C/+0x50` (`0x290E93/0x290E97`). Consumer `0x28DC40` loads this pair and passes it to image initializer `0x240240`; the resulting image object stores width/height at `+0x30/+0x34` and RGBA storage at `+0x18`. This confirms the destination frame canvas is sized from ThingType's parsed U8 dimensions (subject to a still-unresolved scale constant). Combined with A/B semantics, native signed X/Y destination placement and destination dimensions are now known; exact mode-4 blending, group ordering and frame ownership remain.
 
 
 
