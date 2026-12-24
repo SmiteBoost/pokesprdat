@@ -22,23 +22,21 @@ The five-field native-to-physical metadata mapping was tested against all 120 pe
 
 The candidate builder now exports explicit DAT aliases and decodes phase/layer/pattern indices using this corrected order. All 3,657 derived coordinate tuples match the independently generated native-frame SPR map.
 
-Source artifacts from workflow run 51656423735:
-- Native-frame SPR artifact: pxg-redemption-1098-native-frame-sprites, ID 17796604545; 33,347 sprite IDs, 33,346 nonblank, one blank record; SHA-256 810e26e5137000b650d8adf231cb295ca0b381a448068844e0e688ef8ed34eea.
-- Corrected physical KDAT / attribute export: pxg-redemption-1098-partial-spr, ID 17797451530.
+The validated pair artifacts were published by workflow run 51658309014:
+- Native-frame SPR artifact: pxg-redemption-1098-native-frame-sprites, ID 17796768431; 33,347 sprite IDs, 33,346 nonblank, one blank record; SHA-256 810e26e5137000b650d8adf231cb295ca0b381a448068844e0e688ef8ed34eea.
+- Expanded ThingType/KDAT/SPR crosswalk artifact: pxg-partial-thingtype-native-frame-spr-crosswalk, ID 17796973165.
+- Static Item DAT artifact: pxg-partial-thingtype-static-dat, ID 17798341076; things.dat is 90,671 bytes, SHA-256 10e896f2d19e596934a8446e12d67686bee27266cc5d5671a4d2e1599e369e3a.
 
-The expanded crosswalk generator is pxg_crosswalk_partial_thingtypes_to_native_frame_spr.py. It emits the verified row CSV, ambiguous candidates, metadata mismatches, and a summary. Details are recorded in Saidas/pxg_partial_thingtype_native_frame_spr_id_audit_20261224.md and Saidas/pxg_partial_thingtype_native_frame_spr_id_summary_20261224.json.
+The crosswalk summary reports zero native-reference CSV mismatches, physical tuple mismatches, SPR-map mismatches, coordinate mismatches, or output-ID range errors. The DAT writer's round-trip validator returned PASS: 6,911 Item records, 7,516 total frame references including placeholders, 90,671 bytes parsed, and zero trailing bytes. The Python syntax/self-test workflow also completed successfully (run 51658309043).
 
 ### Static partial Item DAT
 
-A conservative static DAT builder, pxg_build_partial_thingtype_dat.py, is now wired into the build workflow. Its local input validation produced:
+The DAT contains 1,323 mapped Item ThingTypes and 5,588 placeholders, preserving the contiguous Item ID range 100–7010. It emits 1,928 phase-zero sprite references, 1,534 unique phase-zero output IDs, and 20 blank references to the same blank output ID.
 
-- 1,323 mapped Item ThingTypes and 5,588 placeholders, preserving the contiguous Item ID range 100–7010.
-- 1,928 phase-zero sprite references, 1,534 unique output IDs, and 20 blank references to the same blank output ID.
 - 210 multi-phase ThingTypes are intentionally reduced to phase zero; no Animator conversion is guessed.
-- 3,385 recognized standard attribute records across the 1,279 unique physical groups (3,489 assignments across ThingTypes, including shared groups). Only the parsed standard-attribute prefix is emitted; opaque PXG extension tails are omitted.
+- 3,385 recognized standard attribute records exist across the 1,279 unique physical groups (3,489 assignments across ThingTypes, including shared groups). Only the parsed standard-attribute prefix is emitted; opaque PXG extension tails are omitted.
 - Attribute serialization uses raw_serialized_id (raw ID 16 maps to serialized ID 253). thing_attr_id is an internal enum ID and must not be written as the DAT byte.
-
-The binary DAT writer validation is pending in workflow run 51658309014. The Python syntax/self-test run is 51658309043. The build is not yet claimed as a final DAT or complete asset pair.
+- The binary DAT passed the existing Redemption 10.98 writer and round-trip validator. Runtime loading in Redemption remains outstanding.
 
 This remains a partial Item-only reconstruction. Unmapped IDs are placeholders; animation, opaque extension attributes, Creature/Effect/Missile categories, and full client runtime validation remain open.
 
