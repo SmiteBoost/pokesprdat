@@ -1,3 +1,7 @@
+## Updated executable identity and parser caller revalidation (2026-12-23)
+
+The user confirmed that repository-root `pxgme.exe` is the updated client used in runtime capture. Its 20,762,624-byte disk length must not be compared as if it were the same metric as Frida's 21,606,400-byte loaded module/image extent. Native PE workflow #21 artifact 17724482618 was reviewed. It contains two direct parser callsites (`0x288239`, `0x28ACDC`); the latter is in the full four-category vector insertion loop. Item starts at ID/index 100; Creature, Effect and Missile start at 1. Vector headers are 0x18 bytes and shared pointers are 8 bytes. Details and limitations: `Saidas/pxg_native_pxgme_updated_binary_revalidation_20261223.md`. No new runtime capture is required to reproduce these static facts. The native low/high KIDX resolver remains open.
+
 ## Corrected sprite-export and candidate reachability result (2026-12-23)
 
 GitHub Actions run `51480441714` completed successfully with the corrected KDAT sprite exporter and candidate reachability artifacts. Follow-up run `51480506007` also passed the Python compile and self-test workflow after the graph field-label correction.
