@@ -12,7 +12,7 @@ This is the canonical location for PXG reverse-engineering evidence. The existin
 ## Current navigation
 
 1. [Rolling reverse-engineering status](REVERSE_ENGINEERING_STATUS.md)
-2. [Continuation handoff](CONTINUATION_HANDOFF_20261223.md)
+2. [Continuation handoff](CONTINUATION_HANDOFF_20261224.md)
 3. [Final SPR/DAT blockers and execution plan](FINAL_DAT_SPR_BLOCKERS_AND_EXECUTION_PLAN_20261223.md)
 4. [Native ThingType parser arguments and InputMessage cursor](pxg_thingtype_parser_input_cursor_20261223.md)
 5. [Expanded native KDAT direct-reader candidate scan](pxg_kdat_direct_reader_expanded_case_scan_20261223.md)
