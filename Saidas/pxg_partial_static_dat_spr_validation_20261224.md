@@ -64,3 +64,10 @@ The builder emits only recognized 10.98 standard attributes from each group's pa
 - ThingType/KDAT/SPR crosswalk artifact: pxg-partial-thingtype-native-frame-spr-crosswalk, ID 17796454854.
 
 This is the first independently validated partial static Item DAT/SPR pair in the current workflow. It is not a complete PXG asset pair: 5,588 Item IDs are placeholders, animations are omitted, and Creature/Effect/Missile categories are absent.
+
+
+## Addendum: full native ID-space vs emitted Item range (2026-12-24)
+
+A later expanded crosswalk run now contains 6,557 reference rows for 3,293 unique Item ThingTypes over IDs 115..13,401. The DAT documented above emits only IDs 100..7,010. Within that emitted range, the crosswalk contains exactly 3,657 reference rows for 1,323 ThingTypes; 1,970 ThingTypes (2,900 reference rows) are above the emitted maximum and are not part of this DAT.
+
+Thus the original coverage numbers (1,323 mapped Items, 5,588 placeholders) remain the correct emitted-DAT counts. The earlier phrase "1,323 unique metadata-compatible physical group matches" refers to the emitted range, not the entire native Item namespace. The expanded crosswalk adds a wider native ID inventory but does not silently extend the DAT's declared Item range.
