@@ -58,9 +58,15 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host "Building ThingType ID inventory and frame-reference candidate CSVs..."
-& py pxg_build_thingtype_frame_reference_candidates.py --input $OutputPath --output-dir $AnalysisDir --require-complete
+& py pxg_build_thingtype_frame_reference_candidates.py --input $OutputPath --output-dir $AnalysisDir
 if ($LASTEXITCODE -ne 0) {
-    throw "Frame-reference analysis is incomplete (exit code $LASTEXITCODE). Keep the raw JSONL and inspect frame_snapshot_summary.json."
+    throw "Frame-reference analysis failed with exit code $LASTEXITCODE. Keep the raw JSONL and inspect the analysis directory."
+}
+
+$summaryPath = Join-Path $AnalysisDir "frame_snapshot_summary.json"
+$snapshotSummary = Get-Content -LiteralPath $summaryPath -Raw | ConvertFrom-Json
+if ($snapshotSummary.status -ne "PASS") {
+    throw "Frame-reference snapshot is INCOMPLETE. Raw capture and analysis were preserved at $OutputPath and $AnalysisDir. Do not use this candidate CSV as a complete mapping."
 }
 
 if (-not $SkipCrosswalk) {
