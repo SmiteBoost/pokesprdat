@@ -817,8 +817,9 @@ def main() -> int:
             "This is a partial parent-tile atlas, not finalized ThingType frame sprites or DAT. "
             "It does not compose parent images using the native phase-fastest ThingType index "
             "order and signed A/B destination offsets, and it does not resolve all ThingType "
-            "IDs/categories or low-KIDX object expansion. Bottom-right source alignment and "
-            "final 32x32 tile order remain unvalidated against native composed frames."
+            "IDs/categories or low-KIDX object expansion. Mode 4 is confirmed as straight-alpha "
+            "source-over; frame-buffer zero-fill and channel/alpha byte order still need validation. "
+            "Bottom-right source alignment remains provisional for this diagnostic parent atlas."
         ),
     }
     report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
