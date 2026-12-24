@@ -2905,3 +2905,14 @@ Additional triage from workflow artifact `17773956858`: RVA `0x83430` is a gener
 Static full-context analysis identified RVA `0x28DC40..0x28E27C` as a confirmed reader of the per-ThingType frame-reference vector. It reads the pattern/count fields at `+0x70..+0x80`, computes the vector entry count from `(+0xB8 - +0xB0)/12`, checks the selected index, and forms the record address with a 12-byte stride. It loads the record's first U32 (KIDX) and passes it in `R8D` to RVA `0x29D2F0`. It then passes the record tail at `record+4` to RVA `0x23E870` on the successful path, so A/B processing follows the KIDX lookup. The function's error path contains the text `invalid sprite index %d for thing %d`.
 
 This is the first confirmed native path from a ThingType's stored KIDX to a downstream lookup routine. The low/high namespace dispatch and KDAT recursion are still unknown; do not claim that RVA `0x29D2F0` implements either until its body is inspected. The scanner now exports direct callees of RVA `0x28DC40` in `thingtype_kidx_consumer_callees.json` (scanner commit `6e4e7aa4ab726c568a00f8281cc6eb00756ff9da`; workflow upload commit `c5750ee8932013e581a28eafea58839eb3bcb03f`).
+
+
+## Downstream KIDX lookup body inspected — namespace still unresolved (2026-12-24)
+
+The corrected native PE workflow run `51604586828` passed and published artifact `17776396856`. It confirms the previously identified ThingType consumer `0x28DC40..0x28E27C` and resolves its direct callee `0x29D2F0` as a complete PE runtime function (`0x29D2F0..0x29D8A2`, 1,458 bytes, no truncation). The consumer calls it at `0x28DD61` and `0x28DFB5`, passing the stored KIDX in `R8D`.
+
+The resolver uses that KIDX as a key in a bucketed lookup with collision-chain traversal and a linked-list fallback. On a hit, it selects a payload entry, allocates an output buffer, and copies bytes into it. On a miss, it calls `0x29C9F0` with KIDX and ThingType/category context. This is a real keyed lookup/materialization path, not a simple KIDX-to-sprite arithmetic transform.
+
+**Still unresolved:** no explicit branch against boundary 2967 (`0xB97`) is visible in this body. The code does not yet prove low-KIDX KDAT recursion or high-KIDX SPR-parent resolution. The immediate next targets are `0x29C9F0` and the initialization/population sites for the bucket table and fallback list. The downstream `0x23E870` path manipulates packed pixel payloads after lookup; its A/B semantics are not assigned yet.
+
+Detailed instruction-level evidence and limitations: `Saidas/pxg_native_thingtype_vector_consumer_investigation_20261224.md`. No final SPR/DAT pair is claimed.
