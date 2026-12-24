@@ -58,6 +58,7 @@ const MAX_FRAME_REFERENCE_RECORDS = __MAX_FRAME_REFERENCE_RECORDS__;
 const CAPTURE_KIDX_RESOLVER = __CAPTURE_KIDX_RESOLVER__;
 const RESOLVER_OBSERVATION_MS = __RESOLVER_OBSERVATION_MS__;
 const MAX_RESOLVER_CONTEXTS = __MAX_RESOLVER_CONTEXTS__;
+const OBJECT_MEMORY_SIZE = 0xc8;
 const HOOK_RVA = ptr('0x285070');
 const CONSUMER_RVA = ptr('0x28dc40');
 const RESOLVER_RVA = ptr('0x29d2f0');
@@ -151,6 +152,9 @@ function inspectFrameReferenceObject(objectPointer, slots, remainingBudget) {
     const result = {
         object_pointer: objectPointer.toString(),
         slots: slots,
+        object_memory_size: 0,
+        object_memory_hex: null,
+        object_memory_error: null,
         frame_width_u8: safeReadU8(objectPointer, 0x4c),
         frame_height_u8: safeReadU8(objectPointer, 0x50),
         layers: safeReadU8(objectPointer, 0x70),
@@ -167,6 +171,11 @@ function inspectFrameReferenceObject(objectPointer, slots, remainingBudget) {
         frame_ref_records: [],
         frame_ref_vector_error: null
     };
+
+    const objectMemory = inspectMemory(objectPointer, OBJECT_MEMORY_SIZE);
+    result.object_memory_size = objectMemory.bytes_read;
+    result.object_memory_hex = objectMemory.hex;
+    result.object_memory_error = objectMemory.error;
 
     try {
         const begin = safeReadPointer(objectPointer, 0xb0);
@@ -329,6 +338,8 @@ function scheduleFrameReferenceSnapshot(manager, vectors) {
                 batch_count: batchCount,
                 read_error_count: readErrorCount,
                 truncated_vector_count: truncatedVectorCount,
+                object_memory_error_count: objectMemoryErrorCount,
+                object_memory_size: OBJECT_MEMORY_SIZE,
                 total_reference_records_captured: totalReferenceRecordsCaptured,
                 total_reference_records_omitted: totalReferenceRecordsOmitted,
                 remaining_reference_budget: remainingReferenceBudget
@@ -347,6 +358,8 @@ function scheduleFrameReferenceSnapshot(manager, vectors) {
             batch_count: 0,
             read_error_count: 0,
             truncated_vector_count: 0,
+            object_memory_error_count: 0,
+            object_memory_size: OBJECT_MEMORY_SIZE,
             total_reference_records_captured: 0,
             total_reference_records_omitted: 0,
             remaining_reference_budget: MAX_FRAME_REFERENCE_RECORDS
