@@ -153,6 +153,8 @@ def scan_groups(data: bytes, resolved_low_indices: set[int]) -> list[dict[str, A
             "first_refs_json": json.dumps(first_refs, separators=(",", ":")),
             "low_kidx_values": low_values,
             "high_kidx_values": high_values,
+            "a_values": a_values,
+            "b_values": b_values,
         })
         # Skip the accepted descriptor and reference array so a byte pattern
         # inside a tuple cannot be misidentified as another group marker.
@@ -221,10 +223,8 @@ def audit(kdat_path: Path, crosswalk_path: Path,
             low_unresolved_total += group["low_kidx_unresolved_count"]
             low_values.update(group.pop("low_kidx_values"))
             high_values.update(group.pop("high_kidx_values"))
-            if group["a_min"] is not None:
-                a_values.update(range(group["a_min"], group["a_max"] + 1))
-            if group["b_min"] is not None:
-                b_values.update(range(group["b_min"], group["b_max"] + 1))
+            a_values.update(group.pop("a_values"))
+            b_values.update(group.pop("b_values"))
             group_rows.append({
                 "sequence": row["sequence"],
                 "thingtype_category": row["thingtype_category"],
