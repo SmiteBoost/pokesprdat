@@ -31,7 +31,7 @@ Two physical KDAT groups are referenced by two native ThingTypes each:
 
 These shared groups account for eight repeated crosswalk rows; the same output SPR IDs are correctly reused rather than duplicated.
 
-Nineteen distinct output IDs used by this subset have zero offsets in the SPR file. They are preserved and explicitly marked as blank in the crosswalk, not treated as parser failures. They need visual/runtime review before any final DAT uses them.
+Nineteen distinct output IDs used by this subset have zero offsets in the SPR file: `29662, 29663, 35927, 35928, 35929, 35935, 35936, 35938, 36739–36743, 37265–37270`. They are preserved and explicitly marked as blank in the crosswalk, not treated as parser failures. They need visual/runtime review before any final DAT uses them.
 
 ## Reproduction and CI
 
