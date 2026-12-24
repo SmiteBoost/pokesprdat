@@ -42,4 +42,4 @@ The probe records `vector_end` and `vector_capacity_end` so the destination can 
 
 ## Limits
 
-The hook targets the statically identified four-category insertion path only. It does not capture the other dynamic parser caller at `0x288239`. It also does not identify which KDAT physical object owns every ThingType, nor decode low/high KIDX resolution. The probe change has been committed, but no new runtime capture has yet been supplied; all expected checks remain pending until the JSONL is analyzed.
+The hook targets the statically identified four-category insertion path only. It does not capture the other dynamic parser caller at `0x288239`. It also does not identify which KDAT physical object owns every ThingType, nor decode low/high KIDX resolution. The probe change has been committed. Python syntax/self-test workflow #92 (run `51491250949`) passed after this change. No new runtime capture has yet been supplied; all expected checks remain pending until the JSONL is analyzed.
