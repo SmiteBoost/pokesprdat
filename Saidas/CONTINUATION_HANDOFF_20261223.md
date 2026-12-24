@@ -1,3 +1,15 @@
+## New static parser caller evidence — concrete Item vector slot
+
+Read `Saidas/pxg_native_thingtype_parser_callers_20261223.md`. Successful native PE workflow #15 found two direct calls to parser RVA `0x28ECD0`.
+
+The call at `0x28ACDC` in caller `0x28A7B0..0x28B444` initializes category=0 (Item) and ID/index=100, passes the destination ThingType pointer and InputMessage wrapper, then computes `vector_data + index*8` and stores the parsed pointer in that slot. The return address `0x28ACE1` matches the updated runtime capture's observed return RVA. The other caller at `0x288239` passes category dynamically from SIL and ID from EDI.
+
+Caveat: static workflow #15 analyzed the checked-in 20,762,624-byte PE; the newer runtime executable is 21,606,400 bytes. Same return RVA is a useful correlation, not proof of identical code. Re-scan the exact updated executable before assuming caller function bounds or category loops.
+
+Next: instrument the post-parser vector insertion (capture category, index, vector base and stored pointer alongside the KDAT cursor interval), and locate analogous insertion callers for Creature, Effect and Missile. The attempt-2 KDAT alignment already proves the +8 stream offset and 2,336 contained segment-to-Item-ID intervals; do not infer assignments for the other 2,351 partial/uncovered intervals.
+
+---
+
 ## New follow-up — KDAT physical record envelope audit (2026-12-23)
 
 Report: `Saidas/pxg_parser_capture_attempt2_record_envelope_audit_20261223.md`.
