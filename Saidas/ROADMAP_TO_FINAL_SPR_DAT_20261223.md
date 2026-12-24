@@ -64,9 +64,9 @@ Still required:
 
 Acceptance: every serialized ThingType has exactly one proven native `(category, id)` assignment and a complete, semantically decoded attribute/frame record; no candidate-only or ambiguous row enters the production manifest.
 
-### P1 — Recover exact sprite image decoding, crops and A/B placement
+### P1 — Recover frame composition, tile order and final SPR output
 
-**Why this blocks SPR and DAT:** native parent records are variable-size images whose compressed payloads are inflated by bundled zlib 1.3.1 into width × height × 4 byte buffers. KIDX values can point into an interior DEFLATE stream, and a KDAT group can reference the same parent multiple times. The current 32x32 bottom-right tiling is only a structural placeholder.
+**Why this blocks SPR and DAT:** native parent records are variable-size images whose compressed payloads are inflated by bundled zlib 1.3.1 into width × height × 4 byte buffers. The native KIDX consumer normalizes each KIDX to a `(SPR stream index, outer record header offset)` and returns the full parent image; its interior pointer delta is not a crop coordinate. The native frame compositor then places those full parent images using signed A/B offsets. The current 32x32 bottom-right tiling is only a structural placeholder.
 
 Already available:
 - 294,858 outer parent records and the complete KIDX → parent resolver.
@@ -76,11 +76,11 @@ Already available:
 - A/B are resolved as signed pixel-space destination offsets (A=X, B=Y) in the native compositor; they are not crop origins. The ThingType-sized destination canvas is composed first, then must be tiled for Redemption.
 
 Still required:
-1. Trace how the KIDX delta is consumed after the full parent image is inflated. Capture the DEFLATE state at the KIDX use (input pointer, bit buffer, window/history, output position) or capture the exact native subimage/crop selected from the decoded parent.
+1. Trace the producer of the native 8-byte KIDX mapping vector (`U32 stream_index | U32 outer_record_header_offset`) and confirm how the on-disk KIDX pointer is normalized to its owning outer SPR record. The consumer side is now proven; the mapping producer is the remaining static target.
 2. Determine whether KIDX interior offsets represent restart points, uncompressed-output offsets, sprite boundaries inside one continuous stream, or another decoder-specific index. Do not treat them as independent zlib streams unless the native implementation proves that.
-3. Recover exact RGBA crop rectangle, width/height, transparent padding, row stride and alpha handling for every distinct referenced KIDX image.
-4. Apply the proven A/B destination offsets while composing each frame; independently establish frame-reference order and any low-KIDX recursive expansion.
-5. Build a small golden corpus of known native sprite IDs with byte-exact compressed inputs and byte-exact decoded RGBA/crop outputs; include multi-phase examples where one KIDX has varying A/B.
+3. Confirm full parent-image pixel layout (channel order, row stride, alpha representation and transparent padding) against native decompression captures. Do not split parent images into final sprites before ThingType frame composition.
+4. Apply the proven A/B destination offsets while composing each frame; establish reference/layer order, low-KIDX object expansion and exact blend behavior.
+5. Build a golden corpus of native ThingType frames with byte-exact parent inputs and composed canvas outputs; include multi-phase, multi-layer, negative-offset and multi-tile examples.
 6. Expand to all accepted references and report unresolved/header-pointing cases separately.
 
 Acceptance: each production sprite ID points to exact RGBA pixels and dimensions matching native decode/render evidence; no guessed tiling or alignment remains.
