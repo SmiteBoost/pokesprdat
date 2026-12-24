@@ -1039,6 +1039,60 @@ def write_thingtype_vector_field_function_outputs(
 
 
 
+def write_explicit_function_report(
+    image: PEImage,
+    output_dir: Path,
+    functions: list[tuple[int, int, int]],
+    function_rva: int,
+    output_name: str,
+) -> dict[str, Any]:
+    function = locate_function(function_rva, functions)
+    if function is None:
+        report = {
+            "requested_function_rva": function_rva,
+            "error": "RVA is not present in PE runtime-function table",
+            "instructions": [],
+            "direct_calls": [],
+        }
+    else:
+        instructions = disassemble_function(
+            image, function[0], function[1], max_bytes=0x10000
+        )
+        direct_calls = []
+        for insn in instructions:
+            if insn["mnemonic"] != "call":
+                continue
+            operand = insn["operands"].strip().split(",", 1)[0]
+            if not operand.startswith("0x"):
+                continue
+            target_va = int(operand, 16)
+            target_rva = (
+                target_va - image.image_base
+                if image.image_base <= target_va < image.image_base + 0x100000000
+                else target_va & 0xFFFFFFFF
+            )
+            target_function = locate_function(target_rva, functions)
+            direct_calls.append({
+                "call_site_rva": insn["rva"],
+                "target_rva": target_rva,
+                "target_function_start_rva": target_function[0] if target_function else None,
+                "target_function_end_rva": target_function[1] if target_function else None,
+                "instruction": "{} {}".format(insn["mnemonic"], insn["operands"]),
+            })
+        report = {
+            "requested_function_rva": function_rva,
+            "function_start_rva": function[0],
+            "function_end_rva": function[1],
+            "function_size": function[1] - function[0],
+            "instructions": instructions,
+            "direct_calls": direct_calls,
+        }
+    (output_dir / output_name).write_text(
+        json.dumps(report, indent=2) + "\\n", encoding="utf-8"
+    )
+    return report
+
+
 def write_thingtype_kidx_consumer_callee_outputs(
     image: PEImage, output_dir: Path, functions: list[tuple[int, int, int]],
     vector_field_rows: list[dict[str, Any]],
@@ -1339,6 +1393,10 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
 
     thingtype_vector_field_functions = write_thingtype_vector_field_function_outputs(
         image, output_dir, thingtype_vector_field_xrefs
+    )
+    thingtype_attribute_container_helper = write_explicit_function_report(
+        image, output_dir, functions, 0x28B8B0,
+        "thingtype_attribute_container_helper_28b8b0.json",
     )
     thingtype_kidx_consumer_callees = write_thingtype_kidx_consumer_callee_outputs(
         image, output_dir, functions, thingtype_vector_field_xrefs
@@ -1764,6 +1822,11 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
             (item["caller_function_start_rva"], item["caller_function_end_rva"])
             for item in thingtype_parser_callers
         }),
+        "thingtype_attribute_container_helper": {
+            "function_start_rva": thingtype_attribute_container_helper.get("function_start_rva"),
+            "function_end_rva": thingtype_attribute_container_helper.get("function_end_rva"),
+            "error": thingtype_attribute_container_helper.get("error"),
+        },
         "kidx_namespace_constant_xrefs": len(kidx_namespace_constant_xrefs),
         "output_dir": output_dir.relative_to(ROOT).as_posix(),
     }
