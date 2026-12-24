@@ -34,14 +34,17 @@ Required evidence:
 
 Do not treat the KIDX delta as an RGBA byte offset or feed every KIDX as a separate sprite.
 
-### 1.2 Resolve A/B placement
+### 1.2 A/B placement — resolved at the native compositor
 
-The corrected physical export contains 55,258 A/B pairs; both values are bounded 0..31 in the accepted FF FF layout. They vary per reference and often vary with animation/pattern positions. Simple formulas for padding to a 32×32 canvas explain only a small minority of non-32×32 examples. The fields could be origin, pivot, anchor, crop position or another local coordinate.
+The native consumer trace resolves A/B as signed pixel-space destination offsets, not crop origins or normalized coordinates. In `0x28DC40`, the consumer passes the address of A/B to `0x23E870`; that routine clips negative offsets against the source origin and places positive offsets at the corresponding destination X/Y. The ThingType destination canvas dimensions come from its parser fields `+0x4C/+0x50`. The native call uses source origin `(0,0)` and blend mode 4.
 
-Required evidence:
-- Correlate A/B with native renderer arguments or a controlled runtime render.
-- Confirm whether A/B are per tile, per phase, per layer or per pattern.
-- Convert the confirmed rule to the Redemption 10.98 tile layout.
+Consequences for the converter:
+- Preserve raw A/B as signed offsets per frame reference.
+- Do not use A/B to infer crop rectangles or bottom-right alignment.
+- Apply A/B while composing each frame into the ThingType-sized canvas; then split the composed canvas into the target 32x32 tile order.
+- Blend mode 4 is a high-confidence straight-alpha source-over compositor, but exact byte/channel order still needs a byte-level native output comparison.
+
+Evidence and exact callsites are documented in `Saidas/pxg_native_thingtype_vector_consumer_investigation_20261224.md`.
 
 ### 1.3 Validate the partial SPR before promoting it
 
