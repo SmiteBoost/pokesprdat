@@ -58,7 +58,7 @@ It compares each complete native ThingType vector against KDAT frame-group KIDX/
 - `pxg_native_thingtype_kdat_group_crosswalk_20261224.csv`
 - `pxg_native_thingtype_kdat_group_crosswalk_summary_20261224.json`
 
-Statuses distinguish exact single-group matches, exact concatenated-object candidates, ambiguous duplicate signatures, metadata mismatches and no exact match. Exact sequence matches are direct crosswalk evidence; concatenated matches remain weaker because group concatenation order is inferred from physical offsets.
+Statuses distinguish exact single-group matches, exact concatenated-object candidates, ambiguous duplicate signatures, metadata mismatches and no exact match. Exact sequence matches are direct crosswalk evidence; concatenated matches remain weaker because group concatenation order is inferred from physical offsets. Candidate Item-ID equality is reported separately and does not by itself prove the object-to-ThingType mapping.
 
 ## Validation gates
 
