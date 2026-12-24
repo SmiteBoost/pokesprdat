@@ -138,6 +138,7 @@ Build result:
 - `0b5d994` — document the four-category pointer inventory baseline.
 - `a6cbf4c` / `2c06f9f` / `9682599` — capture, validate and export raw `0xC8` ThingType object memory.
 - `dbedc72` / `2a31556` — report object-memory completeness and document the one-command runner.
+- `c6d9e34` — show the required 20-second preview observation window in the runner.
 - `10b72ad` / `e6235f4` / `6b22b1a` — document raw object-memory outputs and limitations.
 - `8bcf3cd` / `dd2312d` / `7898c9b` / `19cc85d` / `0d46e91` — update README, handoff and status for remaining DAT attribute work.
 - `1d2964c` / `ae9b93f` — record passing CI validation for the object-memory extension.
