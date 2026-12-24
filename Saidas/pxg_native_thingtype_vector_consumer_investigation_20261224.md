@@ -327,7 +327,15 @@ The subsequent fallback-callee export (scanner commit `b9b1efee650d5e895c8e8fc89
 - `0x8029F0..0x804F1C` (9,516 bytes, 2,343 instructions, fully decoded) is the large streaming decode engine. It validates the stream/state pointers and runs a state machine over the input bytes; the calling wrapper treats return values `1`, `2`, and `-5` as the familiar stream-end, dictionary-needed, and buffer-error cases.
 - `0x804F20..0x804FB5` (149 bytes, fully decoded) releases the stream state and invokes the configured allocator/free callbacks.
 
-This is now strong direct evidence that the KIDX fallback path uses the bundled zlib 1.3.1 inflate implementation, rather than merely a zlib-like routine. The initializer's RIP-relative version pointer is computed from the instruction at `0x809283` and resolves to RVA `0x10DD600`; the initializer checks only its first byte, so the complete string at that exact address is not yet independently verified. The wrapper passes an input pointer/length and output pointer/capacity through the stream state and updates the caller's remaining input and produced output counts. This proves a zlib inflate stage in the fallback, but does not by itself identify the source resource as KDAT or establish the higher-level record framing.
+The callsite in `0x29C9F0` now establishes what is being decompressed:
+
+1. The fallback reads two U16 stream fields at `0x29CA3E` and `0x29CA4E`, each decoded with XOR `0xFACE`. Those values are passed as the two dimensions to image-object initializer `0x240240` at `0x29CA84`.
+2. The initialized image object's pixel buffer is obtained from `object+0x18` at `0x29CAF0`. The object initializer stores the dimensions and allocates a four-byte-per-pixel buffer.
+3. The next U32 stream field is decoded with XOR `0xBABACA11` at `0x29CB08`; it is range-checked and used as the compressed input length. `0x46FCA0` reads that many compressed bytes from the selected stream at `0x29CB5A`.
+4. At `0x29CBE3..0x29CBF1`, the fallback computes the destination capacity as `width * height * 4` and calls `0x8093B0` with the image pixel buffer, output-capacity pointer, compressed-input buffer and compressed-input length.
+5. `0x8093B0` forwards to `0x809240`; the latter initializes the zlib stream, repeatedly invokes the inflate engine `0x8029F0`, and writes back consumed input and produced output counts. On success the image object is inserted into the KIDX cache.
+
+**Conclusion:** this fallback path inflates a compressed, dimensioned image payload into a four-byte-per-pixel image buffer. That is strong evidence for the native compressed-sprite-image path and materially narrows the `.spr` reconstruction problem. The outer stream/resource identity and whether every low-KIDX context uses the same path are still open; do not equate this image payload with the whole `things.kdat` file or assume its exact channel order without a byte-level comparison.
 
 The same scan did not find literal `things.spr` or `things0.spr` strings in the 64-bit executable. The fallback's stream record remains compatible with the recovered outer SPR records, but the actual resource path may be assembled or selected by the resource manager and remains unresolved.
 
