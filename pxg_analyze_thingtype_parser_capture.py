@@ -368,6 +368,9 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
         "kdat_stream_aligned_window_event_count": sum(
             row["kdat_window_match_status"] == "stream_aligned_match" for row in rows
         ),
+        "kdat_global_repeated_window_resolved_by_stream_offset_count": sum(
+            row["kdat_window_match_status"] == "stream_aligned_match" for row in rows
+        ),
         "kdat_stream_base_offset": inferred_base_offset,
         "kdat_stream_base_offset_support_count": inferred_base_support,
         "kdat_stream_base_offset_support_ratio": inferred_base_ratio,
@@ -485,6 +488,36 @@ def self_test() -> None:
         raise ValueError("nonzero-mode diagnostic data-pointer window self-test failed")
     if alternate_rows[0]["kdat_match_window_source"] != "diagnostic_data_ptr_cursor_nonzero_mode":
         raise ValueError("nonzero-mode window provenance self-test failed")
+
+    second_window = bytes((value + 64) % 256 for value in range(64))
+    repeated_kdat = (
+        b"prefix" + synthetic_window + second_window + b"gap" + second_window + b"suffix"
+    )
+    ambiguous_enter = dict(alternate_enter)
+    ambiguous_enter["sequence"] = 10
+    ambiguous_enter["input_message_before"] = dict(alternate_enter["input_message_before"])
+    ambiguous_enter["input_message_before"].update({
+        "cursor": 64,
+        "candidate_bytes_at_data_ptr_cursor_hex": second_window.hex(),
+    })
+    ambiguous_leave = dict(alternate_leave)
+    ambiguous_leave["sequence"] = 10
+    ambiguous_leave["input_message_after"] = {"cursor": 128}
+    _, aligned_rows = build_rows(
+        [enter, leave, ambiguous_enter, ambiguous_leave],
+        kdat_data=repeated_kdat,
+        segments=[
+            {"object_index": 42, "record_index": 41, "absolute_start": 6, "absolute_end": 70},
+            {"object_index": 43, "record_index": 42, "absolute_start": 70, "absolute_end": 134},
+        ],
+    )
+    aligned_row = next(row for row in aligned_rows if row["sequence"] == 10)
+    if aligned_row["kdat_window_match_status"] != "stream_aligned_match":
+        raise ValueError("ambiguous KDAT window was not resolved by inferred stream alignment")
+    if aligned_row["kdat_window_match_offsets"] != "70":
+        raise ValueError("ambiguous KDAT window resolved to the wrong cursor-derived offset")
+    if aligned_row["kdat_segment_mapping_status"] != "unique_segment_range":
+        raise ValueError("stream-aligned KDAT interval did not resolve to its physical segment")
 
     legacy = {
         "kind": "thingtype_parser_enter",
