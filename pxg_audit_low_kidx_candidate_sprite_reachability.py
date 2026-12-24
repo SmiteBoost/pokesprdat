@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_EDGES = ROOT / "Saidas/pxg_parser_group_kidx_graph_20261223/low_kidx_object_edges.csv"
+DEFAULT_RECURSIVE_EDGES = ROOT / "Saidas/pxg_low_kidx_object_graph_20261223/object_edges.csv"
 DEFAULT_SPRITES = ROOT / "Saidas/pxg_kdat_sprite_reference_manifest_20261222.csv"
 DEFAULT_RANGES = ROOT / "Saidas/pxg_parser_capture_attempt2_kdat_object_item_ranges_20261223.csv"
 DEFAULT_OUTPUT = ROOT / "Saidas/pxg_low_kidx_candidate_sprite_reachability_20261223"
@@ -19,10 +20,16 @@ def read_csv(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(handle))
 
 
-def analyze(edges, sprites, ranges):
+def analyze(edges, sprites, ranges, recursive_edges=None):
     adjacency = defaultdict(set)
     for row in edges:
         adjacency[int(row["source_kdat_object_index"])].add(int(row["target_kdat_object_index"]))
+    recursive_edges = recursive_edges or []
+    for row in recursive_edges:
+        source = row.get("source_object_index", row.get("source_kdat_object_index", ""))
+        target = row.get("target_object_index", row.get("target_kdat_object_index", ""))
+        if source != "" and target != "":
+            adjacency[int(source)].add(int(target))
     sprites_by_object = defaultdict(list)
     for row in sprites:
         sprites_by_object[int(row["object_index"])].append(row)
@@ -71,6 +78,8 @@ def analyze(edges, sprites, ranges):
         "status": "PASS",
         "root_object_count": len(roots),
         "low_kidx_edge_count": len(edges),
+        "recursive_object_edge_count": len(recursive_edges),
+        "combined_unique_edge_count": sum(len(targets) for targets in adjacency.values()),
         "objects_with_direct_sprite_references": len(sprites_by_object),
         "roots_with_direct_sprite_references": roots_direct,
         "roots_with_transitive_sprite_references": roots_transitive,
@@ -101,12 +110,18 @@ def self_test():
         {"kdat_object_index": "2", "thingtype_ids": "102"},
         {"kdat_object_index": "4", "thingtype_ids": "103"},
     ]
-    summary, closure, candidates = analyze(edges, sprites, ranges)
+    recursive_edges = [
+        {"source_object_index": "3", "target_object_index": "5"},
+        {"source_object_index": "5", "target_object_index": "6"},
+    ]
+    summary, closure, candidates = analyze(edges, sprites, ranges, recursive_edges)
     assert summary["root_object_count"] == 3
     assert summary["roots_with_direct_sprite_references"] == 1
     assert summary["roots_with_transitive_sprite_references"] == 3
     assert summary["total_candidate_reference_rows"] == 4
     assert {r["reachable_kdat_object_index"] for r in closure if r["root_kdat_object_index"] == 1} == {1, 2, 3}
+    assert 5 in {r["reachable_kdat_object_index"] for r in closure if r["root_kdat_object_index"] == 1}
+    assert 6 in {r["reachable_kdat_object_index"] for r in closure if r["root_kdat_object_index"] == 1}
     assert any(r["root_kdat_object_index"] == 1 and r["minimum_low_kidx_depth"] == 2 and r["sprite_kidx_u24"] == "200003" for r in candidates)
     assert not any(r["root_kdat_object_index"] == 4 for r in candidates)
 
@@ -124,6 +139,7 @@ def write_csv(path, rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--edges", type=Path, default=DEFAULT_EDGES)
+    parser.add_argument("--recursive-edges", type=Path, default=DEFAULT_RECURSIVE_EDGES)
     parser.add_argument("--sprites", type=Path, default=DEFAULT_SPRITES)
     parser.add_argument("--ranges", type=Path, default=DEFAULT_RANGES)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
@@ -134,7 +150,10 @@ def main():
         print("PASS: low-KIDX candidate sprite reachability self-test")
         return 0
     summary, closure, candidates = analyze(
-        read_csv(args.edges), read_csv(args.sprites), read_csv(args.ranges)
+        read_csv(args.edges),
+        read_csv(args.sprites),
+        read_csv(args.ranges),
+        read_csv(args.recursive_edges),
     )
     args.output_dir.mkdir(parents=True, exist_ok=True)
     (args.output_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
