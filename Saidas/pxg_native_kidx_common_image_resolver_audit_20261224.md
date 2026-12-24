@@ -66,21 +66,28 @@ The native consumer sends every selected KIDX through one image resolver. Possib
 
 Do not add transitive low-KIDX graph edges to the production SPR reference map until the resolver's runtime output is captured.
 
-## Next runtime experiment
+## Next runtime experiment (instrumentation implemented; live capture pending)
 
-Instrument RVA `0x29D2F0` while the client renders known ThingTypes:
-- on entry, record the KIDX from R8D and the output-pointer argument from RCX;
-- on leave, read the image pointer from the saved output-pointer slot;
-- record whether the pointer is null, plus the returned image dimensions and pixel-buffer length;
-- correlate low KIDX values (1–2966) with high KIDX values (2967+) from the same ThingType;
-- include at least one low-KIDX value with a known KDAT object-graph child and one high-KIDX value with a known SPR parent;
-- optionally hook RVA `0x23E870` to capture the final 32x32 destination canvas and validate A/B, alpha and channel order.
+The resolver instrumentation is now included in `run_pxg_thingtype_snapshot.ps1`. It verifies the consumer and resolver signatures, hooks RVA `0x29D2F0`, captures R8D KIDX and the caller's R14/R15 ThingType/reference context, then reads the output image pointer and validates its pixel vector at `+0x18` and dimensions at `+0x30/+0x34`.
 
-A successful non-null low-KIDX image pointer with valid dimensions/pixels would directly disprove the assumption that every low KIDX must be recursively expanded as a KDAT object. A null result would still require checking whether the cache table was populated and whether the selected frame was valid.
+Run from the repository root while PXG is already open:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run_pxg_thingtype_snapshot.ps1
+```
+
+After the probe attaches, open or reopen the animation/effect preview list and leave it open through the 20-second observation window after the frame snapshot completes. Review:
+
+- `Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224/kidx_image_resolver_results.csv`
+- `Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224/kidx_image_resolver_summary.json`
+
+Prioritize rows where `low_high_namespace=low`, `context_valid=true`, and `snapshot_reference_match=true`. A non-null image pointer with a valid pixel vector and `pixel_count_matches_dimensions=true` demonstrates that the low key resolves to a decoded image through this common path. If no low keys appear, open a preview for a ThingType known to contain low references and repeat with new output paths.
+
+Optionally hook RVA `0x23E870` afterward to capture the final 32x32 destination canvas and validate A/B, alpha and channel order.
 
 ## Limits
 
-- This is static 64-bit disassembly evidence, not a runtime resolver capture.
+- The findings in this report are static 64-bit disassembly evidence. Runtime instrumentation is implemented, but no live resolver capture has been collected yet.
 - The 32-bit executable was not checked.
 - It does not identify the file path/resource table or prove which low KIDX values resolve.
 - It does not complete the ThingType-to-KDAT-group crosswalk, DAT attributes or final SPR/DAT output.
