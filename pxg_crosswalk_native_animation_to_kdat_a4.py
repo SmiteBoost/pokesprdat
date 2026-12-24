@@ -257,14 +257,14 @@ def self_test() -> None:
     if summary["candidate_item_id_match_count"] != 1:
         raise AssertionError("A4 candidate ID summary self-test failed")
     if rows[0]["candidate_start_phase_from_offset"] != 0:
-        raise AssertionError("A4 candidate start phase self-test failed")
+        raise AssertionError("A4 candidate start phase self-test failed: {}".format(rows[0]))
     if rows[0]["candidate_offset_remainder_ms"] != 50:
         raise AssertionError("A4 candidate offset remainder self-test failed")
     if rows[0]["candidate_loop_count"] != 0:
         raise AssertionError("A4 candidate loop count self-test failed")
 
     same_object_index = {
-        (6, 0, 1, 100): [
+        (6, 1, 1, 100): [
             {"object_index": "103", "kdat_record_index": "102", "marker_offset": "500", "tag_offset_in_gap": "10"},
             {"object_index": "103", "kdat_record_index": "104", "marker_offset": "700", "tag_offset_in_gap": "30"},
             {"object_index": "104", "kdat_record_index": "103", "marker_offset": "600", "tag_offset_in_gap": "20"},
