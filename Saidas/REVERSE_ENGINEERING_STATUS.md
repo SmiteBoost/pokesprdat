@@ -3365,3 +3365,19 @@ Matrix coverage from native PE xref artifact `17791295817`, KDAT direct-reader c
 The matrix is triage, not a parser proof: reader fingerprints summarize reachable helper calls, RTTI types are not always semantic property names, KDAT same-number/fixed-width tails remain candidates, and the native snapshot is partial. Target 10.98 names are shown only as same-numeric-ID comparisons; case 10 is a direct example where native and target payload contracts differ.
 
 Generator self-test passed locally. CI run `51658564738` is queued for the workflow change that adds its compile and self-test; do not mark that run passed until it completes.
+
+
+## Generic native attribute skip handler identified (2026-12-24)
+
+Exactly 120 switch cases share handler RVA `0x28EDD0`. It searches a native global tree by current U16 case ID, reads a U16 per-case skip value from node offset +0x22, then stores boolean true:
+- no matching map entry: stores true without payload skip;
+- value other than `0xFFFF`: skips that fixed number of bytes;
+- value `0xFFFF`: reads a U16 length, then skips that many bytes.
+
+The map node key is read at +0x20; tree links at +0x10/+0x18. This is consistent with a native map from case ID to fixed payload size or length-prefixed mode. Its initializer and entries are not yet recovered, so no per-case sizes are asserted.
+
+Two other large shared groups:
+- 19 cases share `0x28EE50`, which creates a boolean holder set to true with no direct stream-reader helper.
+- 7 cases share `0x28EEE8`, which reads one U16 and stores holder<uint16>.
+
+The exact case lists, control flow and limits are in `Saidas/pxg_native_generic_attribute_skip_handler_20261224.md`. This is the next high-value reverse-engineering target: recover the global map initializer and its 120-case size entries. The generic skip path explains why same-number fixed-width gap-tail candidates are noisy and must not be treated as dedicated attribute readers.
