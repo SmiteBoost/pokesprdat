@@ -46,6 +46,7 @@ def build(
 ) -> dict[str, Any]:
     native_rows = read_csv(native_path)
     frame_rows = read_csv(frame_path)
+    max_output_sprite_id = max(int(row["output_sprite_id"]) for row in frame_rows)
     by_group: dict[int, list[dict[str, str]]] = defaultdict(list)
     for row in frame_rows:
         by_group[int(row["group_id"])].append(row)
@@ -121,16 +122,16 @@ def build(
 
         for index, row in enumerate(ordered):
             sprite_id = int(row["output_sprite_id"])
-            if not 1 <= sprite_id <= 33347:
+            if not 1 <= sprite_id <= max_output_sprite_id:
                 raise ValueError(
-                    "ThingType {} references output sprite {} outside 1..33347".format(
-                        thingtype_id, sprite_id
+                    "ThingType {} references output sprite {} outside 1..{}".format(
+                        thingtype_id, sprite_id, max_output_sprite_id
                     )
                 )
             if int(row["reference_index"]) != index:
                 raise ValueError("non-contiguous frame order in group {}".format(group_id))
             used_sprite_ids.add(sprite_id)
-            duplicate_canvas_refs += int(row["is_duplicate_canvas"].lower() == "true")
+            duplicate_canvas_refs += int(row.get("is_duplicate_canvas", "false").lower() == "true")
             output.append({
                 "category": "Item",
                 "thingtype_id": thingtype_id,
@@ -153,8 +154,8 @@ def build(
                 "kdat_object_index": int(row["object_index"]),
                 "kdat_record_index": int(row["kdat_record_index"]),
                 "group_marker_offset": int(row["group_marker_offset"]),
-                "canvas_sha256": row["canvas_sha256"],
-                "is_duplicate_canvas": row["is_duplicate_canvas"],
+                "canvas_sha256": row.get("canvas_sha256", ""),
+                "is_duplicate_canvas": row.get("is_duplicate_canvas", ""),
                 "native_reference_sha256": digest,
             })
         used_group_ids[group_id] += 1
@@ -197,7 +198,11 @@ def build(
         "unique_output_sprite_ids_used": len(used_sprite_ids),
         "output_sprite_id_min": min(used_sprite_ids),
         "output_sprite_id_max": max(used_sprite_ids),
-        "references_reusing_an_existing_rgba_canvas": duplicate_canvas_refs,
+        "source_native_frame_spr_sprite_count": max_output_sprite_id,
+        "canvas_dedup_metadata_available": all("is_duplicate_canvas" in row for row in frame_rows),
+        "references_reusing_an_existing_rgba_canvas": (
+            duplicate_canvas_refs if all("is_duplicate_canvas" in row for row in frame_rows) else None
+        ),
         "animation_phase_count_distribution": dict(sorted(phase_counts.items())),
         "missing_thingtype_ids": missing_physical,
         "ambiguous_physical_matches": ambiguous_physical,
@@ -207,7 +212,7 @@ def build(
             "The canonical ordered KIDX/A/B tuple sequence is matched to a unique physical frame group.",
             "The sequence hash is recomputed; reference count and contiguous reference order are checked.",
             "All matched references use KIDX >= 2967.",
-            "Output sprite IDs are 1-based IDs from the separately validated 33,347-sprite native-frame SPR.",
+            "Output sprite IDs are 1-based IDs from the supplied native-frame SPR map; its maximum ID is read from that map.",
             "A physical group may be reused by multiple native ThingTypes only when each has the same exact tuple sequence.",
             "This is a partial Item sprite-reference crosswalk, not a complete DAT or final SPR/DAT pair.",
         ],
