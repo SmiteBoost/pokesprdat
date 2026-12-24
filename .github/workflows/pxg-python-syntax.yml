@@ -32,6 +32,7 @@ jobs:
             pxg_audit_kdat_tagged_string_post_tag_field.py \
             pxg_export_corrected_kdat_sprite_refs.py \
             pxg_build_redemption_partial_spr.py \
+            pxg_native_blit_geometry.py \
             pxg_audit_kdat_attribute_suffixes.py \
             pxg_audit_kdat_unframed_preamble_refs.py \
             pxg_extract_clientid_mappings.py \
@@ -142,6 +143,8 @@ jobs:
         run: python pxg_audit_kdat_direct_reader_case_candidates.py --self-test
       - name: Run partial Redemption SPR builder self-test
         run: python pxg_build_redemption_partial_spr.py --self-test
+      - name: Run native ThingType blit geometry self-test
+        run: python pxg_native_blit_geometry.py --self-test
       - name: Run Redemption 10.98 DAT writer self-test
         run: python pxg_write_redemption_1098_dat.py --self-test
       - name: Run LuaJIT module index self-test
