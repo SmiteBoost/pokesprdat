@@ -18,6 +18,23 @@ DEFAULT_OUTPUT = ROOT / "Saidas/pxg_native_attribute_skip_map_xrefs_20261224"
 def rip_target_rva(address: int, size: int, displacement: int, image_base: int) -> int:
     return address + size + displacement - image_base
 
+def describe_section(image: PEImage, rva: int | None) -> dict | None:
+    if rva is None:
+        return None
+    section = image.section_for_rva(rva)
+    if section is None:
+        return None
+    return {
+        "name": section.name,
+        "virtual_address": "0x{:X}".format(section.virtual_address),
+        "virtual_size": "0x{:X}".format(section.virtual_size),
+        "raw_offset": "0x{:X}".format(section.raw_offset),
+        "raw_size": "0x{:X}".format(section.raw_size),
+        "characteristics": "0x{:08X}".format(section.characteristics),
+        "executable": bool(section.characteristics & 0x20000000),
+    }
+
+
 def self_test() -> None:
     assert rip_target_rva(0x14028EDD0, 7, 0x00EE9BB9, 0x140000000) == DEFAULT_GLOBAL_RVA
     print("native attribute skip-map xref self-test: PASS")
@@ -72,6 +89,40 @@ def scan(image_path: Path, global_rva: int) -> dict:
                 })
     object_dump = b""
     object_fields = []
+    pointer_section = describe_section(image, pointer_rva)
+    referenced_functions = []
+    seen_functions = set()
+    for row in rows:
+        if row["target_label"] == "global_map_pointer_slot" or not row["function_start_rva"]:
+            continue
+        fn_start = int(row["function_start_rva"], 16)
+        if fn_start in seen_functions:
+            continue
+        seen_functions.add(fn_start)
+        fn = locate_function(fn_start, functions)
+        if not fn:
+            continue
+        fn_offset = image.rva_to_offset(fn[0])
+        fn_section = image.section_for_rva(fn[0])
+        if fn_offset is None or fn_section is None or fn[1] - fn[0] > 0x10000:
+            continue
+        raw_end = min(len(image.data), fn_section.raw_offset + fn_section.raw_size)
+        fn_end_offset = min(raw_end, fn_offset + fn[1] - fn[0])
+        instructions = []
+        for insn in decoder.disasm(image.data[fn_offset:fn_end_offset], image.image_base + fn[0]):
+            instructions.append({
+                "rva": "0x{:06X}".format(insn.address - image.image_base),
+                "bytes": insn.bytes.hex(" "),
+                "mnemonic": insn.mnemonic,
+                "operands": insn.op_str,
+            })
+        referenced_functions.append({
+            "start_rva": "0x{:06X}".format(fn[0]),
+            "end_rva": "0x{:06X}".format(fn[1]),
+            "size": fn[1] - fn[0],
+            "section": describe_section(image, fn[0]),
+            "instructions": instructions,
+        })
     if pointer_rva is not None:
         object_offset = image.rva_to_offset(pointer_rva)
         if object_offset is not None:
@@ -87,8 +138,10 @@ def scan(image_path: Path, global_rva: int) -> dict:
         "global_map_initial_bytes": initial_bytes.hex(" "),
         "global_map_initial_qword": "0x{:X}".format(initial_qword) if initial_qword is not None else None,
         "global_map_initial_pointer_rva": "0x{:06X}".format(pointer_rva) if pointer_rva is not None else None,
+        "global_map_pointer_section": pointer_section,
         "global_map_object_dump_hex": object_dump.hex(" "),
         "global_map_object_qwords": object_fields,
+        "referenced_functions": referenced_functions,
         "reference_count": len(rows),
         "references": rows,
     }
@@ -121,6 +174,7 @@ def main() -> int:
         "- Initial bytes: {}".format(result["global_map_initial_bytes"]),
         "- Initial qword: {}".format(result["global_map_initial_qword"]),
         "- Initial pointer RVA: {}".format(result["global_map_initial_pointer_rva"]),
+        "- Pointer target section: {}".format(result["global_map_pointer_section"]),
         "- Object dump bytes: {}".format(len(bytes.fromhex(result["global_map_object_dump_hex"])) if result["global_map_object_dump_hex"] else 0),
         "- Code references: {}".format(result["reference_count"]), "",
         "| Source RVA | Function | Target | Label | Instruction |", "|---|---|---|---|---|",
@@ -132,7 +186,11 @@ def main() -> int:
     lines += ["", "## Pointed object qwords", "", "| Offset | Qword |", "|---|---|"]
     for field in result["global_map_object_qwords"]:
         lines.append("| {} | {} |".format(field["offset"], field["qword"]))
-    lines += ["", "Object bytes are the on-disk PE image, not live post-initialization memory. A reference is not proof that a function initializes the map; inspect the containing function before assigning semantics.", ""]
+    for fn in result["referenced_functions"]:
+        lines += ["", "## Function {}-{}".format(fn["start_rva"], fn["end_rva"]), "", "Section: {}".format(fn["section"]), "", "| RVA | Bytes | Instruction |", "|---|---|---|"]
+        for insn in fn["instructions"]:
+            lines.append("| {} | {} | {} {} |".format(insn["rva"], insn["bytes"], insn["mnemonic"], insn["operands"]))
+    lines += ["", "The pointer target section and complete containing functions are included to distinguish executable code from data and inspect initialization candidates. Object bytes are the on-disk PE image, not live post-initialization memory. A reference is not proof that a function initializes the map; inspect the containing function before assigning semantics.", ""]
     report_path.write_text("\n".join(lines), encoding="utf-8")
     print("\n".join(lines[:16]))
     return 0
