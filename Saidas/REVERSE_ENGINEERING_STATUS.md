@@ -3010,3 +3010,6 @@ The native composition path now has these pieces: ThingType frame dimensions fro
 
 The remaining immediate gate is the direct local parser capture and exact sequence crosswalk to KDAT frame groups. Once that produces unambiguous category/ThingType-to-group mappings, the next implementation is per-frame RGBA composition using the native placement geometry and blend mode, followed by the existing Redemption 10.98 DAT writer and SPR validation. Animation-phase call paths, exact blend byte behavior, attribute completeness, and final runtime validation remain open.
 
+
+The KDAT multi-group manifest has 7,606 group rows, 6,467 unique ordered KIDX/A/B sequences, and 486 duplicate signatures (maximum multiplicity 160). The matcher was hardened to use the five pattern/count fields plus sprite count to disambiguate identical vector sequences; unresolved duplicate matches remain explicitly ambiguous.
+
