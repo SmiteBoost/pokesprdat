@@ -136,3 +136,26 @@ The function at `0x23E870` is downstream of successful KIDX lookup and consumes 
 5. Only after static narrowing, add a bounded runtime observation of the resolver for representative low, high, and mixed ThingType groups.
 
 No final SPR/DAT output is claimed. The lookup body is now inspected, but the low/high namespace semantics, missing-key recursion, payload layout, and A/B meaning remain blockers.
+
+
+## Missing-key fallback `0x29C9F0`: indexed file loading and decompression path (2026-12-24)
+
+Static evidence: full function disassembly in the native PE artifact from workflow run `51604586828`, artifact `17776396856`. The function range is `0x29C9F0..0x29D2E9` (2,297 bytes; 479 decoded instructions). The confirmed ThingType KIDX consumer's lookup-miss branch at `0x29D676` calls it with the requested KIDX and context/output arguments.
+
+### Confirmed behavior from the body
+
+- A zero KIDX returns a null output immediately.
+- The function derives two 16-bit values from calls through the supplied resource/context object, combines them into a small temporary key structure, and computes an additional 32-bit derived value using XOR with `0xBABACA11`.
+- It consults global cached state keyed by that derived value; if the entry is not already available, it performs another lookup/load path.
+- It invokes `0x8093B0` with a data pointer, size and related metadata. On the success path it stores the newly built resource object through the caller's output pointer.
+- Embedded diagnostic strings assembled directly by immediate operands decode to **"file not found for index: %d"** and **"failed to uncompress data"**. These strings, together with the load call and error paths, identify this as an indexed file/resource loading and decompression fallback, rather than a simple KIDX arithmetic conversion.
+
+### Interpretation boundary
+
+This materially narrows the resolver: a cache miss in `0x29D2F0` can fall through to an indexed file/resource loader that attempts to retrieve and decompress data. It is consistent with a KDAT-backed object/resource path, but the current disassembly alone does **not** identify the file format or prove that the loaded data is a KDAT object. It also does not prove recursive expansion of low KIDX references, nor does it show the low/high namespace boundary at 2967.
+
+### Reproducibility improvement
+
+Scanner commit `c6422bf4000ce77dc57145bff3dd08b68e26b8a3` adds a dedicated export of `0x29C9F0` and its direct callees to `thingtype_kidx_fallback_callees.json`. Workflow allowlist commit `2c3ff8249a1abd2c4e4e547882bee391394f53fe` includes the file in the artifact. The scanner workflow is run `51609021847`; its artifact must be checked before promoting the new export as CI-validated.
+
+Next: inspect direct callees for resource identity, file selection and decompression; then trace who populates the cache/table consumed by `0x29D2F0`. Do not label the loaded resource as KDAT until its bytes/layout are correlated with the independently parsed KDAT corpus.
