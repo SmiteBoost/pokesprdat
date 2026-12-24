@@ -10,7 +10,7 @@ This explains why a simple fixed-width scan of same-number KDAT tags produces ma
 
 The parser reads the U16 case ID before dispatch. The common handler then:
 
-1. Loads the global tree header through the pointer referenced at parser RVA 0x28EDD7. The header fields used here are at +0x208 (sentinel) and +0x210 (root).
+1. Loads the global tree header through the pointer referenced at instruction at parser RVA 0x28EDD0. The header fields used here are at +0x208 (sentinel) and +0x210 (root).
 2. Searches the tree by comparing the current case ID (BP) with the U16 key at node offset +0x20. The node links are read from +0x10 and +0x18.
 3. If no matching node exists, it stores boolean true for the current attribute and returns to the parser loop.
 4. If a node exists, it reads a U16 value at node offset +0x22:
