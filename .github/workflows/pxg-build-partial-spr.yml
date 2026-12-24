@@ -63,8 +63,8 @@ jobs:
             pxg_extract_clientid_mappings.py \
             pxg_audit_kdat_object_clientid_crosswalk.py \
             pxg_audit_kdat_group_id_range_collisions.py \
-            pxg_write_redemption_1098_dat.py
-            pxg_build_thingtype_frame_reference_candidates.py \
+            pxg_write_redemption_1098_dat.py \\
+            pxg_build_thingtype_frame_reference_candidates.py \\
             pxg_crosswalk_native_thingtypes_to_kdat_groups.py \
             pxg_crosswalk_partial_thingtypes_to_native_frame_spr.py
 
