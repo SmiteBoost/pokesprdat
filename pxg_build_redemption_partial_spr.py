@@ -777,7 +777,7 @@ def main() -> int:
                     str(value) for value in tile_ids
                 ),
                 "output_tile_count": len(tile_ids),
-                "output_mapping_scope": "PARENT_TILES_ONLY_KIDX_DELTA_UNRESOLVED",
+                "output_mapping_scope": "PARENT_TILES_ONLY_FRAME_COMPOSITION_PENDING",
             })
             ref_writer.writerow(output_row)
 
