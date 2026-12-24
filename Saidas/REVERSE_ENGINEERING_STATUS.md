@@ -3456,3 +3456,12 @@ A build run exposed stale validator assumptions: it compared the full crosswalk 
 - `pxg_validate_partial_thingtype_dat_spr_pair.py` filters crosswalk rows to IDs 100..7,010 before validating expected sprite references, frame metadata and mapped Item count; it also reports all-range vs emitted-range totals.
 
 The failed pre-fix run was `51662617501`; the failure was the stale range comparison, not a DAT parse/trailing-byte error. Corrected CI runs `51663223157` and `51663223173` are pending.
+
+
+## Critical ID-namespace limitation retained for the partial DAT (2026-12-24)
+
+The 3,293 all-range values and 1,323 in-range values above are **native ThingType IDs**, not proven final Redemption Item IDs. The frame-vector crosswalk proves that a native ThingType's ordered KIDX/A/B references and metadata match a physical KDAT group; it does not prove that the native ThingType ID equals that KDAT object's translated new/server ID.
+
+The existing candidate object-index/OldClientId -> clientid.klua new/server ID relation is explicitly unproven for general objects. The crosswalk's comparison found 818 candidate Item rows with a numeric native ThingType ID comparison and zero equal values; this is not a validated alternative mapping, because the object-to-ThingType identity premise is still unproven. The sound-path subset corroborates only a subset of KDAT object-index == OldClientId, not the full identity mapping.
+
+Therefore the current static DAT is a **structural experiment keyed by native ThingType IDs**, not a production-safe DAT with verified server Item IDs. Pair validation proves binary structure, phase-zero frame-vector agreement, SPR bounds and metadata consistency for the chosen IDs; it does not prove the final Item-ID assignment. Do not expand the emitted DAT range or promote it to production until runtime registration/lookup evidence ties a concrete KDAT object to a concrete `ThingType(category, id)` and server ID.
