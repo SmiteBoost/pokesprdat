@@ -38,6 +38,10 @@ Accepted group references:
 
 Of the 2,713 low-KIDX tuple references, **2,712** point to an object index present in the current 2,966-row KDAT object-segment manifest; **one** points to an index absent from that manifest. The low values observed span 0..2965. High values observed span 2982..292923. All accepted tuples in this capture have A/B values within 0..31; observed A values span 0..27, and observed B values include 0..27 plus 29.
 
+The sole missing low target is **KIDX 2**. The segment manifest contains indices 0..2966 except 2 (2,966 rows total). The KIDX pointer map row for `kidx_index=2` has `decoded_offset=4` but no `kdat_record_index`, record offset or segment. Item 100's low references are KIDX 1..16 and it has exactly one unresolved target, consistent with that KIDX 2 hole. This suggests a reserved/empty/header-alias pointer, but its runtime meaning is not proven.
+
+Do not confuse KIDX index 2 with physical KDAT record ordinal 2: `kdat_records.csv` row `index=2` is the separate `Stones` record at offsets 235..1131. The pointer-map KIDX namespace and physical record ordinal are distinct.
+
 The 1,607 intervals without an accepted group are not automatically malformed: some may be attribute-only Things, opaque records, or groups not recognized by this conservative marker/cardinality scan.
 
 ## Cross-tab against the existing parser-to-segment status
