@@ -464,6 +464,51 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
     return summary, rows
 
 
+def flatten_frame_references(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    flattened: list[dict[str, Any]] = []
+    for row in rows:
+        raw = row.get("frame_ref_records_json")
+        if not isinstance(raw, str) or not raw:
+            continue
+        try:
+            records = json.loads(raw)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(records, list):
+            continue
+        for index, record in enumerate(records):
+            if not isinstance(record, dict):
+                continue
+            kidx = record.get("kidx")
+            if isinstance(kidx, int):
+                namespace = (
+                    "low_kdat_object_candidate" if kidx < 2967
+                    else "high_spr_parent_candidate"
+                )
+            else:
+                namespace = "invalid_or_missing_kidx"
+            flattened.append({
+                "sequence": row.get("sequence"),
+                "category": row.get("category"),
+                "category_enum": row.get("category_enum"),
+                "thingtype_id": row.get("thingtype_id"),
+                "frame_width_u8": row.get("frame_width_u8"),
+                "frame_height_u8": row.get("frame_height_u8"),
+                "pattern_x": row.get("pattern_x"),
+                "pattern_y": row.get("pattern_y"),
+                "pattern_z": row.get("pattern_z"),
+                "layers": row.get("layers"),
+                "animation_phases": row.get("animation_phases"),
+                "frame_ref_index": index,
+                "frame_ref_count": row.get("frame_ref_count"),
+                "kidx": kidx,
+                "kidx_namespace_candidate": namespace,
+                "a": record.get("a"),
+                "b": record.get("b"),
+            })
+    return flattened
+
+
 def analyze(path: Path, kdat_path: Path, segments_path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     kdat_data = kdat_path.read_bytes() if kdat_path.is_file() else None
     segments = load_segments(segments_path)
@@ -552,6 +597,11 @@ def self_test() -> None:
         raise ValueError("ThingType frame-reference vector extraction self-test failed")
     if row["frame_ref_records_json"] != '[{"kidx":123,"a":2,"b":3}]':
         raise ValueError("ThingType KIDX/A/B tuple serialization self-test failed")
+    flattened = flatten_frame_references(rows)
+    if len(flattened) != 1 or flattened[0]["kidx"] != 123:
+        raise ValueError("ThingType flattened frame-reference export self-test failed")
+    if flattened[0]["kidx_namespace_candidate"] != "low_kdat_object_candidate":
+        raise ValueError("ThingType low/high KIDX candidate label self-test failed")
     if row["kdat_window_match_status"] != "unique_match":
         raise ValueError("KDAT byte-window matching self-test failed")
     if row["kdat_window_match_offsets"] != "6" or row["kdat_input_buffer_base_offsets"] != "6":
@@ -636,6 +686,16 @@ def main() -> int:
             print(json.dumps({"status": "PASS", "self_test": "native parser ABI and InputMessage cursor"}, indent=2))
             return 0
         summary, rows = analyze(args.input.resolve(), args.kdat.resolve(), args.segments.resolve())
+        flattened = flatten_frame_references(rows)
+        summary["flattened_frame_reference_count"] = len(flattened)
+        summary["flattened_low_kidx_candidate_count"] = sum(
+            row["kidx_namespace_candidate"] == "low_kdat_object_candidate"
+            for row in flattened
+        )
+        summary["flattened_high_kidx_candidate_count"] = sum(
+            row["kidx_namespace_candidate"] == "high_spr_parent_candidate"
+            for row in flattened
+        )
         args.output_dir.mkdir(parents=True, exist_ok=True)
         (args.output_dir / "parser_capture_summary.json").write_text(
             json.dumps(summary, indent=2) + "\n", encoding="utf-8"
@@ -665,6 +725,18 @@ def main() -> int:
             writer = csv.DictWriter(handle, fieldnames=fields)
             writer.writeheader()
             writer.writerows(rows)
+        frame_ref_fields = list(flattened[0]) if flattened else [
+            "sequence", "category", "category_enum", "thingtype_id",
+            "frame_width_u8", "frame_height_u8", "pattern_x", "pattern_y",
+            "pattern_z", "layers", "animation_phases", "frame_ref_index",
+            "frame_ref_count", "kidx", "kidx_namespace_candidate", "a", "b",
+        ]
+        with (args.output_dir / "thingtype_frame_references.csv").open(
+            "w", newline="", encoding="utf-8"
+        ) as handle:
+            writer = csv.DictWriter(handle, fieldnames=frame_ref_fields)
+            writer.writeheader()
+            writer.writerows(flattened)
         print(json.dumps(summary, indent=2))
         return 0 if rows else 2
     except (OSError, ValueError, TypeError, KeyError) as exc:
