@@ -2916,3 +2916,12 @@ The resolver uses that KIDX as a key in a bucketed lookup with collision-chain t
 **Still unresolved:** no explicit branch against boundary 2967 (`0xB97`) is visible in this body. The code does not yet prove low-KIDX KDAT recursion or high-KIDX SPR-parent resolution. The immediate next targets are `0x29C9F0` and the initialization/population sites for the bucket table and fallback list. The downstream `0x23E870` path manipulates packed pixel payloads after lookup; its A/B semantics are not assigned yet.
 
 Detailed instruction-level evidence and limitations: `Saidas/pxg_native_thingtype_vector_consumer_investigation_20261224.md`. No final SPR/DAT pair is claimed.
+
+
+## KIDX lookup-miss path narrowed to indexed file loading (2026-12-24)
+
+The lookup miss from `0x29D2F0` reaches `0x29C9F0` (range `0x29C9F0..0x29D2E9`, 2,297 bytes). Its disassembly shows a zero-index null return, derivation of resource-key values from a supplied context object, global cache lookup, and a load/decompression path. Embedded diagnostic strings decode to `file not found for index: %d` and `failed to uncompress data`. The function calls `0x8093B0` with a data pointer and size before publishing the resulting object through the output pointer.
+
+This is evidence for an indexed file/resource loader behind the KIDX lookup miss. It is **not yet proof** that the file is KDAT, that low KIDX values recursively expand, or that the native resolver dispatches at boundary 2967. The next task is to inspect `0x29C9F0`'s callees, especially the resource-key derivation and data-load/decompression functions, then identify the cache/table initialization path.
+
+Scanner export: commit `c6422bf4000ce77dc57145bff3dd08b68e26b8a3`; artifact allowlist: `2c3ff8249a1abd2c4e4e547882bee391394f53fe`. Workflow run `51609021847` is the validation run; its artifact is pending. Detailed analysis: `Saidas/pxg_native_thingtype_vector_consumer_investigation_20261224.md`.
