@@ -1411,6 +1411,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     write_parser_caller_outputs(output_dir, thingtype_parser_callers)
     sprite_stream_seek_callers = find_direct_callers(image, 0x46FEE0, functions)
     blit_mode_switch = write_blit_mode_switch_output(image, output_dir)
+    frame_buffer_initializer = write_explicit_function_report(image, 0x240240, "thingtype_frame_buffer_initializer", output_dir)
     (output_dir / "sprite_stream_seek_callers.json").write_text(
         json.dumps(sprite_stream_seek_callers, indent=2) + "\n", encoding="utf-8"
     )
@@ -1853,6 +1854,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         "thingtype_parser_direct_call_sites": len(thingtype_parser_callers),
         "sprite_stream_seek_direct_call_sites": len(sprite_stream_seek_callers),
         "blit_mode_switch_entry_count": len(blit_mode_switch),
+        "frame_buffer_initializer_found": frame_buffer_initializer is not None,
         "thingtype_parser_caller_functions": len({
             (item["caller_function_start_rva"], item["caller_function_end_rva"])
             for item in thingtype_parser_callers
