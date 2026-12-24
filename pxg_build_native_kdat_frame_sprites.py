@@ -31,6 +31,7 @@ TILE_PIXELS = TILE_SIZE * TILE_SIZE
 RGBA_BYTES = TILE_PIXELS * 4
 SPR_SIGNATURE = 0x57BBD603
 EXPECTED_GROUPS = 21_194
+EXPECTED_UNIQUE_CANVAS_COUNT = 33_347
 
 
 def signed_u16(value: int) -> int:
@@ -230,6 +231,35 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def intern_canvas(
+    canvas: bytes,
+    unique_frames: list[bytes],
+    hash_to_sprite_id: dict[str, int],
+    unique_meta: list[dict[str, Any]],
+    first_reference: dict[str, Any],
+) -> tuple[int, str, bool]:
+    """Return a stable sprite ID for an exact RGBA canvas, reusing duplicates."""
+    if len(canvas) != RGBA_BYTES:
+        raise ValueError("A deduplicated frame must be exactly {} RGBA bytes".format(RGBA_BYTES))
+    digest = hashlib.sha256(canvas).hexdigest()
+    existing = hash_to_sprite_id.get(digest)
+    if existing is not None:
+        if unique_frames[existing - 1] != canvas:
+            raise ValueError("SHA-256 collision detected for distinct RGBA canvases")
+        unique_meta[existing - 1]["reference_count"] += 1
+        return existing, digest, True
+
+    sprite_id = len(unique_frames) + 1
+    hash_to_sprite_id[digest] = sprite_id
+    unique_frames.append(canvas)
+    unique_meta.append({
+        **first_reference,
+        "canvas_sha256": digest,
+        "reference_count": 1,
+    })
+    return sprite_id, digest, False
+
+
 def self_test() -> dict[str, int]:
     if signed_u16(0) != 0 or signed_u16(0x7FFF) != 32767:
         raise AssertionError("positive U16 sign conversion failed")
@@ -286,10 +316,43 @@ def self_test() -> dict[str, int]:
     if canvas[visible_offset:visible_offset + 4] != bytes(source[4:8]):
         raise AssertionError("negative-offset source pixel was copied incorrectly")
 
+    unique_frames: list[bytes] = []
+    hash_to_sprite_id: dict[str, int] = {}
+    unique_meta: list[dict[str, Any]] = []
+    first = {
+        "first_reference_group_id": 1,
+        "first_reference_index": 0,
+        "first_kidx_index": 3000,
+        "first_native_parent_sprite_id": 2999,
+        "is_blank_canvas": True,
+    }
+    id_a, hash_a, duplicate_a = intern_canvas(
+        bytes(RGBA_BYTES), unique_frames, hash_to_sprite_id, unique_meta, first
+    )
+    id_b, hash_b, duplicate_b = intern_canvas(
+        bytes(RGBA_BYTES), unique_frames, hash_to_sprite_id, unique_meta, first
+    )
+    different = bytearray(RGBA_BYTES)
+    different[:4] = bytes((1, 2, 3, 255))
+    id_c, hash_c, duplicate_c = intern_canvas(
+        bytes(different), unique_frames, hash_to_sprite_id, unique_meta, {
+            **first, "first_reference_group_id": 2, "first_reference_index": 0,
+            "is_blank_canvas": False,
+        }
+    )
+    if (id_a, id_b, id_c) != (1, 1, 2):
+        raise AssertionError("exact RGBA deduplication assigned unstable IDs")
+    if duplicate_a or not duplicate_b or duplicate_c:
+        raise AssertionError("exact RGBA deduplication flags are incorrect")
+    if hash_a != hash_b or hash_a == hash_c or unique_meta[0]["reference_count"] != 2:
+        raise AssertionError("exact RGBA deduplication metadata is incorrect")
+
     return {
         "signed_u16_cases": 4,
         "frame_index_cases": total,
         "blit_cases": 1,
+        "dedup_cases": 3,
+        "unique_canvas_count": len(unique_frames),
         "canvas_bytes": RGBA_BYTES,
     }
 
@@ -311,12 +374,18 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
     args.out_dir.mkdir(parents=True, exist_ok=True)
     spr_path = args.out_dir / "things.spr"
     map_path = args.out_dir / "native_frame_reference_to_sprite.csv"
+    unique_path = args.out_dir / "native_frame_unique_sprite_manifest.csv"
     report_path = args.out_dir / "native_frame_spr_report.json"
     spr_tmp = spr_path.with_suffix(".spr.tmp")
     map_tmp = map_path.with_suffix(".csv.tmp")
+    unique_tmp = unique_path.with_suffix(".csv.tmp")
 
     map_fields = [
         "output_sprite_id",
+        "canvas_sha256",
+        "is_duplicate_canvas",
+        "first_reference_group_id",
+        "first_reference_index",
         "group_id",
         "object_index",
         "kdat_record_index",
@@ -347,116 +416,178 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         "blit_height",
         "mapping_scope",
     ]
+    unique_fields = [
+        "output_sprite_id",
+        "canvas_sha256",
+        "first_reference_group_id",
+        "first_reference_index",
+        "first_kidx_index",
+        "first_native_parent_sprite_id",
+        "reference_count",
+        "is_blank_canvas",
+    ]
 
     records_by_shard: dict[int, list[dict[str, int]]] = {}
     paths_by_shard: dict[int, Path] = {}
+    unique_frames: list[bytes] = []
+    hash_to_sprite_id: dict[str, int] = {}
+    unique_meta: list[dict[str, Any]] = []
     written = 0
+    duplicate_references = 0
+    blank_references = 0
     clipped_empty = 0
+
     with map_tmp.open("w", encoding="utf-8", newline="") as map_handle:
         map_writer = csv.DictWriter(map_handle, fieldnames=map_fields)
         map_writer.writeheader()
 
-        def frame_stream() -> Iterator[tuple[int, bytes]]:
-            nonlocal written, clipped_empty
-            next_sprite_id = 1
-            for parent in parents:
-                shard = parent["shard"]
-                ordinal = parent["ordinal"]
-                if shard not in records_by_shard:
-                    path = partial.source_path(args.source_dir, shard)
-                    paths_by_shard[shard] = path
-                    records_by_shard[shard] = partial.read_outer_shard(
-                        path, shard_counts[shard]
-                    )
-                path = paths_by_shard[shard]
-                record = records_by_shard[shard][ordinal]
-                source_rgba = partial.read_parent_rgba(path, record, parent)
+        for parent in parents:
+            shard = parent["shard"]
+            ordinal = parent["ordinal"]
+            if shard not in records_by_shard:
+                path = partial.source_path(args.source_dir, shard)
+                paths_by_shard[shard] = path
+                records_by_shard[shard] = partial.read_outer_shard(
+                    path, shard_counts[shard]
+                )
+            path = paths_by_shard[shard]
+            record = records_by_shard[shard][ordinal]
+            source_rgba = partial.read_parent_rgba(path, record, parent)
 
-                parent_key = (shard, ordinal)
-                for row in refs_by_parent[parent_key]:
-                    group_id = int(row["group_id"])
-                    group = groups[group_id]
-                    reference_index = int(row["reference_index"])
-                    coords = decode_reference_index(reference_index, group)
-                    a_raw = int(row["field_a_raw"])
-                    b_raw = int(row["field_b_raw"])
-                    canvas, geometry = compose_reference_canvas(
-                        source_rgba,
-                        parent["width"],
-                        parent["height"],
-                        a_raw,
-                        b_raw,
-                    )
-                    if geometry["blit_width"] == 0 or geometry["blit_height"] == 0:
-                        clipped_empty += 1
+            parent_key = (shard, ordinal)
+            for row in refs_by_parent[parent_key]:
+                group_id = int(row["group_id"])
+                group = groups[group_id]
+                reference_index = int(row["reference_index"])
+                coords = decode_reference_index(reference_index, group)
+                a_raw = int(row["field_a_raw"])
+                b_raw = int(row["field_b_raw"])
+                canvas, geometry = compose_reference_canvas(
+                    source_rgba,
+                    parent["width"],
+                    parent["height"],
+                    a_raw,
+                    b_raw,
+                )
+                if geometry["blit_width"] == 0 or geometry["blit_height"] == 0:
+                    clipped_empty += 1
+                is_blank = not any(canvas[3::4])
+                if is_blank:
+                    blank_references += 1
 
-                    map_writer.writerow({
-                        "output_sprite_id": next_sprite_id,
-                        "group_id": group_id,
-                        "object_index": row["object_index"],
-                        "kdat_record_index": row["kdat_record_index"],
-                        "group_marker_offset": row["group_marker_offset"],
-                        "reference_index": reference_index,
-                        "group_reference_count": group["reference_count"],
-                        **coords,
-                        "kidx_index": row["kidx_index"],
-                        "native_parent_sprite_id": parent["native_sprite_id"],
-                        "parent_shard": shard,
-                        "parent_ordinal": ordinal,
-                        "parent_width": parent["width"],
-                        "parent_height": parent["height"],
-                        "parent_delta_payload": row["parent_delta_payload"],
-                        "field_a_raw": a_raw,
-                        "field_b_raw": b_raw,
-                        "a_signed": geometry["offset_x_signed"],
-                        "b_signed": geometry["offset_y_signed"],
-                        "source_x": geometry["source_x"],
-                        "source_y": geometry["source_y"],
-                        "destination_x": geometry["destination_x"],
-                        "destination_y": geometry["destination_y"],
-                        "blit_width": geometry["blit_width"],
-                        "blit_height": geometry["blit_height"],
-                        "mapping_scope": (
-                            "HIGH_KIDX_NATIVE_A_B_REFERENCE_CANVAS; "
-                            "THINGTYPE_ID_CROSSWALK_PENDING"
-                        ),
-                    })
-                    yield next_sprite_id, canvas
-                    next_sprite_id += 1
-                    written += 1
+                output_sprite_id, digest, is_duplicate = intern_canvas(
+                    canvas,
+                    unique_frames,
+                    hash_to_sprite_id,
+                    unique_meta,
+                    {
+                        "first_reference_group_id": group_id,
+                        "first_reference_index": reference_index,
+                        "first_kidx_index": int(row["kidx_index"]),
+                        "first_native_parent_sprite_id": parent["native_sprite_id"],
+                        "is_blank_canvas": is_blank,
+                    },
+                )
+                if is_duplicate:
+                    duplicate_references += 1
+                first = unique_meta[output_sprite_id - 1]
 
-        sprite_stats = partial.write_spr_file(
-            spr_tmp,
-            len(reference_rows),
-            frame_stream(),
-            int(args.signature, 0),
-        )
+                map_writer.writerow({
+                    "output_sprite_id": output_sprite_id,
+                    "canvas_sha256": digest,
+                    "is_duplicate_canvas": str(is_duplicate).lower(),
+                    "first_reference_group_id": first["first_reference_group_id"],
+                    "first_reference_index": first["first_reference_index"],
+                    "group_id": group_id,
+                    "object_index": row["object_index"],
+                    "kdat_record_index": row["kdat_record_index"],
+                    "group_marker_offset": row["group_marker_offset"],
+                    "reference_index": reference_index,
+                    "group_reference_count": group["reference_count"],
+                    **coords,
+                    "kidx_index": row["kidx_index"],
+                    "native_parent_sprite_id": parent["native_sprite_id"],
+                    "parent_shard": shard,
+                    "parent_ordinal": ordinal,
+                    "parent_width": parent["width"],
+                    "parent_height": parent["height"],
+                    "parent_delta_payload": row["parent_delta_payload"],
+                    "field_a_raw": a_raw,
+                    "field_b_raw": b_raw,
+                    "a_signed": geometry["offset_x_signed"],
+                    "b_signed": geometry["offset_y_signed"],
+                    "source_x": geometry["source_x"],
+                    "source_y": geometry["source_y"],
+                    "destination_x": geometry["destination_x"],
+                    "destination_y": geometry["destination_y"],
+                    "blit_width": geometry["blit_width"],
+                    "blit_height": geometry["blit_height"],
+                    "mapping_scope": (
+                        "HIGH_KIDX_NATIVE_A_B_REFERENCE_CANVAS; "
+                        "EXACT_RGBA_DEDUP; THINGTYPE_ID_CROSSWALK_PENDING"
+                    ),
+                })
+                written += 1
 
     if written != len(reference_rows):
         raise ValueError(
-            "Frame stream count mismatch: {} != {}".format(written, len(reference_rows))
+            "Reference map count mismatch: {} != {}".format(written, len(reference_rows))
+        )
+    if len(unique_frames) != args.expected_unique_count:
+        raise ValueError(
+            "Unique RGBA canvas count changed: {} != expected {}".format(
+                len(unique_frames), args.expected_unique_count
+            )
         )
 
+    with unique_tmp.open("w", encoding="utf-8", newline="") as unique_handle:
+        unique_writer = csv.DictWriter(unique_handle, fieldnames=unique_fields)
+        unique_writer.writeheader()
+        for sprite_id, meta in enumerate(unique_meta, 1):
+            unique_writer.writerow({
+                "output_sprite_id": sprite_id,
+                **meta,
+                "is_blank_canvas": str(meta["is_blank_canvas"]).lower(),
+            })
+
+    sprite_stream = (
+        (sprite_id, canvas)
+        for sprite_id, canvas in enumerate(unique_frames, 1)
+    )
+    sprite_stats = partial.write_spr_file(
+        spr_tmp,
+        len(unique_frames),
+        sprite_stream,
+        int(args.signature, 0),
+    )
     validated = partial.validate_spr_file(
-        spr_tmp, int(args.signature, 0), len(reference_rows)
+        spr_tmp, int(args.signature, 0), len(unique_frames)
     )
     if sprite_stats["records"] != validated["records"]:
         raise ValueError("SPR writer and validator record counts disagree")
 
     os.replace(spr_tmp, spr_path)
     os.replace(map_tmp, map_path)
+    os.replace(unique_tmp, unique_path)
 
+    unique_nonblank = sum(not meta["is_blank_canvas"] for meta in unique_meta)
+    unique_blank = len(unique_meta) - unique_nonblank
     report = {
-        "status": "NATIVE_GEOMETRY_PARTIAL_FRAME_SPR_VALIDATED",
+        "status": "NATIVE_GEOMETRY_DEDUPLICATED_PARTIAL_FRAME_SPR_VALIDATED",
         "format": "legacy 10.98 SPR, U32 sprite count/offsets, RGBA RLE",
         "signature": "0x{:08X}".format(int(args.signature, 0)),
-        "output_sprite_count": len(reference_rows),
+        "output_sprite_count": len(unique_frames),
+        "unique_canvas_count": len(unique_frames),
+        "unique_nonblank_canvas_count": unique_nonblank,
+        "unique_blank_canvas_count": unique_blank,
+        "accepted_reference_count": written,
+        "deduplicated_reference_count": duplicate_references,
+        "blank_reference_count": blank_references,
         "nonblank_records": validated["records"],
         "blank_offsets": validated["blank_sprites"],
         "file_size": validated["file_size"],
         "sha256": sha256_file(spr_path),
         "accepted_kdat_group_count": len(groups),
-        "accepted_reference_count": len(reference_rows),
         "referenced_native_parent_count": len(parents),
         "source_parent_tile_count_not_emitted": parent_tile_count,
         "group_dimensions": "1x1 only",
@@ -467,6 +598,9 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         "pixel_optimization": (
             "copy nonzero-alpha source pixels into zero-filled destination; "
             "fully transparent source pixels remain zero"
+        ),
+        "deduplication": (
+            "exact SHA-256 over all 4096 RGBA bytes; byte comparison guards hash collisions"
         ),
         "unverified_pixel_details": [
             "native float32 rounding on partial-alpha channels",
@@ -479,7 +613,11 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
             "Redemption runtime and visual validation",
         ],
         "mapping_csv": str(map_path),
-        "mapping_scope": "diagnostic high-KIDX reference frames; not a final DAT manifest",
+        "unique_sprite_manifest_csv": str(unique_path),
+        "mapping_scope": (
+            "diagnostic high-KIDX reference frames with exact RGBA dedup; "
+            "not a final DAT manifest"
+        ),
         "empty_clipped_references": clipped_empty,
     }
     report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
@@ -487,15 +625,17 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
     return {
         "spr": str(spr_path),
         "mapping": str(map_path),
+        "unique_manifest": str(unique_path),
         "report": str(report_path),
-        "sprites": len(reference_rows),
+        "references": written,
+        "sprites": len(unique_frames),
+        "duplicates": duplicate_references,
         "records": validated["records"],
         "blank": validated["blank_sprites"],
         "bytes": validated["file_size"],
         "sha256": report["sha256"],
         "empty_clipped": clipped_empty,
     }
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -506,6 +646,7 @@ def main() -> int:
     parser.add_argument("--source-dir", type=Path, default=SOURCE_DIR_DEFAULT)
     parser.add_argument("--out-dir", type=Path, default=OUTPUT_DIR_DEFAULT)
     parser.add_argument("--signature", default="0x57BBD603")
+    parser.add_argument("--expected-unique-count", type=int, default=EXPECTED_UNIQUE_CANVAS_COUNT)
     args = parser.parse_args()
 
     if args.self_test:
