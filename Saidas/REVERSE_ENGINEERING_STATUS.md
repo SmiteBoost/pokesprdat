@@ -3028,3 +3028,5 @@ The Redemption 10.98 writer contract is now compared explicitly: `Animator` expe
 ### Native case 117 ThingAnimationTypes layout recovered (2026-12-24)
 
 Parser case 117 / candidate KDAT tag `0x0075` reads U16 count, then `count` U32 values, then U16 and U8->bool. RTTI resolves the 0x28-byte node to `stdext::any::holder<ThingAnimationTypes>`, linked at ThingType `+0x3A8`; its payload is a U32 vector plus trailing U32 and bool. Native consumers currently only establish presence checks, not the vector semantics. A physical KDAT gap audit is still needed to confirm tag occurrence boundaries. Keep this metadata opaque; do not map to Animator start phase yet. See `Saidas/pxg_native_case_object_layouts_20261223.md`.
+
+A dedicated physical-gap scanner `pxg_audit_kdat_case117_thing_animation_types.py` now tests the parser-derived 0x0075 wire shape (`U16 count`, `count*U32`, `U16`, `U8->bool`), exports all candidate vector values and reports exact-gap-tail matches. Its self-test is wired into Python CI; the full KDAT audit is pending. The structure is preserved as opaque ThingAnimationTypes metadata until consumers reveal its meaning.
