@@ -168,7 +168,7 @@ function inspectFrameReferenceObject(objectPointer, slots, remainingBudget) {
             return result;
         }
 
-        const byteLength = end.sub(begin).toUInt32();
+        const byteLength = end.sub(begin).toInt32();
         if (byteLength % 12 !== 0) {
             result.frame_ref_vector_error = 'frame reference byte length is not divisible by 12';
             return result;
@@ -553,6 +553,11 @@ def main() -> int:
             raise SystemExit("category offset self-test failed")
         if len(EXPECTED_SIGNATURE) != 20:
             raise SystemExit("native signature length self-test failed")
+        agent = build_agent(10, capture_frame_references=True)
+        if "__MAX_FRAME_REFERENCE_RECORDS__" in agent or "scheduleFrameReferenceSnapshot" not in agent:
+            raise SystemExit("frame snapshot agent template self-test failed")
+        if "setTimeout(sendNextBatch, 0)" not in agent:
+            raise SystemExit("frame snapshot batch scheduler self-test failed")
         print(json.dumps({
             "status": "PASS",
             "category_offsets": ["0x{:X}".format(v) for v in offsets],
