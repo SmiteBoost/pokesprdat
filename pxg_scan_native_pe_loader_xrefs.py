@@ -37,7 +37,7 @@ KEYWORDS = (
     "EffectType", "MissileType", "getThingTypes",
     "OldClientIdToServerId", "NewClientIdToOldClientId",
     "things.kdat", "things.kidx", "things.spr", "things0.spr",
-    "KDAT", "KIDX", "zlib", "inflate", "deflate", "1.2.",
+    "KDAT", "KIDX", "zlib", "inflate", "deflate", "1.2.", "1.3.1",
 )
 PRINTABLE = set(range(0x20, 0x7F))
 
