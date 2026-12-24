@@ -24,7 +24,7 @@ from typing import Any
 EXPECTED_PARENT_TILES = 68906
 EXPECTED_UNIQUE_PARENTS = 29613
 EXPECTED_REFERENCE_ROWS = 55258
-UNRESOLVED_SCOPE = "PARENT_TILES_ONLY_KIDX_DELTA_UNRESOLVED"
+UNRESOLVED_SCOPE = "PARENT_TILES_ONLY_FRAME_COMPOSITION_PENDING"
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
@@ -213,12 +213,14 @@ def validate(parent_path: Path, reference_path: Path) -> dict[str, Any]:
         "reference_dimension_mismatches": reference_dimension_mismatches,
         "unresolved_scope_rows": unresolved_scope_rows,
         "scope_note": (
-            "All KDAT reference rows map to the tiles of their parent outer SPR record. "
-            "KIDX deltas inside the compressed payload are not decoded as independent crops."
+            "All KDAT reference rows resolve to their full outer SPR parent using the native "
+            "(stream_index, outer_record_header_offset) mapping. This crosswalk maps parent "
+            "tiles only; it is not the final ThingType frame/tile map."
         ),
         "anchor_note": (
-            "Bottom-right tile anchor is preserved as provisional; this validator checks "
-            "crosswalk consistency, not visual correctness against original client rendering."
+            "Bottom-right source alignment is preserved as provisional. Native A/B values are "
+            "signed destination offsets, but this parent-only atlas does not compose ThingType "
+            "frames; this validator checks crosswalk consistency, not native visual correctness."
         ),
         "error_count": len(errors),
         "errors": errors[:100],
