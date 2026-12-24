@@ -28,6 +28,9 @@ This is the canonical location for PXG reverse-engineering evidence. The existin
 15. [Native A/B-composed partial frame SPR build](pxg_native_frame_spr_build_20261224.md)
 16. [Native ThingType frame-reference capture guide](pxg_native_thingtype_frame_reference_capture_20261224.md)
 17. [Native ThingType frame sprite builder](../pxg_build_native_kdat_frame_sprites.py)
+18. [Deduplicated native A/B-composed frame SPR build](pxg_native_frame_spr_dedup_build_20261224.md)
+19. [Native common KIDX image resolver audit](pxg_native_kidx_common_image_resolver_audit_20261224.md)
+20. [Current continuation handoff](CONTINUATION_HANDOFF_20261224.md)
 
 ## Rules for new files
 
