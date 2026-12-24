@@ -133,6 +133,7 @@ Build result:
 - `1f96c25` — report getter absence before snapshot/resolver timeout.
 - `4d62888` / `ef0fe96` — keep preview UI open through resolver observation window.
 - `57466b7` / `1fba30a` / `780ec07` — tighten runtime resolver evidence criteria and update static audit/report.
+- `c64ddba` / `1f0cb18` — record final CI success in status and snapshot tool report.
 - `f841704` — evidence index update.
 - `78f7fb3` — root README update.
 
