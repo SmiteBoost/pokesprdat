@@ -3412,7 +3412,7 @@ The exact case lists, control flow and limits are in `Saidas/pxg_native_generic_
 
 ## Native skip-size map xref scan added (2026-12-24)
 
-Added `pxg_scan_native_attribute_skip_map_xrefs.py` and wired it into `.github/workflows/pxg-native-pe-xrefs.yml`. The scanner targets the global map reference used by handler RVA `0x28EDD0` (global RVA candidate `0x1178997`) and inventories code references to the map base and its tree-header fields at +0x208/+0x210.
+Added `pxg_scan_native_attribute_skip_map_xrefs.py` and wired it into `.github/workflows/pxg-native-pe-xrefs.yml`. The scanner targets the global map reference used by handler RVA `0x28EDD0` (global pointer slot RVA `0x1178990`) and inventories code references to the map base and its tree-header fields at +0x208/+0x210.
 
 The scan is intended to locate the map initializer and recover the per-case U16 size entries. It does not assign any size values before the xrefs are inspected. Self-test and full PE scan are running in Actions run `51659172463`; results are pending.
 
