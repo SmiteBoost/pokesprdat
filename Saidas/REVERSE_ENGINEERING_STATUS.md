@@ -3316,3 +3316,14 @@ New native handler/RTTI analysis maps four parser cases to named Redemption 10.9
 The native handler RVAs, holder vtables, candidate payloads and limitations are detailed in `Saidas/pxg_native_attribute_semantics_22_25_26_29_20261224.md`. Evidence inputs are in native PE artifact `17791295817` (run `51641338014`), combined with the pinned Redemption writer contract.
 
 This resolves semantic names for the native parser cases, not a sequential KDAT grammar: candidate tags `0x0016`, `0x0019`, `0x001A` and `0x001D` remain heuristic same-number/fixed-width gap-tail associations. Do not extrapolate this mapping to all 185 cases.
+
+
+## Additional U16 handler comparison: cases 0, 9, 10 and 33 (2026-12-24)
+
+Cases 0, 9, 10 and 33 all share native handler RVA `0x28EEE8`: one U16 is read and stored as `stdext::any::holder<uint16>` in the attribute-vector slot indexed by the current case value. Their KDAT candidate evidence differs:
+- Case 0: 2,887 exact-tail candidates across 510 objects; 8 joined rows (5 exact, 3 ambiguous), with values 0, 256, 134 and 24. Treat `0x0000` as high-noise, not a confirmed Ground-speed tag.
+- Case 9: 10 exact-tail candidates across 8 objects; two exact native group joins, Item ThingTypes 3289 and 3290, both U16=134. This is a plausible WritableOnce-length compatibility candidate, not a proven sequential KDAT parse.
+- Case 10: 15 candidates across 8 objects, no join. The native reader consumes U16, while target Redemption 10.98 ID 10 FluidContainer consumes no payload. This is a direct warning against numeric-ID-only mapping.
+- Case 33: only 2 candidates across 2 objects and no native group join; target Cloth-slot U16 compatibility remains unconfirmed.
+
+Report: `Saidas/pxg_native_u16_case_candidates_0_9_10_33_20261224.md`. Do not promote these cases to the production DAT mapping.
