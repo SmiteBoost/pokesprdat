@@ -17,6 +17,8 @@ DEFAULT_CROSSWALK = ROOT / "Saidas/pxg_partial_thingtype_native_frame_spr_crossw
 DEFAULT_ITEM_AUDIT = ROOT / "Saidas/pxg_partial_thingtype_dat_20261224/partial_thingtype_dat_item_audit.csv"
 DEFAULT_OUTPUT = ROOT / "Saidas/pxg_partial_thingtype_dat_20261224/partial_asset_pair_validation.json"
 SPR_SIGNATURE = 0x57BBD603
+FIRST_ITEM_ID = 100
+LAST_ITEM_ID = 7010
 NO_PAYLOAD = (set(range(46)) - {0, 8, 9, 22, 25, 26, 29, 30, 33, 34, 35}) | {101, 253, 254}
 FIXED_PAYLOAD = {0: 2, 8: 2, 9: 2, 22: 4, 25: 4, 26: 2, 29: 2, 30: 2, 33: 2, 35: 2}
 
@@ -157,7 +159,8 @@ def parse_dat(path: Path) -> dict:
 def validate_pair(dat_path: Path, spr_path: Path, crosswalk_path: Path, audit_path: Path) -> dict:
     dat = parse_dat(dat_path)
     spr_count, spr_offsets, spr_sha256, spr_size = read_spr(spr_path)
-    crosswalk = read_csv(crosswalk_path)
+    crosswalk_all = read_csv(crosswalk_path)
+    crosswalk = [row for row in crosswalk_all if FIRST_ITEM_ID <= int(row["thingtype_id"]) <= LAST_ITEM_ID]
     audit = read_csv(audit_path)
     expected_rows_by_type: dict[int, list[dict[str, str]]] = collections.defaultdict(list)
     for row in crosswalk:
@@ -259,6 +262,10 @@ def validate_pair(dat_path: Path, spr_path: Path, crosswalk_path: Path, audit_pa
         "dat_trailing_bytes": dat["trailing_bytes"],
         "dat_item_count": dat["item_count"],
         "mapped_item_thingtypes": mapped,
+        "crosswalk_reference_rows_all_ranges": len(crosswalk_all),
+        "crosswalk_reference_rows_emitted_range": len(crosswalk),
+        "crosswalk_thingtypes_all_ranges": len({int(row["thingtype_id"]) for row in crosswalk_all}),
+        "crosswalk_thingtypes_emitted_range": len(expected_by_type),
         "placeholder_item_records": placeholders,
         "dat_sprite_reference_count_including_placeholders": dat["sprite_reference_count"],
         "mapped_phase_zero_reference_count": mapped_refs,
