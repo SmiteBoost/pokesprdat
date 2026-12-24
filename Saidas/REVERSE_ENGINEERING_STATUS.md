@@ -3583,3 +3583,12 @@ Detailed evidence and next steps: [pxg_gthings_tls_and_lua_method_targets_202612
 Commit `52406798b3bd60d09294aee836a1ea90e3840a78` extends `pxg_scan_native_attribute_skip_map_xrefs.py` to include complete PE `.pdata` function dumps for the two callback targets recovered from `0x285FD0`: `0x28A7B0` (`g_things.loadDat`) and `0x287470` (`g_things.loadDatExtra`). The native scan is running as workflow [51681367884](https://github.com/SmiteBoost/pokesprdat/actions/runs/51681367884); inspect its artifact for each wrapper's direct calls and data references before inferring what populates the skip-size tree.
 
 The `.bss` raw-backing guard and regression self-test are included in this scanner revision. The prior syntax/self-test workflow [51681122405](https://github.com/SmiteBoost/pokesprdat/actions/runs/51681122405) completed successfully; the corresponding native scan [51681122381](https://github.com/SmiteBoost/pokesprdat/actions/runs/51681122381) is still executing. No new payload sizes or DAT/SPR production mappings are claimed.
+
+
+## g_things load methods and skip-map audit completed (2026-12-24)
+
+The corrected native PE workflow [51681367884](https://github.com/SmiteBoost/pokesprdat/actions/runs/51681367884) completed successfully. Its artifact `pxg-native-pe-loader-xrefs` (ID `17806864888`) was inspected. The 64-bit skip-map scan reports 183 code references to global pointer slot RVA `0x1178990`; its initial qword points to RVA `0x13B6C40` in `.bss`, so the scanner correctly reports `not_file_backed` and emits no object bytes. This corrects the previous invalid zero-xref scan and prevents treating unbacked bytes as a live object dump.
+
+The tree access audit finds 13 accesses across five functions. Tree header/sentinel is at `g_things+0x208`, root at `+0x210`. Parser `0x28ECD0`, lookup path `0x28E770`, and consumer `0x295430` read these fields. `loadDat` at `0x28A7B0–0x28B444` clears the previous tree via `0x2849A0`, zeros root `+0x210`, and restores header links `+0x218/+0x220` to `+0x208`. The two Lua callback targets are now bounded by PE `.pdata`: `loadDatExtra` `0x287470–0x28A2B9` and `loadDat` `0x28A7B0–0x28B444`. Both call ThingType parser `0x28ECD0`.
+
+This validates the entry points and tree reset/consumer paths, but does not recover any of the 120 generic skip-size values or identify the insertion source. No production DAT/SPR output changed. Detailed evidence and next steps: [g_things load methods and skip-map audit](pxg_gthings_load_methods_skip_map_audit_20261224.md).
