@@ -30,6 +30,8 @@ The complete loop proves, for this checked-in static binary:
 
 This is stronger than the earlier single Item/100 example: the loader statically iterates all four category vectors and uses the same category-local ID as the vector index. Combined with the parser's stores of R8B to `ThingType+0x1C` and EDX to `ThingType+0x20`, this establishes the category-local ID/index contract for this loader path. It does not assign KDAT objects to all 89,157 ThingTypes; only 2,336 attempt-2 Item IDs currently have strict KDAT-segment mappings.
 
+The full-vector inventory builder now emits `native_thingtype_id`, `id_assignment_basis` and `id_assignment_verified_by_static_loader` while preserving the legacy candidate column. Its summary validates the expected 89,054 ordinary entries (70,301 Item, 11,420 Creature, 6,543 Effect, 790 Missile) and 103 shared sentinel slots. The builder self-test now exercises the four-category index assignment.
+
 The second caller at `0x287470..0x28A2B9`, callsite `0x288239`, passes category dynamically from SIL and ID from EDI.
 
 Build caveat remains: workflow #15 analyzed checked-in `pxgme.exe` (20,762,624 bytes), while the updated runtime capture reports a 21,606,400-byte executable. Its observed return RVA `0x28ACE1` matches the static callsite return RVA, but this does not prove identical binaries. Re-run the scanner against the exact updated runtime executable before assuming its full caller layout is unchanged.
