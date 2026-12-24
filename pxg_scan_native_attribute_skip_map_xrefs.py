@@ -29,7 +29,17 @@ def scan(image_path: Path, global_rva: int) -> dict:
     functions = runtime_functions(image)
     decoder = Cs(CS_ARCH_X86, CS_MODE_64)
     decoder.detail = True
+    global_offset = image.rva_to_offset(global_rva)
+    initial_bytes = image.data[global_offset:global_offset + 8] if global_offset is not None else b""
+    initial_qword = int.from_bytes(initial_bytes, "little") if len(initial_bytes) == 8 else None
+    pointer_rva = None
+    if initial_qword is not None and image.image_base <= initial_qword < image.image_base + 0x10000000:
+        pointer_rva = initial_qword - image.image_base
     targets = {global_rva: "global_map_pointer_slot"}
+    if pointer_rva is not None:
+        targets[pointer_rva] = "pointed_manager_object"
+        targets[pointer_rva + 0x208] = "embedded_tree_sentinel_field"
+        targets[pointer_rva + 0x210] = "embedded_tree_root_field"
     rows = []
     for section in image.sections:
         if not (section.characteristics & 0x20000000):
@@ -60,14 +70,9 @@ def scan(image_path: Path, global_rva: int) -> dict:
                     "operands": insn.op_str,
                     "bytes": insn.bytes.hex(" "),
                 })
-    offset = image.rva_to_offset(global_rva)
-    initial_bytes = image.data[offset:offset + 8] if offset is not None else b""
-    initial_qword = int.from_bytes(initial_bytes, "little") if len(initial_bytes) == 8 else None
-    pointer_rva = None
     object_dump = b""
     object_fields = []
-    if initial_qword is not None and image.image_base <= initial_qword < image.image_base + 0x10000000:
-        pointer_rva = initial_qword - image.image_base
+    if pointer_rva is not None:
         object_offset = image.rva_to_offset(pointer_rva)
         if object_offset is not None:
             object_dump = image.data[object_offset:object_offset + 0x240]
