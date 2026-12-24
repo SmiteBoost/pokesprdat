@@ -12,14 +12,14 @@ from pxg_scan_native_pe_loader_xrefs import PEImage, locate_function, runtime_fu
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_IMAGE = ROOT / "pxgme.exe"
-DEFAULT_GLOBAL_RVA = 0x1178997
+DEFAULT_GLOBAL_RVA = 0x1178990
 DEFAULT_OUTPUT = ROOT / "Saidas/pxg_native_attribute_skip_map_xrefs_20261224"
 
 def rip_target_rva(address: int, size: int, displacement: int, image_base: int) -> int:
     return address + size + displacement - image_base
 
 def self_test() -> None:
-    assert rip_target_rva(0x14028EDD7, 7, 0x00EE9BB9, 0x140000000) == DEFAULT_GLOBAL_RVA
+    assert rip_target_rva(0x14028EDD0, 7, 0x00EE9BB9, 0x140000000) == DEFAULT_GLOBAL_RVA
     print("native attribute skip-map xref self-test: PASS")
 
 def scan(image_path: Path, global_rva: int) -> dict:
