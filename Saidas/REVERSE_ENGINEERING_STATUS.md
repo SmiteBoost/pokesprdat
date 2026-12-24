@@ -1,3 +1,15 @@
+## Runtime ThingType capture — 90-second run (2026-12-24)
+
+The user committed `Saidas/pxg_thingtype_post_login_90s_20261224.jsonl` in commit `24191c0d0ba097bb40f93f871b4b979bb64903d3` (capture file: 10,499,341 bytes; blob SHA `59c33a34bcc70da5a23fb888eca8892393db2932`). Independent JSONL audit: 5,031 lines, zero malformed records, one `ready`, 1,676 parser-enter, 1,676 parser-leave, 1,676 vector-insert, one `cleanup_start`, and one `capture_end`.
+
+All 1,676 parser sequences are continuous (1–1,676), on thread 38532, and correlate across enter/leave/insert. All observed ThingTypes are Item category 0, IDs 100–1,775 inclusive; no Creature, Effect, or Missile parser events were captured. Every insertion passed the captured slot/category-ID and stored-pointer/parser-object checks (zero failures). This is a valid additional runtime sample, but it is still only the first 1,676 Items and does not validate a complete startup load or the four-category loader.
+
+Hook timestamps span 79.086 seconds, from 2026-12-24 13:01:35.339Z to 13:02:54.425Z. Parser-enter intervals: median 47 ms, p95 56 ms, maximum 102 ms. Host receive elapsed time for parser events spans 11.028–90.109 seconds; after aligning the first hook timestamp, the host-receive offset remains tightly between 11.0198 and 11.0377 seconds (median 11.0250 s). This indicates the host callback stream tracked hook-time progression closely after the first event; the approximately 11-second initial offset is not evidence of a growing callback backlog. The capture ran for 90.139 seconds and stopped by `duration_elapsed`.
+
+The 90-second run therefore does not yet answer whether parsing continues after the login screen: its last observed parser ID is only 1,775 and all events remain Item category 0. The user should confirm whether the login screen was visible before the capture ended. If it was, the next experiment should keep the client open beyond login and capture a longer interval or attach after login, rather than assuming a duration-only startup capture covers all categories.
+
+Cleanup remains unconfirmed: `capture_end.cleanup_completion_confirmed=false`, cleanup elapsed 5.013 seconds, and the warning reports Frida cleanup still blocked. The capture itself is intact and valid; do not interpret the cleanup warning as a parser failure or a PXG crash. The commit also contains `__pycache__/pxg_capture_thingtype_runtime.cpython-314.pyc` and `mydata/minimap.otmm`; these appear unrelated to the runtime evidence and should be reviewed for accidental generated/local artifacts before future commits.
+
 ## Frida capture shutdown hardening (2026-12-24)
 
 The user encountered `KeyboardInterrupt` while Frida's synchronous `session.detach()` was waiting during the script's `finally` cleanup. This is a shutdown/cleanup interruption, not evidence that parser capture itself failed. The probe writes each event by opening/appending/closing the JSONL file in its message callback, so already received events should remain on disk even if detach hangs; inspect the file's final line and event counts before deciding whether to rerun.
