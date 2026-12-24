@@ -55,7 +55,8 @@ A partial SPR is not a complete output. The final DAT must reference the reindex
 
 - [Updated executable and parser capture findings (5,963 calls; nonzero-mode cursor diagnosis)](../Saidas/pxg_updated_exe_parser_capture_findings_20261223.md)
 - [Attempt-2 decrypted KDAT stream alignment breakthrough (4,687 parser calls)](../Saidas/pxg_parser_capture_attempt2_decrypted_kdat_alignment_20261223.md)
-- [Attempt-2 runtime parser → KDAT interval crosswalk (4,687 rows; 2,317 verified)](../Saidas/pxg_parser_capture_attempt2_kdat_thingtype_crosswalk_20261223.csv)
+- [Attempt-2 runtime parser → KDAT interval crosswalk (4,687 rows; 2,336 verified)](../Saidas/pxg_parser_capture_attempt2_kdat_thingtype_crosswalk_20261223.csv)
+- [Attempt-2 parser ranges versus physical KDAT record envelopes](../Saidas/pxg_parser_capture_attempt2_record_envelope_audit_20261223.md)
 - [Verified KDAT object → Item ID range summary (91 objects)](../Saidas/pxg_parser_capture_attempt2_kdat_object_item_ranges_20261223.csv)
 ## Runtime instrumentation
 
