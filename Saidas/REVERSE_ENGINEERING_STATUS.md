@@ -2866,3 +2866,18 @@ Interpretation:
 - This confirmation establishes the observed relationship for the user's current launch procedure. It does not, by itself, prove that the parser's final event is the final ThingType loaded by every resource subsystem or that all four ThingType categories have been captured.
 
 Next: use a fresh capture with a duration chosen to end at the observed login transition, then inspect the last parser-enter and its matching parser-leave/vector-insert. Preserve the JSONL and compare the final completed ID/count against the prior runs.
+
+
+## Static ThingType vector consumer investigation (2026-12-24)
+
+A focused static investigation separated two vector layers that must not be conflated:
+
+- The ThingTypeManager category-vector getter at RVA `0x285070` computes `this + 0x60 + category * 0x18`: Item `+0x60`, Creature `+0x78`, Effect `+0x90`, Missile `+0xA8`. It selects a category's collection of ThingType pointers; it does not resolve the frame KIDX values inside an individual ThingType.
+- The parser's per-ThingType frame-reference vector begins at `ThingType+0xB0`, with begin/end/capacity at `+0xB0/+0xB8/+0xC0`. Entries are 12-byte native records containing U32 KIDX/A/B.
+- The parser reads the corresponding wire record as U32 KIDX + U16 A + U16 B (8 bytes) and copies both namespaces into the same native vector. The parser's copy loop does not perform low/high namespace dispatch.
+
+The prior native PE artifact `17724482618` predates the full function-context export for the `+0xB0/+0xB8/+0xC0` candidate scan. Commit `9cda8a5b1bb7324ead09d5c07aa86e84582aa36e` extends `pxg_scan_native_pe_loader_xrefs.py` to export full containing-function disassemblies as `thingtype_vector_field_functions.json`, so base-register provenance and call context can be inspected instead of treating a matching displacement as proof.
+
+Detailed report: `Saidas/pxg_native_thingtype_vector_consumer_investigation_20261224.md`.
+
+No native KIDX consumer or low/high dispatch branch is claimed yet. The next static step is to regenerate the scanner artifact from the current checked-in `pxgme.exe`, classify candidate field accesses by proving their base is a ThingType pointer, and then follow the relevant callers/callees. A narrowly targeted runtime hook should only be added after that static narrowing; no generic parser recapture is needed for this phase.
