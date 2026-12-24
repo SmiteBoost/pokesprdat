@@ -3619,3 +3619,14 @@ Workflow [51682418972](https://github.com/SmiteBoost/pokesprdat/actions/runs/516
 Lookup helper `0x28E770` reads node `+0x40), validates it against the current category's ThingType vector length, and uses `0x284D00` to retrieve a ThingType by category/index. Thus the per-ThingType tree is a text-keyed ThingType lookup/remapping structure (or closely related name-to-category-index map), not the source of the 120 generic attribute skip sizes. Do not transfer these node values into the missing size table.
 
 Detailed disassembly and argument evidence: [ThingType string-map helper 0x28CAD0](pxg_thingtype_string_map_helper_28cad0_20261224.md). The 120 dynamic sizes remain unresolved; resume analysis at the generic attribute parser dispatch and its actual size-table initialization/source.
+
+
+## Distinguish the two +0x208/+0x210 trees (2026-12-24)
+
+The ThingType-relative tree correction is scoped to the tree accessed by `0x28E770`, `0x295430), and `0x28CAD0): it is embedded in a ThingType and is string-keyed. A separate global tree is confirmed in the generic parser branch shared by 120 cases at `0x28EDD0`: `r9) is loaded from the global pointer slot `0x1178990`, the root is read from `[r9+0x210]`, and the sentinel is `r9+0x208). This global tree is searched by U16 attribute case key at node `+0x20); a matching node's U16 value is read from `+0x22) at `0x29114F). The value `0xFFFF) has a special branch; other values are passed to `0x46FF70).
+
+Therefore there are two different structures with matching offsets:
+- Per-ThingType string map: node key is textual, mapped U32 at `+0x40), insertion helper `0x28CAD0).
+- Global generic-attribute map: U16 case key at node `+0x20), U16 mode/value at `+0x22), consulted by the 120 dynamic cases.
+
+The 120-case lookup path is now confirmed, but the global map's population source and the meaning of all U16 values are still unresolved. Do not use `0x28CAD0) as its insertion helper. Updated interpretation: [ThingType-owned tree correction and dual-tree scope](pxg_thingtype_owned_attribute_tree_correction_20261224.md).
