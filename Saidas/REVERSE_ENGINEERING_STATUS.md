@@ -3058,3 +3058,5 @@ The native Animation-to-A4 crosswalk now separates object-level disambiguation f
 Correction to case-117 object layout: the native parser allocates 0x28 bytes and does not store a next pointer at `+0x28`. It passes the previous ThingType `+0x3A8` pointer separately to helper `0x28B8B0`. This is consistent with replacement/cleanup of a prior type-erased holder, but the helper body remains to be disassembled. The Frida capture reads only the current node snapshot, avoiding an out-of-bounds read.
 
 CI integration safeguard: the native ThingType crosswalk outputs are now uploaded as a separate artifact only when `parser_thingtype_candidates.csv` exists. This prevents the regular KDAT audit artifact from failing before the user's local capture has been committed.
+
+A recent analyzer self-test caught a missing `as_int` helper in the new ThingAnimationTypes summary aggregation. It has been corrected to use the captured integer field directly in commit `b9a7492`; the rerun is pending. The capture code itself was not implicated by that failure.
