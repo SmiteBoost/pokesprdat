@@ -575,8 +575,13 @@ def main() -> int:
     )
 
     object_memory_missing_count = object_memory_summary["missing_unique_object_memory_count"]
+    captured_reference_count = sum(
+        len(item.get("frame_ref_records", [])) for item in snapshots.values()
+    )
     snapshot_complete = (
         pointer_inventory_matches
+        and int(complete.get("captured_object_count", -1)) == len(snapshots)
+        and int(complete.get("total_reference_records_captured", -1)) == captured_reference_count
         and object_memory_missing_count == 0
         and object_memory_summary["vector_header_mismatch_count"] == 0
         and int(complete.get("object_memory_error_count", -1)) == 0
