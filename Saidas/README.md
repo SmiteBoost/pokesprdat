@@ -22,6 +22,12 @@ This is the canonical location for PXG reverse-engineering evidence. The existin
 9. [Recursive low-KIDX object graph](pxg_low_kidx_object_graph_audit_20261223.md)
 10. [Candidate sprite reachability through low-KIDX objects](pxg_low_kidx_candidate_sprite_reachability_20261223.md)
 11. [Native KIDX namespace constant scan](pxg_native_kidx_namespace_constant_scan_20261223.md)
+12. [Native ThingType frame-reference consumer investigation](pxg_native_thingtype_vector_consumer_investigation_20261224.md)
+13. [Native frame-buffer zero initialization audit](pxg_native_frame_buffer_zero_init_audit_20261224.md)
+14. [Parser capture repeatability and KDAT crosswalk audit](pxg_parser_capture_repeatability_audit_20261224.md)
+15. [Native A/B-composed partial frame SPR build](pxg_native_frame_spr_build_20261224.md)
+16. [Native ThingType frame-reference capture guide](pxg_native_thingtype_frame_reference_capture_20261224.md)
+17. [Native ThingType frame sprite builder](../pxg_build_native_kdat_frame_sprites.py)
 
 ## Rules for new files
 
