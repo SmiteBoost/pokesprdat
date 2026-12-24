@@ -2817,3 +2817,22 @@ Interpretation:
 - The capture's first parser event begins about 10 seconds after host capture start, while host callback receipt continues to about 300 seconds. Hook timestamps, rather than host receive timestamps, were used for parser event timing.
 
 Next: correlate the approximate moment the login screen appeared during this five-minute run. If it appeared early (for example within the first 30-90 seconds), the remaining continuous parser events establish that this parser path continued after login. Then investigate why this single Item parser callsite is processing a long stream while categories 1-3 remain absent; do not yet infer that the other category vectors are not loaded by the client.
+
+## Manual login-visible marker for parser capture (2026-12-24)
+
+Because the five-minute JSONL does not contain a UI-state timestamp, the capture script now supports an optional manual marker file:
+- New argument: `--login-marker-file PATH`.
+- While capture is active, the Python loop checks the path every 250 ms. When the file first appears, it appends one valid JSONL record with `kind=manual_marker`, `marker=login_screen_visible`, wall-clock `timestamp_ms`, and `host_receive_elapsed_seconds`.
+- This deliberately uses a human observation (user creates the file when the login screen is visible), rather than guessing an undocumented PXG UI function or adding an unverified native hook.
+- The marker is written directly by the host script and does not require Frida agent instrumentation. It does not alter the PXG process or game files.
+
+Suggested next run:
+```powershell
+Remove-Item Saidas\pxg_login_visible.marker -ErrorAction SilentlyContinue
+py pxg_capture_thingtype_runtime.py --spawn --duration 300 --max-events 50000 --dump-bytes 0x100 --capture-vector-insertions --max-vector-events 50000 --login-marker-file Saidas\pxg_login_visible.marker --output Saidas/pxg_thingtype_login_marker_300s_20261224.jsonl
+```
+Keep the capture terminal running. As soon as the login screen is visible, open a second PowerShell window in the repository directory and run:
+```powershell
+New-Item -ItemType File -Path Saidas\pxg_login_visible.marker -Force
+```
+This gives an approximate login transition timestamp (polling resolution 250 ms). The client should remain open until the capture ends. Use a fresh output file for every run.
