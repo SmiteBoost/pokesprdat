@@ -269,7 +269,7 @@ Artifact: workflow run `51612194480`, artifact `17778787804`. Scanner CI passed,
 The native consumer call chain resolves the two U32 values in each 12-byte ThingType frame-reference record as per-reference draw offsets:
 
 1. In `0x28DC40`, after resolving KIDX through `0x29D2F0`, the caller passes `R15+4` to `0x23E870`. This points to A at offset 0 and B at offset 4 in `U32 KIDX | U32 A | U32 B`.
-2. The caller supplies source origin `(0,0)` and the ThingType frame bounds. `0x23E870` reads A/B and calculates:
+2. The caller supplies source origin `(0,0)` and a clip sentinel `(-1,-1)` (no extra clip rectangle); the destination image object's dimensions come from ThingType `+0x4C/+0x50`. `0x23E870` reads A/B and calculates:
    - destination start: `(max(A,0), max(B,0))`;
    - source start: `(source_origin_x + max(-A,0), source_origin_y + max(-B,0))`;
    - copy width/height: the minimum remaining extent across source, destination and caller clip bounds.
