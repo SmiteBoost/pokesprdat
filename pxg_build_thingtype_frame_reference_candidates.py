@@ -29,6 +29,17 @@ REFERENCE_FIELDS = [
     "frame_ref_count", "kidx", "a", "b", "pattern_z_index",
     "pattern_y_index", "pattern_x_index", "layer_index", "phase_index",
 ]
+RESOLVER_FIELDS = [
+    "kidx", "low_high_namespace", "category", "thingtype_id",
+    "thingtype_pointer", "reference_index", "record_pointer",
+    "record_kidx", "a", "b", "context_valid",
+    "kidx_argument_matches_record", "snapshot_reference_match",
+    "image_pointer", "image_pointer_nonnull", "image_resolved",
+    "image_width", "image_height", "pixel_count",
+    "pixel_count_matches_dimensions", "image_vector_valid",
+    "image_vector_error", "first_pixel_u32", "calls",
+    "output_pointer_read_error", "thread_id",
+]
 
 
 def normalize_pointer(value: str) -> str:
@@ -38,13 +49,15 @@ def normalize_pointer(value: str) -> str:
         raise ValueError("invalid object pointer {!r}".format(value)) from exc
 
 
-def load_capture(path: Path) -> tuple[dict[str, Any], dict[str, dict[str, Any]], dict[str, Any]]:
+def load_capture(path: Path) -> tuple[dict[str, Any], dict[str, dict[str, Any]], dict[str, Any], dict[int, dict[str, Any]], dict[str, Any] | None]:
     inventory_events: list[dict[str, Any]] = []
     snapshots: dict[str, dict[str, Any]] = {}
     complete_events: list[dict[str, Any]] = []
     started_events: list[dict[str, Any]] = []
     batch_count = 0
     batch_indices: list[int] = []
+    resolver_results: dict[int, dict[str, Any]] = {}
+    resolver_summary_events: list[dict[str, Any]] = []
 
     with path.open("r", encoding="utf-8") as handle:
         for line_no, line in enumerate(handle, 1):
@@ -69,6 +82,14 @@ def load_capture(path: Path) -> tuple[dict[str, Any], dict[str, dict[str, Any]],
                     snapshots[pointer] = item
             elif kind == "thingtype_frame_reference_snapshot_complete":
                 complete_events.append(event)
+            elif kind == "kidx_image_resolver_result":
+                resolver_results[int(event["kidx"])] = event
+            elif kind == "kidx_image_resolver_context_update":
+                kidx = int(event["kidx"])
+                if kidx in resolver_results:
+                    resolver_results[kidx].update(event)
+            elif kind == "kidx_image_resolver_snapshot_complete":
+                resolver_summary_events.append(event)
 
     if not inventory_events:
         raise ValueError("no getthingtypes_inventory event found")
@@ -91,7 +112,8 @@ def load_capture(path: Path) -> tuple[dict[str, Any], dict[str, dict[str, Any]],
     if int(complete.get("captured_object_count", -1)) != len(snapshots):
         raise ValueError("captured object count does not match snapshot rows")
     complete["observed_batch_count"] = batch_count
-    return inventory, snapshots, complete
+    resolver_summary = resolver_summary_events[-1] if resolver_summary_events else None
+    return inventory, snapshots, complete, resolver_results, resolver_summary
 
 
 def decode_reference_index(index: int, row: dict[str, Any]) -> dict[str, int]:
@@ -234,6 +256,114 @@ def build_candidate_rows(
         },
     }
     return candidates, references, summary
+
+
+
+def build_resolver_rows(
+    resolver_results: dict[int, dict[str, Any]],
+    inventory_rows: list[dict[str, Any]],
+    snapshots: dict[str, dict[str, Any]],
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    pointer_to_rows: dict[str, list[dict[str, Any]]] = {}
+    for inventory_row in inventory_rows:
+        if inventory_row["is_shared_sentinel"] == "true":
+            continue
+        pointer = normalize_pointer(inventory_row["object_pointer"])
+        pointer_to_rows.setdefault(pointer, []).append(inventory_row)
+
+    rows: list[dict[str, Any]] = []
+    context_valid_count = 0
+    snapshot_match_count = 0
+    low_resolved = 0
+    low_unresolved = 0
+    high_resolved = 0
+    high_unresolved = 0
+    unmatched_context_count = 0
+
+    for kidx, result in sorted(resolver_results.items()):
+        pointer_value = result.get("thingtype_pointer")
+        pointer = normalize_pointer(pointer_value) if pointer_value else ""
+        mapped_slots = pointer_to_rows.get(pointer, []) if pointer else []
+        context_valid = bool(result.get("context_valid"))
+        if context_valid:
+            context_valid_count += 1
+            if not mapped_slots:
+                unmatched_context_count += 1
+
+        reference_index = result.get("reference_index")
+        snapshot_match = False
+        snapshot = snapshots.get(pointer) if pointer else None
+        if context_valid and snapshot is not None and isinstance(reference_index, int):
+            records = snapshot.get("frame_ref_records", [])
+            if 0 <= reference_index < len(records):
+                record = records[reference_index]
+                snapshot_match = (
+                    int(record.get("kidx", -1)) == kidx
+                    and int(record.get("a", -1)) == int(result.get("a", -2))
+                    and int(record.get("b", -1)) == int(result.get("b", -2))
+                )
+        if snapshot_match:
+            snapshot_match_count += 1
+
+        namespace = result.get("low_high_namespace") or ("low" if kidx < 2967 else "high")
+        resolved = bool(result.get("image_resolved"))
+        if namespace == "low":
+            if resolved:
+                low_resolved += 1
+            else:
+                low_unresolved += 1
+        else:
+            if resolved:
+                high_resolved += 1
+            else:
+                high_unresolved += 1
+
+        slots = mapped_slots or [{
+            "category": "",
+            "native_thingtype_id": "",
+        }]
+        for slot in slots:
+            rows.append({
+                "kidx": kidx,
+                "low_high_namespace": namespace,
+                "category": slot.get("category", ""),
+                "thingtype_id": slot.get("native_thingtype_id", ""),
+                "thingtype_pointer": pointer,
+                "reference_index": reference_index,
+                "record_pointer": result.get("record_pointer"),
+                "record_kidx": result.get("record_kidx"),
+                "a": result.get("a"),
+                "b": result.get("b"),
+                "context_valid": str(context_valid).lower(),
+                "kidx_argument_matches_record": str(bool(result.get("kidx_argument_matches_record"))).lower(),
+                "snapshot_reference_match": str(snapshot_match).lower(),
+                "image_pointer": result.get("image_pointer"),
+                "image_pointer_nonnull": str(bool(result.get("image_pointer_nonnull"))).lower(),
+                "image_resolved": str(resolved).lower(),
+                "image_width": result.get("image_width"),
+                "image_height": result.get("image_height"),
+                "pixel_count": result.get("pixel_count"),
+                "pixel_count_matches_dimensions": str(bool(result.get("pixel_count_matches_dimensions"))).lower(),
+                "image_vector_valid": str(bool(result.get("image_vector_valid"))).lower(),
+                "image_vector_error": result.get("image_vector_error") or "",
+                "first_pixel_u32": result.get("first_pixel_u32"),
+                "calls": result.get("calls", 1),
+                "output_pointer_read_error": result.get("output_pointer_read_error") or "",
+                "thread_id": result.get("thread_id"),
+            })
+
+    summary = {
+        "status": "CAPTURED" if resolver_results else "NO_RESOLVER_RESULTS",
+        "unique_kidx_results": len(resolver_results),
+        "context_valid_results": context_valid_count,
+        "snapshot_reference_matches": snapshot_match_count,
+        "unmatched_context_count": unmatched_context_count,
+        "low_kidx_resolved": low_resolved,
+        "low_kidx_unresolved": low_unresolved,
+        "high_kidx_resolved": high_resolved,
+        "high_kidx_unresolved": high_unresolved,
+    }
+    return rows, summary
 
 
 def self_test() -> None:
