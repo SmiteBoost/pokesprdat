@@ -24,17 +24,28 @@ EXPECTED_SIGNATURE = bytes.fromhex(
 )
 
 
-def build_agent(max_events: int) -> str:
+def build_agent(
+    max_events: int,
+    capture_frame_references: bool = False,
+    max_frame_objects: int = 100000,
+    frame_batch_size: int = 128,
+    max_frame_references_per_object: int = 4096,
+) -> str:
     signature_hex = EXPECTED_SIGNATURE.hex()
     return r"""
 'use strict';
 
 const MAX_EVENTS = __MAX_EVENTS__;
+const CAPTURE_FRAME_REFERENCES = __CAPTURE_FRAME_REFERENCES__;
+const MAX_FRAME_OBJECTS = __MAX_FRAME_OBJECTS__;
+const FRAME_BATCH_SIZE = __FRAME_BATCH_SIZE__;
+const MAX_FRAME_REFERENCES_PER_OBJECT = __MAX_FRAME_REFERENCES_PER_OBJECT__;
 const HOOK_RVA = ptr('0x285070');
 const SIGNATURE_RVA = ptr('0x28507a');
 const EXPECTED_SIGNATURE = '__EXPECTED_SIGNATURE__';
 let eventCount = 0;
 let inventoryCaptured = false;
+let frameSnapshotScheduled = false;
 
 function bytesToHex(buffer) {
     if (buffer === null) return null;
@@ -91,6 +102,211 @@ function inspectMemory(address, length) {
 
 function safeHex(address, length) {
     return inspectMemory(address, length).hex;
+}
+
+
+function safeReadU8(objectPointer, offset) {
+    try { return objectPointer.add(offset).readU8(); }
+    catch (e) { return null; }
+}
+
+function safeReadPointer(objectPointer, offset) {
+    try {
+        const value = objectPointer.add(offset).readPointer();
+        return value.isNull() ? null : value;
+    } catch (e) { return null; }
+}
+
+function inspectFrameReferenceObject(objectPointer, slots) {
+    const result = {
+        object_pointer: objectPointer.toString(),
+        slots: slots,
+        frame_width_u8: safeReadU8(objectPointer, 0x4c),
+        frame_height_u8: safeReadU8(objectPointer, 0x50),
+        layers: safeReadU8(objectPointer, 0x70),
+        pattern_x: safeReadU8(objectPointer, 0x74),
+        pattern_y: safeReadU8(objectPointer, 0x78),
+        pattern_z: safeReadU8(objectPointer, 0x7c),
+        animation_phases: safeReadU8(objectPointer, 0x80),
+        vector_begin: null,
+        vector_end: null,
+        vector_capacity_end: null,
+        frame_ref_count: null,
+        frame_ref_count_matches_pattern_product: false,
+        frame_ref_vector_truncated: false,
+        frame_ref_records: [],
+        frame_ref_vector_error: null
+    };
+
+    try {
+        const begin = safeReadPointer(objectPointer, 0xb0);
+        const end = safeReadPointer(objectPointer, 0xb8);
+        const capacity = safeReadPointer(objectPointer, 0xc0);
+        result.vector_begin = begin ? begin.toString() : null;
+        result.vector_end = end ? end.toString() : null;
+        result.vector_capacity_end = capacity ? capacity.toString() : null;
+
+        if (begin === null && end === null && capacity === null) {
+            result.frame_ref_count = 0;
+            const fields = [
+                result.layers, result.pattern_x, result.pattern_y,
+                result.pattern_z, result.animation_phases
+            ];
+            result.frame_ref_count_matches_pattern_product =
+                fields.every(value => Number.isInteger(value)) &&
+                fields.reduce((value, field) => value * field, 1) === 0;
+            return result;
+        }
+        if (begin === null || end === null || capacity === null) {
+            result.frame_ref_vector_error = 'partial null vector header';
+            return result;
+        }
+        if (end.compare(begin) < 0 || capacity.compare(end) < 0) {
+            result.frame_ref_vector_error = 'invalid begin/end/capacity ordering';
+            return result;
+        }
+
+        const byteLength = end.sub(begin).toUInt32();
+        if (byteLength % 12 !== 0) {
+            result.frame_ref_vector_error = 'frame reference byte length is not divisible by 12';
+            return result;
+        }
+        const count = byteLength / 12;
+        result.frame_ref_count = count;
+        const fields = [
+            result.layers, result.pattern_x, result.pattern_y,
+            result.pattern_z, result.animation_phases
+        ];
+        const productValid = fields.every(value => Number.isInteger(value));
+        const product = productValid
+            ? fields.reduce((value, field) => value * field, 1)
+            : null;
+        result.frame_ref_count_matches_pattern_product =
+            productValid && count === product;
+
+        const captureCount = Math.min(count, MAX_FRAME_REFERENCES_PER_OBJECT);
+        result.frame_ref_vector_truncated = count > captureCount;
+        if (captureCount === 0) return result;
+
+        const range = Process.findRangeByAddress(begin);
+        if (range === null || range.protection.indexOf('r') === -1) {
+            result.frame_ref_vector_error = 'frame reference vector is not readable';
+            return result;
+        }
+        const dataEnd = begin.add(captureCount * 12);
+        if (range.base.add(range.size).compare(dataEnd) < 0) {
+            result.frame_ref_vector_error = 'frame reference data crosses readable memory range';
+            return result;
+        }
+
+        const records = [];
+        for (let index = 0; index < captureCount; index++) {
+            const record = begin.add(index * 12);
+            records.push({
+                kidx: record.readU32(),
+                a: record.add(4).readU32(),
+                b: record.add(8).readU32()
+            });
+        }
+        result.frame_ref_records = records;
+        return result;
+    } catch (e) {
+        result.frame_ref_vector_error = e.message || String(e);
+        return result;
+    }
+}
+
+function scheduleFrameReferenceSnapshot(manager, vectors) {
+    if (!CAPTURE_FRAME_REFERENCES || frameSnapshotScheduled) return;
+    frameSnapshotScheduled = true;
+
+    const byPointer = Object.create(null);
+    let slotCount = 0;
+    for (let category = 0; category < 4; category++) {
+        const vector = vectors[category];
+        if (vector.error !== null || !Number.isInteger(vector.element_count)) continue;
+        const header = manager.add(0x60 + category * 0x18);
+        const begin = header.readPointer();
+        for (let index = 0; index < vector.element_count; index++) {
+            const objectPointer = begin.add(index * Process.pointerSize).readPointer();
+            if (objectPointer.isNull()) continue;
+            const key = objectPointer.toString();
+            if (byPointer[key] === undefined) {
+                byPointer[key] = { object_pointer: objectPointer, slots: [] };
+            }
+            byPointer[key].slots.push({
+                category: category,
+                category_name: ['Item', 'Creature', 'Effect', 'Missile'][category],
+                thingtype_id: index
+            });
+            slotCount++;
+        }
+    }
+
+    const objects = Object.keys(byPointer).map(key => byPointer[key]);
+    const selected = objects.slice(0, MAX_FRAME_OBJECTS);
+    const batchCount = Math.ceil(selected.length / FRAME_BATCH_SIZE);
+    send({
+        kind: 'thingtype_frame_reference_snapshot_started',
+        slot_count: slotCount,
+        unique_object_count: objects.length,
+        selected_object_count: selected.length,
+        omitted_object_count: Math.max(0, objects.length - selected.length),
+        batch_count: batchCount,
+        max_references_per_object: MAX_FRAME_REFERENCES_PER_OBJECT
+    });
+
+    let cursor = 0;
+    let batchIndex = 0;
+    let readErrorCount = 0;
+    let truncatedVectorCount = 0;
+
+    function sendNextBatch() {
+        const current = selected.slice(cursor, cursor + FRAME_BATCH_SIZE);
+        const rows = current.map(item => {
+            const row = inspectFrameReferenceObject(item.object_pointer, item.slots);
+            if (row.frame_ref_vector_error !== null) readErrorCount++;
+            if (row.frame_ref_vector_truncated) truncatedVectorCount++;
+            return row;
+        });
+        send({
+            kind: 'thingtype_frame_reference_batch',
+            batch_index: batchIndex,
+            batch_count: batchCount,
+            objects: rows
+        });
+        cursor += current.length;
+        batchIndex++;
+        if (cursor < selected.length) {
+            setImmediate(sendNextBatch);
+        } else {
+            send({
+                kind: 'thingtype_frame_reference_snapshot_complete',
+                slot_count: slotCount,
+                unique_object_count: objects.length,
+                captured_object_count: selected.length,
+                omitted_object_count: Math.max(0, objects.length - selected.length),
+                batch_count: batchCount,
+                read_error_count: readErrorCount,
+                truncated_vector_count: truncatedVectorCount
+            });
+        }
+    }
+
+    if (selected.length === 0) {
+        send({
+            kind: 'thingtype_frame_reference_snapshot_complete',
+            slot_count: slotCount,
+            unique_object_count: 0,
+            captured_object_count: 0,
+            omitted_object_count: 0,
+            batch_count: 0,
+            read_error_count: 0,
+            truncated_vector_count: 0
+        });
+    } else {
+        setImmediate(sendNextBatch);
+    }
 }
 
 function captureVector(manager, category) {
@@ -258,6 +474,8 @@ if (mod === null) {
                     inventoryCaptured = vectors.every(
                         vector => vector.error === null && vector.elements_hex !== null
                     );
+                    if (inventoryCaptured && CAPTURE_FRAME_REFERENCES)
+                        scheduleFrameReferenceSnapshot(this.manager, vectors);
                 }
 
                 send({
@@ -277,7 +495,12 @@ if (mod === null) {
         });
     }
 }
-""".replace("__MAX_EVENTS__", str(max_events)).replace("__EXPECTED_SIGNATURE__", signature_hex)
+""".replace("__MAX_EVENTS__", str(max_events)) \
+    .replace("__CAPTURE_FRAME_REFERENCES__", "true" if capture_frame_references else "false") \
+    .replace("__MAX_FRAME_OBJECTS__", str(max_frame_objects)) \
+    .replace("__FRAME_BATCH_SIZE__", str(frame_batch_size)) \
+    .replace("__MAX_FRAME_REFERENCES_PER_OBJECT__", str(max_frame_references_per_object)) \
+    .replace("__EXPECTED_SIGNATURE__", signature_hex)
 
 
 def main() -> int:
@@ -286,6 +509,10 @@ def main() -> int:
     parser.add_argument("--pid", type=int)
     parser.add_argument("--duration", type=int, default=300)
     parser.add_argument("--max-events", type=int, default=10000)
+    parser.add_argument("--capture-frame-references", action="store_true")
+    parser.add_argument("--max-frame-reference-objects", type=int, default=100000)
+    parser.add_argument("--frame-batch-size", type=int, default=128)
+    parser.add_argument("--max-frame-references-per-object", type=int, default=4096)
     parser.add_argument(
         "--output",
         type=Path,
@@ -296,6 +523,9 @@ def main() -> int:
 
     if args.duration < 1 or args.max_events < 1:
         parser.error("--duration and --max-events must be positive")
+    if min(args.max_frame_reference_objects, args.frame_batch_size,
+           args.max_frame_references_per_object) < 1:
+        parser.error("frame-reference limits must be positive")
 
     if args.self_test:
         offsets = [0x60 + category * 0x18 for category in range(4)]
@@ -307,6 +537,8 @@ def main() -> int:
             "status": "PASS",
             "category_offsets": ["0x{:X}".format(v) for v in offsets],
             "signature_bytes": len(EXPECTED_SIGNATURE),
+            "frame_reference_record_bytes": 12,
+            "frame_vector_header_offset": "0xB0",
         }, indent=2))
         return 0
 
@@ -341,14 +573,20 @@ def main() -> int:
         pid = matches[0].pid
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    counts: dict[str, int] = {"ready": 0, "fatal": 0, "getthingtypes_return": 0}
+    counts: dict[str, int] = {
+        "ready": 0,
+        "fatal": 0,
+        "getthingtypes_return": 0,
+        "thingtype_frame_reference_batch": 0,
+    }
     fatal_seen = False
+    snapshot_complete = False
     session: Any = None
     script: Any = None
 
     with args.output.open("w", encoding="utf-8") as output_handle:
         def on_message(message: dict[str, Any], data: Any) -> None:
-            nonlocal fatal_seen
+            nonlocal fatal_seen, snapshot_complete
             if message.get("type") == "send":
                 payload = message.get("payload", {})
                 kind = payload.get("kind", "event")
@@ -365,6 +603,26 @@ def main() -> int:
                             payload.get("return_matches_formula"),
                         )
                     )
+                elif kind == "thingtype_frame_reference_batch":
+                    batch_index = payload.get("batch_index", 0)
+                    if batch_index == 0 or (batch_index + 1) % 25 == 0:
+                        print(
+                            "Captured frame-reference batch {}/{} objects={}".format(
+                                batch_index + 1,
+                                payload.get("batch_count"),
+                                len(payload.get("objects", [])),
+                            )
+                        )
+                elif kind == "thingtype_frame_reference_snapshot_complete":
+                    snapshot_complete = True
+                    print(
+                        "Frame-reference snapshot complete: unique_objects={} slots={} errors={} truncated={}".format(
+                            payload.get("captured_object_count"),
+                            payload.get("slot_count"),
+                            payload.get("read_error_count"),
+                            payload.get("truncated_vector_count"),
+                        )
+                    )
                 if kind == "fatal":
                     fatal_seen = True
             elif message.get("type") == "error":
@@ -377,15 +635,23 @@ def main() -> int:
 
         try:
             session = device.attach(pid)
-            script = session.create_script(build_agent(args.max_events))
+            script = session.create_script(build_agent(
+                args.max_events,
+                capture_frame_references=args.capture_frame_references,
+                max_frame_objects=args.max_frame_reference_objects,
+                frame_batch_size=args.frame_batch_size,
+                max_frame_references_per_object=args.max_frame_references_per_object,
+            ))
             script.on("message", on_message)
             script.load()
             print("Attached to PID {} ({}).".format(pid, args.process))
             print("Open the PXG screen that initializes the animation/effect preview lists.")
+            if args.capture_frame_references:
+                print("Frame-reference snapshot is enabled; the probe will read each unique ThingType pointer after the getter returns.")
             print("Capture window: {} seconds.".format(args.duration))
             print("Output: {}".format(args.output.resolve()))
             deadline = time.monotonic() + args.duration
-            while time.monotonic() < deadline and not fatal_seen:
+            while time.monotonic() < deadline and not fatal_seen and not snapshot_complete:
                 time.sleep(0.25)
         except KeyboardInterrupt:
             print("Capture stopped by user.")
@@ -414,6 +680,12 @@ def main() -> int:
     print("Log: {}".format(args.output.resolve()))
     if fatal_seen:
         return 5
+    if args.capture_frame_references and not snapshot_complete:
+        print(
+            "Frame-reference snapshot did not complete. Check that the preview-list getter was triggered and rerun.",
+            file=sys.stderr,
+        )
+        return 7
     if counts.get("getthingtypes_return", 0) == 0:
         print(
             "No getter calls were observed. Run again and open the animation/effect preview screen.",
