@@ -29,6 +29,33 @@ Outputs are written to `Saidas/pxg_low_kidx_candidate_sprite_reachability_202612
 - `object_reachability.csv`
 - `candidate_sprite_references.csv`
 
+## Latest corrected-export result (GitHub Actions run 51480441714)
+
+The workflow regenerated the corrected 2026-12-23 physical export first (21,194 accepted groups and 55,258 resolved KIDX/A/B references), then ran this reachability audit successfully.
+
+| Metric | Result |
+|---|---:|
+| Strict source KDAT object roots | 91 |
+| Direct low-KIDX edges from strict parser/object crosswalk | 847 |
+| Recursive low-KIDX edge occurrences from object scan | 3,039 |
+| Combined unique object edges | 1,295 |
+| KDAT objects with direct sprite-reference rows in the corrected export | 1,188 |
+| Roots with direct sprite references | 75 |
+| Roots with transitive sprite references | 29 |
+| Roots with any candidate sprite references | 79 of 91 |
+| Roots with no candidate sprite references | 12 |
+| Direct candidate reference rows | 3,146 |
+| Transitive candidate reference rows | 9,775 |
+| **Total candidate reference rows** | **12,921** |
+| Distinct reachable KDAT objects | 322 |
+| Distinct high KIDX values | 8,745 |
+| Distinct computed native sprite IDs | 6,866 |
+| Maximum low-KIDX traversal depth in this root set | 3 |
+
+The 75 direct roots and 29 transitive roots overlap: 25 have both, 50 are direct-only, and 4 are transitive-only. The 12 roots with no candidate rows remain unresolved; do not assume they are invisible or empty.
+
+The candidate CSV preserves each corrected-export row's native sprite ID, KIDX, parent shard/ordinal/dimensions, raw A/B values, and the root/reachable object/depth relationship. The 9,775 transitive rows are still candidate joins only: the native renderer's low-KIDX expansion semantics have not yet been proven.
+
 ## Interpretation limits
 
 This is a candidate investigation index, not a production crosswalk. A transitive row means only that a sprite-reference manifest row belongs to a KDAT object reachable by one or more parser-observed low-KIDX edges. It does not prove the native renderer recursively expands those objects, that A/B has identical semantics in both namespaces, or that this is final DAT frame-group order. Do not use these rows to generate production SPR/DAT until the native low-KIDX consumer is traced and validated against runtime output. The graph is a structural candidate closure, not proof of recursive rendering semantics.
