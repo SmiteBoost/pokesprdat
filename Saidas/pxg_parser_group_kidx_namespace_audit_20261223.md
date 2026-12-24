@@ -55,6 +55,10 @@ The 1,607 intervals without an accepted group are not automatically malformed: s
 
 This explains why the segment crosswalk alone is not a sprite-reference manifest: a parser interval can be strictly mapped to a KDAT object segment and still contain a low-KIDX-only group or no accepted group. The 2,336 strict object-to-ThingType mappings remain valid as object ownership evidence, but they do not imply that each mapped ThingType directly contains a high SPR-parent reference.
 
+## High KIDX parent-map coverage
+
+The complete `Saidas/pxg_kidx_all_shards_analysis/summary.json` reports 294,904 total KIDX entries, with the high namespace spanning 2967..294903: 291,937 matched entries and zero unmatched entries across all 45 SPR shards. Thus, high-range values in this interval have a corresponding outer SPR parent in the full map. This validates the namespace boundary and parent-map coverage; it does not by itself prove every heuristic FF FF candidate group is a final DAT group.
+
 ## Byte-level examples
 
 ### Item 100 — low-KIDX-only group
