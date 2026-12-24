@@ -3635,3 +3635,14 @@ The 120-case lookup path is now confirmed, but the global map's population sourc
 ## g_things.loadKeys callback identified (2026-12-24)
 
 The Lua binding registration function `0x285FD0` constructs the method name `loadKeys` (immediate bytes decode to ASCII `loadKeys`) and registers callback RVA `0x285760` through the function pointer LEA at `0x2861C5`. This is distinct from `loadDat` (`0x28A7B0`) and `loadDatExtra` (`0x287470`). Because a key-loading method may be related to the global generic-attribute skip metadata, scanner commit `23b4b3f4151f1aa583f9b94dfc91b4c2013f317c` adds `0x285760` as an explicit `.pdata`-bounded disassembly target. Its native scan and syntax workflow should be inspected before assigning semantics. The per-ThingType insertion helper `0x28CAD0` remains separate and is not evidence of global skip-size population.
+
+
+## Generic attribute skip reader and loadKeys path audited (2026-12-24)
+
+Successful native PE workflows [51683918197](https://github.com/SmiteBoost/pokesprdat/actions/runs/51683918197) and [51684122215](https://github.com/SmiteBoost/pokesprdat/actions/runs/51684122215) produced artifacts `17807758452` and `17808428848`; all scanner self-tests and both executable scans passed. The expanded artifact includes complete `.pdata`-bounded disassembly for `0x46FF70`, `0x28E880`, and `0x285760`.
+
+The U16 value read from the global manager tree node `+0x22` and passed to `0x46FF70` is used as a position advance: the helper adds it to a stream offset/current position and dispatches to `0x46FEE0`. This is strong evidence for a byte-distance/skip role, not a ThingType ID or sprite dimension. The exact stream seek semantics still require the callee disassemblies of `0x46FEE0` and `0x7DE8E4`; do not publish guessed per-case values yet.
+
+The complete `0x28E880` function initializes a ThingType-like object, including its own containers and tree sentinels, with category/ID written at `+0x1C/+0x20`. It is not evidence of global manager-tree population. The `g_things.loadKeys` callback `0x285760` opens a resource named ASCII `key`, reads structured records, and calls `0x2924B0` for record processing. Its own disassembly does not show direct writes to manager tree fields `+0x208/+0x210`; the helper `0x2924B0` remains unclassified, so `loadKeys` is a lead, not a proven insertion path.
+
+Scanner commit `51356d6a14dff9ae28b06213cab4690e4ff1d0d6` adds explicit targets `0x46FEE0`, `0x7DE8E4`, `0x2924B0`, `0x45C700`, and `0x45A440`. Detailed evidence: [native generic-attribute skip reader and loadKeys audit](pxg_native_generic_attribute_skip_reader_loadkeys_audit_20261224.md). The next native workflow should be inspected for the stream helper and record parser contracts. The 120-case map values remain unrecovered; the partial DAT/SPR remains unchanged.
