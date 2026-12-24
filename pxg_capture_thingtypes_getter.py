@@ -933,7 +933,7 @@ def main() -> int:
         with tempfile.TemporaryDirectory() as temporary_dir:
             gzip_path = Path(temporary_dir) / "capture.jsonl.gz"
             with open_capture_output(gzip_path) as handle:
-                handle.write(json.dumps({"kind": "gzip_self_test"}) + "\\n")
+                handle.write(json.dumps({"kind": "gzip_self_test"}) + chr(10))
             with gzip.open(gzip_path, "rt", encoding="utf-8") as handle:
                 if json.loads(handle.readline()).get("kind") != "gzip_self_test":
                     raise SystemExit("gzip capture output self-test failed")
