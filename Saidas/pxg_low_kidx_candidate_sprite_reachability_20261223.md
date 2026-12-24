@@ -56,6 +56,27 @@ The 75 direct roots and 29 transitive roots overlap: 25 have both, 50 are direct
 
 The candidate CSV preserves each corrected-export row's native sprite ID, KIDX, parent shard/ordinal/dimensions, raw A/B values, and the root/reachable object/depth relationship. The 9,775 transitive rows are still candidate joins only: the native renderer's low-KIDX expansion semantics have not yet been proven.
 
+### The 12 roots with no candidate sprite rows
+
+These 12 roots are not simply absent from the graph: some reach one or more low-KIDX objects, but none of those reachable objects has a row in the corrected physical SPR-reference export.
+
+| Root KDAT object | Strict Item ThingType IDs | Reachable objects | Max low-KIDX depth |
+|---:|---|---:|---:|
+| 6 | 166 | 1 | 0 |
+| 19 | 402 | 1 | 0 |
+| 33 | 1068–1074 | 1 | 0 |
+| 34 | 1163–1226 | 2 | 1 |
+| 35 | 1228–1230 | 1 | 0 |
+| 43 | 1712–1716 | 1 | 0 |
+| 45 | 1861–1933 | 5 | 1 |
+| 47 | 2020–2022 | 16 | 1 |
+| 55 | 2501–2502 | 2 | 1 |
+| 73 | 3550 | 1 | 0 |
+| 78 | 3974–3975 | 2 | 1 |
+| 90 | 4495–4508 | 1 | 0 |
+
+For example, roots 55 and 78 contain low-KIDX edges, but their reachable objects still have no high SPR-reference rows in the corrected export. Root 47 reaches 16 objects, all without accepted sprite-reference groups in this export. These are useful targets for native inspection; they are not proven invisible or empty.
+
 ## Interpretation limits
 
 This is a candidate investigation index, not a production crosswalk. A transitive row means only that a sprite-reference manifest row belongs to a KDAT object reachable by one or more parser-observed low-KIDX edges. It does not prove the native renderer recursively expands those objects, that A/B has identical semantics in both namespaces, or that this is final DAT frame-group order. Do not use these rows to generate production SPR/DAT until the native low-KIDX consumer is traced and validated against runtime output. The graph is a structural candidate closure, not proof of recursive rendering semantics.
