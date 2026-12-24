@@ -58,6 +58,8 @@ A partial SPR is not a complete output. The final DAT must reference the reindex
 - [Attempt-2 runtime parser → KDAT interval crosswalk (4,687 rows; 2,336 verified)](../Saidas/pxg_parser_capture_attempt2_kdat_thingtype_crosswalk_20261223.csv)
 - [Attempt-2 parser ranges versus KIDX-derived KDAT offset envelopes](../Saidas/pxg_parser_capture_attempt2_record_envelope_audit_20261223.md)
 - [Attempt-2 ThingType frame-group low/high KIDX namespace audit](../Saidas/pxg_parser_group_kidx_namespace_audit_20261223.md)
+- [Recursive low-KIDX object-reference graph audit](../Saidas/pxg_low_kidx_object_graph_audit_20261223.md)
+- [Recursive low-KIDX object graph audit tool](../pxg_audit_low_kidx_object_graph.py)
 - [ThingType frame-group KIDX namespace audit tool](../pxg_audit_parser_group_kidx_namespaces.py)
 - [Low-KIDX ThingType object reference graph analyzer](../pxg_analyze_parser_group_kidx_graph.py)
 - [Reproducible parser/KDAT offset-envelope audit script](../pxg_audit_parser_kdat_offset_envelopes.py)
