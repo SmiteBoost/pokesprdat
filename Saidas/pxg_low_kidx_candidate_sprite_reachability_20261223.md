@@ -16,7 +16,7 @@ The tool consumes:
 - `Saidas/pxg_kdat_sprite_reference_manifest_20261222.csv`
 - `Saidas/pxg_parser_capture_attempt2_kdat_object_item_ranges_20261223.csv`
 
-It computes a cycle-safe breadth-first reachability closure from each strict-crosswalk root object, then joins every reachable KDAT object index to its direct sprite-reference manifest rows. It preserves the root ThingType IDs, reachable object, minimum low-KIDX depth, and original sprite manifest fields.
+It unions the direct parser edges with the recursively scanned object edges, then computes a cycle-safe breadth-first closure from each of the 91 strict-crosswalk root objects. It joins every reachable KDAT object index to its direct sprite-reference manifest rows. This prevents the traversal from stopping after one hop when a target object is not itself one of the 91 strict source objects. It preserves the root ThingType IDs, reachable object, minimum low-KIDX depth, and original sprite manifest fields.
 
 Run:
 ```powershell
@@ -31,6 +31,6 @@ Outputs are written to `Saidas/pxg_low_kidx_candidate_sprite_reachability_202612
 
 ## Interpretation limits
 
-This is a candidate investigation index, not a production crosswalk. A transitive row means only that a sprite-reference manifest row belongs to a KDAT object reachable by one or more parser-observed low-KIDX edges. It does not prove the native renderer recursively expands those objects, that A/B has identical semantics in both namespaces, or that this is final DAT frame-group order. Do not use these rows to generate production SPR/DAT until the native low-KIDX consumer is traced and validated against runtime output.
+This is a candidate investigation index, not a production crosswalk. A transitive row means only that a sprite-reference manifest row belongs to a KDAT object reachable by one or more parser-observed low-KIDX edges. It does not prove the native renderer recursively expands those objects, that A/B has identical semantics in both namespaces, or that this is final DAT frame-group order. Do not use these rows to generate production SPR/DAT until the native low-KIDX consumer is traced and validated against runtime output. The graph is a structural candidate closure, not proof of recursive rendering semantics.
 
 The current graph script and this reachability audit are intended to narrow the next reverse-engineering target: inspect high-reference-bearing objects reached through low-KIDX edges, then trace the native lookup/expansion path and compare the resulting sprite IDs/order to native render captures.
