@@ -179,6 +179,7 @@ if (mod === null) {
 
             send({
                 kind: 'thingtype_parser_enter',
+                hook_timestamp_ms: Date.now(),
                 sequence: eventCount,
                 thread_id: Process.getCurrentThreadId(),
                 pc: ptrText(c.rip),
@@ -239,6 +240,7 @@ if (mod === null) {
             }
             send({
                 kind: 'thingtype_parser_leave',
+                hook_timestamp_ms: Date.now(),
                 sequence: this.captureSequence,
                 thread_id: Process.getCurrentThreadId(),
                 thingtype_pointer: ptrText(this.thingTypePointer),
@@ -293,6 +295,7 @@ if (mod === null) {
                 const previous = lastParserByThread[threadId] || null;
                 send({
                     kind: 'thingtype_vector_insert',
+                    hook_timestamp_ms: Date.now(),
                     sequence: vectorEventCount,
                     thread_id: threadId,
                     parser_sequence: previous === null ? null : previous.sequence,
@@ -429,7 +432,7 @@ def main() -> int:
             payload = message.get("payload", {})
             kind = payload.get("kind", "event")
             if capture_started is not None:
-                payload["capture_elapsed_seconds"] = round(
+                payload["host_receive_elapsed_seconds"] = round(
                     time.monotonic() - capture_started, 6
                 )
             counts[kind] = counts.get(kind, 0) + 1
