@@ -319,7 +319,7 @@ jobs:
           if [ -f Saidas/pxg_thingtype_frame_reference_analysis_20261224/parser_thingtype_candidates.csv ]; then
             NATIVE_CSV="Saidas/pxg_thingtype_frame_reference_analysis_20261224/parser_thingtype_candidates.csv"
             RUN_ANIMATION_CROSSWALKS="true"
-          elif [ -f Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224/parser_thingtype_candidates.csv ]; then
+          elif [ -f Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224/parser_thingtype_candidates.csv ] && [ -f Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224/frame_snapshot_summary.json ] && python -c "import json,sys; sys.exit(0 if json.load(open('Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224/frame_snapshot_summary.json'))['status']=='PASS' else 1)"; then
             NATIVE_CSV="Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224/parser_thingtype_candidates.csv"
           fi
           if [ -n "$NATIVE_CSV" ]; then
@@ -357,7 +357,7 @@ jobs:
             Saidas/pxg_kdat_native_zero_payload_cases_20261223.csv
           if-no-files-found: error
       - name: Upload native ThingType-to-KDAT group crosswalk
-        if: ${{ hashFiles('Saidas/pxg_thingtype_frame_reference_analysis_20261224/parser_thingtype_candidates.csv', 'Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224/parser_thingtype_candidates.csv') != '' }}
+        if: ${{ hashFiles('Saidas/pxg_native_thingtype_kdat_group_crosswalk_20261224.csv') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: pxg-native-thingtype-kdat-group-crosswalk
