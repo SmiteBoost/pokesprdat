@@ -9,6 +9,7 @@ on:
       - "pxg_capture_thingtypes_getter.py"
       - "pxg_scan_native_attribute_skip_map_xrefs.py"
       - "pxg_scan_gthings_tree_accesses.py"
+      - "pxg_disassemble_gthings_tree_helpers.py"
       - "pxgme.exe"
       - "win32/pxgme32.exe"
       - ".github/workflows/pxg-native-pe-xrefs.yml"
@@ -40,6 +41,7 @@ jobs:
           python -m py_compile pxg_capture_thingtypes_getter.py
           python -m py_compile pxg_scan_native_attribute_skip_map_xrefs.py
           python -m py_compile pxg_scan_gthings_tree_accesses.py
+          python -m py_compile pxg_disassemble_gthings_tree_helpers.py
       - name: Run parser vtable RTTI self-test
         run: python pxg_audit_native_parser_vtable_rtti.py --self-test
       - name: Run getThingTypes bound-object audit self-test
@@ -50,6 +52,8 @@ jobs:
         run: python pxg_scan_native_attribute_skip_map_xrefs.py --self-test
       - name: Run g_things tree access scanner self-test
         run: python pxg_scan_gthings_tree_accesses.py --self-test
+      - name: Run g_things tree helper disassembler self-test
+        run: python pxg_disassemble_gthings_tree_helpers.py --self-test
       - name: Scan both client executables and audit parser RTTI
         run: |
           python pxg_scan_native_pe_loader_xrefs.py
@@ -57,6 +61,7 @@ jobs:
           python pxg_audit_getthingtypes_binding_target.py
           python pxg_scan_native_attribute_skip_map_xrefs.py
           python pxg_scan_gthings_tree_accesses.py
+          python pxg_disassemble_gthings_tree_helpers.py
       - name: Upload native loader xref reports
         uses: actions/upload-artifact@v4
         with:
@@ -104,4 +109,5 @@ jobs:
             Saidas/pxg_getthingtypes_binding_target_20261223/**
             Saidas/pxg_native_attribute_skip_map_xrefs_20261224/**
             Saidas/pxg_gthings_tree_accesses_20261224/**
+            Saidas/pxg_gthings_tree_helpers_20261224/**
           if-no-files-found: error
