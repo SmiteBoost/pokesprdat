@@ -20,6 +20,9 @@ The commit updates `.lam` asset hashes/timestamps and `assets/appbuild.krev`, re
 
 ## Parser capture result
 
+Correction: the parser stores category with a byte-width write (`R8B` at `ThingType+0x1C`). The original probe read four bytes at that offset, so upper padding bytes caused false mismatches. Re-reading byte offset `0x1C` from the captured object memory yields 5,963/5,963 category matches; the ID U32 also matches 5,963/5,963.
+
+
 Input: `Saidas/pxg_thingtype_parser_kdat_join_attempt1.jsonl`
 Analyzer output: `Saidas/pxg_thingtype_parser_kdat_join_attempt1_analysis/`
 
@@ -35,7 +38,7 @@ Analyzer output: `Saidas/pxg_thingtype_parser_kdat_join_attempt1_analysis/`
 - Unique KDAT byte-window matches: 0.
 - Unique physical KDAT segment joins: 0.
 
-The native parser ABI is strongly supported by the captured RCX/EDX/R8B arguments and post-return object fields. The seven post-parse mismatches must remain flagged and must not be used as verified object-field samples. The parser arguments themselves still identify the destination ThingType pointer, category enum and category-local ID for those events.
+The native parser ABI is strongly supported by the captured RCX/EDX/R8B arguments and post-return object fields. The earlier seven apparent post-parse mismatches were false positives: the probe read a U8 category field as U32. All 5,963 category bytes and IDs match the parser ABI when read at their correct widths. The parser arguments themselves still identify the destination ThingType pointer, category enum and category-local ID for those events.
 
 ## Important cursor observation
 
