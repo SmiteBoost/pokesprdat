@@ -417,7 +417,10 @@ def main() -> int:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     session = None
     script = None
-    counts = {"thingtype_parser_enter": 0, "thingtype_vector_insert": 0, "fatal": 0, "ready": 0}
+    capture_started = None
+    stop_reason = "setup_failed"
+    counts = {"thingtype_parser_enter": 0, "thingtype_parser_leave": 0,
+              "thingtype_vector_insert": 0, "fatal": 0, "ready": 0}
 
     def on_message(message, data):
         if message.get("type") == "send":
@@ -455,18 +458,38 @@ def main() -> int:
             print("Attached to PID {}; capture active.".format(pid))
         print("Output: {}".format(args.output.resolve()))
         print("Capture window: {} seconds.".format(args.duration))
-        deadline = time.monotonic() + args.duration
+        capture_started = time.monotonic()
+        deadline = capture_started + args.duration
         while time.monotonic() < deadline:
             time.sleep(0.25)
+        stop_reason = "duration_elapsed"
     except KeyboardInterrupt:
+        stop_reason = "keyboard_interrupt"
         print("Capture stopped by user.")
     except frida.ProcessNotFoundError:
+        stop_reason = "process_not_found"
         print("Process exited before capture could attach.", file=sys.stderr)
         return 3
     finally:
         cleanup_frida(script, session)
+        finished = time.monotonic()
+        capture_end = {
+            "kind": "capture_end",
+            "stop_reason": stop_reason,
+            "requested_duration_seconds": args.duration,
+            "capture_elapsed_seconds": (
+                round(finished - capture_started, 3)
+                if capture_started is not None else None
+            ),
+            "counts": dict(counts),
+            "cleanup_requested": session is not None,
+            "cleanup_completion_confirmed": False
+        }
+        with args.output.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(capture_end, ensure_ascii=False) + "\n")
 
     print("Summary: {}".format(json.dumps(counts, sort_keys=True)))
+    print("Stop reason: {}".format(stop_reason))
     print("Log: {}".format(args.output.resolve()))
     return 0
 
