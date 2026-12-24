@@ -1,3 +1,9 @@
+## Frida capture shutdown hardening (2026-12-24)
+
+The user encountered `KeyboardInterrupt` while Frida's synchronous `session.detach()` was waiting during the script's `finally` cleanup. This is a shutdown/cleanup interruption, not evidence that parser capture itself failed. The probe writes each event by opening/appending/closing the JSONL file in its message callback, so already received events should remain on disk even if detach hangs; inspect the file's final line and event counts before deciding whether to rerun.
+
+Commits `9734e49e4eb2b7a22031068df3892af2307e0edf` and `049a524827f38edb0247ed91aac00c18e3a9c94c` move script unload and session detach into a daemon cleanup thread with a 5-second join timeout. This prevents a blocked Frida cleanup from indefinitely withholding the capture summary. The timeout warning does not prove Frida detached successfully; if it appears, verify the PXG process state before another attach. The new capture has not yet been validated; request the JSONL event counts and inspect it before repeating the run.
+
 ## Runtime vector insertion capture validated (2026-12-23)
 
 The user supplied and committed `Saidas/pxg_thingtype_vector_insert_validation.jsonl` (6,022,365 bytes; capture blob `1dba4eada9c3683f7d30f1f7a9cf97ec0cfe6c4b`). It contains one `ready` record, 1,000 parser-enter events, 1,000 parser-leave events and 1,000 post-store vector-insertion events. All events are on thread 36008 and correlate by sequence. The bounded run covers Item category 0 only, IDs 100–1099 (continuous); it did not reach Creature/Effect/Missile.

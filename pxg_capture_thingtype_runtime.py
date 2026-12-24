@@ -10,8 +10,10 @@ import argparse
 import json
 import os
 import sys
+import threading
 import time
 from pathlib import Path
+from typing import Any
 
 try:
     import frida
@@ -325,6 +327,41 @@ if (mod === null) {
     )
 
 
+
+def cleanup_frida(script: Any, session: Any, timeout: float = 5.0) -> None:
+    """Run Frida cleanup off-thread so a stuck detach cannot hide the saved log."""
+    if script is None and session is None:
+        return
+
+    def worker() -> None:
+        if script is not None:
+            try:
+                script.unload()
+            except BaseException:
+                pass
+        if session is not None:
+            try:
+                session.detach()
+            except BaseException:
+                pass
+
+    cleanup_thread = threading.Thread(
+        target=worker, name="frida-cleanup", daemon=True
+    )
+    cleanup_thread.start()
+    try:
+        cleanup_thread.join(timeout)
+    except KeyboardInterrupt:
+        print("Cleanup wait interrupted; capture log has already been written.")
+        return
+    if cleanup_thread.is_alive():
+        print(
+            "Warning: Frida cleanup is still blocked after {:.1f}s; "
+            "the capture log remains saved.".format(timeout),
+            file=sys.stderr,
+        )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exe", type=Path, default=DEFAULT_EXE)
@@ -427,16 +464,7 @@ def main() -> int:
         print("Process exited before capture could attach.", file=sys.stderr)
         return 3
     finally:
-        if script is not None:
-            try:
-                script.unload()
-            except Exception:
-                pass
-        if session is not None:
-            try:
-                session.detach()
-            except Exception:
-                pass
+        cleanup_frida(script, session)
 
     print("Summary: {}".format(json.dumps(counts, sort_keys=True)))
     print("Log: {}".format(args.output.resolve()))
