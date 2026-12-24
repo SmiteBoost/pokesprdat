@@ -9,13 +9,13 @@ Using each parser-consumed range `[cursor_before+8, cursor_after+8)` against the
 - 193 intervals partially overlap a known segment.
 - 2,158 intervals do not overlap a currently indexed segment.
 - Fully contained intervals span 91 KDAT object indices.
-- 2,317 of the fully contained intervals also have matching post-parse category/ID fields; 19 are excluded because they are among the 27 parser-field mismatches.
+- All 2,336 fully contained intervals have matching post-parse category/ID fields after reading `ThingType+0x1C` as U8; all 2,336 are verified.
 
 Examples: KDAT object 3 → native Item IDs 110–131; object 4 → 138–151; object 25 → 620–706; object 79 → 4077–4193. These are direct stream-offset/segment joins, not the previous ClientId numeric-range hypothesis. Coverage remains partial (Item IDs 100–4,786 only); do not extrapolate to all native IDs/categories or build the final DAT manifest from this subset.
 
 Important analyzer correction: `pxg_analyze_thingtype_parser_capture.py` now defaults to the decrypted KDAT, infers the shared buffer base from globally unique windows, validates each full window at the inferred cursor-derived offset, and maps the entire parser-consumed interval into physical segments. Commits: `a260fdcba32c6f54277267bf882eff38e7e7e8db`, `1868e75dcd5c682c983a9dbc0d938073d69e1256`. Workflow validation is pending.
 
-Full evidence and reproduction: `Saidas/pxg_parser_capture_attempt2_decrypted_kdat_alignment_20261223.md`. Machine-readable evidence: `Saidas/pxg_parser_capture_attempt2_kdat_thingtype_crosswalk_20261223.csv` (4,687 rows, 2,317 verified) and `Saidas/pxg_parser_capture_attempt2_kdat_object_item_ranges_20261223.csv` (91 object summaries). Re-run the already committed capture (no new Frida capture needed):
+Full evidence and reproduction: `Saidas/pxg_parser_capture_attempt2_decrypted_kdat_alignment_20261223.md`. Machine-readable evidence: `Saidas/pxg_parser_capture_attempt2_kdat_thingtype_crosswalk_20261223.csv` (4,687 rows, 2,336 verified) and `Saidas/pxg_parser_capture_attempt2_kdat_object_item_ranges_20261223.csv` (91 object summaries). Re-run the already committed capture (no new Frida capture needed):
 `py pxg_analyze_thingtype_parser_capture.py --input Saidas/pxg_thingtype_parser_kdat_join_attempt2.jsonl --kdat Saidas/pxg_kdat_decrypted/things.kdat --segments Saidas/pxg_kdat_object_segments.csv --output-dir Saidas/pxg_thingtype_parser_kdat_join_attempt2_analysis_decrypted`.
 
 ---
@@ -24,7 +24,7 @@ Full evidence and reproduction: `Saidas/pxg_parser_capture_attempt2_decrypted_kd
 
 Commit `8c603e54922bd7e74f4ffab4bc73b4e3ede22d8d` adds a runtime capture from the updated PXG client. Logs identify x86_64 build timestamp Fri Dec 18 07:30:03 2026; Frida reports module image size 21,606,400 bytes. Parser hook RVA `0x28ECD0` still fires; caller return address is RVA `0x28ACE1` relative to this runtime module base. The old static PE artifact was a different image size (20,762,624 bytes), so only the observed parser hook address is confirmed for this build; revalidate other RVAs and caller disassembly.
 
-Capture results: 5,963 enter + 5,963 leave events, 5,963 unique Item ThingTypes (IDs 100–6062), 5,956 post-parse field matches and 7 mismatches. The cursor advances from 300 to 256,025 while buffer length is 5,702,091; only ~4.5% of the buffer is covered. `mode_flag=1`, `data_ptr` is non-null and `alternate_reader_ptr=0`. Because the previous probe only captured bytes in mode 0, the analyzer correctly reported no fast-buffer window and no KDAT match. This does not prove the data pointer is authoritative in nonzero mode.
+Capture results: 5,963 enter + 5,963 leave events, 5,963 unique Item ThingTypes (IDs 100–6062). Correction: all 5,963 category bytes and IDs match when the category at `ThingType+0x1C` is read as U8. The former 7 mismatches were false positives from reading a byte field as U32. The cursor advances from 300 to 256,025 while buffer length is 5,702,091; only ~4.5% of the buffer is covered. `mode_flag=1`, `data_ptr` is non-null and `alternate_reader_ptr=0`. Because the previous probe only captured bytes in mode 0, the analyzer correctly reported no fast-buffer window and no KDAT match. This does not prove the data pointer is authoritative in nonzero mode.
 
 Follow-up commits `91140607d21ed2f5497fac6c3e27aa9e8f8f8656` and `effea00e8073dbecf675861f7613834961046876` add a separately labelled diagnostic window from `data_ptr + cursor` for nonzero mode and an analyzer/self-test path that attempts unique KDAT matching without treating the pointer itself as proof. Run a fresh capture using a new filename, then require unique byte match + exactly one physical segment + consistent cursor progression before claiming any source mapping.
 
