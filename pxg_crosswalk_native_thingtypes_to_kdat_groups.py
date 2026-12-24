@@ -235,6 +235,9 @@ def crosswalk_rows(
             "match_type": match_type,
             "matched_object_indices_json": json.dumps(object_indices),
             "matched_group_indices_json": json.dumps(group_indices),
+            "matched_group_relative_offsets_json": json.dumps([
+                group.get("_group_relative_offset") for group in selected_groups
+            ]),
             "matched_kdat_record_indices_json": json.dumps(record_indices),
             "matched_group_count": len(selected_groups),
             "candidate_old_client_ids_json": json.dumps(candidate_old_ids),
@@ -323,6 +326,8 @@ def self_test() -> None:
         raise AssertionError("metadata-disambiguated single-group match self-test failed")
     if rows[0]["matched_object_indices_json"] != "[7]":
         raise AssertionError("matched object index disambiguation self-test failed")
+    if rows[0]["matched_group_relative_offsets_json"] != "[64]":
+        raise AssertionError("matched physical group offset self-test failed")
     if rows[0]["candidate_id_matches_native_thingtype"] is not True:
         raise AssertionError("candidate old/new ID comparison self-test failed")
     if summary["match_type_counts"].get("EXACT_SINGLE_GROUP_MATCH") != 1:
@@ -430,7 +435,8 @@ def main() -> None:
         "native_ref_count", "native_low_kidx_candidate_count",
         "native_high_kidx_candidate_count", "native_reference_sha256",
         "match_type", "matched_object_indices_json", "matched_group_indices_json",
-        "matched_kdat_record_indices_json", "matched_group_count",
+        "matched_group_relative_offsets_json", "matched_kdat_record_indices_json",
+        "matched_group_count",
         "candidate_old_client_ids_json", "candidate_new_server_ids_json",
         "candidate_native_item_ids_json", "candidate_mapping_statuses_json",
         "candidate_id_matches_native_thingtype",

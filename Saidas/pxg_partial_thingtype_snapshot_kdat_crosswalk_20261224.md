@@ -51,9 +51,11 @@ This mapping was identical for all 725 exact KIDX/A/B sequence matches. Before t
 
 After applying the corrected field mapping:
 - 725 exact KIDX/A/B + metadata matches.
-- 499 ThingTypes resolve to one distinct physical KDAT group.
-- 226 ThingTypes have multiple distinct physical KDAT group matches and remain ambiguous.
-- No exact match should be promoted from the 226 ambiguous rows without additional evidence.
+- 491 ThingTypes have exactly one distinct physical group occurrence (identified by object index + reference offset).
+- 234 ThingTypes have multiple physical group occurrences and remain ambiguous at the group-occurrence level.
+- At the containing KDAT-object level, 499 ThingTypes have one distinct object candidate and 226 have multiple object candidates.
+- These distinctions matter because a single KDAT object can contain multiple physical groups with the same KDAT record index; the reference offset must be retained to distinguish them.
+- No ambiguous physical-group occurrence should be promoted without additional evidence.
 
 This is direct evidence for the native frame-reference to KDAT group relationship for the 499 unique-group rows. It is not yet a complete category/ID map or final DAT schema.
 
@@ -63,7 +65,7 @@ The older KDAT candidate-ID crosswalk disagreed with the native ThingType IDs fo
 
 ## Tool correction
 
-Updated `pxg_crosswalk_native_thingtypes_to_kdat_groups.py` to compare the native fields against the empirically observed cyclic KDAT manifest order above. Updated both the synthetic self-test fixture and its real-manifest fixture so the test validates the corrected correspondence.
+Updated `pxg_crosswalk_native_thingtypes_to_kdat_groups.py` to compare the native fields against the empirically observed cyclic KDAT manifest order above. Updated both the synthetic self-test fixture and its real-manifest fixture so the test validates the corrected correspondence. The crosswalk output now also preserves each matched physical group's reference offset in `matched_group_relative_offsets_json`, instead of relying only on the KDAT record index.
 
 The corrected script still:
 - Requires complete, non-truncated native reference vectors.
