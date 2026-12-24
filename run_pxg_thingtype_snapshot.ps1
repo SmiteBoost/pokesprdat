@@ -1,4 +1,4 @@
- [CmdletBinding()]
+[CmdletBinding()]
 param(
     [string]$ProcessName = "pxgme.exe",
     [int]$DurationSeconds = 300,
@@ -16,11 +16,11 @@ if ($DurationSeconds -lt 1) {
 }
 
 $processBaseName = [System.IO.Path]::GetFileNameWithoutExtension($ProcessName)
-$matches = @(Get-Process -Name $processBaseName -ErrorAction SilentlyContinue)
-if ($matches.Count -eq 0) {
+$pxgProcesses = @(Get-Process -Name $processBaseName -ErrorAction SilentlyContinue)
+if ($pxgProcesses.Count -eq 0) {
     throw "PXG is not running. Open pxgme.exe, reach the screen with preview lists, then run this script."
 }
-if ($matches.Count -gt 1) {
+if ($pxgProcesses.Count -gt 1) {
     throw "Multiple PXG processes are running. Close extra instances and retry."
 }
 if (Test-Path -LiteralPath $OutputPath) {
@@ -31,7 +31,7 @@ if (Test-Path -LiteralPath $AnalysisDir) {
 }
 
 Write-Host "Repository: $repoRoot"
-Write-Host "PXG process: $($matches[0].Id) ($ProcessName)"
+Write-Host "PXG process: $($pxgProcesses[0].Id) ($ProcessName)"
 Write-Host "Capture output: $OutputPath"
 Write-Host "Analysis directory: $AnalysisDir"
 Write-Host ""
