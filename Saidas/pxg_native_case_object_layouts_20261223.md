@@ -131,3 +131,5 @@ RTTI vtable-method corroboration from the native parser vtable report:
 - `Animation` vtable `0x121D980`: destructor `0xBAF9B0` deletes a `0x10`-byte holder; copy constructor `0xCA7AB0` allocates a `0x10`-byte holder and copies the eight-byte payload at `+8`.
 
 This confirms the two holder sizes and that neither payload has an in-node link field. The parser's `0x28B8B0` helper receives the previous holder pointer after the new holder is installed; this is consistent with a type-erased replacement/assignment path, though the helper body is still pending direct disassembly.
+
+A conservative post-filter of the full-file candidates (record inside segment, bool byte 0/1, all vector U32 values below 100,000, count <=64 and trailing U16 <=4096) leaves 75 rows. All 75 have count zero and flag zero; 65 are repeated within object index 525 at regular offsets. There are zero non-empty vectors under this filter. This strongly suggests the remaining rows are coincidental zero/padding patterns, not reliable case-117 records. No KDAT object assignment is made from this scan.
