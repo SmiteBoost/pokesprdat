@@ -61,6 +61,8 @@ def find_segment_range_matches(
     for segment in segments:
         item = dict(segment)
         item["offset"] = start
+        item["start"] = segment["absolute_start"]
+        item["end"] = segment["absolute_end"]
         if segment["absolute_start"] <= start and end <= segment["absolute_end"]:
             contained.append(item)
         if segment["absolute_start"] < end and segment["absolute_end"] > start:
