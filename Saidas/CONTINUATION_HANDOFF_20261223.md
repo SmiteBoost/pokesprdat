@@ -1,6 +1,13 @@
-## Runtime vector insertion analyzer
+## Runtime vector insertion capture — first validation passed (2026-12-23)
 
-New analyzer: `pxg_analyze_thingtype_vector_insert_capture.py`. It checks parser leave correlation, expected parser return RVA, category/ID constraints, vector begin/end/capacity ordering, slot formula `begin + ID*8`, live vector bounds and stored pointer identity. It writes summary.json, vector_insertions.csv and analysis.md; run its self-test with `py pxg_analyze_thingtype_vector_insert_capture.py --self-test`. Python workflow run triggered by commit `fa9478f2b2d07970d673606e82239f5e664f63ff` is pending. After the user's runtime capture, run the analyzer with `--input Saidas/pxg_thingtype_vector_insert_capture_20261223.jsonl`.
+The user committed `Saidas/pxg_thingtype_vector_insert_validation.jsonl` (6.0 MB). It contains 1,000 parser-enter, 1,000 parser-leave and 1,000 vector-insert events, all on one thread, for Item IDs 100–1099. All 1,000 insertions pass parser correlation, category/ID validation, vector layout, `slot == begin + ID*8`, live-vector bounds and stored-pointer identity; zero read errors. This is a bounded Item-only validation, not a complete four-category load.
+
+The validator originally had an ASLR bug: it tested the absolute return address as though it ended in the bare RVA. Commit `158fb87e17d8703d3e27c3e4778243331a43ad14` fixes the check using `ready.base + 0x28ACE1`, updates default paths to this capture, and extends the self-test. Run:
+```powershell
+py pxg_analyze_thingtype_vector_insert_capture.py
+```
+Next: capture with larger limits through complete startup and confirm categories 0–3; then correlate parser cursor windows with the decrypted KDAT physical segments. KDAT ownership and low/high KIDX dispatch remain unresolved.
+
 
 ## P0 static finding — native ThingType parser confirms KIDX/A/B wire tuple (2026-12-23)
 
