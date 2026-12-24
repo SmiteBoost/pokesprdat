@@ -29,19 +29,16 @@ call   0x14028ecd0
 
 This path supplies category from a byte register, ID from EDI, destination ThingType pointer in RCX, and the InputMessage wrapper in R9. The code immediately proceeds to call the U16 reader at RVA `0x470070`. This is consistent with a generic parser caller whose category and ID are selected dynamically.
 
-## Caller 2 — indexed category-vector insertion path
+## Caller 2 — complete four-category indexed vector insertion loop
 
 - Caller function: `0x28A7B0..0x28B444`
 - Parser callsite: `0x28ACDC`
 - Parser return address: `0x28ACE1`
+- Full function: 650 decoded instructions in the successful follow-up artifact from native PE workflow [#51476847424](https://github.com/SmiteBoost/pokesprdat/actions/runs/51476847424).
 
-The local setup includes:
+The parser call setup is:
 
 ```asm
-xor    r14d, r14d
-mov    r12d, 0x64
-mov    edi, 0x64
-...
 mov    r9, r15
 mov    r8d, r14d
 mov    edx, edi
@@ -50,20 +47,55 @@ mov    dword ptr [rsp + 0x20], eax
 call   0x14028ecd0
 ```
 
-At this call, the observed values are category `0` (Item) and ID `100`, with the new ThingType pointer in RSI/RCX. The post-call instructions then load a vector data pointer from `[rbp]`, calculate an 8-byte slot using the saved index in R12, and store RSI into that slot:
+The complete function reveals the loop state:
+
+- R14D is the category enum and iterates from 0 through 3.
+- EDI is the category-local ThingType ID passed in EDX.
+- R12D is the vector slot index used after the parser returns.
+- RBP points to the current 24-byte vector header; it advances by 0x18 to the next category.
+- The vector's element count is computed as `(end - begin) / 8`, and each shared pointer occupies 8 bytes.
+
+The loop initialization and category transition are explicit:
 
 ```asm
-mov    rax, qword ptr [rbp]
-mov    rcx, rsi
-lea    r12, [rax + r12*8]
-call   0x1404b73a0
-mov    rcx, qword ptr [r12]
-mov    qword ptr [r12], rsi
+xor    r14d, r14d       ; category 0 = Item
+mov    r12d, 0x64       ; first Item index = 100
+mov    edi, 0x64        ; first Item ID = 100
+...
+add    r14d, 1          ; next category
+add    rbp, 0x18        ; next 24-byte vector header
+mov    edi, 1           ; other categories begin at ID 1
+mov    r12d, 1          ; and vector index 1
+cmp    r14d, 4
+jne    0x14028ad12
 ```
 
-This is strong evidence that this caller constructs a ThingType with category-local index 100 and installs its shared pointer into the corresponding 8-byte category-vector slot. It is a concrete example of the parser's output being assigned to a native vector index, rather than an inference from KDAT object index or OldClientId arithmetic.
+After each parser call, the loader calculates and writes the exact category-vector slot:
 
-The snippet alone does not establish the full loop bounds, every category's loader path, or the semantics of the helper calls around vector replacement. Those require the complete caller function from the exact target executable or a runtime capture at the insertion site.
+```asm
+mov    rax, qword ptr [rbp] ; vector begin
+lea    r12, [rax + r12*8]   ; begin + index * sizeof(shared_ptr)
+...
+mov    qword ptr [r12], rsi ; store parsed ThingType pointer
+...
+lea    r12d, [rdi + 1]      ; next category-local index
+mov    rdi, r12
+```
+
+The four category starts are therefore:
+
+| Category enum | Native category | First parsed ID/index |
+|---:|---|---:|
+| 0 | Item | 100 |
+| 1 | Creature | 1 |
+| 2 | Effect | 1 |
+| 3 | Missile | 1 |
+
+This is now stronger than the earlier one-call example: the complete static function shows the category loop, vector traversal, category-local ID progression and pointer insertion for all four categories. Together with the parser body (which stores R8B at `ThingType+0x1C` and EDX at `ThingType+0x20`), it establishes the category-local ID/index contract for this loader path.
+
+The other direct caller at `0x288239` remains a dynamic category/ID path. Its complete disassembly is also retained in the JSON artifact.
+
+The helper calls around shared-pointer release/replacement are not fully semantically named, but they do not change the observed slot calculation or pointer store.
 
 ## Relationship to the attempt-2 KDAT capture
 
@@ -96,6 +128,6 @@ Next static/runtime work:
 ## Limits
 
 - The artifact's static binary is 20,762,624 bytes; the updated runtime executable is 21,606,400 bytes.
-- Matching return-address RVA `0x28ACE1` is a correlation, not build identity.
+- Matching return-address RVA `0x28ACE1` is a correlation, not build identity. The four-category loop is proven for the checked-in static PE, not yet revalidated against the larger updated runtime executable.
 - This report does not decode all KDAT attribute payloads, frame-group semantics, animation conversion, sprite crops or A/B placement.
 - No complete DAT manifest or final matching SPR/DAT pair is produced by this work.
