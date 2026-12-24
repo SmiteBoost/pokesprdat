@@ -2796,3 +2796,24 @@ The user confirmed that when the login screen appears, the client has finished l
 The next experiment should keep the same spawn-from-start instrumentation but extend the observation window to 300 seconds, leaving the PXG client open at the login screen for the remainder of the capture. Use a new JSONL filename and keep both event ceilings high (50,000) so neither is the limiting factor. The key comparison is whether any ThingType parser/vector events occur after the login screen is visible, and whether new category enum values (1 Creature, 2 Effect, 3 Missile) appear. If the event stream becomes idle after login, that is evidence about this startup path only; it does not establish that other categories are never loaded by later game actions or other resource paths.
 
 The previous 90-second capture and its cleanup warning remain valid evidence. The cleanup warning is emitted after the capture deadline when the script attempts unload/detach; it is not a signal that the client loading was cancelled. PXG continuing to the login screen is consistent with the capture ending independently of the game process.
+
+## Five-minute ThingType capture through the login-idle window (2026-12-24)
+
+New user capture: `Saidas/pxg_thingtype_login_idle_300s_20261224.jsonl` (15,625,016 UTF-8 characters; 7,480 JSONL records; blob SHA `45e059c6b5f10d318636f5b10341d75ee94ea6b2`).
+
+Validation:
+- 1 ready, 2,493 parser-enter, 2,492 parser-leave, 2,492 vector-insert, 1 cleanup_start and 1 capture_end; zero malformed JSON lines.
+- All parser-enter sequence values are continuous from 1 to 2,493, all on thread 31428.
+- Every captured parser event is category enum 0 (Item). IDs are continuous from 100 through 2,592, with no gaps or duplicates.
+- All 2,492 completed parser calls have matching parser-leave and vector-insert evidence. All insertion checks passed: zero slot formula mismatches, zero stored-pointer mismatches and zero read errors.
+- The final parser-enter (sequence 2,493, Item ID 2,592) has no matching leave/insert because the capture deadline arrived while that call was in progress. This is a boundary-truncated final event, not evidence of a parser failure.
+- Hook timestamps span 290.181 seconds, from 2026-12-24 13:17:08.514Z to 13:21:58.695Z. Inter-event gaps: median 0.106 s, p95 0.193 s, maximum 0.328 s. Events appear in every 30-second bin across the five-minute window (counts: 273, 320, 293, 317, 228, 196, 283, 206, 208, 169). Thus the hooked parser remained active throughout almost the entire capture, not only at startup.
+- The run ended as requested: `stop_reason=duration_elapsed`, measured capture 300.231 s. Cleanup remained unconfirmed after 5.014 s (`cleanup_completion_confirmed=false`); this does not invalidate the already-written JSONL or indicate that PXG closed.
+
+Interpretation:
+- The parser continued processing Item ThingTypes throughout the five-minute capture. If the login screen appeared before the end of this interval, this demonstrates parser activity after the login transition; the exact UI transition timestamp was not recorded in the JSONL, so the duration of post-login activity must be correlated with the user's observation.
+- The capture still contains only category 0 (Item); no Creature, Effect or Missile parser calls were observed at this hook during this run.
+- IDs 100..2,592 are only the observed prefix of the Item category. They do not represent the full Item inventory and must not be treated as a complete export.
+- The capture's first parser event begins about 10 seconds after host capture start, while host callback receipt continues to about 300 seconds. Hook timestamps, rather than host receive timestamps, were used for parser event timing.
+
+Next: correlate the approximate moment the login screen appeared during this five-minute run. If it appeared early (for example within the first 30-90 seconds), the remaining continuous parser events establish that this parser path continued after login. Then investigate why this single Item parser callsite is processing a long stream while categories 1-3 remain absent; do not yet infer that the other category vectors are not loaded by the client.
