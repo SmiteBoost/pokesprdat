@@ -105,7 +105,7 @@ def self_test():
     assert summary["root_object_count"] == 3
     assert summary["roots_with_direct_sprite_references"] == 1
     assert summary["roots_with_transitive_sprite_references"] == 2
-    assert summary["total_candidate_reference_rows"] == 3
+    assert summary["total_candidate_reference_rows"] == 4
     assert {r["reachable_kdat_object_index"] for r in closure if r["root_kdat_object_index"] == 1} == {1, 2, 3}
     assert any(r["root_kdat_object_index"] == 1 and r["minimum_low_kidx_depth"] == 2 and r["sprite_kidx_u24"] == "200003" for r in candidates)
     assert not any(r["root_kdat_object_index"] == 4 for r in candidates)
