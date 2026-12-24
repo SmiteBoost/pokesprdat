@@ -89,8 +89,12 @@ jobs:
           Path('/tmp/pxg_getthingtypes_agent.js').write_text(
               probe.build_agent(10, capture_frame_references=True, capture_kidx_resolver=True), encoding='utf-8'
           )
+          Path('/tmp/pxg_getthingtypes_resolver_only_agent.js').write_text(
+              probe.build_agent(10, capture_frame_references=False, capture_kidx_resolver=True), encoding='utf-8'
+          )
           PY
           node --check /tmp/pxg_getthingtypes_agent.js
+          node --check /tmp/pxg_getthingtypes_resolver_only_agent.js
       - name: Validate live ThingType snapshot PowerShell runner syntax
         shell: pwsh
         run: |
