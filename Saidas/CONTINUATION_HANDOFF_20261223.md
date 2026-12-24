@@ -22,6 +22,8 @@ Category starts:
 
 This proves the native category-local ID equals its vector index for this static loader path; it does not prove KDAT ownership for every slot. Attempt-2 still has only 2,336 strict KDAT-segment-to-Item-ID mappings.
 
+`pxg_build_getthingtypes_id_inventory.py` now emits `native_thingtype_id`, `id_assignment_basis` and `id_assignment_verified_by_static_loader` while retaining the older candidate field for compatibility. The builder self-test checks the four-category assignment and the expected 89,054 ordinary IDs plus 103 sentinel slots. Updated attempt-4 report: `Saidas/pxg_getthingtypes_runtime_attempt4_full_vector_inventory_20261223.md`.
+
 Caveat: the static workflow analyzed the 20,762,624-byte checked-in executable; the updated runtime executable is 21,606,400 bytes. Matching return RVA `0x28ACE1` is a correlation, not binary identity. Re-scan the exact updated executable before assuming its surrounding caller code is identical.
 
 Next: use the index contract to validate all four runtime vectors and focus on the remaining KDAT object/group ownership, attribute, frame-group and SPR decode problems. Do not create KDAT ownership rows by equating object index with native ID.
