@@ -179,7 +179,16 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
             else None
         )
 
-        category_after = leave.get("category_field_after")
+        category_after_raw = leave.get("category_field_after")
+        category_after = leave.get("category_field_after_u8")
+        object_memory_after_hex = leave.get("object_memory_after_hex")
+        if category_after is None and isinstance(object_memory_after_hex, str) and len(object_memory_after_hex) >= 58:
+            try:
+                category_after = int(object_memory_after_hex[56:58], 16)
+            except ValueError:
+                category_after = category_after_raw
+        if category_after is None:
+            category_after = category_after_raw
         id_after = leave.get("id_field_after")
         has_leave = bool(leave)
         fields_match = (
@@ -300,6 +309,7 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
             "native_id_range_match": range_match,
             "parser_leave_seen": has_leave,
             "category_field_after": category_after,
+            "category_field_after_raw_u32": category_after_raw,
             "id_field_after": id_after,
             "post_parse_fields_match": fields_match,
             "input_message_wrapper": args.get("input_message_wrapper"),
@@ -446,11 +456,15 @@ def self_test() -> None:
         },
         "memory": {"rcx": "00" * 0x80},
     }
+    memory_after = bytearray(0x40)
+    memory_after[0x1C] = 2
+    memory_after[0x20:0x24] = (123).to_bytes(4, "little")
     leave = {
         "kind": "thingtype_parser_leave",
         "sequence": 7,
-        "category_field_after": 2,
+        "category_field_after": 0x72614273,
         "id_field_after": 123,
+        "object_memory_after_hex": memory_after.hex(),
         "input_message_after": {"cursor": 64},
     }
     synthetic_window = bytes(range(64))
