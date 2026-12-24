@@ -1,3 +1,13 @@
+## Runtime vector insertion capture validated (2026-12-23)
+
+The user supplied and committed `Saidas/pxg_thingtype_vector_insert_validation.jsonl` (6,022,365 bytes; capture blob `1dba4eada9c3683f7d30f1f7a9cf97ec0cfe6c4b`). It contains one `ready` record, 1,000 parser-enter events, 1,000 parser-leave events and 1,000 post-store vector-insertion events. All events are on thread 36008 and correlate by sequence. The bounded run covers Item category 0 only, IDs 100–1099 (continuous); it did not reach Creature/Effect/Missile.
+
+Independent audit of all 1,000 insertions: zero failures for parser leave correlation, category/ID constraints, vector begin/end/capacity ordering, `slot == vector_begin + ID * 8`, live-vector bounds, and stored-pointer identity. There were zero memory-read errors. The observed absolute parser return address is `0x7ff645d6ace1`; the module base from the same capture is `0x7ff645ae0000`, so this is exactly base + RVA `0x28ACE1`.
+
+A validator defect was found while analyzing this capture: it compared the absolute return address with a bare RVA suffix, which fails under ASLR. Commit `158fb87e17d8703d3e27c3e4778243331a43ad14` fixes this by reading the module base from the `ready` event and comparing the full absolute address to base + RVA; the default input/output paths now match this validation capture, and the self-test includes a module base. The 1,000-event result is valid; it is not a four-category/full-load capture and does not establish KDAT ownership or KIDX low/high resolution.
+
+Next runtime step: repeat with a larger `--max-events` / `--max-vector-events` limit and enough duration to cover the full startup loader, then verify categories 0–3. Do not assume simply increasing the limits guarantees all categories; inspect final event counts and whether the client completed loading.
+
 ## Runtime vector insertion analyzer added (2026-12-23)
 
 Added `pxg_analyze_thingtype_vector_insert_capture.py` to independently validate parser-event correlation, return RVA `0x28ACE1`, category/ID start constraints, vector pointer ordering, `slot == begin + ID*8`, live vector bounds and the stored pointer identity. It emits JSON, CSV and Markdown summaries and includes a synthetic pass/fail self-test. The Python syntax workflow now compiles it and runs the self-test; the workflow run triggered by commit `fa9478f2b2d07970d673606e82239f5e664f63ff` is pending. No live vector-insertion capture has been analyzed yet.
