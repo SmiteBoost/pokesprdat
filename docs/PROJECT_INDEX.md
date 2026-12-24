@@ -54,6 +54,7 @@ Unknown bytes and fields must remain preserved; candidate tag matches are not au
 A partial SPR is not a complete output. The final DAT must reference the reindexed contiguous SPR IDs, not KIDX values or native parent IDs.
 
 - [Updated executable and parser capture findings (5,963 calls; nonzero-mode cursor diagnosis)](../Saidas/pxg_updated_exe_parser_capture_findings_20261223.md)
+- [Attempt-2 decrypted KDAT stream alignment breakthrough (4,687 parser calls)](../Saidas/pxg_parser_capture_attempt2_decrypted_kdat_alignment_20261223.md)
 ## Runtime instrumentation
 
 - [Native parser capture correlation experiment](../Saidas/pxg_thingtype_parser_capture_experiment_20261223.md)
