@@ -138,7 +138,8 @@ def parse_pe(path: Path) -> dict[str, Any]:
             start=pos+1
     return {"status":"PASS","image":str(path),"image_base":"0x%X"%image_base,
             "is_64":is64,"sections":sections,"directories":dirs,
-            "tls_directory":tls,"tls_callbacks":callbacks,"imports":imports,
+            "tls_directory":tls,"tls_callbacks":callbacks,"imports":imports,"iat_symbols":iat_symbols,
+            "tls_disassembly":tls_disassembly,"iat_xrefs":iat_xrefs,
             "crt_marker_occurrences":found}
 
 def self_test():
