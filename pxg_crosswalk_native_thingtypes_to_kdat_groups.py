@@ -139,12 +139,9 @@ def crosswalk_rows(
         selected_groups: list[dict[str, Any]] = []
 
         if single_matches:
-            selected_groups = single_matches
-            if len(single_matches) > 1:
-                match_type = "AMBIGUOUS_SINGLE_GROUP_MATCH"
-            else:
-                group = single_matches[0]
-                metadata_match = (
+            metadata_matches = [
+                group for group in single_matches
+                if (
                     as_int(native.get("pattern_x")) == group.get("_pattern_x")
                     and as_int(native.get("pattern_y")) == group.get("_pattern_y")
                     and as_int(native.get("pattern_z")) == group.get("_pattern_z")
@@ -152,10 +149,16 @@ def crosswalk_rows(
                     and as_int(native.get("animation_phases")) == group.get("_phases")
                     and len(entries) == group.get("_sprite_count")
                 )
-                match_type = (
-                    "EXACT_SINGLE_GROUP_MATCH" if metadata_match
-                    else "EXACT_SINGLE_GROUP_VECTOR_METADATA_MISMATCH"
-                )
+            ]
+            if len(metadata_matches) == 1:
+                selected_groups = metadata_matches
+                match_type = "EXACT_SINGLE_GROUP_MATCH"
+            elif len(metadata_matches) > 1:
+                selected_groups = metadata_matches
+                match_type = "AMBIGUOUS_SINGLE_GROUP_MATCH"
+            else:
+                selected_groups = single_matches
+                match_type = "EXACT_SINGLE_GROUP_VECTOR_METADATA_MISMATCH"
         elif concat_matches:
             selected_groups = [group for match in concat_matches for group in match]
             match_type = (
@@ -248,11 +251,14 @@ def self_test() -> None:
         "_phases": 1,
         "_sprite_count": 2,
     }
-    summary, rows = crosswalk_rows(native, [group])
+    duplicate = dict(group)
+    duplicate["_object_index"] = 8
+    duplicate["_pattern_x"] = 1
+    summary, rows = crosswalk_rows(native, [group, duplicate])
     if len(rows) != 1 or rows[0]["match_type"] != "EXACT_SINGLE_GROUP_MATCH":
-        raise AssertionError("exact single-group match self-test failed")
+        raise AssertionError("metadata-disambiguated single-group match self-test failed")
     if rows[0]["matched_object_indices_json"] != "[7]":
-        raise AssertionError("matched object index self-test failed")
+        raise AssertionError("matched object index disambiguation self-test failed")
     if summary["match_type_counts"].get("EXACT_SINGLE_GROUP_MATCH") != 1:
         raise AssertionError("match summary self-test failed")
 
