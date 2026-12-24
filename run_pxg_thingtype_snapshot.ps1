@@ -1,0 +1,82 @@
+ [CmdletBinding()]
+param(
+    [string]$ProcessName = "pxgme.exe",
+    [int]$DurationSeconds = 300,
+    [string]$OutputPath = "Saidas\pxg_getthingtypes_frame_snapshot_20261224.jsonl",
+    [string]$AnalysisDir = "Saidas\pxg_thingtype_frame_reference_snapshot_analysis_20261224",
+    [switch]$SkipCrosswalk
+)
+
+$ErrorActionPreference = "Stop"
+$repoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+Set-Location $repoRoot
+
+if ($DurationSeconds -lt 1) {
+    throw "DurationSeconds must be positive."
+}
+
+$processBaseName = [System.IO.Path]::GetFileNameWithoutExtension($ProcessName)
+$matches = @(Get-Process -Name $processBaseName -ErrorAction SilentlyContinue)
+if ($matches.Count -eq 0) {
+    throw "PXG is not running. Open pxgme.exe, reach the screen with preview lists, then run this script."
+}
+if ($matches.Count -gt 1) {
+    throw "Multiple PXG processes are running. Close extra instances and retry."
+}
+if (Test-Path -LiteralPath $OutputPath) {
+    throw "Refusing to overwrite existing capture: $OutputPath"
+}
+if (Test-Path -LiteralPath $AnalysisDir) {
+    throw "Refusing to overwrite existing analysis directory: $AnalysisDir"
+}
+
+Write-Host "Repository: $repoRoot"
+Write-Host "PXG process: $($matches[0].Id) ($ProcessName)"
+Write-Host "Capture output: $OutputPath"
+Write-Host "Analysis directory: $AnalysisDir"
+Write-Host ""
+Write-Host "The probe will attach now. After it attaches, open or reopen the animation/effect preview list."
+Write-Host "The first getThingTypes call snapshots all four category vectors and each unique ThingType frame-reference vector."
+Write-Host ""
+
+Write-Host "Running capture probe self-test..."
+& py pxg_capture_thingtypes_getter.py --self-test
+if ($LASTEXITCODE -ne 0) {
+    throw "Getter capture self-test failed with exit code $LASTEXITCODE."
+}
+
+Write-Host "Running frame candidate builder self-test..."
+& py pxg_build_thingtype_frame_reference_candidates.py --self-test
+if ($LASTEXITCODE -ne 0) {
+    throw "Frame candidate builder self-test failed with exit code $LASTEXITCODE."
+}
+
+Write-Host "Starting full ThingType frame-reference snapshot..."
+& py pxg_capture_thingtypes_getter.py --process $ProcessName --duration $DurationSeconds --capture-frame-references --max-frame-reference-objects 100000 --frame-batch-size 128 --max-frame-references-per-object 4096 --max-frame-reference-records 2000000 --output $OutputPath
+if ($LASTEXITCODE -ne 0) {
+    throw "Frame-reference capture failed with exit code $LASTEXITCODE. The raw JSONL was preserved."
+}
+
+Write-Host "Building ThingType ID inventory and frame-reference candidate CSVs..."
+& py pxg_build_thingtype_frame_reference_candidates.py --input $OutputPath --output-dir $AnalysisDir --require-complete
+if ($LASTEXITCODE -ne 0) {
+    throw "Frame-reference analysis is incomplete (exit code $LASTEXITCODE). Keep the raw JSONL and inspect frame_snapshot_summary.json."
+}
+
+if (-not $SkipCrosswalk) {
+    $nativeCsv = Join-Path $AnalysisDir "parser_thingtype_candidates.csv"
+    $crosswalkCsv = Join-Path $AnalysisDir "native_thingtype_kdat_group_crosswalk.csv"
+    $crosswalkSummary = Join-Path $AnalysisDir "native_thingtype_kdat_group_crosswalk_summary.json"
+
+    Write-Host "Matching native ThingType vectors against KDAT groups..."
+    & py pxg_crosswalk_native_thingtypes_to_kdat_groups.py --native-csv $nativeCsv --output-csv $crosswalkCsv --summary-json $crosswalkSummary
+    if ($LASTEXITCODE -ne 0) {
+        throw "Native ThingType/KDAT group crosswalk failed with exit code $LASTEXITCODE."
+    }
+}
+
+Write-Host ""
+Write-Host "Snapshot and analysis complete."
+Write-Host "Raw capture: $OutputPath"
+Write-Host "Analysis: $AnalysisDir"
+Write-Host "Preserve and commit both paths; do not overwrite the raw capture."
