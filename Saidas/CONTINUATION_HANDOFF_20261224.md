@@ -142,6 +142,8 @@ Build result:
 - `8bcf3cd` / `dd2312d` / `7898c9b` / `19cc85d` / `0d46e91` — update README, handoff and status for remaining DAT attribute work.
 - `1d2964c` / `ae9b93f` — record passing CI validation for the object-memory extension.
 - `83bb979` — validate raw object vector-header pointers against parsed pointers.
+- `fa93df5` — validate captured object and reference totals against the completion event.
+- `4125166` / `b5d5652` / `ec43f18` / `1508fac` — document the added integrity checks and update README/status/report.
 - `ac4b98c` / `e995845` — document and record the vector-header integrity check.
 - `f841704` — evidence index update.
 - `78f7fb3` — root README update.
