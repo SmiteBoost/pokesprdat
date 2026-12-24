@@ -329,3 +329,18 @@ The same scan did not find literal `things.spr` or `things0.spr` strings in the 
 
 Added `pxg_native_blit_geometry.py` to encode the geometry observed in `0x23E870`: signed A/B destination offsets, source-origin compensation for negative offsets, source/destination bounds intersection, and optional clip rectangle handling. The helper is deliberately geometry-only; it does not yet implement blend-mode-4 pixel arithmetic or final ThingType/group ordering. It includes cases for positive, negative, fully clipped and optional-clip scenarios and is wired into Python CI.
 
+
+
+### Lua loader closes the SPR resource path
+
+The recovered LuaJIT root/closure audit resolves the default base path and the native manager that receives it:
+
+- Root prototype 19 sets local R0 to `/assets/things/` before creating the loader closures.
+- Child prototype 1 captures that R0 and calls `g_sprites.loadSpr(R0 .. "things")`, i.e. `g_sprites.loadSpr("/assets/things/things")`.
+- Child prototype 2 separately calls `g_things.loadDat("/assets/things/things")`; the DAT manager is a separate path.
+- The repository contains exactly 45 outer SPR shards under `assets/things/`: `things0.spr` through `things44.spr`, alongside `things.kdat` and `things.kidx`.
+
+This ties the previously identified SPR-parent fallback to the `g_sprites.loadSpr` resource family. Together with the exact parent-record/decompression matches, the fallback stream is now strongly attributable to the `/assets/things/thingsN.spr` shard family. The native `loadSpr` implementation still needs to be disassembled to prove the exact shard enumeration, open order, and KIDX-to-stream offset lookup; the Lua wrapper passes only the base path without an extension.
+
+Supporting evidence: `Saidas/pxg_init_proto_tree_and_loader_capture_20261223.md`; 45 files in `assets/things/`; SPR record/capture cross-check above.
+
