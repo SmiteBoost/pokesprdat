@@ -81,7 +81,10 @@ def build_document(
 
     items: list[dict[str, Any]] = []
     item_audit: list[dict[str, Any]] = []
-    mapped_ids = set(refs_by_type)
+    all_crosswalk_thingtype_ids = set(refs_by_type)
+    mapped_ids = {tid for tid in all_crosswalk_thingtype_ids if first_item_id <= tid <= last_item_id}
+    out_of_range_ids = sorted(all_crosswalk_thingtype_ids - mapped_ids)
+    in_range_crosswalk_rows = [row for row in crosswalk_rows if first_item_id <= int(row["thingtype_id"]) <= last_item_id]
     attribute_id_counts: collections.Counter[int] = collections.Counter()
     attribute_status_counts: collections.Counter[str] = collections.Counter()
     phase0_reference_count = 0
@@ -202,12 +205,18 @@ def build_document(
         "last_item_id": last_item_id,
         "item_records": len(items),
         "mapped_item_thingtypes": len(mapped_ids),
+        "crosswalk_item_thingtypes_all_ranges": len(all_crosswalk_thingtype_ids),
+        "crosswalk_item_thingtypes_outside_emitted_range": len(out_of_range_ids),
+        "crosswalk_out_of_range_thingtype_id_min": min(out_of_range_ids) if out_of_range_ids else None,
+        "crosswalk_out_of_range_thingtype_id_max": max(out_of_range_ids) if out_of_range_ids else None,
         "placeholder_item_records": len(items) - len(mapped_ids),
         "static_phase_zero_reference_count": phase0_reference_count,
         "unique_static_output_sprite_ids": len(unique_static_sprite_ids),
         "blank_static_sprite_reference_count": blank_static_reference_count,
         "mapped_multiphase_items_rendered_static": static_multiphase_count,
         "full_crosswalk_reference_rows": len(crosswalk_rows),
+        "emitted_range_crosswalk_reference_rows": len(in_range_crosswalk_rows),
+        "out_of_range_crosswalk_reference_rows": len(crosswalk_rows) - len(in_range_crosswalk_rows),
         "recognized_attribute_count": sum(attribute_id_counts.values()),
         "recognized_attribute_id_counts": dict(sorted(attribute_id_counts.items())),
         "attribute_parse_status_counts": dict(sorted(attribute_status_counts.items())),
