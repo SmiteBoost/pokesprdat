@@ -1,3 +1,25 @@
+## P0 breakthrough — attempt-2 parser capture aligned to decrypted KDAT (2026-12-23)
+
+The prior analysis command used the encrypted container path `assets/things/things.kdat`; the correct stream is `Saidas/pxg_kdat_decrypted/things.kdat` (SHA-256 `61528ebaf68184eb72f66afe5aa4ab0891d3d20d45bef0b284a24f27d7c9c15f`, 5,702,099 bytes). The runtime InputMessage buffer length is 5,702,091 bytes, exactly the decrypted payload length after its 8-byte header.
+
+Commit `5f0503e0fbf261d7a3d550d911aa55a101ed3724` contains 4,687 matched parser enter/leave calls. Every full 256-byte candidate window matches the decrypted KDAT at absolute offset `cursor + 8`. 4,502 windows are globally unique; 185 are repeated elsewhere but still match at the cursor-derived location. All 4,687 parser cursor transitions are contiguous. Thus the shared InputMessage buffer base offset is +8, established from unique matches and checked against every captured window.
+
+Using each parser-consumed range `[cursor_before+8, cursor_after+8)` against the 2,966-row physical segment manifest:
+- 2,336 intervals are fully contained in exactly one physical segment.
+- 193 intervals partially overlap a known segment.
+- 2,158 intervals do not overlap a currently indexed segment.
+- Fully contained intervals span 91 KDAT object indices.
+- 2,317 of the fully contained intervals also have matching post-parse category/ID fields; 19 are excluded because they are among the 27 parser-field mismatches.
+
+Examples: KDAT object 3 → native Item IDs 110–131; object 4 → 138–151; object 25 → 620–706; object 79 → 4077–4193. These are direct stream-offset/segment joins, not the previous ClientId numeric-range hypothesis. Coverage remains partial (Item IDs 100–4,786 only); do not extrapolate to all native IDs/categories or build the final DAT manifest from this subset.
+
+Important analyzer correction: `pxg_analyze_thingtype_parser_capture.py` now defaults to the decrypted KDAT, infers the shared buffer base from globally unique windows, validates each full window at the inferred cursor-derived offset, and maps the entire parser-consumed interval into physical segments. Commits: `a260fdcba32c6f54277267bf882eff38e7e7e8db`, `1868e75dcd5c682c983a9dbc0d938073d69e1256`. Workflow validation is pending.
+
+Full evidence and reproduction: `Saidas/pxg_parser_capture_attempt2_decrypted_kdat_alignment_20261223.md`. Re-run the already committed capture (no new Frida capture needed):
+`py pxg_analyze_thingtype_parser_capture.py --input Saidas/pxg_thingtype_parser_kdat_join_attempt2.jsonl --kdat Saidas/pxg_kdat_decrypted/things.kdat --segments Saidas/pxg_kdat_object_segments.csv --output-dir Saidas/pxg_thingtype_parser_kdat_join_attempt2_analysis_decrypted`.
+
+---
+
 ## Updated executable parser capture reviewed; nonzero-mode probe path added (2026-12-23)
 
 Commit `8c603e54922bd7e74f4ffab4bc73b4e3ede22d8d` adds a runtime capture from the updated PXG client. Logs identify x86_64 build timestamp Fri Dec 18 07:30:03 2026; Frida reports module image size 21,606,400 bytes. Parser hook RVA `0x28ECD0` still fires; caller return address is RVA `0x28ACE1` relative to this runtime module base. The old static PE artifact was a different image size (20,762,624 bytes), so only the observed parser hook address is confirmed for this build; revalidate other RVAs and caller disassembly.
