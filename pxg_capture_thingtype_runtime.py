@@ -382,6 +382,8 @@ def main() -> int:
     parser.add_argument("--max-vector-events", type=int, default=10000)
     parser.add_argument("--output", type=Path,
                         default=Path("Saidas/pxg_thingtype_runtime_capture.jsonl"))
+    parser.add_argument("--login-marker-file", type=Path,
+                        help="write a manual login-visible marker when this file appears")
     args = parser.parse_args()
 
     if args.duration < 1 or args.max_events < 1 or args.max_vector_events < 1:
@@ -469,7 +471,25 @@ def main() -> int:
         print("Output: {}".format(args.output.resolve()))
         print("Capture window: {} seconds.".format(args.duration))
         deadline = capture_started + args.duration
+        login_marker_seen = False
         while time.monotonic() < deadline:
+            if (args.login_marker_file is not None and not login_marker_seen
+                    and args.login_marker_file.exists()):
+                marker = {
+                    "kind": "manual_marker",
+                    "marker": "login_screen_visible",
+                    "timestamp_ms": int(time.time() * 1000),
+                    "host_receive_elapsed_seconds": round(
+                        time.monotonic() - capture_started, 6
+                    ),
+                    "marker_file": str(args.login_marker_file)
+                }
+                with args.output.open("a", encoding="utf-8") as handle:
+                    handle.write(json.dumps(marker, ensure_ascii=False) + "\\n")
+                print("Login screen marker recorded at {:.3f}s.".format(
+                    marker["host_receive_elapsed_seconds"]
+                ))
+                login_marker_seen = True
             time.sleep(0.25)
         stop_reason = "duration_elapsed"
     except KeyboardInterrupt:
