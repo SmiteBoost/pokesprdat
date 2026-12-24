@@ -74,3 +74,11 @@ Initial inspection confirms why displacement-only matching is unsafe:
 - The broad non-stack filter still yields 1,109 functions. Even a function touching all three offsets is only a candidate until the base register is proven to be the parsed ThingType pointer and the code is shown to read 12-byte KIDX/A/B records.
 
 These two functions are negative triage examples, not claims about the exact C++ class names. No KIDX consumer, low/high namespace dispatch, or KDAT-to-SPR resolver is identified yet. Next analysis must prioritize provenance of the candidate base pointer (getter/category-vector slot or parser destination) and evidence of record iteration/stride 12, rather than sorting by offset frequency.
+
+
+Further triage examples from the same artifact:
+
+- RVA `0x83430..0x8390D` has the shape of a generic dynamic-array growth/cleanup routine: it compares begin/end/capacity at `+0xB0/+0xB8/+0xC0`, allocates/copies storage, and rewrites those three pointers. Its inspected path manages container storage; it does not expose KIDX/A/B element interpretation. This is a vector-layout match, not a KIDX resolver.
+- RVA `0x7A880..0x7ABE2` interprets values at `+0xB0/+0xB8/+0xC0` as floating-point inputs, another unrelated offset collision.
+
+The practical filter must therefore go beyond identifying a three-pointer vector header: it must establish that the container belongs to the parsed ThingType and that a caller/callee consumes its elements as 12-byte records. Generic allocator/vector helpers should be followed only when a caller supplies a proven ThingType base.
