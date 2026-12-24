@@ -125,7 +125,7 @@ def scan(image_path: Path, global_rva: int) -> dict:
         function_starts.add(int(row["function_start_rva"], 16))
     # Include the two Lua callbacks registered by g_things for loadDat/loadDatExtra.
     # Include load callbacks, ThingType string-map helper, loader parser, global-map mode reader, and manager initializer.
-    for explicit_rva in (0x28EDD0, 0x2849A0, 0x28A7B0, 0x287470, 0x28CAD0, 0x285760, 0x28E880, 0x46FF70, 0x242D00):
+    for explicit_rva in (0x28EDD0, 0x2849A0, 0x28A7B0, 0x287470, 0x28CAD0, 0x285760, 0x28E880, 0x46FF70, 0x46FEE0, 0x7DE8E4, 0x2924B0, 0x45C700, 0x45A440, 0x242D00):
         fn = locate_function(explicit_rva, functions)
         if fn:
             function_starts.add(fn[0])
