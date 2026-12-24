@@ -22,6 +22,14 @@ SIGNATURE_RVA = 0x28507A
 EXPECTED_SIGNATURE = bytes.fromhex(
     "0f b6 fa 80 fa 03 77 1e 0f b6 d2 48 8d 04 52 48 8d 44 c1 60"
 )
+CONSUMER_RVA = 0x28DC40
+RESOLVER_RVA = 0x29D2F0
+EXPECTED_CONSUMER_SIGNATURE = bytes.fromhex(
+    "41 57 41 56 41 55 41 54 55 57 56 53 48 81 ec 68 02 00 00"
+)
+EXPECTED_RESOLVER_SIGNATURE = bytes.fromhex(
+    "41 57 41 56 41 55 41 54 55 57 56 53 48 81 ec 78 02 00 00"
+)
 
 
 def build_agent(
@@ -31,8 +39,13 @@ def build_agent(
     frame_batch_size: int = 128,
     max_frame_references_per_object: int = 4096,
     max_frame_reference_records: int = 2000000,
+    capture_kidx_resolver: bool = False,
+    resolver_observation_seconds: int = 15,
+    max_resolver_contexts: int = 50000,
 ) -> str:
     signature_hex = EXPECTED_SIGNATURE.hex()
+    consumer_signature_hex = EXPECTED_CONSUMER_SIGNATURE.hex()
+    resolver_signature_hex = EXPECTED_RESOLVER_SIGNATURE.hex()
     return r"""
 'use strict';
 
@@ -42,12 +55,27 @@ const MAX_FRAME_OBJECTS = __MAX_FRAME_OBJECTS__;
 const FRAME_BATCH_SIZE = __FRAME_BATCH_SIZE__;
 const MAX_FRAME_REFERENCES_PER_OBJECT = __MAX_FRAME_REFERENCES_PER_OBJECT__;
 const MAX_FRAME_REFERENCE_RECORDS = __MAX_FRAME_REFERENCE_RECORDS__;
+const CAPTURE_KIDX_RESOLVER = __CAPTURE_KIDX_RESOLVER__;
+const RESOLVER_OBSERVATION_MS = __RESOLVER_OBSERVATION_MS__;
+const MAX_RESOLVER_CONTEXTS = __MAX_RESOLVER_CONTEXTS__;
 const HOOK_RVA = ptr('0x285070');
+const CONSUMER_RVA = ptr('0x28dc40');
+const RESOLVER_RVA = ptr('0x29d2f0');
+const EXPECTED_CONSUMER_SIGNATURE = '__EXPECTED_CONSUMER_SIGNATURE__';
+const EXPECTED_RESOLVER_SIGNATURE = '__EXPECTED_RESOLVER_SIGNATURE__';
 const SIGNATURE_RVA = ptr('0x28507a');
 const EXPECTED_SIGNATURE = '__EXPECTED_SIGNATURE__';
 let eventCount = 0;
 let inventoryCaptured = false;
 let frameSnapshotScheduled = false;
+let resolverSummaryScheduled = false;
+let resolverHookInstalled = false;
+let resolverTotalCalls = 0;
+let resolverLowCalls = 0;
+let resolverHighCalls = 0;
+let resolverUncontextualizedCalls = 0;
+let resolverOmittedUniqueKidx = 0;
+const resolverSeenKidx = Object.create(null);
 
 function bytesToHex(buffer) {
     if (buffer === null) return null;
