@@ -34,6 +34,7 @@ jobs:
             pxg_build_redemption_partial_spr.py \
             pxg_native_blit_geometry.py \
             pxg_crosswalk_native_thingtypes_to_kdat_groups.py \
+            pxg_crosswalk_native_animation_to_kdat_a4.py \
             pxg_audit_kdat_case117_thing_animation_types.py \
             pxg_audit_kdat_attribute_suffixes.py \
             pxg_audit_kdat_unframed_preamble_refs.py \
@@ -149,6 +150,8 @@ jobs:
         run: python pxg_native_blit_geometry.py --self-test
       - name: Run native ThingType/KDAT group crosswalk self-test
         run: python pxg_crosswalk_native_thingtypes_to_kdat_groups.py --self-test
+      - name: Run native Animation/KDAT A4 crosswalk self-test
+        run: python pxg_crosswalk_native_animation_to_kdat_a4.py --self-test
       - name: Run native case 117 ThingAnimationTypes self-test
         run: python pxg_audit_kdat_case117_thing_animation_types.py --self-test
       - name: Run Redemption 10.98 DAT writer self-test
@@ -262,6 +265,12 @@ jobs:
           python pxg_audit_kdat_true_intergroup_gaps.py
           python pxg_audit_kdat_case117_thing_animation_types.py
           python pxg_audit_kdat_a4_animation_tail.py
+          if [ -f Saidas/pxg_thingtype_frame_reference_analysis_20261224/parser_thingtype_candidates.csv ]; then
+            python pxg_crosswalk_native_thingtypes_to_kdat_groups.py
+            python pxg_crosswalk_native_animation_to_kdat_a4.py
+          else
+            echo "Native ThingType parser capture not committed; skipping direct KDAT crosswalks."
+          fi
           python pxg_audit_kdat_native_case144.py
           python pxg_audit_kdat_native_zero_payload_cases.py
           python pxg_audit_kdat_direct_reader_case_candidates.py
@@ -273,6 +282,10 @@ jobs:
             Saidas/pxg_kdat_case117_thing_animation_types_20261224.md
             Saidas/pxg_kdat_case117_thing_animation_types_20261224.csv
             Saidas/pxg_kdat_case117_thing_animation_types_full_file_20261224.csv
+            Saidas/pxg_native_thingtype_kdat_group_crosswalk_20261224.csv
+            Saidas/pxg_native_thingtype_kdat_group_crosswalk_summary_20261224.json
+            Saidas/pxg_native_animation_kdat_a4_crosswalk_20261224.csv
+            Saidas/pxg_native_animation_kdat_a4_crosswalk_summary_20261224.json
             Saidas/pxg_kdat_a4_animation_tail_audit_20261223.md
             Saidas/pxg_kdat_a4_occurrences_20261223.csv
             Saidas/pxg_kdat_a4_tail_summary_20261223.csv
