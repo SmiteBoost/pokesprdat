@@ -246,3 +246,19 @@ This closes the identity of the fallback's compressed record format: it is the o
 
 Supporting reports: `Saidas/pxg_spr_full_validation_20261222.md`, `Saidas/pxg_sprite_correlate/decompression_report.json`, `Saidas/pxg_trace_v3_sprite_parser_call_audit_20261222.md`, and `Saidas/pxg_kidx_shard13_analysis/kidx_to_spr.csv`.
 
+
+
+### Direct zlib implementation bodies confirmed (workflow run 32)
+
+The follow-up scanner commit `b9b1efee650d5e895c8e8fc89d7756fdc03d7b4a` exported all three direct callees of `0x809240` into artifact `17778787804`:
+
+| RVA | Size | Native behavior |
+|---|---:|---|
+| `0x802830` | 286 bytes | Three-argument stream initializer. Validates a version string beginning with ASCII `'1'` and exact stream structure size `0x58`, allocates/initializes the inflate state, and returns initialization status. |
+| `0x8029F0` | 9,516 bytes | Full streaming DEFLATE inflate implementation; decoded completely, with no truncation. It maintains inflate state, parses DEFLATE blocks/Huffman tables, and calls the fast decode helper at `0x809440`. |
+| `0x804F20` | 149 bytes | Validates and tears down the stream state, invoking the configured release callbacks and clearing the state pointer. |
+
+This removes the remaining ambiguity about whether the wrapper merely resembles zlib: the actual 9.5-KB callee is the inflate engine, while the initializer checks the zlib-compatible `0x58` stream ABI and the cleanup function releases that state. The exact zlib version string at the initializer's RIP-relative address is still to be resolved.
+
+Artifact: workflow run `51612194480`, artifact `17778787804`. Scanner CI passed, including Python compilation and native scanner self-tests. The scan and artifact are complete; no live PXG recapture was needed for this static confirmation.
+
