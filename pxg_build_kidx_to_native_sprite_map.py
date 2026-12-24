@@ -11,6 +11,7 @@ Run from repository root:
 from __future__ import annotations
 
 import csv
+import struct
 from collections import Counter
 from pathlib import Path
 
@@ -25,7 +26,8 @@ FIELDS = [
     "kidx_index", "native_sprite_id", "shard", "outer_ordinal",
     "outer_header_offset", "payload_offset", "delta_payload",
     "parent_compressed_size", "parent_width", "parent_height",
-    "parent_pointer_range",
+    "parent_pointer_range", "native_mapping_slot", "native_stream_index",
+    "native_record_header_offset", "native_mapping_entry_hex",
 ]
 
 
@@ -73,6 +75,12 @@ def main() -> int:
         size = int(row["record_size"])
         width = int(row["width"])
         height = int(row["height"])
+        header_offset = int(row["header_offset"])
+
+        if kidx <= 0:
+            raise ValueError("Native SpriteManager uses KIDX-1; invalid KIDX {}".format(kidx))
+        if not 0 <= header_offset <= 0xFFFFFFFF:
+            raise ValueError("KIDX {} has non-U32 record header offset".format(kidx))
 
         if kidx in seen_kidx:
             raise ValueError("Duplicate KIDX index {}".format(kidx))
@@ -108,6 +116,10 @@ def main() -> int:
             "parent_width": width,
             "parent_height": height,
             "parent_pointer_range": pointer_range,
+            "native_mapping_slot": kidx - 1,
+            "native_stream_index": shard,
+            "native_record_header_offset": header_offset,
+            "native_mapping_entry_hex": struct.pack("<II", shard, header_offset).hex(),
         })
 
     output.sort(key=lambda row: int(row["kidx_index"]))
@@ -189,9 +201,15 @@ def main() -> int:
         "",
         "- `{}`".format(OUTPUT.relative_to(ROOT).as_posix()),
         "",
+        "## Native SpriteManager mapping layout",
+        "",
+        "The native fallback indexes its mapping vector at `KIDX - 1`. Each 8-byte entry is little-endian `<U32 stream_index, U32 outer_record_header_offset>`. The added columns `native_mapping_slot`, `native_stream_index`, `native_record_header_offset` and `native_mapping_entry_hex` encode this exact runtime layout. `stream_index` is the zero-based SPR shard index. The record offset is the outer record header, because the native consumer seeks there and immediately reads the outer SPR header.",
+        "",
+        "The raw KIDX pointer may lie inside the compressed payload, but the native cache normalizes it to the owning parent record header. It is not a crop coordinate.",
+        "",
         "## Scope",
         "",
-        "This resolves the native sprite ID associated with each KIDX's outer parent. It does not yet explain the semantic role of the interior compressed-payload delta, nor does it decode the full KDAT attribute grammar or emit final Redemption files.",
+        "This resolves each mapped KIDX to the native SpriteManager stream/record entry and native sprite ID. The writer that initially creates the `-cached-spr` normalized offset cache from the raw KIDX table is still not identified. This does not yet decode the full KDAT attribute grammar or emit final Redemption frames/DAT.",
         "",
         "Reproduce with:",
         "",
