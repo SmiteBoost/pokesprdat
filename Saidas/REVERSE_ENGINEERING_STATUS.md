@@ -3388,3 +3388,16 @@ The exact case lists, control flow and limits are in `Saidas/pxg_native_generic_
 Added `pxg_scan_native_attribute_skip_map_xrefs.py` and wired it into `.github/workflows/pxg-native-pe-xrefs.yml`. The scanner targets the global map reference used by handler RVA `0x28EDD0` (global RVA candidate `0x1178997`) and inventories code references to the map base and its tree-header fields at +0x208/+0x210.
 
 The scan is intended to locate the map initializer and recover the per-case U16 size entries. It does not assign any size values before the xrefs are inspected. Self-test and full PE scan are running in Actions run `51659172463`; results are pending.
+
+
+## Native ThingType snapshot attempt 2: full inventory, partial vectors (2026-12-24)
+
+Capture `Saidas/pxg_getthingtypes_frame_snapshot_20261224_attempt2.jsonl` now confirms the full native category inventory: Item 70,401; Creature 11,421; Effect 6,544; Missile 791; total 89,157 category slots and 89,055 unique object pointers. The snapshot planned 696 batches but contains only batches 0–48 (49/696), representing 6,272 objects and 6,374 category slots. Captured slots are strongly Item-biased (6,371 Item, one each Creature/Effect/Missile); do not treat this as complete or representative category coverage.
+
+All captured reference vectors are internally complete: zero truncations, zero pattern-product mismatches and zero read errors. They contain 17,331 tuples: 3,735 low-KIDX references (0–2965; 2,133 distinct values) and 13,596 high-KIDX references. Low references occur in 1,844 captured ThingTypes. This is live native-vector evidence that low KIDX/A/B tuples are present in ThingTypes; it does not prove their expansion into SPR images.
+
+The resolver hook recorded 31 calls, all high KIDX. All 31 returned non-null pointers and valid pixel vectors whose pixel counts match dimensions. No low-KIDX resolver calls were recorded. These resolver rows have `context_valid=false` and no ThingType/reference correlation, so they validate only the sampled high-key lookups.
+
+Reproduction: `py pxg_summarize_thingtype_snapshot.py` or `py pxg_summarize_thingtype_snapshot.py --json`.
+
+Detailed evidence and limitations: `Saidas/pxg_native_thingtype_snapshot_attempt2_audit_20261224.md`. The analyzer is `pxg_summarize_thingtype_snapshot.py`. Next decisive evidence is a resolver trace correlated with actual rendering of a ThingType containing low KIDX references; until then preserve low KIDX/A/B tuples and do not flatten them into SPR IDs.
