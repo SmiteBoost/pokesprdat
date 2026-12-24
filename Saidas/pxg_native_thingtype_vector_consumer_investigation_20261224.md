@@ -187,3 +187,10 @@ New instruction-level observations:
 The call path now supports the following conservative description: KIDX fallback reads encoded stream metadata and additional bytes, derives/cache-keys the resource, prepares a size-based buffer object, and invokes a lower-level load/decompression wrapper. The indexed-resource diagnostics remain evidence for a file/resource loader. **Still unproven:** the file format, whether the data is KDAT, the exact semantics of the transform/hash context, whether low KIDX recursively expands, and any native dispatch at boundary 2967.
 
 Next static targets: inspect `0x809240` and its callees; inspect the stream/resource object setup and cache population path; correlate the resulting buffer format against known KDAT segment bytes before assigning KDAT identity.
+
+
+### Refreshed parser-observed low-KIDX graph (workflow run 51610872193, 2026-12-24)
+
+The compile/audit workflow for scanner commit `0aded02f520eaed4a93e9cb3c41a3d275f6c3034` regenerated artifact `pxg-thingtype-low-kidx-object-graph` (artifact ID `17779215066`; summary status `PASS`). Its current summary reports 9,167 parser-observed reference rows: 2,713 low-KIDX/KDAT-object references and 6,454 high-KIDX/SPR-parent references. The low-KIDX subset targets 1,568 distinct object indices in the range 0..2965; 2,712 resolve in the physical target-object map and one does not. Source-object mapping is available for 1,091 low-KIDX reference rows and unavailable for 1,622; the mapped subset forms 847 distinct resolved object edges from 45 distinct source KDAT objects and 1,240 distinct source ThingType IDs. No self-reference edges were found.
+
+This refresh is useful for quantifying the observed parser graph, but does not change the native interpretation boundary: source mapping is incomplete, the graph is derived from parser observations plus strict KDAT segment mappings, and recursive expansion/rendering behavior is not established by these counts. Do not flatten these edges into final SPR references or production DAT records. The unresolved single target and the 1,622 unmapped source references remain explicit limitations.
