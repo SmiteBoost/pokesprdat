@@ -118,3 +118,5 @@ Native node layout:
 | `+0x25..0x27` | 3 | padding |
 
 The node is linked through ThingType `+0x3A8`. Native functions `0x3818C0` and `0x381D00` test whether this field is present, but the current disassembly does not yet establish the meaning of the U32 list, trailing U16, or bool. Preserve these as opaque `ThingAnimationTypes` metadata; do not map them to Animator start phase or animation names yet.
+
+Physical-location note: the first scan of the true inter-group gap manifest found no 0x0075 candidates. This does not show the attribute is absent; the case may live inside the physical object segment rather than the inter-group gap. A full decrypted-KDAT scan with segment attribution is now being added.
