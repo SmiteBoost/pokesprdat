@@ -54,3 +54,18 @@ This is a verified partial ThingType-to-SPR-ID bridge, not a complete reconstruc
 - source SPR report still lists partial-alpha float rounding and exact channel order as unverified pixel details.
 
 Do not label the current `.spr/.dat` pair final or client-ready.
+
+
+## Superseding rebuild on 2026-12-24
+
+The earlier source-artifact metrics above refer to run `51635556444`. A later full workflow rerun on corrected frame-field indexing completed successfully in run `51656423735`. Use the newer crosswalk artifact for current counts:
+
+- Native-frame SPR signature `0x57BBD603`, 33,347 sprite IDs, 33,346 nonblank records and one blank offset.
+- Native-frame SPR SHA-256: `810e26e5137000b650d8adf231cb295ca0b381a448068844e0e688ef8ed34eea`.
+- The verified ThingType subset remains 258 Items and 2,365 references across 256 groups.
+- Current subset uses 1,501 distinct output IDs: 1,500 nonblank and one blank ID. The blank ID is reused across 19 reference rows because the native frame builder interns exact RGBA canvases; fully transparent canvases therefore share one blank sprite ID. This is consistent with the generator's exact-RGBA deduplication behavior, not 19 independent blank sprite records.
+- Current validation still reports zero physical-reference tuple mismatches and zero SPR-map reference mismatches; 233 exact ThingType/group matches remain absent from the physical export.
+
+This later artifact supersedes the earlier 55,258-sprite/2,357-output-ID figures for the native-frame SPR crosswalk. It does not change the scope limits: only 258 Item ThingTypes are mapped, and the result is not a complete DAT or final client-ready pair.
+
+Latest artifact: `pxg-partial-thingtype-native-frame-spr-crosswalk` ID `17796644568`; workflow run `51656423735`.
