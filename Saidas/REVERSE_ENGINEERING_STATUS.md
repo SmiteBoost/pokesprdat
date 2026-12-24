@@ -2943,3 +2943,6 @@ Evidence artifact: workflow run `51610871994`, artifact `17777748177`; fallback 
 
 Still unknown: whether the decompressed resource is KDAT, the exact version/framing, input/output buffer semantics, and whether the routine is invoked for all low KIDX values. The namespace boundary at 2967 and recursive low-KIDX expansion remain unproven. Next artifact should contain full bodies for `0x802830`, `0x8029F0`, and `0x804F20`; compare the resulting byte stream with the known decrypted KDAT export before changing any production exporter.
 
+
+The same fallback artifact also narrows the compressed record: it reads two U16 values (each XOR `0xFACE`) as image dimensions, reads a U32 compressed-byte length (XOR `0xBABACA11`), copies exactly that many following bytes from the stream, then inflates into a buffer with capacity `width * height * 4`. The direct stream helpers are `0x470130` (U32 read) and `0x46FCA0` (byte copy). This strongly identifies the fallback as a compressed four-byte-per-pixel image loader. Container ownership remains unresolved: do not label the stream KDAT or SPR until its source path and resource index mapping are proven.
+
