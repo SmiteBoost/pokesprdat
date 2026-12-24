@@ -2689,3 +2689,12 @@ Commit `2f0c3f81aee50c4e2edc9ab8acb2940191ac247e` adds optional `--capture-vecto
 The experiment and bounded validation command are documented in `Saidas/pxg_thingtype_parser_capture_experiment_20261223.md`; documentation commit: `a25e8138189a68ecfca699b330664d735b0cf639`.
 
 This adds a way to independently validate the native ThingType vector insertion, but no new user runtime capture has been collected yet. It does not itself prove KDAT ownership; parser cursor bytes must still be matched against the decrypted KDAT and mapped to physical segments. Python workflow #92 (run ID `51491250949`) for the instrumentation commit was still in progress at the time of this status update; verify it before marking the change green.
+
+
+## Extended native ThingType parser/vector capture (2026-12-23)
+
+- New user capture: `Saidas/pxg_thingtype_vector_insert_full.jsonl` (60,337,214 UTF-8 bytes; 30,001 JSONL records; blob SHA `cf219a803346bfed416654a4ee7cfb3023499cc7`).
+- Counts: 10,000 parser-enter, 10,000 parser-leave, 10,000 vector-insert, plus one ready event. Sequences are continuous 1..10,000; all events are on thread 3244.
+- Category 0 (Item) only, IDs 100..10,099, all unique. The command used `--max-events 10000`, so this is a hard capture cap: it stopped observing parser calls at exactly 10,000. It does **not** establish that the client had no Creature/Effect/Missile loads after that point.
+- Independent aggregate validation: zero missing parser leaves/inserts, thread mismatches, parser argument/leave mismatches, category or ID mismatches, slot formula mismatches, stored-pointer mismatches, and read errors. All 10,000 insertions use the same vector header and begin pointer; indices 100..10,099 are unique and continuous. Input cursor consumption ranges 17..2,093 bytes per ThingType (184 distinct deltas).
+- This validates the native Item parser-to-vector path at scale. It does not yet establish KDAT physical group ownership, nor exercise categories 1..3. Next capture should raise both `--max-events` and `--max-vector-events` above 10,000 (e.g. 50,000), use a new output filename, and preserve the current 10,000-event capture as evidence. If file size becomes a concern, reduce `--dump-bytes` only after deciding which KDAT byte windows must remain available.
