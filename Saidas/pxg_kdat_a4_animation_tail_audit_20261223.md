@@ -83,3 +83,8 @@ Candidate mapping for investigation only:
 - `start_phase` is not directly present in this six-byte A4 tail; it may be derived from another ThingType field or animation-type attribute, or use the target default `-1`.
 
 Do not emit this candidate mapping into final DAT yet. It needs validation against the nonzero-phase call path, the other animation-related native case(s), and a rendered frame/timing comparison.
+
+
+## A4 key multiplicity and candidate Item crosswalk (2026-12-24)
+
+Joining the 1,345 exact six-byte A4 tail records to the existing KDAT object-ID candidate crosswalk yields 352 distinct KDAT object indices; 1,277 of the 1,345 rows have a candidate native Item ID. The animation key `(animation_phases, first_U8, normalized_bool, U16_delay)` has only 286 unique values; 141 keys are duplicated, with maximum multiplicity 91. Therefore, metadata equality alone is not enough for many ThingTypes. The new runtime crosswalk also compares candidate new Item ID with the captured native ThingType ID to disambiguate where possible; this remains a validation signal, not an automatic ID assignment.
