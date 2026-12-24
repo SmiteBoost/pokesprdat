@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Find code references to the native ThingType attribute skip-size map."""
+from __future__ import annotations
+import argparse
+import csv
+import json
+from pathlib import Path
+
+from capstone import Cs, CS_ARCH_X86, CS_MODE_64
+from capstone.x86 import X86_OP_IMM, X86_OP_MEM, X86_REG_RIP
+from pxg_scan_native_pe_loader_xrefs import PEImage, locate_function, runtime_functions
+
+ROOT = Path(__file__).resolve().parent
+DEFAULT_IMAGE = ROOT / "pxgme.exe"
+DEFAULT_GLOBAL_RVA = 0x1178997
+DEFAULT_OUTPUT = ROOT / "Saidas/pxg_native_attribute_skip_map_xrefs_20261224"
+
+def rip_target_rva(address: int, size: int, displacement: int, image_base: int) -> int:
+    return address + size + displacement - image_base
+
+def self_test() -> None:
+    assert rip_target_rva(0x14028EDD7, 7, 0x00EE9BB9, 0x140000000) == DEFAULT_GLOBAL_RVA
+    print("native attribute skip-map xref self-test: PASS")
+
+def scan(image_path: Path, global_rva: int) -> dict:
+    image = PEImage.load(image_path)
+    if not image.is_64:
+        raise ValueError("The ThingType parser target is the 64-bit PE")
+    functions = runtime_functions(image)
+    decoder = Cs(CS_ARCH_X86, CS_MODE_64)
+    decoder.detail = True
+    targets = {
+        global_rva: "global_map_base",
+        global_rva + 0x208: "map_tree_sentinel",
+        global_rva + 0x210: "map_tree_root",
+        global_rva + 0x220: "first_node_key_or_value_region",
+    }
+    rows = []
+    for section in image.sections:
+        if not (section.characteristics & 0x20000000):
+            continue
+        code = image.raw_bytes_for_section(section)
+        base_va = image.image_base + section.virtual_address
+        for insn in decoder.disasm(code, base_va):
+            source_rva = insn.address - image.image_base
+            fn = locate_function(source_rva, functions)
+            for index, operand in enumerate(insn.operands):
+                target = None
+                if operand.type == X86_OP_MEM and operand.mem.base == X86_REG_RIP:
+                    target = rip_target_rva(insn.address, insn.size, operand.mem.disp, image.image_base)
+                elif operand.type == X86_OP_IMM:
+                    value = int(operand.imm)
+                    if image.image_base <= value < image.image_base + 0x10000000:
+                        target = value - image.image_base
+                if target not in targets:
+                    continue
+                rows.append({
+                    "source_rva": "0x{:06X}".format(source_rva),
+                    "function_start_rva": "0x{:06X}".format(fn[0]) if fn else "",
+                    "function_end_rva": "0x{:06X}".format(fn[1]) if fn else "",
+                    "target_rva": "0x{:06X}".format(target),
+                    "target_label": targets[target],
+                    "operand_index": index,
+                    "mnemonic": insn.mnemonic,
+                    "operands": insn.op_str,
+                    "bytes": insn.bytes.hex(" "),
+                })
+    offset = image.rva_to_offset(global_rva)
+    initial_bytes = image.data[offset:offset + 8] if offset is not None else b""
+    initial_qword = int.from_bytes(initial_bytes, "little") if len(initial_bytes) == 8 else None
+    pointer_rva = None
+    if initial_qword is not None and image.image_base <= initial_qword < image.image_base + 0x10000000:
+        pointer_rva = initial_qword - image.image_base
+    return {
+        "status": "PASS",
+        "image": str(image_path),
+        "image_base": "0x{:X}".format(image.image_base),
+        "global_map_rva": "0x{:06X}".format(global_rva),
+        "global_map_initial_bytes": initial_bytes.hex(" "),
+        "global_map_initial_qword": "0x{:X}".format(initial_qword) if initial_qword is not None else None,
+        "global_map_initial_pointer_rva": "0x{:06X}".format(pointer_rva) if pointer_rva is not None else None,
+        "reference_count": len(rows),
+        "references": rows,
+    }
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--image", type=Path, default=DEFAULT_IMAGE)
+    parser.add_argument("--global-rva", type=lambda value: int(value, 0), default=DEFAULT_GLOBAL_RVA)
+    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
+    args = parser.parse_args()
+    if args.self_test:
+        self_test()
+        return 0
+    result = scan(args.image, args.global_rva)
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    json_path = args.output_dir / "native_attribute_skip_map_xrefs.json"
+    csv_path = args.output_dir / "native_attribute_skip_map_xrefs.csv"
+    report_path = args.output_dir / "native_attribute_skip_map_xrefs.md"
+    json_path.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    fields = ["source_rva", "function_start_rva", "function_end_rva", "target_rva", "target_label", "operand_index", "mnemonic", "operands", "bytes"]
+    with csv_path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(result["references"])
+    lines = [
+        "# Native attribute skip-map code references", "",
+        "- Image: {}".format(result["image"]),
+        "- Global map RVA: {}".format(result["global_map_rva"]),
+        "- Initial bytes: {}".format(result["global_map_initial_bytes"]),
+        "- Initial qword: {}".format(result["global_map_initial_qword"]),
+        "- Initial pointer RVA: {}".format(result["global_map_initial_pointer_rva"]),
+        "- Code references: {}".format(result["reference_count"]), "",
+        "| Source RVA | Function | Target | Label | Instruction |", "|---|---|---|---|---|",
+    ]
+    for row in result["references"]:
+        lines.append("| {} | {}-{} | {} | {} | {} {} |".format(
+            row["source_rva"], row["function_start_rva"], row["function_end_rva"],
+            row["target_rva"], row["target_label"], row["mnemonic"], row["operands"]))
+    lines += ["", "This is a static RIP-relative/immediate xref inventory. A reference is not proof that a function initializes the map; inspect the containing function before assigning semantics.", ""]
+    report_path.write_text("\n".join(lines), encoding="utf-8")
+    print("\n".join(lines[:16]))
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,22 +1,44 @@
-## Verified partial ThingType-to-native-frame SPR IDs (2026-12-24)
+## Expanded partial ThingType-to-native-frame SPR crosswalk (2026-12-24)
 
-Joined the 258 strict native ThingType-to-physical-KDAT matches to the existing validated native A/B-composed frame SPR. The independent three-way comparison checks each ordered `(KIDX, A, B)` tuple across the native ThingType vector, physical KDAT references, and `native_frame_reference_to_sprite.csv`, plus equality of the native parent sprite ID.
+The previous 258-ThingType strict subset is preserved. The crosswalk now indexes the complete corrected physical KDAT export (21,194 groups / 55,258 ordered references), rather than only the older 7,606-row group manifest.
 
-- 258 Item ThingTypes verified.
-- 2,365/2,365 reference rows passed; zero physical tuple mismatches and zero SPR-map mismatches.
-- 256 distinct KDAT groups and 1,397 distinct native parent sprite IDs.
-- 2,357 distinct output SPR IDs: 2,338 nonblank and 19 with zero offsets.
-- KDAT groups 1004 and 994 are shared respectively by ThingTypes 4721/4733 and 4722/4734; the resulting eight duplicate rows intentionally reuse output SPR IDs.
-- 233 other exact native/KDAT manifest matches are not present in the corrected physical export and remain unresolved.
+- 1,323 Item ThingTypes have one exact physical KDAT group match.
+- 3,657/3,657 frame-reference rows passed the native vector, physical KDAT reference, native-frame SPR map, and coordinate-index checks; zero mismatches.
+- 1,279 unique physical groups and 2,333 native parent sprite IDs are represented.
+- 2,563 unique output SPR IDs are used: 2,562 nonblank and one blank ID (1854).
+- 41 physical groups are shared by multiple ThingTypes, accounting for 44 extra ThingType-to-group assignments.
+- 371 ThingTypes remain ambiguous, two exact-vector cases have metadata mismatches (ThingTypes 1491 and 1495; physical group 20740), and 5,215 have no exact physical vector match. None are guessed.
+- The previous 258 physically joinable matches are preserved with the same object/record/marker key. The old manifest had 491 exact matches, of which 233 are absent from the corrected physical export; this expanded pass adds 1,065 verified ThingTypes beyond the prior physical subset.
 
-Source SPR artifact: `pxg-redemption-1098-native-frame-sprites`, artifact ID 17788841733, workflow run 51635556444; signature `0x57BBD603`, 55,258 sprites, SHA-256 `903d856b24d6e868ff4be033db21eefaeff74e84465acdfccf01b1288ff97061`. Its independent SPR validation passed with 54,851 nonblank records, 407 blank offsets, and zero errors.
+The five-field native-to-physical metadata mapping was tested against all 120 permutations. One mapping is the unique best result (1,323 unique matches; second best 1,315):
 
-Generator: `pxg_crosswalk_partial_thingtypes_to_native_frame_spr.py`.
-Report: `Saidas/pxg_partial_thingtype_native_frame_spr_id_audit_20261224.md`.
-Summary: `Saidas/pxg_partial_thingtype_native_frame_spr_id_summary_20261224.json`.
-The partial SPR workflow now builds the partial ThingType candidates, performs the native/KDAT crosswalk, maps them to output SPR IDs, and publishes artifact `pxg-partial-thingtype-native-frame-spr-crosswalk`.
+| Raw native snapshot field | Physical KDAT / DAT field |
+|---|---|
+| layers | pattern_x |
+| pattern_x | pattern_y |
+| pattern_y | pattern_z |
+| pattern_z | animation_phases (phases) |
+| animation_phases | layers |
 
-This is a verified partial Item ThingType-to-SPR-ID bridge, not a complete DAT or final client-ready pair. The 19 blank output records need visual/runtime review; pixel rounding/channel order, remaining ThingTypes, all DAT attributes and animation metadata, and Creature/Effect/Missile coverage remain outstanding.
+The candidate builder now exports explicit DAT aliases and decodes phase/layer/pattern indices using this corrected order. All 3,657 derived coordinate tuples match the independently generated native-frame SPR map.
+
+The validated pair artifacts were published by workflow run 51658309014:
+- Native-frame SPR artifact: pxg-redemption-1098-native-frame-sprites, ID 17796768431; 33,347 sprite IDs, 33,346 nonblank, one blank record; SHA-256 810e26e5137000b650d8adf231cb295ca0b381a448068844e0e688ef8ed34eea.
+- Expanded ThingType/KDAT/SPR crosswalk artifact: pxg-partial-thingtype-native-frame-spr-crosswalk, ID 17796973165.
+- Static Item DAT artifact: pxg-partial-thingtype-static-dat, ID 17798341076; things.dat is 90,671 bytes, SHA-256 10e896f2d19e596934a8446e12d67686bee27266cc5d5671a4d2e1599e369e3a.
+
+The crosswalk summary reports zero native-reference CSV mismatches, physical tuple mismatches, SPR-map mismatches, coordinate mismatches, or output-ID range errors. The DAT writer's round-trip validator returned PASS: 6,911 Item records, 7,516 total frame references including placeholders, 90,671 bytes parsed, and zero trailing bytes. The Python syntax/self-test workflow also completed successfully (run 51658309043).
+
+### Static partial Item DAT
+
+The DAT contains 1,323 mapped Item ThingTypes and 5,588 placeholders, preserving the contiguous Item ID range 100–7010. It emits 1,928 phase-zero sprite references, 1,534 unique phase-zero output IDs, and 20 blank references to the same blank output ID.
+
+- 210 multi-phase ThingTypes are intentionally reduced to phase zero; no Animator conversion is guessed.
+- 3,385 recognized standard attribute records exist across the 1,279 unique physical groups (3,489 assignments across ThingTypes, including shared groups). Only the parsed standard-attribute prefix is emitted; opaque PXG extension tails are omitted.
+- Attribute serialization uses raw_serialized_id (raw ID 16 maps to serialized ID 253). thing_attr_id is an internal enum ID and must not be written as the DAT byte.
+- The binary DAT passed the existing Redemption 10.98 writer and round-trip validator. Runtime loading in Redemption remains outstanding.
+
+This remains a partial Item-only reconstruction. Unmapped IDs are placeholders; animation, opaque extension attributes, Creature/Effect/Missile categories, and full client runtime validation remain open.
 
 ---
 
@@ -3327,3 +3349,42 @@ Cases 0, 9, 10 and 33 all share native handler RVA `0x28EEE8`: one U16 is read a
 - Case 33: only 2 candidates across 2 objects and no native group join; target Cloth-slot U16 compatibility remains unconfirmed.
 
 Report: `Saidas/pxg_native_u16_case_candidates_0_9_10_33_20261224.md`. Do not promote these cases to the production DAT mapping.
+
+
+## Complete 185-case native parser evidence matrix (2026-12-24)
+
+Added generator `pxg_build_native_case_matrix.py` (self-test included in the Python syntax workflow) and report `Saidas/pxg_native_case_matrix_20261224.md`.
+
+Matrix coverage from native PE xref artifact `17791295817`, KDAT direct-reader candidate artifact `17795568294` and partial native ThingType/KDAT crosswalk artifact `17796660152`:
+- All 185 switch cases represented.
+- 39 distinct handler targets and 22 reachable stream-reader fingerprints.
+- 57 cases have RTTI holder types.
+- 12 cases have exact-tail KDAT candidates; 7 cases have native ThingType/KDAT joined rows.
+- The report highlights native semantic/type evidence for cases 22, 25, 26, 29, 100, 104, 115, 116, 117, 144, 161, 162, 164, 171, 172, 181 and 182.
+
+The matrix is triage, not a parser proof: reader fingerprints summarize reachable helper calls, RTTI types are not always semantic property names, KDAT same-number/fixed-width tails remain candidates, and the native snapshot is partial. Target 10.98 names are shown only as same-numeric-ID comparisons; case 10 is a direct example where native and target payload contracts differ.
+
+Generator self-test passed locally. CI run `51658564738` is queued for the workflow change that adds its compile and self-test; do not mark that run passed until it completes.
+
+
+## Generic native attribute skip handler identified (2026-12-24)
+
+Exactly 120 switch cases share handler RVA `0x28EDD0`. It searches a native global tree by current U16 case ID, reads a U16 per-case skip value from node offset +0x22, then stores boolean true:
+- no matching map entry: stores true without payload skip;
+- value other than `0xFFFF`: skips that fixed number of bytes;
+- value `0xFFFF`: reads a U16 length, then skips that many bytes.
+
+The map node key is read at +0x20; tree links at +0x10/+0x18. This is consistent with a native map from case ID to fixed payload size or length-prefixed mode. Its initializer and entries are not yet recovered, so no per-case sizes are asserted.
+
+Two other large shared groups:
+- 19 cases share `0x28EE50`, which creates a boolean holder set to true with no direct stream-reader helper.
+- 7 cases share `0x28EEE8`, which reads one U16 and stores holder<uint16>.
+
+The exact case lists, control flow and limits are in `Saidas/pxg_native_generic_attribute_skip_handler_20261224.md`. This is the next high-value reverse-engineering target: recover the global map initializer and its 120-case size entries. The generic skip path explains why same-number fixed-width gap-tail candidates are noisy and must not be treated as dedicated attribute readers.
+
+
+## Native skip-size map xref scan added (2026-12-24)
+
+Added `pxg_scan_native_attribute_skip_map_xrefs.py` and wired it into `.github/workflows/pxg-native-pe-xrefs.yml`. The scanner targets the global map reference used by handler RVA `0x28EDD0` (global RVA candidate `0x1178997`) and inventories code references to the map base and its tree-header fields at +0x208/+0x210.
+
+The scan is intended to locate the map initializer and recover the per-case U16 size entries. It does not assign any size values before the xrefs are inspected. Self-test and full PE scan are running in Actions run `51659172463`; results are pending.
