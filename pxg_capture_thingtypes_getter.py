@@ -9,6 +9,7 @@ It intentionally does not assume the vector's internal memory layout.
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import sys
 import time
@@ -36,7 +37,7 @@ def build_agent(
     max_events: int,
     capture_frame_references: bool = False,
     max_frame_objects: int = 100000,
-    frame_batch_size: int = 128,
+    frame_batch_size: int = 512,
     max_frame_references_per_object: int = 4096,
     max_frame_reference_records: int = 2000000,
     capture_kidx_resolver: bool = False,
@@ -870,7 +871,7 @@ def main() -> int:
     parser.add_argument("--max-events", type=int, default=10000)
     parser.add_argument("--capture-frame-references", action="store_true")
     parser.add_argument("--max-frame-reference-objects", type=int, default=100000)
-    parser.add_argument("--frame-batch-size", type=int, default=128)
+    parser.add_argument("--frame-batch-size", type=int, default=512)
     parser.add_argument("--max-frame-references-per-object", type=int, default=4096)
     parser.add_argument("--max-frame-reference-records", type=int, default=2000000)
     parser.add_argument("--capture-kidx-resolver", action="store_true")
@@ -980,7 +981,8 @@ def main() -> int:
     session: Any = None
     script: Any = None
 
-    with args.output.open("w", encoding="utf-8") as output_handle:
+    output_context = gzip.open(args.output, "wt", encoding="utf-8") if args.output.suffix.lower() == ".gz" else args.output.open("w", encoding="utf-8")
+    with output_context as output_handle:
         def on_message(message: dict[str, Any], data: Any) -> None:
             nonlocal fatal_seen, snapshot_complete, resolver_summary_complete
             if message.get("type") == "send":
