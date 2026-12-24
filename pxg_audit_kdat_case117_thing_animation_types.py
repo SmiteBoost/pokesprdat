@@ -57,7 +57,7 @@ def self_test() -> int:
         + len(values).to_bytes(2, "little")
         + struct.pack("<3I", *values)
         + (0x1234).to_bytes(2, "little")
-        + b"\\x02"
+        + b"\x02"
     )
     decoded = decode_case117(record, 0)
     assert decoded is not None
@@ -67,7 +67,7 @@ def self_test() -> int:
     assert decoded["flag_raw"] == 2 and decoded["flag_bool"] == 1
     assert decoded["record_end"] == len(record)
     assert decode_case117(record[:-1], 0) is None
-    assert decode_case117(TAG.to_bytes(2, "little") + b"\\xff\\xff" + b"\\x00" * 12, 0) is None
+    assert decode_case117(TAG.to_bytes(2, "little") + b"\xff\xff" + b"\x00" * 12, 0) is None
     print("Native ThingAnimationTypes case 117 self-test: PASS")
     return 0
 
@@ -159,8 +159,8 @@ def main() -> int:
         "CSV: {}".format(args.output),
     ]
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
-    print("\\n".join(lines[:15]))
+    args.report.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n".join(lines[:15]))
     return 0
 
 
