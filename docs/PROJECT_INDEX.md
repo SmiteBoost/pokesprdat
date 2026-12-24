@@ -60,6 +60,8 @@ A partial SPR is not a complete output. The final DAT must reference the reindex
 - [Attempt-2 ThingType frame-group low/high KIDX namespace audit](../Saidas/pxg_parser_group_kidx_namespace_audit_20261223.md)
 - [Recursive low-KIDX object-reference graph audit](../Saidas/pxg_low_kidx_object_graph_audit_20261223.md)
 - [Recursive low-KIDX object graph audit tool](../pxg_audit_low_kidx_object_graph.py)
+- [Candidate sprite reachability audit](../Saidas/pxg_low_kidx_candidate_sprite_reachability_20261223.md)
+- [Candidate sprite reachability tool](../pxg_audit_low_kidx_candidate_sprite_reachability.py)
 - [ThingType frame-group KIDX namespace audit tool](../pxg_audit_parser_group_kidx_namespaces.py)
 - [Low-KIDX ThingType object reference graph analyzer](../pxg_analyze_parser_group_kidx_graph.py)
 - [Reproducible parser/KDAT offset-envelope audit script](../pxg_audit_parser_kdat_offset_envelopes.py)
@@ -83,6 +85,7 @@ A partial SPR is not a complete output. The final DAT must reference the reindex
 - [Native getThingTypes implementation report](../Saidas/pxg_getthingtypes_getter_implementation_20261223.md)
 - [Native getThingTypes registration evidence](../Saidas/pxg_getthingtypes_native_registration_audit_20261223.md)
 - [Native PE loader/xref scanner](../pxg_scan_native_pe_loader_xrefs.py)
+- [Native KIDX namespace-bound constant scan](../Saidas/pxg_native_kidx_namespace_constant_scan_20261223.md)
 
 The Frida probe hooks parser RVA `0x28ECD0`. RCX/EDX/R8B/R9 meanings and InputMessage cursor offsets are statically verified. Attempt-2 runtime capture now correlates all 4,687 parser calls to the decrypted KDAT stream at `cursor + 8`; 2,336 calls have strict KIDX-segment-to-Item-ID mappings. Remaining partial/uncovered intervals are still unresolved.
 
