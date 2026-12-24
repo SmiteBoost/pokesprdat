@@ -29,11 +29,7 @@ def scan(image_path: Path, global_rva: int) -> dict:
     functions = runtime_functions(image)
     decoder = Cs(CS_ARCH_X86, CS_MODE_64)
     decoder.detail = True
-    targets = {
-        global_rva: "global_map_base",
-        global_rva + 0x208: "map_tree_sentinel",
-        global_rva + 0x210: "map_tree_root",
-    }
+    targets = {global_rva: "global_map_pointer_slot"}
     rows = []
     for section in image.sections:
         if not (section.characteristics & 0x20000000):
@@ -68,8 +64,16 @@ def scan(image_path: Path, global_rva: int) -> dict:
     initial_bytes = image.data[offset:offset + 8] if offset is not None else b""
     initial_qword = int.from_bytes(initial_bytes, "little") if len(initial_bytes) == 8 else None
     pointer_rva = None
+    object_dump = b""
+    object_fields = []
     if initial_qword is not None and image.image_base <= initial_qword < image.image_base + 0x10000000:
         pointer_rva = initial_qword - image.image_base
+        object_offset = image.rva_to_offset(pointer_rva)
+        if object_offset is not None:
+            object_dump = image.data[object_offset:object_offset + 0x240]
+            for field_offset in range(0, min(len(object_dump), 0x240), 8):
+                value = int.from_bytes(object_dump[field_offset:field_offset + 8], "little")
+                object_fields.append({"offset": "0x{:03X}".format(field_offset), "qword": "0x{:016X}".format(value)})
     return {
         "status": "PASS",
         "image": str(image_path),
@@ -78,6 +82,8 @@ def scan(image_path: Path, global_rva: int) -> dict:
         "global_map_initial_bytes": initial_bytes.hex(" "),
         "global_map_initial_qword": "0x{:X}".format(initial_qword) if initial_qword is not None else None,
         "global_map_initial_pointer_rva": "0x{:06X}".format(pointer_rva) if pointer_rva is not None else None,
+        "global_map_object_dump_hex": object_dump.hex(" "),
+        "global_map_object_qwords": object_fields,
         "reference_count": len(rows),
         "references": rows,
     }
@@ -110,6 +116,7 @@ def main() -> int:
         "- Initial bytes: {}".format(result["global_map_initial_bytes"]),
         "- Initial qword: {}".format(result["global_map_initial_qword"]),
         "- Initial pointer RVA: {}".format(result["global_map_initial_pointer_rva"]),
+        "- Object dump bytes: {}".format(len(bytes.fromhex(result["global_map_object_dump_hex"])) if result["global_map_object_dump_hex"] else 0),
         "- Code references: {}".format(result["reference_count"]), "",
         "| Source RVA | Function | Target | Label | Instruction |", "|---|---|---|---|---|",
     ]
@@ -117,7 +124,10 @@ def main() -> int:
         lines.append("| {} | {}-{} | {} | {} | {} {} |".format(
             row["source_rva"], row["function_start_rva"], row["function_end_rva"],
             row["target_rva"], row["target_label"], row["mnemonic"], row["operands"]))
-    lines += ["", "This is a static RIP-relative/immediate xref inventory. A reference is not proof that a function initializes the map; inspect the containing function before assigning semantics.", ""]
+    lines += ["", "## Pointed object qwords", "", "| Offset | Qword |", "|---|---|"]
+    for field in result["global_map_object_qwords"]:
+        lines.append("| {} | {} |".format(field["offset"], field["qword"]))
+    lines += ["", "Object bytes are the on-disk PE image, not live post-initialization memory. A reference is not proof that a function initializes the map; inspect the containing function before assigning semantics.", ""]
     report_path.write_text("\n".join(lines), encoding="utf-8")
     print("\n".join(lines[:16]))
     return 0
