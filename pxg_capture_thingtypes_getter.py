@@ -317,10 +317,13 @@ function scheduleFrameReferenceSnapshot(manager, vectors) {
             omitted_object_count: 0,
             batch_count: 0,
             read_error_count: 0,
-            truncated_vector_count: 0
+            truncated_vector_count: 0,
+            total_reference_records_captured: 0,
+            total_reference_records_omitted: 0,
+            remaining_reference_budget: MAX_FRAME_REFERENCE_RECORDS
         });
     } else {
-        setImmediate(sendNextBatch);
+        setTimeout(sendNextBatch, 0);
     }
 }
 
