@@ -140,3 +140,12 @@ Virtual slot 1 (`[vtable+8]`) is called when replacing a previously stored nativ
 
 Full type map and method evidence: `Saidas/pxg_native_parser_itanium_rtti_audit_20261223.md`.
 Native workflow run #17: https://github.com/SmiteBoost/pxgfiles/actions/runs/51385898853
+
+
+## Case 117 / candidate KDAT tag `0x0075` — ThingAnimationTypes
+
+The parser switch case 117 has now been traced in the full native parser body. Its reader sequence is U16 count, `count` U32 values, U16, U8 normalized to bool. RTTI identifies the allocated node as `stdext::any::holder<ThingAnimationTypes>` and the node is linked at ThingType `+0x3A8`.
+
+Expected payload size after the U16 tag is `5 + 4*count` bytes. This is a parser-derived wire shape; a dedicated physical KDAT gap audit is still needed to confirm exact occurrences, count distribution and record boundaries. The vector contents, trailing U16 and bool semantics are unknown and must remain opaque. Do not map this case to Redemption Animator or start phase yet.
+
+Native layout details: `Saidas/pxg_native_case_object_layouts_20261223.md`.
