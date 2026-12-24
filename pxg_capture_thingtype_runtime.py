@@ -158,6 +158,56 @@ function inspectFrameReferences(objectPointer) {
     }
 }
 
+function inspectThingAnimationTypesNode(node, nodeIndex) {
+    const item = {
+        node_index: nodeIndex,
+        node_pointer: ptrText(node),
+        node_vtable: ptrText(safeReadPointer(node, 0)),
+        vector_begin: null,
+        vector_end: null,
+        vector_capacity_end: null,
+        vector_byte_length: null,
+        vector_count: null,
+        vector_values: [],
+        vector_values_truncated: false,
+        trailing_u16: safeReadU32(node, 0x20),
+        flag_raw: safeReadU8(node, 0x24),
+        next_pointer: null,
+        error: null
+    };
+    try {
+        const begin = safeReadPointer(node, 8);
+        const end = safeReadPointer(node, 0x10);
+        const capacityEnd = safeReadPointer(node, 0x18);
+        item.vector_begin = begin === null ? null : ptrText(begin);
+        item.vector_end = end === null ? null : ptrText(end);
+        item.vector_capacity_end = capacityEnd === null ? null : ptrText(capacityEnd);
+        if (begin !== null && end !== null && begin.isNull() && end.isNull()) {
+            item.vector_byte_length = 0;
+            item.vector_count = 0;
+        } else if (begin === null || end === null || begin.isNull() || end.isNull()) {
+            item.error = 'null or unreadable ThingAnimationTypes vector';
+        } else {
+            const byteLength = end.sub(begin).toInt32();
+            item.vector_byte_length = byteLength;
+            if (byteLength < 0 || byteLength % 4 !== 0) {
+                item.error = 'invalid ThingAnimationTypes vector byte length';
+            } else {
+                const total = byteLength / 4;
+                item.vector_count = total;
+                const limit = Math.min(total, 4096);
+                item.vector_values_truncated = total > limit;
+                for (let i = 0; i < limit; i++)
+                    item.vector_values.push(begin.add(i * 4).readU32());
+            }
+        }
+        item.next_pointer = ptrText(safeReadPointer(node, 0x28));
+    } catch (e) {
+        item.error = e.message || String(e);
+    }
+    return item;
+}
+
 function inspectAnimationMetadata(objectPointer) {
     const result = {
         animation_node_present: false,
@@ -178,6 +228,9 @@ function inspectAnimationMetadata(objectPointer) {
         thing_animation_types_values_truncated: false,
         thing_animation_types_trailing_u16: null,
         thing_animation_types_flag_raw: null,
+        thing_animation_types_nodes: [],
+        thing_animation_types_node_count: 0,
+        thing_animation_types_nodes_truncated: false,
         error: null
     };
     try {
@@ -191,40 +244,44 @@ function inspectAnimationMetadata(objectPointer) {
             result.animation_delay_u16 = safeReadU16(animationNode, 0x0e);
         }
 
-        const typesNode = safeReadPointer(objectPointer, 0x3a8);
-        if (typesNode !== null && !typesNode.isNull()) {
-            result.thing_animation_types_node_present = true;
-            result.thing_animation_types_node_pointer = ptrText(typesNode);
-            result.thing_animation_types_node_vtable = ptrText(safeReadPointer(typesNode, 0));
-            result.thing_animation_types_trailing_u16 = safeReadU32(typesNode, 0x20);
-            result.thing_animation_types_flag_raw = safeReadU8(typesNode, 0x24);
-
-            const begin = safeReadPointer(typesNode, 8);
-            const end = safeReadPointer(typesNode, 0x10);
-            const capacityEnd = safeReadPointer(typesNode, 0x18);
-            result.thing_animation_types_vector_begin = begin === null ? null : ptrText(begin);
-            result.thing_animation_types_vector_end = end === null ? null : ptrText(end);
-            result.thing_animation_types_vector_capacity_end =
-                capacityEnd === null ? null : ptrText(capacityEnd);
-            if (begin !== null && end !== null && begin.isNull() && end.isNull()) {
-                result.thing_animation_types_vector_byte_length = 0;
-                result.thing_animation_types_count = 0;
-            } else if (begin === null || end === null || begin.isNull() || end.isNull()) {
-                result.error = 'null or unreadable ThingAnimationTypes vector';
-            } else {
-                const byteLength = end.sub(begin).toInt32();
-                result.thing_animation_types_vector_byte_length = byteLength;
-                if (byteLength < 0 || byteLength % 4 !== 0) {
-                    result.error = 'invalid ThingAnimationTypes vector byte length';
-                } else {
-                    const total = byteLength / 4;
-                    result.thing_animation_types_count = total;
-                    const limit = Math.min(total, 4096);
-                    result.thing_animation_types_values_truncated = total > limit;
-                    for (let i = 0; i < limit; i++)
-                        result.thing_animation_types_values.push(begin.add(i * 4).readU32());
-                }
+        let typesNode = safeReadPointer(objectPointer, 0x3a8);
+        const visited = new Set();
+        while (typesNode !== null && !typesNode.isNull()
+            && result.thing_animation_types_nodes.length < 64) {
+            const pointerText = ptrText(typesNode);
+            if (visited.has(pointerText)) {
+                result.error = 'cycle in ThingAnimationTypes linked list';
+                break;
             }
+            visited.add(pointerText);
+            const nodeInfo = inspectThingAnimationTypesNode(
+                typesNode, result.thing_animation_types_nodes.length
+            );
+            result.thing_animation_types_nodes.push(nodeInfo);
+            typesNode = safeReadPointer(typesNode, 0x28);
+        }
+        result.thing_animation_types_node_count =
+            result.thing_animation_types_nodes.length;
+        result.thing_animation_types_nodes_truncated =
+            typesNode !== null && !typesNode.isNull();
+
+        if (result.thing_animation_types_nodes.length > 0) {
+            const head = result.thing_animation_types_nodes[0];
+            result.thing_animation_types_node_present = true;
+            result.thing_animation_types_node_pointer = head.node_pointer;
+            result.thing_animation_types_node_vtable = head.node_vtable;
+            result.thing_animation_types_vector_begin = head.vector_begin;
+            result.thing_animation_types_vector_end = head.vector_end;
+            result.thing_animation_types_vector_capacity_end = head.vector_capacity_end;
+            result.thing_animation_types_vector_byte_length = head.vector_byte_length;
+            result.thing_animation_types_count = head.vector_count;
+            result.thing_animation_types_values = head.vector_values;
+            result.thing_animation_types_values_truncated = head.vector_values_truncated;
+            result.thing_animation_types_trailing_u16 = head.trailing_u16;
+            result.thing_animation_types_flag_raw = head.flag_raw;
+            const nodeError = result.thing_animation_types_nodes.find(x => x.error);
+            if (nodeError && result.error === null)
+                result.error = nodeError.error;
         }
     } catch (e) {
         result.error = e.message || String(e);
