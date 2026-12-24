@@ -244,6 +244,25 @@ def main() -> int:
 
         search_offset = position + 1
 
+    within_bool01_rows = [
+        row for row in full_rows
+        if row["record_within_segment"] == 1 and row["flag_is_0_or_1"] == 1
+    ]
+    small_vector_rows = [
+        row for row in within_bool01_rows
+        if row["u32_values_all_below_100000"] == 1
+    ]
+    strict_shape_rows = [
+        row for row in small_vector_rows
+        if row["count_u16"] <= 64 and row["trailing_u16"] <= 4096
+    ]
+    strict_nonempty_rows = [
+        row for row in strict_shape_rows if row["count_u16"] > 0
+    ]
+    strict_object_counts = Counter(
+        str(row["segment_object_index"]) for row in strict_shape_rows
+    )
+
     args.full_output.parent.mkdir(parents=True, exist_ok=True)
     full_fields = list(full_rows[0]) if full_rows else [
         "absolute_offset", "segment_object_index", "segment_kdat_record_index",
@@ -266,6 +285,11 @@ def main() -> int:
         f"- Candidates whose complete record lies inside a mapped KDAT object segment: {full_within_segment:,}",
         f"- Candidates ending exactly at a segment boundary: {full_tail:,}",
         f"- Candidates with bool byte 0 or 1: {full_bool01:,}",
+        f"- Inside segment with bool byte 0/1: {len(within_bool01_rows):,}",
+        f"- Inside segment, bool 0/1, all U32 values below 100,000: {len(small_vector_rows):,}",
+        f"- Conservative shape filter (count <= 64, trailing U16 <= 4096): {len(strict_shape_rows):,}",
+        f"- Conservative non-empty vector candidates: {len(strict_nonempty_rows):,}",
+        f"- Conservative candidate object distribution: {strict_object_counts.most_common(20)}",
         f"- Count distribution: {dict(sorted(full_count_values.items()))}",
         f"- Bool raw distribution: {dict(sorted(full_flag_values.items()))}",
         f"- Trailing U16 top values: {full_u16_values.most_common(30)}",
