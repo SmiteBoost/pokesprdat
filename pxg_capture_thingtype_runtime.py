@@ -328,10 +328,10 @@ if (mod === null) {
 
 
 
-def cleanup_frida(script: Any, session: Any, timeout: float = 5.0) -> None:
+def cleanup_frida(script: Any, session: Any, timeout: float = 5.0) -> bool:
     """Run Frida cleanup off-thread so a stuck detach cannot hide the saved log."""
     if script is None and session is None:
-        return
+        return True
 
     def worker() -> None:
         if script is not None:
@@ -353,13 +353,15 @@ def cleanup_frida(script: Any, session: Any, timeout: float = 5.0) -> None:
         cleanup_thread.join(timeout)
     except KeyboardInterrupt:
         print("Cleanup wait interrupted; capture log has already been written.")
-        return
+        return False
     if cleanup_thread.is_alive():
         print(
             "Warning: Frida cleanup is still blocked after {:.1f}s; "
             "the capture log remains saved.".format(timeout),
             file=sys.stderr,
         )
+        return False
+    return True
 
 
 def main() -> int:
@@ -471,19 +473,21 @@ def main() -> int:
         print("Process exited before capture could attach.", file=sys.stderr)
         return 3
     finally:
-        cleanup_frida(script, session)
-        finished = time.monotonic()
+        capture_finished = time.monotonic()
+        cleanup_completed = cleanup_frida(script, session)
+        cleanup_finished = time.monotonic()
         capture_end = {
             "kind": "capture_end",
             "stop_reason": stop_reason,
             "requested_duration_seconds": args.duration,
             "capture_elapsed_seconds": (
-                round(finished - capture_started, 3)
+                round(capture_finished - capture_started, 3)
                 if capture_started is not None else None
             ),
+            "cleanup_elapsed_seconds": round(cleanup_finished - capture_finished, 3),
             "counts": dict(counts),
             "cleanup_requested": session is not None,
-            "cleanup_completion_confirmed": False
+            "cleanup_completion_confirmed": cleanup_completed
         }
         with args.output.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(capture_end, ensure_ascii=False) + "\n")
