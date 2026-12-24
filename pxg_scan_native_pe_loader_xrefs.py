@@ -933,7 +933,7 @@ def find_kidx_namespace_constant_xrefs(
 
 def write_kidx_constant_outputs(output_dir: Path, rows: list[dict[str, Any]]) -> None:
     (output_dir / "kidx_namespace_constant_xrefs.json").write_text(
-        json.dumps(rows, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(rows, indent=2) + "\n", encoding="utf-8"
     )
     csv_rows = []
     for row in rows:
