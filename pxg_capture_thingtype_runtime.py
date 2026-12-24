@@ -488,7 +488,7 @@ def main() -> int:
             "counts_at_cleanup_start": dict(counts)
         }
         with args.output.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps(cleanup_start, ensure_ascii=False) + "\\n")
+            handle.write(json.dumps(cleanup_start, ensure_ascii=False) + "\n")
         cleanup_completed = cleanup_frida(script, session)
         cleanup_finished = time.monotonic()
         capture_end = {
