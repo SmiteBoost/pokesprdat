@@ -180,10 +180,10 @@ def self_test() -> None:
         path.write_text(fixture, encoding="utf-8")
         crosswalk_path = Path(directory) / "crosswalk.csv"
         crosswalk_path.write_text(
-            "thingtype_category,thingtype_id,crosswalk_verified\\n"
-            "Item,100,true\\nItem,101,true\\nItem,102,true\\n"
-            "Item,103,false\\nItem,104,false\\nItem,105,true\\n"
-            "Item,106,true\\nItem,107,false\\nItem,108,false\\n",
+            "thingtype_category,thingtype_id,crosswalk_verified\n"
+            "Item,100,true\nItem,101,true\nItem,102,true\n"
+            "Item,103,false\nItem,104,false\nItem,105,true\n"
+            "Item,106,true\nItem,107,false\nItem,108,false\n",
             encoding="utf-8",
         )
         result = audit(path, crosswalk_path)
@@ -233,7 +233,7 @@ def render_report(summary: dict[str, Any]) -> str:
         "- KDAT object-index order equals native ID order: **{}**".format(
             summary["object_index_order_matches_native_id_order"]
         ),
-    ])
+    ]
     capture = summary.get("capture_crosswalk", {})
     if capture:
         lines.extend([
