@@ -85,22 +85,23 @@ Build result:
 
 ## Next steps in priority order
 
-1. **Capture complete native ThingType frame vectors.** The repository already contains `run_pxg_thingtype_capture.ps1`, a one-command runner that uses `--capture-frame-references` and `--capture-animation-metadata`. On the user's Windows machine, close PXG and run from repository root:
+1. **Capture all native ThingType frame vectors.** Start PXG and reach the screen where animation/effect preview lists can be opened. From the repository root run:
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\run_pxg_thingtype_capture.ps1
+   powershell -ExecutionPolicy Bypass -File .\run_pxg_thingtype_snapshot.ps1
    ```
-   It defaults to 300 seconds and the user's installed `pxgme.exe` path. Use `-DurationSeconds` to increase the window or `-ExePath` to override the executable. The runner writes the raw JSONL and analysis folder and runs the three crosswalk scripts.
-3. **Commit the raw capture and analysis folder.** The Python workflow conditionally runs direct ThingType/KDAT crosswalks only when `Saidas/pxg_thingtype_frame_reference_analysis_20261224/parser_thingtype_candidates.csv` exists. Ensure parser enter/leave pairing, no vector truncation, 12-byte records, pattern-product count and category coverage before using its output.
-4. **Review the `pxg-native-thingtype-kdat-crosswalks` artifact.** Use exact single-group sequence matches as direct evidence. Keep concatenated-object matches, ambiguous signatures and candidate ClientID equality clearly labeled; do not promote them automatically.
-5. **Resolve low-KIDX behavior natively.** The structural graph reaches 1,697 objects and contains high-KIDX candidate refs, but recursive native rendering semantics are not yet proven. Trace the low-KIDX consumer and validate with representative runtime examples before including low references in the production frame bank.
+   This runner attaches to the already-running `pxgme.exe`; it does not spawn another client. After the probe attaches, open or reopen the animation/effect preview list to trigger `getThingTypes(category)`. The probe snapshots all four category pointer arrays and every unique object's vector at `ThingType + 0xB0`, with 12-byte KIDX/A/B records. It validates the full inventory, vector bounds, pattern product and truncation. Default raw output is `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl`; analysis goes to `Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224/`.
+2. **Preserve and commit the raw snapshot.** Commit `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl`; the CI workflow rebuilds `parser_thingtype_candidates.csv`, flattened frame references and the ordered KIDX/A/B crosswalk. The runner also creates the analysis folder locally. CI artifacts are `pxg-getthingtypes-frame-reference-snapshot` and `pxg-native-thingtype-kdat-group-crosswalk`. The runner refuses to overwrite an existing capture; use `-OutputPath` and `-AnalysisDir` for a later attempt.
+3. **Review exact ThingType/KDAT group matches.** Use exact ordered KIDX/A/B sequence matches as direct evidence. Keep concatenated-object matches, ambiguous signatures and candidate ClientID equality clearly labeled; do not promote them automatically.
+4. **Hook the common KIDX image resolver.** Instrument RVA `0x29D2F0` and capture the output image pointer for representative low KIDX (1–2966) and high KIDX (2967+) values from the same ThingType. The inspected consumer has no 2967 threshold branch and cache misses use image loader RVA `0x29C9F0`; runtime results decide whether low keys are direct image keys, aliases or unresolved values.
+5. **Capture animation metadata separately.** The live getter snapshot intentionally captures frame-reference vectors only. Use the startup parser runner `run_pxg_thingtype_capture.ps1` when fresh Animation and ThingAnimationTypes parser metadata is needed; it spawns PXG and should be run with the client closed.
 6. **Build a partial DAT from verified ThingType/group mappings.** Preserve unknown attributes and animation payloads raw. Do not assign final DAT IDs from KDAT object indices or Old/New ClientIDs by assumption.
 7. **Validate in Redemption 10.98.** Compare native runtime pixel buffers or screenshots for known frames, then validate the final SPR/DAT pair together.
 
 ## Capture caveats
 
 - The current parser captures in `Saidas/pxg_thingtype_login_idle_300s_20261224.jsonl` and `Saidas/pxg_thingtype_post_login_90s_20261224.jsonl` are Item-only partial prefixes, not complete ThingType inventories.
-- The getThingTypes attempt-4 pointer inventory contains all four category vectors and 89,157 pointer slots, but it only samples 75 ordinary object bodies. It does not contain all per-object frame-reference vectors.
-- The one-command parser runner spawns PXG and refuses to run if `pxgme.exe` is already open. A Frida cleanup warning does not invalidate a fully written raw log, but an unmatched final parser enter must remain explicitly incomplete.
+- The getThingTypes attempt-4 pointer inventory contains all four category vectors and 89,157 pointer slots, but only samples 75 ordinary object bodies. The new live snapshot probe now captures the full per-object frame-reference vectors from those pointer arrays.
+- The startup parser runner `run_pxg_thingtype_capture.ps1` spawns PXG and refuses to run if `pxgme.exe` is already open. The live getter snapshot runner `run_pxg_thingtype_snapshot.ps1` does the opposite: it requires one already-running PXG process and attaches to it. A Frida cleanup warning does not invalidate a fully written raw log, but an unmatched final parser enter must remain explicitly incomplete.
 - Do not overwrite older capture attempts. Use new dated/attempt filenames for new raw evidence.
 
 ## Recent commits from this work
@@ -114,6 +115,11 @@ Build result:
 - `36fba19` — deduplicated frame SPR report.
 - `65b54b6` — status update for deduplication and common resolver.
 - `7d08869` — common KIDX resolver audit.
+- `766b80b` — optional full frame-reference snapshot mode in getter probe.
+- `fb5e01d` — frame snapshot candidate builder.
+- `fb6b56e` / `fcc57f8` — Frida JS syntax and CI integration.
+- `d0b73e7` — live snapshot tool report.
+- `ed948ce` — README update for live snapshot runner.
 - `f841704` — evidence index update.
 - `78f7fb3` — root README update.
 
