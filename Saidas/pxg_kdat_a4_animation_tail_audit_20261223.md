@@ -64,9 +64,9 @@ The parser's case-164 node is no longer an anonymous payload. The `lea` at RVA `
 
 Consumers of the ThingType animation node at `ThingType+0x520` provide additional semantics:
 
-- `0x33A900` reads node `+8`, `+0xC`, `+0xE`; it multiplies the U16 value by the ThingType frame-count field at `+0x7C`, and uses the U8/bool values in one-shot/loop phase selection.
-- `0x33AC30` computes a total duration as frame-count × U16 delay; when the delay is zero, this path uses 250 ms per frame. The U8 at node `+8` is compared with 1 to select the elapsed-time branch.
+- `0x33A900` reads node `+8`, `+0xC`, `+0xE`; it multiplies the U16 value by the ThingType count field at `+0x7C`, and uses the U8/bool values in elapsed-time and clamp/wrap phase selection.
+- `0x33AC30` computes a total duration as the `+0x7C` count × U16 delay; when the delay is zero, this path uses 250 ms per frame. The U8 at node `+8` is compared with 1 to select the elapsed-time branch.
 - `0x2D8D40` also uses the U16 as a frame interval (250 ms fallback) and the bool branch to choose clamped versus wrapping phase selection.
 - `0x3806C0` returns true only when node `+8` equals 1 and node `+0xC` is true.
 
-**Updated interpretation:** case 164 is an `Animation` payload with a loop-count-like U8, a boolean controlling animation phase behavior, and a U16 per-frame delay/time interval. The U16 is used as a duration and multiplied by the frame-count field. The boolean is consistent with a loop/wrap control because consumers use it in clamp-versus-wrap branches, but its exact semantic name is not proven; do not label it `async`, `ping-pong`, or `looping` yet. The U8's exact loop-count convention (including 0 and values above 1) also remains to be mapped. This is a much stronger bridge toward Redemption `Animator`, but it is not yet a complete conversion rule.
+**Updated interpretation:** case 164 is an `Animation` payload with a U8 mode/count field, a boolean that controls clamp-versus-wrap phase behavior, and a U16 per-frame time interval. The U16 is multiplied by the ThingType count field at `+0x7C` to form a total duration; zero falls back to 250 ms in the observed timing paths. The bool's control-flow role is now clear (false clamps at the final phase; true wraps), but its source-level name is not proven. The U8 is compared with 1 to select special elapsed-time behavior, but its exact loop-count convention (including 0 and values above 1) remains unknown. This is a strong bridge toward Redemption `Animator`, not yet a complete conversion rule.
