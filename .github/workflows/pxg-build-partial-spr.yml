@@ -86,13 +86,13 @@ jobs:
         run: python pxg_export_corrected_kdat_sprite_refs.py
 
       - name: Build native A/B-composed frame SPR
-        run: python pxg_build_native_kdat_frame_sprites.py --signature 0x57BBD603
+        run: python pxg_build_native_kdat_frame_sprites.py --signature 0x57BBD603 --expected-unique-count 33347
 
       - name: Independently validate native frame SPR
         run: |
           python pxg_validate_redemption_spr_artifact.py \
             Saidas/redemption_1098_native_frames/things.spr \
-            --expected-count 55258 \
+            --expected-count 33347 \
             --json Saidas/redemption_1098_native_frames/independent_spr_validation.json
 
       - name: Upload native frame SPR and crosswalk
@@ -102,6 +102,7 @@ jobs:
           path: |
             Saidas/redemption_1098_native_frames/things.spr
             Saidas/redemption_1098_native_frames/native_frame_reference_to_sprite.csv
+            Saidas/redemption_1098_native_frames/native_frame_unique_sprite_manifest.csv
             Saidas/redemption_1098_native_frames/native_frame_spr_report.json
             Saidas/redemption_1098_native_frames/independent_spr_validation.json
           if-no-files-found: error
