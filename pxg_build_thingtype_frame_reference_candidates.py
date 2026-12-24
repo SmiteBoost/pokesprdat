@@ -421,6 +421,36 @@ def self_test() -> None:
     if summary["missing_snapshot_pointer_count"] != 0:
         raise ValueError("frame snapshot pointer join self-test failed")
 
+    resolver_rows, resolver_summary = build_resolver_rows(
+        {
+            3000: {
+                "kidx": 3000,
+                "low_high_namespace": "high",
+                "context_valid": True,
+                "thingtype_pointer": "0x0000000000002000",
+                "record_pointer": "0x0000000000002100",
+                "reference_index": 0,
+                "record_kidx": 3000,
+                "a": 0,
+                "b": 0,
+                "kidx_argument_matches_record": True,
+                "image_pointer": "0x0000000000003000",
+                "image_pointer_nonnull": True,
+                "image_resolved": True,
+                "image_width": 1,
+                "image_height": 1,
+                "pixel_count": 1,
+                "pixel_count_matches_dimensions": True,
+                "image_vector_valid": True,
+                "calls": 1,
+            }
+        },
+        inventory_rows,
+        {"0x0000000000002000": snapshot},
+    )
+    if len(resolver_rows) != 1 or resolver_summary["snapshot_reference_matches"] != 1:
+        raise ValueError("KIDX resolver cross-reference self-test failed")
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -436,11 +466,19 @@ def main() -> int:
         print(json.dumps({"status": "PASS", "self_test": "frame snapshot candidate export"}, indent=2))
         return 0
 
-    inventory, snapshots, complete = load_capture(args.input.resolve())
+    inventory, snapshots, complete, resolver_results, resolver_summary_event = load_capture(args.input.resolve())
     inventory_rows, inventory_summary = id_inventory.build_rows(inventory)
     candidates, references, candidate_summary = build_candidate_rows(
         inventory_rows, snapshots
     )
+    resolver_rows, resolver_row_summary = build_resolver_rows(
+        resolver_results, inventory_rows, snapshots
+    )
+    resolver_capture_summary = {
+        "status": resolver_row_summary["status"],
+        "summary_event": resolver_summary_event,
+        **resolver_row_summary,
+    }
     snapshot_slot_count = sum(len(item.get("slots", [])) for item in snapshots.values())
     pointer_inventory_matches = (
         len(snapshots) == inventory_summary["unique_object_pointers"]
@@ -473,6 +511,8 @@ def main() -> int:
     candidates_path = output_dir / "parser_thingtype_candidates.csv"
     references_path = output_dir / "thingtype_frame_references.csv"
     summary_path = output_dir / "frame_snapshot_summary.json"
+    resolver_path = output_dir / "kidx_image_resolver_results.csv"
+    resolver_summary_path = output_dir / "kidx_image_resolver_summary.json"
 
     with inventory_path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(inventory_rows[0]))
@@ -489,10 +529,20 @@ def main() -> int:
         writer.writeheader()
         writer.writerows(references)
 
+    with resolver_path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=RESOLVER_FIELDS)
+        writer.writeheader()
+        writer.writerows(resolver_rows)
+
+    resolver_summary_path.write_text(
+        json.dumps(resolver_capture_summary, indent=2) + "\\n", encoding="utf-8"
+    )
+
     inventory_summary["frame_reference_snapshot"] = {
         "status": status,
         "snapshot_complete_event": complete,
         "pointer_inventory_matches": pointer_inventory_matches,
+        "resolver_capture": resolver_capture_summary,
         **candidate_summary,
     }
     inventory_summary_path.write_text(
@@ -504,6 +554,7 @@ def main() -> int:
         "output_dir": str(output_dir),
         "snapshot_complete_event": complete,
         "pointer_inventory_matches": pointer_inventory_matches,
+        "resolver_capture": resolver_capture_summary,
         "inventory": {
             "category_total_slots": inventory_summary["category_total_slots"],
             "unique_object_pointers": inventory_summary["unique_object_pointers"],
@@ -514,11 +565,14 @@ def main() -> int:
             "inventory_csv": str(inventory_path),
             "parser_thingtype_candidates_csv": str(candidates_path),
             "frame_references_csv": str(references_path),
+            "kidx_image_resolver_results_csv": str(resolver_path),
+            "kidx_image_resolver_summary_json": str(resolver_summary_path),
         },
         "limitations": [
             "A complete vector snapshot does not by itself prove a ThingType-to-KDAT group match; exact ordered KIDX/A/B crosswalk is still required.",
             "Candidate CSV preserves frame-reference vectors and is intended for pxg_crosswalk_native_thingtypes_to_kdat_groups.py.",
             "Animation and ThingAnimationTypes metadata are not captured by this snapshot mode.",
+            "Resolver results are opportunistic: zero calls means the preview UI did not render a frame during the observation window.",
         ],
     }
     summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
@@ -527,6 +581,8 @@ def main() -> int:
         "inventory_csv": str(inventory_path),
         "parser_candidates_csv": str(candidates_path),
         "frame_references_csv": str(references_path),
+        "kidx_resolver_results_csv": str(resolver_path),
+        "kidx_resolver_summary_json": str(resolver_summary_path),
         "summary_json": str(summary_path),
         "ordinary_thingtypes": inventory_summary["ordinary_thingtype_count"],
         "candidate_rows": len(candidates),
