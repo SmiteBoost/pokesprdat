@@ -22,8 +22,8 @@ This repository contains the evidence, tools, captures and intermediate assets u
 - KIDX indices, native SPR parent IDs and final contiguous Redemption SPR IDs are distinct namespaces.
 - Attempt-2 frame-group parsing found two KIDX namespaces: low values reference KDAT objects (2,713 tuples) and high values reference SPR parents (6,454 tuples); 22 groups mix both. Low KIDX values must not be flattened directly into SPR IDs. The low-reference graph is being exported for analysis.
 - Native A/B are signed pixel-space destination offsets (A=X, B=Y); the native clipping geometry and transparent destination initialization are now confirmed. Exact float32 partial-alpha rounding and channel order still need a native pixel-buffer comparison.
-- A native-geometry partial frame SPR was independently validated on 2026-12-24: 55,258 reference slots from 21,194 accepted high-KIDX groups, 54,851 nonblank records and 407 blank offsets. It is not a final ThingType-mapped SPR; group-to-ThingType mapping and low-KIDX expansion remain open.
-- Exact RGBA hashing found 33,347 unique canvases across those 55,258 slots, so deduplication can reduce the diagnostic frame bank while preserving its reference crosswalk.
+- A native-geometry, exact-RGBA-deduplicated partial frame SPR was independently validated on 2026-12-24: 33,347 unique slots (33,346 nonblank, one blank) cover all 55,258 high-KIDX reference rows from 21,194 groups. The file is 74.7 MB, 39.61% smaller than the non-deduplicated build; 21,911 reference rows reuse an existing sprite ID. The full reference map and unique-sprite manifest are in the Actions artifact. It is not a final ThingType-mapped SPR.
+- The native frame consumer passes every selected KIDX through the same image resolver; the inspected 64-bit path has no low/high threshold branch. The low-KIDX structural graph therefore does not prove recursive rendering. Runtime resolver output for low and high values is still required.
 - Never describe partial output or a self-tested writer as a completed asset pair.
 
 ## Runtime capture: ThingType parser
