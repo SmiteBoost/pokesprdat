@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "pxg_build_redemption_partial_spr.py"
+      - "pxg_build_native_kdat_frame_sprites.py"
       - "pxg_build_kidx_to_native_sprite_map.py"
       - "pxg_export_corrected_kdat_sprite_refs.py"
       - "pxg_audit_kdat_attribute_suffixes.py"
@@ -49,6 +50,7 @@ jobs:
             pxg_export_corrected_kdat_sprite_refs.py \
             pxg_audit_kdat_attribute_suffixes.py \
             pxg_build_redemption_partial_spr.py \
+            pxg_build_native_kdat_frame_sprites.py \
             pxg_build_kidx_to_native_sprite_map.py \
             pxg_validate_redemption_spr_artifact.py \
             pxg_validate_redemption_tile_crosswalk.py \
@@ -61,6 +63,9 @@ jobs:
 
       - name: Run SPR writer self-test
         run: python pxg_build_redemption_partial_spr.py --self-test
+
+      - name: Run native frame builder self-test
+        run: python pxg_build_native_kdat_frame_sprites.py --self-test
 
       - name: Validate native A/B blit geometry
         run: python pxg_native_blit_geometry.py --self-test
@@ -79,6 +84,29 @@ jobs:
 
       - name: Export corrected KDAT references
         run: python pxg_export_corrected_kdat_sprite_refs.py
+
+      - name: Build native A/B-composed frame SPR
+        run: python pxg_build_native_kdat_frame_sprites.py --signature 0x57BBD603
+
+      - name: Independently validate native frame SPR
+        run: |
+          python pxg_validate_redemption_spr_artifact.py \
+            Saidas/redemption_1098_native_frames/things.spr \
+            --expected-count 55258 \
+            --json Saidas/redemption_1098_native_frames/independent_spr_validation.json
+
+      - name: Upload native frame SPR and crosswalk
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-redemption-1098-native-frame-sprites
+          path: |
+            Saidas/redemption_1098_native_frames/things.spr
+            Saidas/redemption_1098_native_frames/native_frame_reference_to_sprite.csv
+            Saidas/redemption_1098_native_frames/native_frame_spr_report.json
+            Saidas/redemption_1098_native_frames/independent_spr_validation.json
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
 
       - name: Audit 10.98 attribute suffixes
         run: python pxg_audit_kdat_attribute_suffixes.py
