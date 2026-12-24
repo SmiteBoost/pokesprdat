@@ -34,7 +34,7 @@ The probe hooks getter RVA `0x285070` and reads the four manager vectors:
 | Effect | `0x90` |
 | Missile | `0xA8` |
 
-It deduplicates object pointers while retaining every category/ID slot that references each pointer. The previous attempt-4 inventory baseline is 89,157 slots, 89,055 unique pointers and 89,054 ordinary ThingTypes (Item 70,401 slots; Creature 11,421; Effect 6,544; Missile 791). These are comparison values, not hard-coded assumptions; the new capture's own four-vector inventory is authoritative. For each unique object it reads:
+It deduplicates object pointers while retaining every category/ID slot that references each pointer. For each unique object it also captures the first `0xC8` bytes, which include inline fields and the complete vector header. The previous attempt-4 inventory baseline is 89,157 slots, 89,055 unique pointers and 89,054 ordinary ThingTypes (Item 70,401 slots; Creature 11,421; Effect 6,544; Missile 791). These are comparison values, not hard-coded assumptions; the new capture's own four-vector inventory is authoritative. For each unique object it reads:
 
 - frame width/height bytes at `+0x4C` and `+0x50`;
 - layers at `+0x70`;
@@ -79,7 +79,7 @@ The workflow also compiles the Python tools, runs the candidate-builder self-tes
 
 ## Scope and limits
 
-- This snapshot captures frame-reference vectors only. It does not capture Animation or ThingAnimationTypes metadata; the startup parser capture remains the source for those fields.
+- The `thingtype_object_memory.csv` file is a raw `0xC8`-byte memory dump, not a fully decoded DAT schema. It captures inline object fields but not all pointed-to dynamic structures or Animation/ThingAnimationTypes metadata; the startup parser capture remains the source for those fields.
 - It records the native vectors as they exist when the getter is triggered. Reopen the preview list after the probe attaches so the getter runs during capture.
 - The snapshot does not recursively expand low KIDX values. It records whether the common native resolver returns a valid decoded image for each low/high KIDX actually used by the frame renderer. See `pxg_native_kidx_common_image_resolver_audit_20261224.md` for the static call path and interpret the runtime CSV alongside it.
 - Resolver results are opportunistic: only KIDX values requested while the preview UI renders during capture are observed. If the target low-KIDX values are absent, open the relevant ThingType preview and repeat with a new output path.
