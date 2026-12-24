@@ -19,7 +19,7 @@ This graph is structural only: it follows accepted FF FF groups and valid KIDX/A
 
 ## Candidate sprite reachability audit
 
-Added `pxg_audit_low_kidx_candidate_sprite_reachability.py` and CI build/upload steps. It starts from the 91 strict Item-ID KDAT object roots, follows parser-observed low-KIDX object edges with cycle-safe BFS, and joins each reachable object to the existing high-KIDX sprite-reference manifest. Outputs: `summary.json`, `object_reachability.csv`, and `candidate_sprite_references.csv` under `Saidas/pxg_low_kidx_candidate_sprite_reachability_20261223/`.
+Added `pxg_audit_low_kidx_candidate_sprite_reachability.py` and CI build/upload steps. It starts from the 91 strict Item-ID KDAT object roots and combines (1) direct parser-source-object → low-KIDX edges from `pxg_analyze_parser_group_kidx_graph.py` with (2) recursively scanned KDAT object → object edges from `pxg_audit_low_kidx_object_graph.py`. It then performs cycle-safe BFS and joins each reachable object to the high-KIDX sprite-reference manifest. This avoids stopping at one hop when a target object is not itself one of the 91 strict source objects. Outputs: `summary.json`, `object_reachability.csv`, and `candidate_sprite_references.csv` under `Saidas/pxg_low_kidx_candidate_sprite_reachability_20261223/`.
 
 This is only a candidate join. Do not assume the native renderer recursively expands low-KIDX objects or promote the transitive references into production DAT/SPR without tracing the native consumer and validating the output against runtime captures. Report: `Saidas/pxg_low_kidx_candidate_sprite_reachability_20261223.md`.
 
