@@ -11,7 +11,8 @@
     "sprite_count": 33347,
     "nonblank_sprite_count": 33346,
     "blank_sprite_count": 1,
-    "sha256": "810e26e5137000b650d8adf231cb295ca0b381a448068844e0e688ef8ed34eea"
+    "sha256": "810e26e5137000b650d8adf231cb295ca0b381a448068844e0e688ef8ed34eea",
+    "file_size_bytes": 74686526
   },
   "partial_item_dat": {
     "artifact_name": "pxg-partial-thingtype-static-dat",
@@ -31,7 +32,8 @@
     "mapped_item_thingtypes": 1323,
     "placeholder_item_records": 5588,
     "phase_zero_sprite_references": 1928,
-    "multiphase_items_reduced_to_static": 210
+    "multiphase_items_reduced_to_static": 210,
+    "file_size_bytes": 90671
   },
   "crosswalk": {
     "artifact_name": "pxg-partial-thingtype-native-frame-spr-crosswalk",
@@ -40,8 +42,10 @@
     "verified_reference_rows": 3657,
     "ambiguous_thingtypes": 371,
     "metadata_mismatch_thingtypes": 2,
-    "no_exact_vector_match_thingtypes": 5215
+    "no_exact_vector_match_thingtypes": 5215,
+    "workflow_conclusion": "success"
   },
   "pairing_rule": "Use things.dat and things.spr from these artifacts in this same workflow run. The DAT references the native-frame SPR ID bank, not the separate partial SPR bank.",
-  "remaining_validation": "Load the pair in Redemption 10.98 and verify item rendering; animation is intentionally omitted and most captured Item IDs are placeholders."
+  "remaining_validation": "Load the pair in Redemption 10.98 and verify item rendering; animation is intentionally omitted and most captured Item IDs are placeholders.",
+  "workflow_conclusion": "success"
 }
