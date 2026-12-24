@@ -3533,3 +3533,10 @@ The corrected scan retains 13 meaningful non-stack references across five functi
 The other candidate field hits are false positives from unrelated data structures: `0x242D00` initializes and accumulates elapsed-time fields at +0x208/+0x210 using timestamp deltas, while `0x306A10` reads +0x208 as a floating-point value. Neither is skip-map initialization or insertion.
 
 Detailed evidence and exact instruction RVAs: [pxg_gthings_tree_helper_disassembly_20261224.md](pxg_gthings_tree_helper_disassembly_20261224.md). This section supersedes the earlier queued/pending notes above. No per-case skip sizes were recovered. Next static target remains the PE CRT initializer table and the constructor call graph for the global `g_things` object; if that does not expose insertion, a live post-initialization memory snapshot is required. Do not infer sizes or change the partial DAT/SPR from these findings.
+
+
+## CRT initializer pointer-array scan added (2026-12-24)
+
+Added `pxg_scan_gthings_crt_initializers.py` and wired compile, self-test, execution, and artifact upload into the native PE workflow. The scanner inventories aligned 64-bit function-pointer runs in non-executable PE sections and records code references to those candidate ranges. It deliberately labels these only as candidates: C++ vtables and unrelated callback arrays can look similar, so no array is called a `.CRT$XCU` initializer table until its startup call path is confirmed.
+
+Workflow run [51675832194](https://github.com/SmiteBoost/pokesprdat/actions/runs/51675832194), commit `4b60e1d7b8bb16d79810e98d61b6cdb367dff006`, was queued when this status update was written. Inspect its syntax/self-test result and candidate artifact before interpreting any pointer array. This pass is intended to narrow the CRT initializer table and the constructor call graph for the global `g_things` object; it does not alter the partial DAT/SPR.
