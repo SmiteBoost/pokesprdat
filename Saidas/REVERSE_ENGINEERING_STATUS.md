@@ -3465,3 +3465,10 @@ The 3,293 all-range values and 1,323 in-range values above are **native ThingTyp
 The existing candidate object-index/OldClientId -> clientid.klua new/server ID relation is explicitly unproven for general objects. The crosswalk's comparison found 818 candidate Item rows with a numeric native ThingType ID comparison and zero equal values; this is not a validated alternative mapping, because the object-to-ThingType identity premise is still unproven. The sound-path subset corroborates only a subset of KDAT object-index == OldClientId, not the full identity mapping.
 
 Therefore the current static DAT is a **structural experiment keyed by native ThingType IDs**, not a production-safe DAT with verified server Item IDs. Pair validation proves binary structure, phase-zero frame-vector agreement, SPR bounds and metadata consistency for the chosen IDs; it does not prove the final Item-ID assignment. Do not expand the emitted DAT range or promote it to production until runtime registration/lookup evidence ties a concrete KDAT object to a concrete `ThingType(category, id)` and server ID.
+
+
+## Skip-map pointed-object reference scan extended (2026-12-24)
+
+The first static xref artifact confirms the parser's global pointer slot at RVA `0x1178990` contains on-disk qword `0x1413B6C40`, pointing to image RVA `0x13B6C40`. The original xref pass found 110 code references to the pointer slot. The skip-map handler itself loads that pointer at RVA `0x28EDD0`.
+
+Extended `pxg_scan_native_attribute_skip_map_xrefs.py` to also scan direct static code references to the pointed manager object and its embedded fields at +0x208 and +0x210, the fields used by the generic handler as tree sentinel/root. It also dumps the pointed object's first 0x240 on-disk bytes as qwords. This should reveal whether initialization or tree construction uses static addresses; on-disk bytes are not live post-initialization state. New scanner run `51663522989` is pending.
