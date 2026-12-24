@@ -3500,3 +3500,10 @@ The expanded xref/disassembly workflow [51665843255](https://github.com/SmiteBoo
 The parser disassembly confirms that handler `0x28EDD0` loads the `g_things` tree root at object offset `+0x210`, uses the embedded header/sentinel at `+0x208`, follows node links at `+0x10/+0x18`, and compares the U16 key at node `+0x20`. On a match, node `+0x22` is a U16 fixed skip count; `0xFFFF` selects a U16 length-prefixed skip path. This confirms the lookup contract but yields no actual entries. The destructor at `0x286A90` and subtree cleanup helper `0x2849A0` confirm 0x28-byte tree nodes. No constructor/registration routine or direct write populating the root/key/value entries has yet been identified. Details and exact instruction RVAs: [pxg_native_skip_map_lookup_20261224.md](pxg_native_skip_map_lookup_20261224.md).
 
 The previous scanner-pending note above is superseded: the workflow has completed successfully. The next static target is the PE CRT initializer table and its constructor call graph; if that does not expose tree insertion, a live post-initialization snapshot is still required. No per-case payload sizes are recovered; do not guess them.
+
+
+## Targeted g_things tree caller scan added (2026-12-24)
+
+Added `pxg_scan_gthings_tree_accesses.py` and wired it into `.github/workflows/pxg-native-pe-xrefs.yml`. The scanner enumerates every function containing a RIP-relative load of global pointer slot RVA `0x1178990`, then reports instructions that access displacements `+0x208` and `+0x210`, with local disassembly context and read/write access flags. This is intended to catch tree initialization or root updates performed through a register-held `g_things` pointer, which direct RIP-relative xref scanning cannot see.
+
+The triggering workflow is [51672588295](https://github.com/SmiteBoost/pokesprdat/actions/runs/51672588295), on commit `c90f1765a5d5d1e969390c1df291eaa286c9dfb3`. At the time of this status update, the run is still in progress at checkout; no scanner output or pass/fail conclusion is claimed yet. Script self-test and full PE scan will be evaluated from that run's result before interpreting any candidate accesses.
