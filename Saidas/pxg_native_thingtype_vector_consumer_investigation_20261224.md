@@ -264,20 +264,23 @@ Artifact: workflow run `51612194480`, artifact `17778787804`. Scanner CI passed,
 
 
 
-## A/B fields are pixel-space clipping/offset inputs (2026-12-24)
+## A/B fields are signed pixel-space destination offsets (2026-12-24)
 
-The consumer call chain resolves how the two U32 values in each 12-byte ThingType frame-reference record affect image composition, but they are **not** simple source crop-origin coordinates:
+The native consumer call chain resolves the two U32 values in each 12-byte ThingType frame-reference record as per-reference draw offsets:
 
-1. In `0x28DC40`, after resolving KIDX through `0x29D2F0`, the caller passes `R15+4` to `0x23E870`. This points to A at offset 0 and B at offset 4 in the native record `U32 KIDX | U32 A | U32 B`.
-2. `0x23E870` reads A and B as the two per-axis values. It combines them with the caller's destination origin and source/destination image dimensions to calculate the valid copy rectangle.
-3. For a nonnegative A, the remaining destination width is reduced by A; for a nonnegative B, the remaining destination height is reduced by B. For negative values, the function advances the source/destination start by the absolute value, clipping the opposite edge. It then intersects this rectangle with source and destination bounds.
-4. The pixel loop addresses source and destination using the same adjusted X/Y coordinates and four-byte pixel strides, then copies/composites RGBA pixels. Thus A/B participate in the clipping/offset calculation; positive values do not set the source read origin to (A,B).
+1. In `0x28DC40`, after resolving KIDX through `0x29D2F0`, the caller passes `R15+4` to `0x23E870`. This points to A at offset 0 and B at offset 4 in `U32 KIDX | U32 A | U32 B`.
+2. The caller supplies source origin `(0,0)` and the ThingType frame bounds. `0x23E870` reads A/B and calculates:
+   - destination start: `(max(A,0), max(B,0))`;
+   - source start: `(source_origin_x + max(-A,0), source_origin_y + max(-B,0))`;
+   - copy width/height: the minimum remaining extent across source, destination and caller clip bounds.
+3. The pixel loop indexes the source RGBA buffer from the adjusted source start and writes/composites to the destination RGBA buffer from the adjusted destination start. Thus positive A/B move the parent image right/down in the ThingType frame; negative values clip the corresponding leading source pixels and begin at destination coordinate zero.
+4. The routine uses four-byte pixel strides and handles multiple blend modes; this ThingType consumer passes mode `4`.
 
-The KDAT multi-reference manifest has 77,931 entries with A/B in 0..31. A full join against the all-shard KIDX-to-parent map resolves all 77,931 entries, but a naive test of `A < parent_width` and `B < parent_height` fails for 1,062 X and 895 Y comparisons. This is expected evidence that A/B must not be treated as source crop origins; it is not by itself evidence of invalid KDAT references.
+**Conclusion:** A is the horizontal destination offset (X); B is the vertical destination offset (Y), in pixel units. They are not source crop-origin coordinates or normalized values. The accepted KDAT frame-group rows currently contain A/B values 0..31, so those rows use nonnegative right/down placement offsets. The native blitter performs the required clipping when the placed parent extends beyond the frame canvas.
 
-**Current conclusion:** A/B are pixel-space per-axis clipping/offset parameters used by the native blit routine. Their exact high-level convention (trim margin, anchor, or another frame-local offset) is not yet named. Reproduce the arithmetic in `0x23E870` rather than converting A/B directly into a source crop origin or final DAT pivot.
+The 77,931-entry multi-reference manifest fully joins to the all-shard KIDX parent map. A naive test of `A < parent_width` / `B < parent_height` fails for 1,062 X and 895 Y entries; that test was invalid because A/B are destination offsets, not source crop origins. The failures are not evidence of bad KDAT references.
 
-Evidence: `0x28DC40` callsites `0x28DD61` and `0x28DFB5`; A/B handoff at `0x28DD87`; `0x23E870` body `0x23E870..0x23F35E` (2,766 bytes, fully decoded); artifact `17778787804`.
+Evidence: `0x28DC40` callsites `0x28DD61` and `0x28DFB5`; A/B handoff at `0x28DD87`; caller source origin initialized at `0x28DDA5`; `0x23E870` body `0x23E870..0x23F35E` (2,766 bytes, fully decoded); artifact `17778787804`.
 
 
 ### Destination frame dimensions traced back to the native parser
