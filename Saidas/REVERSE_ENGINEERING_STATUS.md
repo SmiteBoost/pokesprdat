@@ -3055,4 +3055,4 @@ The A4 tail audit contains 1,345 exact six-byte records across 352 distinct KDAT
 
 The native Animation-to-A4 crosswalk now separates object-level disambiguation from group-record-level disambiguation. Matching the candidate Item ID may isolate one KDAT object, but multiple identical A4 tail records can still exist inside that object; those remain explicitly ambiguous.
 
-Correction to case-117 object layout: the native parser allocates 0x28 bytes and does not store a next pointer at `+0x28`. It passes the previous ThingType `+0x3A8` pointer separately to helper `0x28B8B0`. The Frida capture now reads only the current node snapshot, avoiding an out-of-bounds read; tracing the helper's retained container remains open.
+Correction to case-117 object layout: the native parser allocates 0x28 bytes and does not store a next pointer at `+0x28`. It passes the previous ThingType `+0x3A8` pointer separately to helper `0x28B8B0`. This is consistent with replacement/cleanup of a prior type-erased holder, but the helper body remains to be disassembled. The Frida capture reads only the current node snapshot, avoiding an out-of-bounds read.
