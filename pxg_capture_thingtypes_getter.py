@@ -30,6 +30,7 @@ def build_agent(
     max_frame_objects: int = 100000,
     frame_batch_size: int = 128,
     max_frame_references_per_object: int = 4096,
+    max_frame_reference_records: int = 2000000,
 ) -> str:
     signature_hex = EXPECTED_SIGNATURE.hex()
     return r"""
@@ -40,6 +41,7 @@ const CAPTURE_FRAME_REFERENCES = __CAPTURE_FRAME_REFERENCES__;
 const MAX_FRAME_OBJECTS = __MAX_FRAME_OBJECTS__;
 const FRAME_BATCH_SIZE = __FRAME_BATCH_SIZE__;
 const MAX_FRAME_REFERENCES_PER_OBJECT = __MAX_FRAME_REFERENCES_PER_OBJECT__;
+const MAX_FRAME_REFERENCE_RECORDS = __MAX_FRAME_REFERENCE_RECORDS__;
 const HOOK_RVA = ptr('0x285070');
 const SIGNATURE_RVA = ptr('0x28507a');
 const EXPECTED_SIGNATURE = '__EXPECTED_SIGNATURE__';
@@ -117,7 +119,7 @@ function safeReadPointer(objectPointer, offset) {
     } catch (e) { return null; }
 }
 
-function inspectFrameReferenceObject(objectPointer, slots) {
+function inspectFrameReferenceObject(objectPointer, slots, remainingBudget) {
     const result = {
         object_pointer: objectPointer.toString(),
         slots: slots,
@@ -184,7 +186,7 @@ function inspectFrameReferenceObject(objectPointer, slots) {
         result.frame_ref_count_matches_pattern_product =
             productValid && count === product;
 
-        const captureCount = Math.min(count, MAX_FRAME_REFERENCES_PER_OBJECT);
+        const captureCount = Math.min(count, MAX_FRAME_REFERENCES_PER_OBJECT, Math.max(0, remainingBudget));
         result.frame_ref_vector_truncated = count > captureCount;
         if (captureCount === 0) return result;
 
@@ -260,13 +262,23 @@ function scheduleFrameReferenceSnapshot(manager, vectors) {
     let batchIndex = 0;
     let readErrorCount = 0;
     let truncatedVectorCount = 0;
+    let totalReferenceRecordsCaptured = 0;
+    let totalReferenceRecordsOmitted = 0;
+    let remainingReferenceBudget = MAX_FRAME_REFERENCE_RECORDS;
 
     function sendNextBatch() {
         const current = selected.slice(cursor, cursor + FRAME_BATCH_SIZE);
         const rows = current.map(item => {
-            const row = inspectFrameReferenceObject(item.object_pointer, item.slots);
+            const row = inspectFrameReferenceObject(
+                item.object_pointer, item.slots, remainingReferenceBudget
+            );
             if (row.frame_ref_vector_error !== null) readErrorCount++;
             if (row.frame_ref_vector_truncated) truncatedVectorCount++;
+            const captured = row.frame_ref_records.length;
+            totalReferenceRecordsCaptured += captured;
+            remainingReferenceBudget -= captured;
+            if (Number.isInteger(row.frame_ref_count))
+                totalReferenceRecordsOmitted += Math.max(0, row.frame_ref_count - captured);
             return row;
         });
         send({
@@ -278,7 +290,7 @@ function scheduleFrameReferenceSnapshot(manager, vectors) {
         cursor += current.length;
         batchIndex++;
         if (cursor < selected.length) {
-            setImmediate(sendNextBatch);
+            setTimeout(sendNextBatch, 0);
         } else {
             send({
                 kind: 'thingtype_frame_reference_snapshot_complete',
@@ -288,7 +300,10 @@ function scheduleFrameReferenceSnapshot(manager, vectors) {
                 omitted_object_count: Math.max(0, objects.length - selected.length),
                 batch_count: batchCount,
                 read_error_count: readErrorCount,
-                truncated_vector_count: truncatedVectorCount
+                truncated_vector_count: truncatedVectorCount,
+                total_reference_records_captured: totalReferenceRecordsCaptured,
+                total_reference_records_omitted: totalReferenceRecordsOmitted,
+                remaining_reference_budget: remainingReferenceBudget
             });
         }
     }
@@ -500,6 +515,7 @@ if (mod === null) {
     .replace("__MAX_FRAME_OBJECTS__", str(max_frame_objects)) \
     .replace("__FRAME_BATCH_SIZE__", str(frame_batch_size)) \
     .replace("__MAX_FRAME_REFERENCES_PER_OBJECT__", str(max_frame_references_per_object)) \
+    .replace("__MAX_FRAME_REFERENCE_RECORDS__", str(max_frame_reference_records)) \
     .replace("__EXPECTED_SIGNATURE__", signature_hex)
 
 
@@ -513,6 +529,7 @@ def main() -> int:
     parser.add_argument("--max-frame-reference-objects", type=int, default=100000)
     parser.add_argument("--frame-batch-size", type=int, default=128)
     parser.add_argument("--max-frame-references-per-object", type=int, default=4096)
+    parser.add_argument("--max-frame-reference-records", type=int, default=2000000)
     parser.add_argument(
         "--output",
         type=Path,
@@ -524,7 +541,7 @@ def main() -> int:
     if args.duration < 1 or args.max_events < 1:
         parser.error("--duration and --max-events must be positive")
     if min(args.max_frame_reference_objects, args.frame_batch_size,
-           args.max_frame_references_per_object) < 1:
+           args.max_frame_references_per_object, args.max_frame_reference_records) < 1:
         parser.error("frame-reference limits must be positive")
 
     if args.self_test:
@@ -641,6 +658,7 @@ def main() -> int:
                 max_frame_objects=args.max_frame_reference_objects,
                 frame_batch_size=args.frame_batch_size,
                 max_frame_references_per_object=args.max_frame_references_per_object,
+                max_frame_reference_records=args.max_frame_reference_records,
             ))
             script.on("message", on_message)
             script.load()
