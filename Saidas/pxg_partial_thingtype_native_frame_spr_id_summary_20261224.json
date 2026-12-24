@@ -131,7 +131,7 @@
   "ci": {
     "commit": "c843e485323eba02e19bb3b01bdb34966395fe17",
     "build_workflow_run_id": 51658309014,
-    "build_workflow_status": "in_progress",
+    "build_workflow_status": "success",
     "python_syntax_workflow_run_id": 51658309043,
     "python_syntax_workflow_status": "success",
     "expected_static_dat_artifact": "pxg-partial-thingtype-static-dat",
@@ -144,7 +144,8 @@
     "dat_parsed_bytes": 90671,
     "dat_trailing_bytes": 0,
     "dat_sprite_reference_count": 7516,
-    "dat_artifact_run_url": "https://github.com/SmiteBoost/pokesprdat/actions/runs/51658309014"
+    "dat_artifact_run_url": "https://github.com/SmiteBoost/pokesprdat/actions/runs/51658309014",
+    "build_workflow_conclusion": "success"
   },
   "limitations": [
     "Partial Item-only crosswalk and static DAT, not a complete PXG DAT.",
