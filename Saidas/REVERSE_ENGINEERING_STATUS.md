@@ -2982,3 +2982,6 @@ This is the next required local capture to close the direct KDAT-object-to-Thing
 
 The ThingType consumer passes blend mode 4 to `0x23E870`. Its mode-4 branch is high-confidence straight-alpha source-over: `Aout = As + Ad*(1-As)`, `Cout = (Cs*As + Cd*Ad*(1-As))/Aout` when output alpha is nonzero, then float-to-byte truncation and pixel packing. First layer over transparent destination reduces to the source pixels; overlapping later references blend in reference order. Exact channel order/constants/zero-alpha edge cases still require native output comparison.
 
+
+PE string scan workflow `51614185443` / artifact `17780900119` finds embedded zlib `1.3.1` strings, including explicit `deflate 1.3.1` and `inflate 1.3.1` copyright strings. The native inflate engine is therefore identified as bundled zlib 1.3.1 with high confidence. The exact initializer version-string pointer at RVA `0x10E4000` is not yet matched, and no literal `things.spr` path was found in the 64-bit executable; resource stream selection remains unresolved.
+
