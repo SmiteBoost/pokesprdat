@@ -66,6 +66,8 @@ A partial SPR is not a complete output. The final DAT must reference the reindex
 
 - [ThingType parser Frida capture probe](../pxg_capture_thingtype_runtime.py)
 - [Native ThingType parser callers and vector insertion evidence](../Saidas/pxg_native_thingtype_parser_callers_20261223.md)
+- [Verified parser crosswalk object-range consistency audit](../Saidas/pxg_parser_crosswalk_object_range_audit_20261223.md)
+- [Parser crosswalk object-range audit tool](../pxg_audit_parser_crosswalk_object_ranges.py)
 - [Parser capture analyzer with exact KDAT byte-window lookup](../pxg_analyze_thingtype_parser_capture.py)
 - [KDAT parser offset-envelope audit and self-test](../pxg_audit_parser_kdat_offset_envelopes.py)
 - [Native getThingTypes vector Frida capture probe](../pxg_capture_thingtypes_getter.py)
