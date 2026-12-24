@@ -3540,3 +3540,12 @@ Detailed evidence and exact instruction RVAs: [pxg_gthings_tree_helper_disassemb
 Added `pxg_scan_gthings_crt_initializers.py` and wired compile, self-test, execution, and artifact upload into the native PE workflow. The scanner inventories aligned 64-bit function-pointer runs in non-executable PE sections and records code references to those candidate ranges. It deliberately labels these only as candidates: C++ vtables and unrelated callback arrays can look similar, so no array is called a `.CRT$XCU` initializer table until its startup call path is confirmed.
 
 Workflow run [51675832194](https://github.com/SmiteBoost/pokesprdat/actions/runs/51675832194), commit `4b60e1d7b8bb16d79810e98d61b6cdb367dff006`, was queued when this status update was written. Inspect its syntax/self-test result and candidate artifact before interpreting any pointer array. This pass is intended to narrow the CRT initializer table and the constructor call graph for the global `g_things` object; it does not alter the partial DAT/SPR.
+
+
+## CRT initializer scan reviewed — no confirmed g_things constructor yet (2026-12-24)
+
+Workflow [51675832194](https://github.com/SmiteBoost/pokesprdat/actions/runs/51675832194) completed successfully. The CRT candidate scanner found 1,746 aligned function-pointer runs across the PE's non-executable sections, but none is confirmed as the MSVC initializer callback range. The PE has no separately named `.CRT` section (its relevant sections are `.data` and `.rdata`; CRT subsections may be merged). The largest runs are dominated by SIMD/table reads and broad dispatch-style references, so ranking them as initializers would be a false positive.
+
+The review records the top candidate families, evidence and limitations in [pxg_gthings_crt_initializer_review_20261224.md](pxg_gthings_crt_initializer_review_20261224.md). No constructor, skip-map insertion routine, per-case size, or actual skip-map entry was recovered. The 120 generic parser cases remain unresolved and the partial DAT/SPR is unchanged.
+
+Next static route: inspect TLS/CRT startup dispatch data and trace the actual `_initterm`-style callback loop, then follow the relevant constructor to writes of the `g_things` tree. If that fails, a post-startup process-memory snapshot of the initialized tree is needed. Do not infer map sizes or production Item IDs.
