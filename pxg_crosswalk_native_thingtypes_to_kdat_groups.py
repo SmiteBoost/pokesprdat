@@ -78,6 +78,7 @@ def load_group_rows(path: Path) -> list[dict[str, Any]]:
 def crosswalk_rows(
     native_rows: list[dict[str, Any]],
     group_rows: list[dict[str, Any]],
+    candidate_map: dict[int, dict[str, Any]] | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     single_index: dict[tuple[tuple[int, int, int], ...], list[dict[str, Any]]] = defaultdict(list)
     groups_by_object: dict[int, list[dict[str, Any]]] = defaultdict(list)
@@ -177,6 +178,28 @@ def crosswalk_rows(
             group["_kdat_record_index"] for group in selected_groups
             if group.get("_kdat_record_index") is not None
         })
+        candidate_records = [
+            candidate_map.get(object_index, {})
+            for object_index in object_indices
+        ] if candidate_map else []
+        candidate_old_ids = [
+            as_int(item.get("candidate_old_client_id"))
+            for item in candidate_records
+        ]
+        candidate_new_ids = [
+            as_int(item.get("candidate_new_server_id"))
+            for item in candidate_records
+        ]
+        candidate_native_item_ids = [
+            as_int(item.get("native_item_id_candidate"))
+            for item in candidate_records
+        ]
+        candidate_statuses = [
+            item.get("mapping_status", "") for item in candidate_records
+        ]
+        candidate_id_match = None
+        if category == "Item" and any(value is not None for value in candidate_native_item_ids):
+            candidate_id_match = thingtype_id in candidate_native_item_ids
         low_count = sum(1 for kidx, _, _ in entries if kidx < 2967)
         high_count = len(entries) - low_count
 
@@ -199,9 +222,18 @@ def crosswalk_rows(
             "matched_group_indices_json": json.dumps(group_indices),
             "matched_kdat_record_indices_json": json.dumps(record_indices),
             "matched_group_count": len(selected_groups),
+            "candidate_old_client_ids_json": json.dumps(candidate_old_ids),
+            "candidate_new_server_ids_json": json.dumps(candidate_new_ids),
+            "candidate_native_item_ids_json": json.dumps(candidate_native_item_ids),
+            "candidate_mapping_statuses_json": json.dumps(candidate_statuses),
+            "candidate_id_matches_native_thingtype": candidate_id_match,
         })
 
     counts = Counter(row["match_type"] for row in output)
+    candidate_comparisons = [
+        row for row in output
+        if row["candidate_id_matches_native_thingtype"] is not None
+    ]
     summary = {
         "status": "PASS",
         "native_thingtypes_considered": type_count,
@@ -211,6 +243,15 @@ def crosswalk_rows(
         "unique_single_group_signatures": len(single_index),
         "unique_object_concatenated_signatures": len(concat_index),
         "match_type_counts": dict(sorted(counts.items())),
+        "candidate_item_id_comparison_count": len(candidate_comparisons),
+        "candidate_item_id_match_count": sum(
+            row["candidate_id_matches_native_thingtype"] is True
+            for row in candidate_comparisons
+        ),
+        "candidate_item_id_mismatch_count": sum(
+            row["candidate_id_matches_native_thingtype"] is False
+            for row in candidate_comparisons
+        ),
         "interpretation_limits": [
             "Only complete, non-truncated native vectors whose count matches the five-field product are considered.",
             "Exact KIDX/A/B sequence matches are direct crosswalk evidence; duplicate signatures remain ambiguous.",
@@ -254,11 +295,21 @@ def self_test() -> None:
     duplicate = dict(group)
     duplicate["_object_index"] = 8
     duplicate["_pattern_x"] = 1
-    summary, rows = crosswalk_rows(native, [group, duplicate])
+    candidate_map = {
+        7: {
+            "candidate_old_client_id": "7",
+            "candidate_new_server_id": "100",
+            "native_item_id_candidate": "100",
+            "mapping_status": "mapped",
+        }
+    }
+    summary, rows = crosswalk_rows(native, [group, duplicate], candidate_map)
     if len(rows) != 1 or rows[0]["match_type"] != "EXACT_SINGLE_GROUP_MATCH":
         raise AssertionError("metadata-disambiguated single-group match self-test failed")
     if rows[0]["matched_object_indices_json"] != "[7]":
         raise AssertionError("matched object index disambiguation self-test failed")
+    if rows[0]["candidate_id_matches_native_thingtype"] is not True:
+        raise AssertionError("candidate old/new ID comparison self-test failed")
     if summary["match_type_counts"].get("EXACT_SINGLE_GROUP_MATCH") != 1:
         raise AssertionError("match summary self-test failed")
 
@@ -271,6 +322,9 @@ def main() -> None:
     ))
     parser.add_argument("--groups-csv", type=Path, default=Path(
         "Saidas/pxg_kdat_frame_group_manifest_multi_20261222.csv"
+    ))
+    parser.add_argument("--candidate-crosswalk-csv", type=Path, default=Path(
+        "Saidas/pxg_kdat_native_item_id_candidate_crosswalk_20261223.csv"
     ))
     parser.add_argument("--output-csv", type=Path, default=Path(
         "Saidas/pxg_native_thingtype_kdat_group_crosswalk_20261224.csv"
@@ -290,7 +344,16 @@ def main() -> None:
     with args.native_csv.open("r", newline="", encoding="utf-8-sig") as handle:
         native_rows = list(csv.DictReader(handle))
     group_rows = load_group_rows(args.groups_csv)
-    summary, output = crosswalk_rows(native_rows, group_rows)
+    candidate_map: dict[int, dict[str, Any]] = {}
+    if args.candidate_crosswalk_csv.is_file():
+        with args.candidate_crosswalk_csv.open(
+            "r", newline="", encoding="utf-8-sig"
+        ) as handle:
+            for candidate in csv.DictReader(handle):
+                object_index = as_int(candidate.get("kidx_object_index"))
+                if object_index is not None:
+                    candidate_map[object_index] = candidate
+    summary, output = crosswalk_rows(native_rows, group_rows, candidate_map)
 
     args.output_csv.parent.mkdir(parents=True, exist_ok=True)
     args.summary_json.parent.mkdir(parents=True, exist_ok=True)
@@ -301,6 +364,9 @@ def main() -> None:
         "native_high_kidx_candidate_count", "native_reference_sha256",
         "match_type", "matched_object_indices_json", "matched_group_indices_json",
         "matched_kdat_record_indices_json", "matched_group_count",
+        "candidate_old_client_ids_json", "candidate_new_server_ids_json",
+        "candidate_native_item_ids_json", "candidate_mapping_statuses_json",
+        "candidate_id_matches_native_thingtype",
     ]
     with args.output_csv.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
