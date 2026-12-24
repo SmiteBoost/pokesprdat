@@ -89,10 +89,10 @@ Build result:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\run_pxg_thingtype_snapshot.ps1
    ```
-   This runner attaches to the already-running `pxgme.exe`; it does not spawn another client. After the probe attaches, open or reopen the animation/effect preview list to trigger `getThingTypes(category)`. The probe snapshots all four category pointer arrays and every unique object's vector at `ThingType + 0xB0`, with 12-byte KIDX/A/B records. It validates the full inventory, vector bounds, pattern product and truncation. Default raw output is `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl`; analysis goes to `Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224/`.
+   This runner attaches to the already-running `pxgme.exe`; it does not spawn another client. After the probe attaches, open or reopen the animation/effect preview list to trigger `getThingTypes(category)`. The probe snapshots all four category pointer arrays and every unique object's vector at `ThingType + 0xB0`, with 12-byte KIDX/A/B records. It also hooks the common resolver and records image pointer, width/height, pixel count and vector validity for KIDX values requested by the frame renderer. It validates the full inventory, vector bounds, pattern product and truncation. Default raw output is `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl`; analysis goes to `Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224/`.
 2. **Preserve and commit the raw snapshot.** Commit `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl`; the CI workflow rebuilds `parser_thingtype_candidates.csv`, flattened frame references and the ordered KIDX/A/B crosswalk. The runner also creates the analysis folder locally. CI artifacts are `pxg-getthingtypes-frame-reference-snapshot` and `pxg-native-thingtype-kdat-group-crosswalk`. The runner refuses to overwrite an existing capture; use `-OutputPath` and `-AnalysisDir` for a later attempt.
 3. **Review exact ThingType/KDAT group matches.** Use exact ordered KIDX/A/B sequence matches as direct evidence. Keep concatenated-object matches, ambiguous signatures and candidate ClientID equality clearly labeled; do not promote them automatically.
-4. **Hook the common KIDX image resolver.** Instrument RVA `0x29D2F0` and capture the output image pointer for representative low KIDX (1–2966) and high KIDX (2967+) values from the same ThingType. The inspected consumer has no 2967 threshold branch and cache misses use image loader RVA `0x29C9F0`; runtime results decide whether low keys are direct image keys, aliases or unresolved values.
+4. **Review the runtime common-resolver results.** The new snapshot runner already hooks resolver RVA `0x29D2F0` after verifying the consumer/resolver signatures. Inspect `kidx_image_resolver_results.csv` and `kidx_image_resolver_summary.json`; prioritize low KIDX (1–2966) rows with `context_valid=true` and `snapshot_reference_match=true`. A non-null image pointer with valid dimensions/pixel vector is direct evidence that the low key resolves as an image in this path. If no low keys were observed, open a preview for a ThingType known to contain low references and repeat with a new output path.
 5. **Capture animation metadata separately.** The live getter snapshot intentionally captures frame-reference vectors only. Use the startup parser runner `run_pxg_thingtype_capture.ps1` when fresh Animation and ThingAnimationTypes parser metadata is needed; it spawns PXG and should be run with the client closed.
 6. **Build a partial DAT from verified ThingType/group mappings.** Preserve unknown attributes and animation payloads raw. Do not assign final DAT IDs from KDAT object indices or Old/New ClientIDs by assumption.
 7. **Validate in Redemption 10.98.** Compare native runtime pixel buffers or screenshots for known frames, then validate the final SPR/DAT pair together.
@@ -123,6 +123,11 @@ Build result:
 - `92fa082` — strict snapshot summary gate in the PowerShell runner.
 - `935f695` — CI crosswalk gate on complete snapshot status.
 - `1235e33` — snapshot tool report update.
+- `aeec864` / `f9a437c` / `0bcad83` — native resolver signature checks and runtime image hook.
+- `7f78620` — resolver capture CLI and observation window.
+- `e3d2b17` / `33c4bd3` / `556ec44` — resolver result cross-reference and CSV exports.
+- `7f08143` / `7bd1ff2` — one-command runner includes resolver capture.
+- `6577907` / `da1a146` — resolver snapshot documentation updates.
 - `f841704` — evidence index update.
 - `78f7fb3` — root README update.
 
