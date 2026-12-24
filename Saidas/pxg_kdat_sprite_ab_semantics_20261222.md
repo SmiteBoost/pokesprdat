@@ -67,13 +67,14 @@ Across all **77,931** entries in the 7,606 accepted multi-reference groups:
 
 Both fields use exactly the integer range **0–31** in this manifest. This is consistent with 2D pixel offsets in a 32×32 cell, but does not prove the rendering convention (origin, pivot, crop, or anchor). Per-value counts are in `Saidas/pxg_kdat_sprite_ab_value_histogram_20261222.csv`.
 
-## Interpretation boundary
+## Native consumer follow-up (2026-12-24)
 
-A/B behaves like per-reference 2D coordinates/offsets. The scan does **not**
-yet determine whether these values are draw origins, per-phase shifts, pivots,
-crop origins, or another anchor representation. The exact effect on the
-rendered RGBA image still needs native-renderer validation. Do not treat A/B
-as final Redemption DAT attributes yet.
+The native ThingType consumer now shows how A/B affect the actual RGBA composition. It passes the pair to `0x23E870`, which combines them with the destination origin and source/destination dimensions to calculate a clipped copy rectangle. For nonnegative values, A reduces the remaining destination width and B reduces the remaining destination height; negative values shift the start to clip the opposite edge. The routine then copies/composites RGBA pixels using the adjusted coordinates.
+
+Therefore A/B are pixel-space per-reference clipping/offset inputs. They are not direct source crop-origin coordinates, normalized coordinates, or fixed properties of KIDX. The values can vary per phase/pattern because they affect how each reference is clipped during composition.
+
+The full 77,931-entry multi-reference manifest joins to the all-shard KIDX parent map. A naive `A < parent_width` / `B < parent_height` check fails for 1,062 X and 895 Y entries; that test was based on the now-rejected source-crop-origin hypothesis and must not be used as a validity test. The exact high-level convention (trim margin, anchor, or another frame-local offset) remains open; reproduce the native clipping arithmetic rather than assigning a semantic label prematurely.
+
 
 ## Reproducible artifacts
 
