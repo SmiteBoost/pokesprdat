@@ -2624,3 +2624,15 @@ The Python Actions workflow now runs the analyzer on the tracked attempt-4 captu
 ## CI verification update (2026-12-23)
 
 Workflow #23 (run ID `51449346133`, commit `0d2d500031a87c73812ca37698950a729bdf1c9c`) has passed Python compilation and all 14 completed self-test steps, including the native ThingType ID audit, partial SPR builder, and Redemption DAT writer. The full workflow remains in progress while its LuaJIT/native evidence-generation steps run; do not yet label the entire workflow completed. The newer workflow #29 (run ID `51449797242`, commit `c469dd9954ec3e015d08dd8cdcd7af993fe08e01`) includes compilation and self-test of the new parser capture analyzer and is still in progress at this update.
+
+## LuaJIT loader contract and native KIDX scan result (2026-12-23)
+
+Report: Saidas/pxg_luajit_loader_signature_contract_20261223.md.
+
+- Python workflow #90 (51480441714) completed successfully and uploaded the corrected KDAT physical export and candidate sprite reachability artifacts. Python workflow #91 (51480506007) also passed compilation and self-tests.
+- Corrected physical export: 21,194 accepted groups; 55,258 raw KIDX/A/B refs; 29,613 distinct computed native sprite IDs. Numeric 32x32 expansion model: 172,697 padded DAT slots, maximum group 3,136 (below the 4,096 slot limit). This is feasibility only; crop order, alpha treatment and A/B placement remain unresolved.
+- Reachability artifact: 12,921 sprite-reference candidates (3,146 direct, 9,775 transitive), from 91 strict Item roots. Transitive candidates are not confirmed renderer expansion and must not be flattened into final DAT/SPR yet.
+- LuaJIT disassembly proves separate startup APIs: g_sprites.loadSpr(path), g_things.loadDat(path), and (dev-server only) g_things.loadDatExtra(path). The protocol LuaJIT wrapper separately reads getDatSignature() and getSprSignature() and serializes each as U32. These signatures are not yet proven file headers/checksums; trace the native getters before using them.
+- Native PE workflow #21 (51479464741) succeeded, but the immediate-constant scan returned zero xrefs for 2,967 / 294,904 / 294,903 in both checked-in x64 and x86 images. This rejects only the immediate-operand search approach; it does not show that the bounds are unused. Next trace native load/getter implementations through RTTI/vtables and pointer-slot references.
+
+The exact updated runtime executable remains larger (21,606,400 bytes) than the checked-in PE used in static workflow #21, so native code layout and semantics must be revalidated against the updated executable. The targeted attempt-3 parser capture remains the external evidence needed to validate candidate Item IDs 6,080 and 7,477–8,062.
