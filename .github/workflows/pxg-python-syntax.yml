@@ -35,6 +35,7 @@ jobs:
             pxg_native_blit_geometry.py \
             pxg_crosswalk_native_thingtypes_to_kdat_groups.py \
             pxg_crosswalk_native_animation_to_kdat_a4.py \
+            pxg_crosswalk_native_thing_animation_types_to_kdat.py \
             pxg_audit_kdat_case117_thing_animation_types.py \
             pxg_audit_kdat_attribute_suffixes.py \
             pxg_audit_kdat_unframed_preamble_refs.py \
@@ -152,6 +153,8 @@ jobs:
         run: python pxg_crosswalk_native_thingtypes_to_kdat_groups.py --self-test
       - name: Run native Animation/KDAT A4 crosswalk self-test
         run: python pxg_crosswalk_native_animation_to_kdat_a4.py --self-test
+      - name: Run native ThingAnimationTypes exact-byte crosswalk self-test
+        run: python pxg_crosswalk_native_thing_animation_types_to_kdat.py --self-test
       - name: Run native case 117 ThingAnimationTypes self-test
         run: python pxg_audit_kdat_case117_thing_animation_types.py --self-test
       - name: Run Redemption 10.98 DAT writer self-test
@@ -268,6 +271,7 @@ jobs:
           if [ -f Saidas/pxg_thingtype_frame_reference_analysis_20261224/parser_thingtype_candidates.csv ]; then
             python pxg_crosswalk_native_thingtypes_to_kdat_groups.py
             python pxg_crosswalk_native_animation_to_kdat_a4.py
+            python pxg_crosswalk_native_thing_animation_types_to_kdat.py
           else
             echo "Native ThingType parser capture not committed; skipping direct KDAT crosswalks."
           fi
@@ -303,4 +307,6 @@ jobs:
             Saidas/pxg_native_thingtype_kdat_group_crosswalk_summary_20261224.json
             Saidas/pxg_native_animation_kdat_a4_crosswalk_20261224.csv
             Saidas/pxg_native_animation_kdat_a4_crosswalk_summary_20261224.json
+            Saidas/pxg_native_thing_animation_types_kdat_crosswalk_20261224.csv
+            Saidas/pxg_native_thing_animation_types_kdat_crosswalk_summary_20261224.json
           if-no-files-found: error
