@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import bisect
 import csv
 import hashlib
 import json
@@ -16,6 +17,9 @@ ROOT = Path(__file__).resolve().parent
 DEFAULT_MANIFEST = ROOT / "Saidas/pxg_kdat_true_group_gap_manifest_20261223.csv"
 DEFAULT_OUTPUT = ROOT / "Saidas/pxg_kdat_case117_thing_animation_types_20261224.csv"
 DEFAULT_REPORT = ROOT / "Saidas/pxg_kdat_case117_thing_animation_types_20261224.md"
+DEFAULT_FULL_OUTPUT = ROOT / "Saidas/pxg_kdat_case117_thing_animation_types_full_file_20261224.csv"
+DEFAULT_KDAT_FILE = ROOT / "Saidas/pxg_kdat_decrypted/things.kdat"
+DEFAULT_SEGMENTS = ROOT / "Saidas/pxg_kdat_object_segments.csv"
 TAG = 0x0075
 MAX_VALUES = 4096
 
@@ -77,6 +81,9 @@ def main() -> int:
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--full-output", type=Path, default=DEFAULT_FULL_OUTPUT)
+    parser.add_argument("--kdat-file", type=Path, default=DEFAULT_KDAT_FILE)
+    parser.add_argument("--segments-csv", type=Path, default=DEFAULT_SEGMENTS)
     parser.add_argument("--report", type=Path, default=DEFAULT_REPORT)
     args = parser.parse_args()
     if args.self_test:
@@ -158,6 +165,115 @@ def main() -> int:
         "",
         "CSV: {}".format(args.output),
     ]
+    full_rows: list[dict[str, Any]] = []
+    full_tag_occurrences = full_decoded = 0
+    full_within_segment = full_tail = full_bool01 = 0
+    full_count_values: Counter[int] = Counter()
+    full_flag_values: Counter[int] = Counter()
+    full_u16_values: Counter[int] = Counter()
+    segment_ranges: list[tuple[int, int, int, int]] = []
+    with args.segments_csv.open("r", encoding="utf-8-sig", newline="") as handle:
+        for segment in csv.DictReader(handle):
+            start = int(segment["kdat_record_offset"]) + int(segment["local_start"])
+            end = int(segment["kdat_record_offset"]) + int(segment["local_end"])
+            segment_ranges.append((
+                start, end,
+                int(segment["kidx_object_index"]),
+                int(segment["kdat_record_index"]),
+            ))
+    segment_ranges.sort(key=lambda item: item[0])
+    segment_starts = [item[0] for item in segment_ranges]
+    kdat_data = args.kdat_file.read_bytes()
+    tag_bytes = TAG.to_bytes(2, "little")
+    search_offset = 0
+    while True:
+        position = kdat_data.find(tag_bytes, search_offset)
+        if position < 0:
+            break
+        full_tag_occurrences += 1
+        item = decode_case117(kdat_data, position)
+        if item is not None:
+            full_decoded += 1
+            range_index = bisect.bisect_right(segment_starts, position) - 1
+            segment = segment_ranges[range_index] if range_index >= 0 else None
+            if segment and segment[0] <= position < segment[1]:
+                segment_start, segment_end, object_index, record_index = segment
+            else:
+                segment_start = segment_end = object_index = record_index = None
+            within_segment = (
+                segment_start is not None and item["record_end"] <= segment_end
+            )
+            is_segment_tail = (
+                segment_end is not None and item["record_end"] == segment_end
+            )
+            flag01 = item["flag_raw"] in (0, 1)
+            full_within_segment += int(within_segment)
+            full_tail += int(is_segment_tail)
+            full_bool01 += int(flag01)
+            full_count_values[item["count"]] += 1
+            full_flag_values[item["flag_raw"]] += 1
+            full_u16_values[item["trailing_u16"]] += 1
+            full_rows.append({
+                "absolute_offset": position,
+                "segment_object_index": object_index,
+                "segment_kdat_record_index": record_index,
+                "segment_start": segment_start,
+                "segment_end": segment_end,
+                "segment_local_offset": (
+                    position - segment_start if segment_start is not None else None
+                ),
+                "count_u16": item["count"],
+                "u32_values_json": json.dumps(item["u32_values"], separators=(",", ":")),
+                "u32_values_sha256": item["vector_sha256"],
+                "u32_values_max": max(item["u32_values"], default=0),
+                "u32_values_all_below_100000": int(
+                    all(value < 100000 for value in item["u32_values"])
+                ),
+                "trailing_u16": item["trailing_u16"],
+                "flag_raw": item["flag_raw"],
+                "flag_bool": item["flag_bool"],
+                "flag_is_0_or_1": int(flag01),
+                "record_end_absolute": item["record_end"],
+                "record_within_segment": int(within_segment),
+                "record_end_at_segment_tail": int(is_segment_tail),
+                "bytes_remaining_in_segment": (
+                    segment_end - item["record_end"]
+                    if segment_end is not None else None
+                ),
+            })
+
+        search_offset = position + 1
+
+    args.full_output.parent.mkdir(parents=True, exist_ok=True)
+    full_fields = list(full_rows[0]) if full_rows else [
+        "absolute_offset", "segment_object_index", "segment_kdat_record_index",
+        "segment_start", "segment_end", "segment_local_offset", "count_u16",
+        "u32_values_json", "u32_values_sha256", "trailing_u16", "flag_raw",
+        "flag_bool", "flag_is_0_or_1", "record_within_segment",
+        "record_end_at_segment_tail",
+    ]
+    with args.full_output.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=full_fields)
+        writer.writeheader()
+        writer.writerows(full_rows)
+
+    lines.extend([
+        "",
+        "## Full decrypted KDAT scan",
+        "",
+        f"- Raw 0x0075 tag occurrences: {full_tag_occurrences:,}",
+        f"- Fully decoded candidates: {full_decoded:,}",
+        f"- Candidates whose complete record lies inside a mapped KDAT object segment: {full_within_segment:,}",
+        f"- Candidates ending exactly at a segment boundary: {full_tail:,}",
+        f"- Candidates with bool byte 0 or 1: {full_bool01:,}",
+        f"- Count distribution: {dict(sorted(full_count_values.items()))}",
+        f"- Bool raw distribution: {dict(sorted(full_flag_values.items()))}",
+        f"- Trailing U16 top values: {full_u16_values.most_common(30)}",
+        "",
+        "Full-file scan is still candidate discovery. A plausible match must be inside a physical object segment and later match a runtime-captured ThingAnimationTypes vector exactly.",
+        "",
+        "Full-file CSV: {}".format(args.full_output),
+    ])
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines[:15]))
