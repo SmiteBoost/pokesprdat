@@ -75,6 +75,16 @@ jobs:
         run: python pxg_audit_getthingtypes_binding_target.py --self-test
       - name: Run native getThingTypes Frida capture probe self-test
         run: python pxg_capture_thingtypes_getter.py --self-test
+      - name: Validate Frida frame snapshot agent JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import pxg_capture_thingtypes_getter as probe
+          Path('/tmp/pxg_getthingtypes_agent.js').write_text(
+              probe.build_agent(10, capture_frame_references=True), encoding='utf-8'
+          )
+          PY
+          node --check /tmp/pxg_getthingtypes_agent.js
       - name: Run full ThingType frame snapshot candidate builder self-test
         run: python pxg_build_thingtype_frame_reference_candidates.py --self-test
       - name: Run native ThingType parser capture analyzer self-test
