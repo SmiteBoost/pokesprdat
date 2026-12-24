@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "*.py"
+      - "*.ps1"
       - ".github/workflows/pxg-python-syntax.yml"
   workflow_dispatch:
 
@@ -271,18 +272,44 @@ jobs:
             Saidas/pxg_kdat_native_item_id_candidate_crosswalk_summary_20261223.json
           if-no-files-found: error
 
+      - name: Build ThingType candidates from full getter frame snapshot
+        if: ${{ hashFiles('Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl') != '' }}
+        run: |
+          python pxg_build_thingtype_frame_reference_candidates.py \
+            --input Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl \
+            --output-dir Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224 \
+            --require-complete
+      - name: Upload full ThingType frame-reference snapshot
+        if: ${{ hashFiles('Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-getthingtypes-frame-reference-snapshot
+          path: |
+            Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl
+            Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224/**
+          if-no-files-found: error
       - name: Rebuild physical KDAT group gaps and audit native attributes
         run: |
           python pxg_audit_kdat_true_intergroup_gaps.py
           python pxg_audit_kdat_case117_thing_animation_types.py
           python pxg_audit_kdat_a4_animation_tail.py
           python pxg_audit_parser_capture_a4_crosswalk.py
+          NATIVE_CSV=""
+          RUN_ANIMATION_CROSSWALKS="false"
           if [ -f Saidas/pxg_thingtype_frame_reference_analysis_20261224/parser_thingtype_candidates.csv ]; then
-            python pxg_crosswalk_native_thingtypes_to_kdat_groups.py
-            python pxg_crosswalk_native_animation_to_kdat_a4.py
-            python pxg_crosswalk_native_thing_animation_types_to_kdat.py
+            NATIVE_CSV="Saidas/pxg_thingtype_frame_reference_analysis_20261224/parser_thingtype_candidates.csv"
+            RUN_ANIMATION_CROSSWALKS="true"
+          elif [ -f Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224/parser_thingtype_candidates.csv ]; then
+            NATIVE_CSV="Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224/parser_thingtype_candidates.csv"
+          fi
+          if [ -n "$NATIVE_CSV" ]; then
+            python pxg_crosswalk_native_thingtypes_to_kdat_groups.py --native-csv "$NATIVE_CSV"
+            if [ "$RUN_ANIMATION_CROSSWALKS" = "true" ]; then
+              python pxg_crosswalk_native_animation_to_kdat_a4.py
+              python pxg_crosswalk_native_thing_animation_types_to_kdat.py
+            fi
           else
-            echo "Native ThingType parser capture not committed; skipping direct KDAT crosswalks."
+            echo "No ThingType frame-reference candidate CSV committed; skipping direct KDAT crosswalks."
           fi
           python pxg_audit_kdat_native_case144.py
           python pxg_audit_kdat_native_zero_payload_cases.py
@@ -309,14 +336,21 @@ jobs:
             Saidas/pxg_kdat_native_zero_payload_case_audit_20261223.md
             Saidas/pxg_kdat_native_zero_payload_cases_20261223.csv
           if-no-files-found: error
-      - name: Upload native ThingType-to-KDAT crosswalks
-        if: ${{ hashFiles('Saidas/pxg_thingtype_frame_reference_analysis_20261224/parser_thingtype_candidates.csv') != '' }}
+      - name: Upload native ThingType-to-KDAT group crosswalk
+        if: ${{ hashFiles('Saidas/pxg_thingtype_frame_reference_analysis_20261224/parser_thingtype_candidates.csv', 'Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224/parser_thingtype_candidates.csv') != '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: pxg-native-thingtype-kdat-crosswalks
+          name: pxg-native-thingtype-kdat-group-crosswalk
           path: |
             Saidas/pxg_native_thingtype_kdat_group_crosswalk_20261224.csv
             Saidas/pxg_native_thingtype_kdat_group_crosswalk_summary_20261224.json
+          if-no-files-found: error
+      - name: Upload native animation crosswalks
+        if: ${{ hashFiles('Saidas/pxg_thingtype_frame_reference_analysis_20261224/animation_candidates.csv') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-native-animation-crosswalks
+          path: |
             Saidas/pxg_native_animation_kdat_a4_crosswalk_20261224.csv
             Saidas/pxg_native_animation_kdat_a4_crosswalk_summary_20261224.json
             Saidas/pxg_native_thing_animation_types_kdat_crosswalk_20261224.csv
