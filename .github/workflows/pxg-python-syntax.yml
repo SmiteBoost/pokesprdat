@@ -85,6 +85,14 @@ jobs:
           name: pxg-thingtype-group-kidx-namespace
           path: Saidas/pxg_parser_group_kidx_namespace_audit_20261223/
           if-no-files-found: error
+      - name: Build recursive low-KIDX object graph closure
+        run: python pxg_audit_low_kidx_object_graph.py
+      - name: Upload recursive low-KIDX object graph closure
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-low-kidx-recursive-object-closure
+          path: Saidas/pxg_low_kidx_object_graph_20261223/
+          if-no-files-found: error
       - name: Build low-KIDX object reference graph
         run: python pxg_analyze_parser_group_kidx_graph.py
       - name: Upload low-KIDX object reference graph
