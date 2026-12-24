@@ -1,3 +1,18 @@
+## Attempt-2 object-to-Item ID ranges pass a global consistency audit
+
+A new reproducible audit, `pxg_audit_parser_crosswalk_object_ranges.py`, validates the existing 91-row object summary derived from the 4,687-event attempt-2 parser crosswalk.
+
+Results:
+- 91/91 KDAT objects have contiguous native Item ID ranges.
+- No overlap exists between any two verified object ranges; no native Item ID is assigned to multiple objects.
+- The verified IDs span 110–4,733 and contain 2,336 IDs.
+- There are 89 gaps between verified object ranges, totaling 2,288 unassigned IDs inside that envelope (50.52% coverage).
+- KDAT object-index order does not match native Item ID order; e.g. object 1 maps to 386–400 while object 3 maps to 110–131.
+
+This is a consistency check, not additional runtime evidence. The 89 gaps must not be interpolated. The 193 partial-overlap and 2,158 uncovered parser intervals remain unresolved. Report: `Saidas/pxg_parser_crosswalk_object_range_audit_20261223.md`. The Python CI workflow now compiles the auditor, runs its synthetic test and audits the committed crosswalk.
+
+---
+
 ## Native parser caller now exposes a concrete Item vector insertion example (2026-12-23)
 
 Successful native PE workflow #15 found two direct callers of parser RVA `0x28ECD0`. The detailed report is `Saidas/pxg_native_thingtype_parser_callers_20261223.md`.
