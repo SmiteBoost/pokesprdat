@@ -355,6 +355,7 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
             "animation_mode_u8": animation_metadata.get("animation_mode_u8"),
             "animation_bool_raw": animation_metadata.get("animation_bool_raw"),
             "animation_delay_u16": animation_metadata.get("animation_delay_u16"),
+            "thingtype_animation_offset_u32": animation_metadata.get("thingtype_animation_offset_u32"),
             "thing_animation_types_node_present": animation_metadata.get("thing_animation_types_node_present"),
             "thing_animation_types_node_vtable": animation_metadata.get("thing_animation_types_node_vtable"),
             "thing_animation_types_count": animation_metadata.get("thing_animation_types_count"),
@@ -470,6 +471,10 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
         "animation_delay_value_counts": dict(Counter(
             str(row.get("animation_delay_u16"))
             for row in valid_rows if row.get("animation_delay_u16") is not None
+        )),
+        "thingtype_animation_offset_value_counts": dict(Counter(
+            str(row.get("thingtype_animation_offset_u32"))
+            for row in valid_rows if row.get("thingtype_animation_offset_u32") is not None
         )),
         "category_counts": dict(Counter(row["category"] for row in valid_rows)),
         "status_counts": dict(Counter(row["status"] for row in rows)),
@@ -637,6 +642,7 @@ def self_test() -> None:
             "animation_mode_u8": 1,
             "animation_bool_raw": 1,
             "animation_delay_u16": 100,
+            "thingtype_animation_offset_u32": 1234,
             "thing_animation_types_node_present": True,
             "thing_animation_types_node_vtable": "0x121d7d0",
             "thing_animation_types_count": 2,
@@ -670,6 +676,8 @@ def self_test() -> None:
         raise ValueError("ThingType KIDX/A/B tuple serialization self-test failed")
     if row["animation_delay_u16"] != 100 or row["animation_mode_u8"] != 1:
         raise ValueError("native Animation metadata extraction self-test failed")
+    if row["thingtype_animation_offset_u32"] != 1234:
+        raise ValueError("ThingType animation offset extraction self-test failed")
     if row["thing_animation_types_values_json"] != "[100,200]":
         raise ValueError("ThingAnimationTypes vector extraction self-test failed")
     if row["thing_animation_types_node_count"] != 1:
@@ -791,7 +799,7 @@ def main() -> int:
             "frame_ref_records_json", "frame_ref_vector_error",
             "frame_ref_vector_truncated", "animation_metadata_captured",
             "animation_node_present", "animation_node_vtable", "animation_mode_u8",
-            "animation_bool_raw", "animation_delay_u16",
+            "animation_bool_raw", "animation_delay_u16", "thingtype_animation_offset_u32",
             "thing_animation_types_node_present", "thing_animation_types_node_vtable",
             "thing_animation_types_count", "thing_animation_types_values_json",
             "thing_animation_types_values_truncated", "thing_animation_types_nodes_json",
