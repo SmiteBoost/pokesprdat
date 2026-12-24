@@ -2996,3 +2996,9 @@ LuaJIT root prototype 19 captures `/assets/things/` in R0; child prototype 1 cal
 
 Native consumer `0x28DC40` also reveals the mixed-radix vector index: `i = ((((L*Pz + Z)*Py + Y)*Px + X)*F) + phase`, using ThingType fields `+0x70/+0x74/+0x78/+0x7C/+0x80). The observed path zeroes the phase term, and the layer input is reduced modulo L. This implies vector order phase-fastest, then X, Y, Z, layer. Caller argument naming and nonzero animation-phase paths remain to be verified.
 
+
+
+### Exact native ThingType-to-KDAT group matcher added (2026-12-24)
+
+Added `pxg_crosswalk_native_thingtypes_to_kdat_groups.py`. It compares each complete native parser vector's ordered `(KIDX,A,B)` tuples against individual KDAT frame groups and, secondarily, concatenated groups per KDAT object. A single-group exact match is accepted only when all five pattern/count fields and sprite count also match. Duplicate signatures remain ambiguous; concatenated-object matches are labeled weaker candidates because physical group order is inferred. The script emits a per-ThingType crosswalk and summary JSON. Its self-test is now wired into Python CI; the latest workflow is pending.
+
