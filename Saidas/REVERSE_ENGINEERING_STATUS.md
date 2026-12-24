@@ -2993,3 +2993,6 @@ Added `pxg_native_blit_geometry.py` to reproduce the `0x23E870` source/destinati
 
 LuaJIT root prototype 19 captures `/assets/things/` in R0; child prototype 1 calls `g_sprites.loadSpr("/assets/things/things")`. Child prototype 2 calls the separate `g_things.loadDat("/assets/things/things")`. The repository contains 45 SPR shards `assets/things/things0.spr` through `things44.spr`, plus `things.kdat` and `things.kidx`. The native fallback record and 500-capture cross-check identify the image payload as the outer SPR parent record format, so the `0x29C9F0` path is strongly tied to the `g_sprites.loadSpr` shard family. Exact native shard enumeration/open order and KIDX-to-stream offset lookup remain to be disassembled; the Lua wrapper passes only the base path.
 
+
+Native consumer `0x28DC40` also reveals the mixed-radix vector index: `i = ((((L*Pz + Z)*Py + Y)*Px + X)*F) + phase`, using ThingType fields `+0x70/+0x74/+0x78/+0x7C/+0x80). The observed path zeroes the phase term, and the layer input is reduced modulo L. This implies vector order phase-fastest, then X, Y, Z, layer. Caller argument naming and nonzero animation-phase paths remain to be verified.
+
