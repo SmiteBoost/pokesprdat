@@ -1037,6 +1037,12 @@ def main() -> int:
     print("Log: {}".format(args.output.resolve()))
     if fatal_seen:
         return 5
+    if counts.get("getthingtypes_return", 0) == 0:
+        print(
+            "No getter calls were observed. Run again and open the animation/effect preview screen.",
+            file=sys.stderr,
+        )
+        return 6
     if args.capture_frame_references and not snapshot_complete:
         print(
             "Frame-reference snapshot did not complete. Check that the preview-list getter was triggered and rerun.",
@@ -1049,12 +1055,6 @@ def main() -> int:
             file=sys.stderr,
         )
         return 9
-    if counts.get("getthingtypes_return", 0) == 0:
-        print(
-            "No getter calls were observed. Run again and open the animation/effect preview screen.",
-            file=sys.stderr,
-        )
-        return 6
     return 0
 
 
