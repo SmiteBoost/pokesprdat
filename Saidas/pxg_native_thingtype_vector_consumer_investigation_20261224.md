@@ -319,9 +319,17 @@ This is high-confidence from the arithmetic in `0x23EF28..0x23F019`, but exact b
 
 ### Embedded zlib version strings and resource-path scan
 
-The follow-up PE string scan (scanner commit `86c39ae527d96d5cebee0db3320b2230f67665c8`, workflow run `51614185443`, artifact `17780900119`) finds embedded `1.3.1` version strings and the explicit strings `deflate 1.3.1 Copyright 1995-2024 Jean-loup Gailly and Mark Adler` and `inflate 1.3.1 Copyright 1995-2024 Mark Adler` in the 64-bit client. This identifies the bundled zlib code as 1.3.1 with high confidence. The exact version string pointer passed by the initializer at RVA `0x10E4000` has not yet been matched to one of the extracted string entries.
+The follow-up PE string scan (scanner commit `86c39ae527d96d5cebee0db3320b2230f67665c8`, workflow run `51614185443`, artifact `17780900119`) finds embedded `1.3.1` version strings and the explicit strings `deflate 1.3.1 Copyright 1995-2024 Jean-loup Gailly and Mark Adler` and `inflate 1.3.1 Copyright 1995-2024 Mark Adler` in the 64-bit client. This identifies the bundled zlib code as 1.3.1 with high confidence.
 
-The same scan did not find literal `things.spr` or `things0.spr` strings in the 64-bit executable. The fallback's stream record is still byte-shape-compatible with the recovered outer SPR records, but the actual stream/file path may be assembled or selected by the resource manager and remains unresolved.
+The subsequent fallback-callee export (scanner commit `b9b1efee650d5e895c8e8fc89d7756fdc03d7b4a`, workflow run `51612194480`, artifact `17778787804`, refreshed by run `51620385721` / artifact `17782411939`) disassembles the full nested routine `0x809240..0x8093B0` and its three direct callees:
+
+- `0x802830..0x802947` (286 bytes, fully decoded) is the stream initializer. It requires a non-null version pointer whose first byte is ASCII `1`, and an ABI-size argument of `0x58`; it allocates and initializes a state object and returns zlib-compatible status values.
+- `0x8029F0..0x804F1C` (9,516 bytes, 2,343 instructions, fully decoded) is the large streaming decode engine. It validates the stream/state pointers and runs a state machine over the input bytes; the calling wrapper treats return values `1`, `2`, and `-5` as the familiar stream-end, dictionary-needed, and buffer-error cases.
+- `0x804F20..0x804FB5` (149 bytes, fully decoded) releases the stream state and invokes the configured allocator/free callbacks.
+
+This is now strong direct evidence that the KIDX fallback path uses the bundled zlib 1.3.1 inflate implementation, rather than merely a zlib-like routine. The initializer's RIP-relative version pointer is computed from the instruction at `0x809283` and resolves to RVA `0x10DD600`; the initializer checks only its first byte, so the complete string at that exact address is not yet independently verified. The wrapper passes an input pointer/length and output pointer/capacity through the stream state and updates the caller's remaining input and produced output counts. This proves a zlib inflate stage in the fallback, but does not by itself identify the source resource as KDAT or establish the higher-level record framing.
+
+The same scan did not find literal `things.spr` or `things0.spr` strings in the 64-bit executable. The fallback's stream record remains compatible with the recovered outer SPR records, but the actual resource path may be assembled or selected by the resource manager and remains unresolved.
 
 
 
