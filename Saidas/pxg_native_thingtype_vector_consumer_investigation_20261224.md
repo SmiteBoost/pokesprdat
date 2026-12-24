@@ -412,3 +412,16 @@ The stream-seek caller scan identifies `0x29E2C0..0x29FF74` as the loader for th
 This is the producer of the in-memory mapping vector used by the KIDX fallback: each KIDX slot contains `(shard_index, outer_record_header_offset)`, and the fallback uses those fields to select the stream and seek before reading the outer SPR record. The on-disk `-cached-spr` file is therefore a normalized per-shard offset cache. The routine that initially generates this cache from the raw KIDX pointer table is still not identified; the native cache consumer and its exact in-memory layout are now established.
 
 Evidence: function `0x29E2C0..0x29FF74` and stream-seek callsites `0x29E64A` / `0x29F00E`; mapping writes `0x29EC76..0x29ED05`; workflow run `51625246533`, artifact `17785035820` (`sprite_stream_seek_callers.json`).
+
+
+### Native ThingType frame assembly order and animation interpolation
+
+The consumer `0x28DC40..0x28E27C` also exposes the frame assembly path:
+
+- It creates a destination image with pixel dimensions `ThingType.width * 32` by `ThingType.height * 32`, using the two U32 values at ThingType `+0x4C/+0x50` and initializer `0x240240`.
+- The reference vector is still 12-byte records `(KIDX, A, B)` at `+0xB0`; its count is `(end-begin)/12`.
+- The base reference index is calculated from the pattern fields at `+0x70/+0x74/+0x78/+0x7C/+0x80` and the call arguments. In exact operation order: `r = arg_2e0 % field_7C`; `i = ((((arg_2d8 + r * field_78) * field_74 + arg_2d0) * field_70 + arg_r9d) * field_80) + phase_arg`. `phase_arg` is the incoming `r8d` except for the special Creature path described below, where it is forced to zero. The result is bounds-checked against the 12-byte vector.
+- The selected KIDX is resolved through `0x29D2F0`; if an image object is returned, the normal path calls `0x23E870` with the record's A/B pair and blend mode `4` to composite the full parent image into the destination canvas.
+- For category byte `ThingType+0x1C == 1` (Creature) with positive incoming `r8d`, a special interpolation path is enabled. It fetches the next reference (`index + 1`), reads both images, computes the A/B delta between the two records, obtains an interpolation coefficient from a global table, and calls `0x23E5A0`. This is runtime interpolation between adjacent animation frames; it is not a crop operation and should not be baked into the stored SPR frames. The DAT should preserve the discrete animation phases so the target client can animate them.
+
+This confirms the intended high-level conversion sequence: resolve each KIDX to its full parent image; composite the frame's references in vector order onto a `width*32` by `height*32` canvas using A/B and blend mode 4; then split the composed canvas into 32x32 output sprites in the target's required tile order. Exact argument naming and the complete phase/group serialization still need to be cross-checked against the 10.98 DAT writer and native captures.
