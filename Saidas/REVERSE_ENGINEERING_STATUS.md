@@ -12,14 +12,14 @@ This complements the attempt-2 KDAT stream alignment: parser events provide exac
 
 ---
 
-## Follow-up audit — parser intervals versus physical KDAT records (2026-12-23)
+## Follow-up audit — parser intervals versus KIDX-derived KDAT offset envelopes (2026-12-23)
 
-New report: `Saidas/pxg_parser_capture_attempt2_record_envelope_audit_20261223.md`.
+Report: `Saidas/pxg_parser_capture_attempt2_record_envelope_audit_20261223.md`.
+Reproducible script: `pxg_audit_parser_kdat_offset_envelopes.py` (included in Python syntax CI with a synthetic self-test).
 
-The complete 2,967-row KIDX-derived KDAT offset-envelope table (`Saidas/pxg_kdat_record_dump/kdat_records.csv`) was then used instead of reconstructing record envelopes from KIDX segments. Corrected results: 4,564 intervals are wholly inside one KDAT offset envelope; 123 cross record boundaries; 0 are outside all KDAT offset envelopes. Cross-tab: 2,336 strict full segment containments are inside one record; of 193 partial segment overlaps, 90 are inside one record and 103 cross record boundaries; of 2,158 outside-known-segment intervals, 2,138 are inside one physical record and 20 cross record boundaries. The previous provisional 3,335/123/1,229 count was wrong because the KIDX segment CSV omits physical records without KIDX pointers; it is superseded by this complete-record-table audit.
+The complete 2,967-row KDAT offset-envelope table shows 4,564 parser intervals wholly inside one envelope, 123 crossing envelope boundaries, and 0 outside all envelopes. These envelopes are derived from unique KIDX offsets; they are **not independently proven native ThingType record boundaries**. Cross-tab: 2,336 strict KIDX-segment containments are inside one envelope; of 193 partial segment overlaps, 90 are inside one envelope and 103 cross envelopes; of 2,158 outside-known-segment intervals, 2,138 are inside one envelope and 20 cross envelopes.
 
-This refines `outside_known_segments`, not a promotion of new KDAT object mappings. Keep the 2,336 strict mappings unchanged. Record membership alone does not prove KIDX object ownership. The 2,138 outside-segment calls split further: 909 lie before the first KIDX-derived segment in 63 records that do contain KIDX pointers; 1,229 lie in 28 records with no KIDX-derived segment. None of the 909 are after the last segment or between segments. This supports (but does not prove) that KIDX pointers identify sprite-reference subregions rather than complete ThingType records. The first nine parser calls (Item IDs 100–108) are in record 2 (`[235,1131)`), one of the 28 no-KIDX records. The 123 boundary-crossing calls have consumed lengths 17..819 bytes (median 73). Next: inspect parser field reads and representative record prefixes, then explain boundary crossings. No new capture is required for this offline step.
-
+The 2,138 outside-segment calls split into 909 intervals before the first KIDX-derived segment in 63 envelopes that contain segments, plus 1,229 intervals in 28 envelopes with no segment. None of the 909 are after the final segment or between segments. This supports (but does not prove) that KIDX pointers index sprite-reference subregions rather than complete ThingType serialization. The first nine parser calls (Item IDs 100–108) lie in envelope index 2, range `[235,1131)`. The 123 boundary-crossing intervals consume 17..819 bytes (median 73). Preserve the 2,336 strict mappings; envelope membership alone does not prove KIDX object ownership. Next: inspect parser field reads and representative prefixes, then explain boundary crossings. No new capture is required for this offline step.
 ---
 
 ## P0 breakthrough — attempt-2 parser capture aligned to decrypted KDAT (2026-12-23)
