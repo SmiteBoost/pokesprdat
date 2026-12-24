@@ -3,7 +3,7 @@
 Date: 2026-12-23
 Repository: `SmiteBoost/pokesprdat`
 Raw capture commit: `5f0503e0fbf261d7a3d550d911aa55a101ed3724`
-Analyzer fixes: `a260fdcba32c6f54277267bf882eff38e7e7e8db`, `1868e75dcd5c682c983a9dbc0d938073d69e1256`, `10ef1360c2012667776352bd04003239811191ae`, `f910a34a751a367a24df6cde77fee4617bc331bf`
+Analyzer fixes: `a260fdcba32c6f54277267bf882eff38e7e7e8db`, `1868e75dcd5c682c983a9dbc0d938073d69e1256`, `10ef1360c2012667776352bd04003239811191ae`, `f910a34a751a367a24df6cde77fee4617bc331bf`, `810cb79202227264f4521ffa5b934470842a9a4d`, `e887a62c2160bfc4669e7414f6a8887141986417`
 
 ## Critical correction: analyze the decrypted KDAT, not the container
 
@@ -40,8 +40,8 @@ This proves that the alternate-mode diagnostic window is reading the decrypted K
 - Parser leave events: 4,687.
 - Category: Item only.
 - Native IDs: 100–4,786.
-- Post-parse category/ID fields match the ABI arguments: 4,660.
-- Post-parse mismatches: 27; these remain excluded from verified native identity rows.
+- Post-parse category/ID fields match the ABI arguments: **4,687/4,687**.
+- Post-parse mismatches: **0** after correcting the category field read width to U8. The earlier 27 mismatches were false positives caused by reading a byte field as U32.
 
 ## Mapping parser-consumed ranges to physical KDAT segments
 
@@ -60,7 +60,7 @@ Independent range analysis of the committed capture gives:
 | No overlap with the current physical segment manifest | 2,158 |
 | Ambiguous full containment | 0 |
 
-The 2,336 fully contained intervals span **91 distinct KDAT object indices**. Of those, **2,317** also have matching post-parse category/ID fields; 19 are among the 27 parser-field mismatches and must not be promoted as verified crosswalk rows.
+The 2,336 fully contained intervals span **91 distinct KDAT object indices**. All **2,336** fully contained intervals also have matching post-parse category/ID fields after reading `ThingType+0x1C` as U8. All 2,336 are verified crosswalk rows.
 
 Examples of fully contained mappings (KDAT object index → native Item IDs observed):
 
@@ -72,6 +72,8 @@ Examples of fully contained mappings (KDAT object index → native Item IDs obse
 These are direct stream/segment joins, not the previous OldClientId range-consistency guess. They provide the first runtime-backed KDAT-object-to-native-ThingType mappings. The remaining partial/uncovered intervals must stay unassigned until the segment manifest or parser boundaries explain them.
 
 ## Analyzer changes
+
+The Frida probe now reads `ThingType+0x1C` as U8, matching the native byte store. For older captures, the analyzer recovers this byte from `object_memory_after_hex` and preserves the raw U32 value separately for diagnostics.
 
 The parser analyzer now:
 
@@ -97,13 +99,13 @@ The analyzer's default `--kdat` path now points to the decrypted file, so future
 
 ## Machine-readable crosswalk
 
-Committed `Saidas/pxg_parser_capture_attempt2_kdat_thingtype_crosswalk_20261223.csv` with all 4,687 parser calls. It includes the exact 256-byte stream-window check, global occurrence count, cursor-derived KDAT byte interval, physical segment overlap/containment, native post-parse field validation, and a strict `crosswalk_verified` flag. It contains 2,317 verified rows spanning 91 KDAT object indices; 19 fully contained rows are excluded for post-parse field mismatches. Partial and uncovered intervals remain explicitly unassigned. A companion summary, `Saidas/pxg_parser_capture_attempt2_kdat_object_item_ranges_20261223.csv`, aggregates the verified IDs per object and flags non-contiguous observed ID sets.
+Committed `Saidas/pxg_parser_capture_attempt2_kdat_thingtype_crosswalk_20261223.csv` with all 4,687 parser calls. It includes the exact 256-byte stream-window check, global occurrence count, cursor-derived KDAT byte interval, physical segment overlap/containment, native post-parse field validation, and a strict `crosswalk_verified` flag. It contains **2,336 verified rows** spanning 91 KDAT object indices. The companion summary confirms contiguous observed ID ranges for all 91 mapped objects. Partial and uncovered intervals remain explicitly unassigned. A companion summary, `Saidas/pxg_parser_capture_attempt2_kdat_object_item_ranges_20261223.csv`, aggregates the verified IDs per object and flags non-contiguous observed ID sets.
 
 ## Remaining limitations and next steps
 
 1. The capture covers Item IDs 100–4,786 only, not the full 70,401-slot native Item vector or Creature/Effect/Missile categories.
 2. The physical segment manifest currently fully contains 2,336 of 4,687 parser-consumed intervals. Partial and uncovered ranges require investigation; do not infer their object IDs from event order.
-3. The 27 post-parse field mismatches remain excluded.
+3. The earlier 27 post-parse mismatches were false positives from a U32 read of a U8 category field; the corrected probe now reads U8 and all 4,687 captured calls validate.
 4. This resolves a significant part of P0 (KDAT stream → physical segment → native ThingType) but does not decode all KDAT wrapper/extension semantics, animation, A/B placement, or the complete DAT manifest.
 5. SPR crop/tiling and RGBA output validation remain independent blockers. No final matching SPR/DAT pair is produced by this capture.
 
