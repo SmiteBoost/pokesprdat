@@ -128,6 +128,11 @@ Build result:
 - `e3d2b17` / `33c4bd3` / `556ec44` — resolver result cross-reference and CSV exports.
 - `7f08143` / `7bd1ff2` — one-command runner includes resolver capture.
 - `6577907` / `da1a146` — resolver snapshot documentation updates.
+- `99e6f93` — require pixel count to match image dimensions.
+- `4dfa6ef` / `e919354` — upgrade repeated KIDX rows when a later call resolves successfully.
+- `1f96c25` — report getter absence before snapshot/resolver timeout.
+- `4d62888` / `ef0fe96` — keep preview UI open through resolver observation window.
+- `57466b7` / `1fba30a` / `780ec07` — tighten runtime resolver evidence criteria and update static audit/report.
 - `f841704` — evidence index update.
 - `78f7fb3` — root README update.
 
