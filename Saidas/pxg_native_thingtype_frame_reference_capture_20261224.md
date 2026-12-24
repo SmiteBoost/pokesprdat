@@ -14,7 +14,7 @@ The updated Frida capture can read these fields directly after parser return. Th
 
 ## Capture command
 
-Run from the repository root on Windows. Close the existing PXG client first so the capture can start before resource parsing.
+Run from the repository root on Windows. Close the existing PXG client first so the capture can start before resource parsing. The updated script spawns PXG with the executable directory as its working directory, while keeping the output path relative to the repository.
 
 ```powershell
 py pxg_capture_thingtype_runtime.py --spawn --exe "C:\Users\iago_\AppData\Local\Programs\PokeXGames\pxgme.exe" --duration 300 --max-events 10000 --dump-bytes 0x100 --capture-vector-insertions --max-vector-events 10000 --capture-frame-references --output "Saidas\pxg_thingtype_frame_reference_capture_20261224.jsonl"
