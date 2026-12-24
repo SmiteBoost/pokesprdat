@@ -99,3 +99,22 @@ The native Itanium RTTI audit resolved 21 distinct `stdext::any::holder<T>` inst
 The parser calls vtable slot 1 (`vtable + 8`) when replacing a previous node. Disassembly shows this is holder cleanup/deletion: e.g. the bool and Animation nodes free 0x10 bytes, while MarketData releases its string and then its 0x40-byte holder. These are lifecycle methods, not attribute value consumers.
 
 Report and method disassembly: `Saidas/pxg_native_parser_itanium_rtti_audit_20261223.md` and workflow artifact `17685396241`.
+
+
+## Case 117 / KDAT 0x0075 — ThingAnimationTypes
+
+Handler begins at RVA `0x290382`. The parser reads a U16 count. If nonzero, it reads exactly `count` U32 values into a vector. It then reads a second U16 and a U8 normalized to bool. RTTI identifies the allocated 0x28-byte node as `stdext::any::holder<ThingAnimationTypes>` (vtable `0x121D7D0`).
+
+Native node layout:
+
+| Offset | Width | Stored value |
+|---:|---:|---|
+| `+0x00` | 8 | vtable pointer (`stdext::any::holder<ThingAnimationTypes>`) |
+| `+0x08` | 8 | U32 vector begin |
+| `+0x10` | 8 | U32 vector end |
+| `+0x18` | 8 | U32 vector capacity/end |
+| `+0x20` | 4 | second U16 zero-extended to U32 |
+| `+0x24` | 1 | final U8 normalized to bool |
+| `+0x25..0x27` | 3 | padding |
+
+The node is linked through ThingType `+0x3A8`. Native functions `0x3818C0` and `0x381D00` test whether this field is present, but the current disassembly does not yet establish the meaning of the U32 list, trailing U16, or bool. Preserve these as opaque `ThingAnimationTypes` metadata; do not map them to Animator start phase or animation names yet.
