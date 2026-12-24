@@ -106,7 +106,7 @@ Attribute serialization uses raw_serialized_id as the 10.98 serialized byte, exc
 
 ## Published artifacts
 
-All three artifacts below are from workflow run 51658309014:
+The full build workflow run 51658309014 completed successfully. All three artifacts below are from that run:
 
 - Native-frame SPR: pxg-redemption-1098-native-frame-sprites, artifact ID 17796768431. Signature 0x57BBD603, 33,347 sprite IDs, 33,346 nonblank, one blank record. SHA-256: 810e26e5137000b650d8adf231cb295ca0b381a448068844e0e688ef8ed34eea.
 - ThingType/KDAT/SPR crosswalk: pxg-partial-thingtype-native-frame-spr-crosswalk, artifact ID 17796973165.
