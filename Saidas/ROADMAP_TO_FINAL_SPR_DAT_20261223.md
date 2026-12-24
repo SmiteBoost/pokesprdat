@@ -53,7 +53,7 @@ Acceptance: every serialized KDAT ThingType record has exactly one proven native
 
 Already available:
 - 294,858 outer parent records and the complete KIDX → parent resolver.
-- 113,646 accepted KDAT references resolved to native parent/native sprite IDs.
+- 55,258 accepted KDAT references resolved to native parent/native sprite IDs in the corrected physical-boundary export (supersedes the earlier 113,646-row candidate scan).
 - Native decompressor captures and a 500/500 successful decode report.
 - Metadata narrowing for unresolved native sprite IDs 137169 and 137172; exact compressed-payload matching remains required for promotion.
 - A/B values are 0..31 and often vary per reference/phase; this is consistent with per-reference placement metadata, but not yet a proven origin/pivot convention.
