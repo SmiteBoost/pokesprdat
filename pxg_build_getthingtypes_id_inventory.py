@@ -94,6 +94,12 @@ def build_rows(inventory: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[st
                 "category_enum": CATEGORY_IDS[category],
                 "vector_index": index,
                 "thingtype_id_candidate": "" if is_sentinel else index,
+                "native_thingtype_id": "" if is_sentinel else index,
+                "id_assignment_basis": (
+                    "shared_placeholder_sentinel" if is_sentinel
+                    else "static_loader_category_vector_index"
+                ),
+                "id_assignment_verified_by_static_loader": str(not is_sentinel).lower(),
                 "object_pointer": "0x{:016X}".format(pointer),
                 "is_shared_sentinel": str(is_sentinel).lower(),
                 "identity_field_verified_by_sample": str(
@@ -116,6 +122,8 @@ def build_rows(inventory: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[st
             "sentinel_slots": len(pointers) - ordinary,
             "candidate_id_min": next((i for i, p in enumerate(pointers) if p != sentinel), None),
             "candidate_id_max": next((i for i in range(len(pointers) - 1, -1, -1) if pointers[i] != sentinel), None),
+            "native_id_min": next((i for i, p in enumerate(pointers) if p != sentinel), None),
+            "native_id_max": next((i for i in range(len(pointers) - 1, -1, -1) if pointers[i] != sentinel), None),
         })
 
     summary = {
@@ -130,11 +138,22 @@ def build_rows(inventory: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[st
         "shared_sentinel_pointer": "0x{:016X}".format(sentinel),
         "shared_sentinel_occurrences": sum(len(items) for items in sentinel_occurrences.values()),
         "shared_sentinel_positions": sentinel_occurrences,
+        "ordinary_thingtype_count": sum(item["ordinary_object_slots"] for item in category_summary),
+        "sentinel_slot_count": sum(item["sentinel_slots"] for item in category_summary),
+        "native_id_assignment_contract": {
+            "status": "verified_for_checked_in_static_loader",
+            "rule": "native_thingtype_id equals category-local vector index for ordinary entries",
+            "category_first_ids": {"Item": 100, "Creature": 1, "Effect": 1, "Missile": 1},
+            "static_caller_function_rva": "0x28A7B0..0x28B444",
+            "parser_callsite_rva": "0x28ACDC",
+            "evidence_report": "Saidas/pxg_native_thingtype_parser_callers_20261223.md",
+        },
         "categories": category_summary,
         "limitations": [
-            "thingtype_id_candidate is the category-local vector index, supported by 75 ordinary runtime object samples whose U32 fields at +0x1C and +0x20 matched category and index.",
-            "The complete 89,157-slot inventory was not directly dereferenced for identity fields in this capture; un-sampled IDs remain a strong index-derived candidate, not exhaustive field-level proof.",
+            "The category-local vector-index ID contract is proven by the complete static loader loop in the checked-in PE; the newer runtime PE is larger and must be re-scanned before assuming identical surrounding code.",
+            "The 75 sampled ordinary object bodies independently match category at +0x1C and ID at +0x20; the other ordinary IDs are assigned by the static loader vector-index contract rather than exhaustive field dereferences.",
             "The shared pointer is classified as a sentinel from its exact repeated-pointer pattern and sampled memory; it is not emitted as a normal ThingType ID.",
+            "Native ThingType IDs do not establish KDAT object/group ownership. The attempt-2 strict runtime crosswalk currently covers only 2,336 Item IDs.",
             "This inventory does not decode ThingType attributes, frame groups, KDAT metadata, or final Redemption DAT serialization."
         ],
     }
@@ -157,13 +176,44 @@ def self_test() -> None:
             "elements_hex": b"".join(struct.pack("<Q", p) for p in pointers).hex(),
             "object_samples": [],
         }
-    # The production sentinel pattern is intentionally strict; this fixture is tested at decoder level.
     for name in CATEGORY_ORDER:
         if decode_pointers(vectors[name]) != [
             struct.unpack_from("<Q", bytes.fromhex(vectors[name]["elements_hex"]), i)[0]
             for i in range(0, len(vectors[name]["elements_hex"]) // 2, 8)
         ]:
             raise ValueError("pointer decode self-test failed")
+
+    full_vectors = []
+    item_pointers = [sentinel] * 100 + [0x2000]
+    for name, pointers in (
+        ("Item", item_pointers),
+        ("Creature", [sentinel, 0x3000]),
+        ("Effect", [sentinel, 0x4000]),
+        ("Missile", [sentinel, 0x5000]),
+    ):
+        full_vectors.append({
+            "category_name": name,
+            "element_size": 8,
+            "element_count": len(pointers),
+            "elements_hex": b"".join(
+                struct.pack("<Q", pointer) for pointer in pointers
+            ).hex(),
+            "object_samples": [],
+        })
+    rows, summary = build_rows({"vectors": full_vectors})
+    native_ids = sorted(
+        row["native_thingtype_id"] for row in rows
+        if row["native_thingtype_id"] != ""
+    )
+    if native_ids != [1, 1, 1, 100]:
+        raise ValueError("static loader native ID assignment self-test failed")
+    if summary["ordinary_thingtype_count"] != 4 or summary["sentinel_slot_count"] != 103:
+        raise ValueError("static loader inventory count self-test failed")
+    if any(
+        row["native_thingtype_id"] != ""
+        for row in rows if row["is_shared_sentinel"] == "true"
+    ):
+        raise ValueError("sentinel slots must not receive native ThingType IDs")
 
 
 def main() -> int:
