@@ -586,6 +586,14 @@ def self_test() -> None:
         )
         if partial_snapshots or partial_complete.get("capture_complete_event_present") is not False:
             raise ValueError("partial snapshot loading self-test failed")
+        compressed_path = Path(temporary_dir) / "partial.jsonl.gz"
+        with gzip.open(compressed_path, "wt", encoding="utf-8") as handle:
+            handle.write("".join(json.dumps(event) + chr(10) for event in partial_events))
+        _, compressed_snapshots, compressed_complete, _, _ = load_capture(
+            compressed_path, allow_partial=True
+        )
+        if compressed_snapshots != partial_snapshots or compressed_complete.get("capture_complete_event_present") is not False:
+            raise ValueError("gzip partial snapshot loading self-test failed")
 
 
 def main() -> int:
