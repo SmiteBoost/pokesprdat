@@ -2,8 +2,10 @@
 """Explore KDAT A/B placement against native capture dimension candidates.
 
 The numeric KIDX-to-capture join is exploratory only. Dimensions are derived
-from size-pair candidates, not all from byte-exact matches. This script does
-not prove the KIDX-to-native-sprite mapping or the final crop rule.
+from size-pair candidates, not all from byte-exact matches. Native A/B semantics
+are signed destination offsets; this script only checks candidate bounds and
+does not reproduce the full clipped blit or pixel blend. Use
+pxg_native_blit_geometry.py for the native rectangle calculation.
 
 Run from the repository root: py pxg_analyze_kdat_frame_offsets.py
 """
