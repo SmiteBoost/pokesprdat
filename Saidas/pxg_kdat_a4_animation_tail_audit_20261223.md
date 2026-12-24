@@ -88,3 +88,5 @@ Do not emit this candidate mapping into final DAT yet. It needs validation again
 ## A4 key multiplicity and candidate Item crosswalk (2026-12-24)
 
 Joining the 1,345 exact six-byte A4 tail records to the existing KDAT object-ID candidate crosswalk yields 352 distinct KDAT object indices; 1,277 of the 1,345 rows have a candidate native Item ID. The animation key `(animation_phases, first_U8, normalized_bool, U16_delay)` has only 286 unique values; 141 keys are duplicated, with maximum multiplicity 91. Therefore, metadata equality alone is not enough for many ThingTypes. The new runtime crosswalk also compares candidate new Item ID with the captured native ThingType ID to disambiguate where possible; this remains a validation signal, not an automatic ID assignment.
+
+The crosswalk now distinguishes object-level and group-record-level resolution. A candidate Item-ID equality can isolate one KDAT object index while multiple A4 tail records within that same object remain; those cases are labeled `CANDIDATE_ID_DISAMBIGUATED_OBJECT_GROUP_AMBIGUOUS` rather than treated as a unique A4 record.
