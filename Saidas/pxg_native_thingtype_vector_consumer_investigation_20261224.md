@@ -170,3 +170,20 @@ The previous artifact also contains the complete bodies of helper functions `0x4
 - `0x29C9F0` invokes the U16 reader twice and XORs each result with `0xFACE`; it then invokes the U32 reader and XORs that result with `0xBABACA11`.
 
 Therefore, the key material is being parsed from a binary stream and decoded, not simply calculated from the KIDX. The resulting values feed the cache/resource lookup and subsequent load/decompression path. This is consistent with an encoded resource/index record, but the exact format and its relationship to KDAT remain unknown. The stream helper evidence is from the already-published native PE artifact; the new dedicated fallback-callee export is still being validated by workflow run `51609021847`.
+
+
+### Follow-up: byte-stream reads, resource metadata transform, and load wrapper (2026-12-24)
+
+The dedicated fallback-callee export is now confirmed in successful workflow run `51609042100`, artifact `17776324658` (scanner commit `c6422bf4000ce77dc57145bff3dd08b68e26b8a3`; workflow allowlist commit `2c3ff8249a1abd2c4e4e547882bee391394f53fe`). The report contains the full `0x29C9F0..0x29D2E9` body (2,297 bytes, 479 instructions, no truncation) and 35 direct callees. The other run, `51609021847`, also passed the scanner tests but its artifact predates the upload-allowlist change and does not contain the dedicated fallback file; use artifact `17776324658` for this analysis.
+
+New instruction-level observations:
+
+- `0x46FCA0..0x46FDB0` reads bytes from the stream-like object into a caller-provided output buffer. In buffer-backed mode it advances the cursor at object offset `+0x48` and reads from the data pointer at `+0x58`; the alternate path invokes a callback. This is a byte-read helper, not the decompressor.
+- At callsite `0x29CB5A`, `0x29C9F0` invokes `0x46FCA0` with the stream/context object, destination buffer, a length/count value, and a final argument of 1. It then derives a value from the returned 64-bit result: the low dword is XORed with `0xDEADBEEF`; when the 16-bit mode field equals 4, the high dword is XORed with the previously read U32 and `0xBABACA11`. This follows the earlier two U16 XOR-`0xFACE` reads and U32 XOR-`0xBABACA11` read, so the fallback's key/metadata derivation is more involved than the three scalar reads alone.
+- `0x4BA2B0` copies two U32 values into a context at offsets `+0x18/+0x1C`, clears a qword at `+0x20`, and sets a flag at `+0x44`. `0x4BA2D0` consumes that context and a data pointer/length, processing data in 64-byte blocks with a multi-round state transform. This is consistent with a checksum/hash-like transform, but the algorithm and semantic role are not identified; do not label it as a specific hash or encryption scheme.
+- `0x8093B0..0x8093C8` is a six-instruction wrapper: it places the caller's `R9D` value on the stack, passes its address as the fourth argument, and calls `0x809240`. Therefore `0x809240`, not `0x8093B0`, is the next function to inspect to identify the actual data transform/decompression operation.
+- `0x240240..0x2402E1` initializes a temporary object using two U32 values from the caller's structure, stores them together at object offset `+0x30`, multiplies them to calculate a byte count, and allocates/initializes a buffer at `+0x18). This suggests a dimensions/size-based buffer object, but the two fields' exact meaning is not yet established.
+
+The call path now supports the following conservative description: KIDX fallback reads encoded stream metadata and additional bytes, derives/cache-keys the resource, prepares a size-based buffer object, and invokes a lower-level load/decompression wrapper. The indexed-resource diagnostics remain evidence for a file/resource loader. **Still unproven:** the file format, whether the data is KDAT, the exact semantics of the transform/hash context, whether low KIDX recursively expands, and any native dispatch at boundary 2967.
+
+Next static targets: inspect `0x809240` and its callees; inspect the stream/resource object setup and cache population path; correlate the resulting buffer format against known KDAT segment bytes before assigning KDAT identity.
