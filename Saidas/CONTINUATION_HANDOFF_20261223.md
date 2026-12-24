@@ -1,3 +1,13 @@
+## New follow-up — KDAT physical record envelope audit (2026-12-23)
+
+Report: `Saidas/pxg_parser_capture_attempt2_record_envelope_audit_20261223.md`.
+
+Rechecking the 4,687 consumed intervals against physical record envelopes reconstructed from `pxg_kdat_object_segments.csv` shows that 3,335 intervals are inside one known record envelope, 123 cross record envelopes, and 1,229 touch no indexed record envelope. Of the 2,158 intervals previously marked outside KIDX-derived segments, 909 are inside a known physical record and 20 cross record envelopes; only 1,229 have no envelope intersection in this limited table. For the 193 partial segment overlaps, 90 are inside one record and 103 cross record envelopes.
+
+This does not establish object ownership for the 909/20 newly contextualized rows. Preserve the 2,336 strict segment mappings and do not promote record-envelope membership alone. Next offline step: derive a complete independent record-envelope table from the KDAT record dump, including records without KIDX pointers; investigate cross-boundary intervals and the initial Item IDs 100–108. No new Frida capture is required yet.
+
+---
+
 ## Latest P0 result — runtime parser stream maps to decrypted KDAT
 
 The attempt-2 raw capture is committed at `5f0503e0fbf261d7a3d550d911aa55a101ed3724`. Critical correction: use `Saidas/pxg_kdat_decrypted/things.kdat`, not `assets/things/things.kdat` (encrypted container). The decrypted file is 5,702,099 bytes; its 5,702,091-byte payload exactly matches InputMessage buffer length after the 8-byte header.
