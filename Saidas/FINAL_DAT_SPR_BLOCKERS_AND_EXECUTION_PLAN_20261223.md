@@ -31,9 +31,9 @@ Confirmed native path:
 - The decompressed output is written to the image object's RGBA-sized buffer and cached. Exact callsites and the complete inflate callee chain are recorded in `Saidas/pxg_native_thingtype_vector_consumer_investigation_20261224.md`.
 
 Still required:
-- Trace how the KIDX interior delta is consumed relative to the already-inflated parent image; do not assume it is a restart point or an RGBA byte offset.
-- Reconstruct the exact subimage/crop or prove that a KIDX aliases the full parent image, including dimensions and transparent padding.
-- Validate against byte-exact native sprite captures and several visually distinct examples.
+- Trace the producer of the native 8-byte KIDX mapping vector (`U32 stream_index | U32 outer_record_header_offset`) and confirm how on-disk KIDX pointers are normalized to their owning parent record. The consumer side now proves that the full parent record is selected and inflated.
+- Confirm native parent pixel layout (channel order, row stride, alpha representation and transparent padding) against byte-exact captures.
+- Compose complete ThingType frames from full parent images in reference order using the proven A/B destination offsets, then validate the 32x32 tile extraction/order against native frame captures.
 
 Do not treat the KIDX delta as an RGBA byte offset or feed every KIDX as a separate sprite.
 
