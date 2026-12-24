@@ -16,6 +16,17 @@ The 2,336 verified parser-to-KDAT-segment rows aggregate into 91 distinct KDAT o
 - The verified IDs cover **50.52%** of the 4,624-ID envelope from 110 through 4,733.
 - KDAT object-index order does **not** match native Item ID order.
 
+## Reconciliation with all parser events
+
+The audit now also reads the 4,687-row parser crosswalk and verifies that its 2,336 `crosswalk_verified` IDs exactly equal the IDs in the 91-object summary. All 4,687 parser events have unique Item IDs from 100 through 4,786.
+
+The remaining **2,351** parser IDs are partitioned exactly:
+- **2,288** missing IDs inside the verified envelope 110–4,733.
+- **10** IDs below it (100–109).
+- **53** IDs above it (4,734–4,786).
+
+Thus 2,336 verified + 2,351 unverified = 4,687 parser events. This reconciles the object summary with the full capture without filling any gap by inference.
+
 Examples:
 - KDAT object 3 → Item IDs 110–131.
 - KDAT object 4 → Item IDs 138–151.
