@@ -70,3 +70,16 @@ Consumers of the ThingType animation node at `ThingType+0x520` provide additiona
 - `0x3806C0` returns true only when node `+8` equals 1 and node `+0xC` is true.
 
 **Updated interpretation:** case 164 is an `Animation` payload with a U8 mode/count field, a boolean that controls clamp-versus-wrap phase behavior, and a U16 per-frame time interval. The U16 is multiplied by the ThingType count field at `+0x7C` to form a total duration; zero falls back to 250 ms in the observed timing paths. The bool's control-flow role is now clear (false clamps at the final phase; true wraps), but its source-level name is not proven. The U8 is compared with 1 to select special elapsed-time behavior, but its exact loop-count convention (including 0 and values above 1) remains unknown. This is a strong bridge toward Redemption `Animator`, not yet a complete conversion rule.
+
+
+## Redemption 10.98 Animator comparison
+
+The existing `pxg_write_redemption_1098_dat.py` writer serializes `Animator` as: async byte (0 when true, 1 when false), signed 32-bit loop count, signed 8-bit start phase, then one `[minimum, maximum]` U32 duration pair per phase. The native A4 payload has only a U8 mode/count, a bool controlling clamp/wrap behavior, and one U16 interval.
+
+Candidate mapping for investigation only:
+- A4 U8 at node `+8` -> possible `Animator.loop_count` source; native code treats value 1 specially, but its full convention is unknown.
+- A4 bool at node `+0xC` -> possible `Animator.async` source; native code proves it selects clamp versus wrap, but exact equivalence to OTClient async is not yet proven.
+- A4 U16 at node `+0xE` -> candidate fixed per-phase duration; a first approximation would repeat `[delay, delay]` for each phase, using 250 ms when the source value is zero in the observed native timing paths.
+- `start_phase` is not directly present in this six-byte A4 tail; it may be derived from another ThingType field or animation-type attribute, or use the target default `-1`.
+
+Do not emit this candidate mapping into final DAT yet. It needs validation against the nonzero-phase call path, the other animation-related native case(s), and a rendered frame/timing comparison.
