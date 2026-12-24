@@ -485,7 +485,7 @@ def main() -> int:
                     "marker_file": str(args.login_marker_file)
                 }
                 with args.output.open("a", encoding="utf-8") as handle:
-                    handle.write(json.dumps(marker, ensure_ascii=False) + "\\n")
+                    handle.write(json.dumps(marker, ensure_ascii=False) + "\n")
                 print("Login screen marker recorded at {:.3f}s.".format(
                     marker["host_receive_elapsed_seconds"]
                 ))
