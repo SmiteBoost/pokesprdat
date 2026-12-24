@@ -383,3 +383,19 @@ The full cache lookup `0x29D2F0..0x29D8A2` (1,458 bytes / 331 instructions) is p
 There is no direct seek call and no arithmetic using the KIDX-to-parent `delta_payload` in this function. The fallback `0x29C9F0` reads the next outer-image header and compressed payload from the manager's already-positioned stream. This narrows the unresolved delta question: its meaning is not implemented in the cache lookup itself; the cursor/parent association must be established earlier in the SPR/KIDX loading path or by another manager component. Do not treat the delta as a crop coordinate based on this lookup alone.
 
 Evidence: workflow run `51620385721`, artifact `17782411939`, `thingtype_kidx_consumer_callees.json`, function `0x29D2F0..0x29D8A2`; cache-miss callsite `0x29D676` to `0x29C9F0`.
+
+
+### Native KIDX entry resolves to a whole outer SPR record (delta is not a crop offset)
+
+The full fallback `0x29C9F0..0x29D2E9` reveals the KIDX-to-stream lookup. When the incoming stream pointer is absent, the function indexes a per-context mapping vector at `manager+0x10` using `KIDX-1` (8-byte entries). Each entry is two U32 fields:
+
+- `entry+0`: index into the manager's stream vector at `manager+0x28`;
+- `entry+4`: seek offset within that selected stream.
+
+The code validates the stream index against the stream-vector length, obtains/refcounts the selected stream object, reads `entry+4` into EDX at `0x29CF8B`, calls stream seek helper `0x46FEE0` at `0x29CF8E`, and jumps back to `0x29CA3E`. It then reads two U16 header fields, decodes each with XOR `0xFACE`, reads the U32 length and decodes it with XOR `0xBABACA11`, reads that many compressed bytes, and inflates the complete parent image into its four-byte-per-pixel buffer.
+
+Because the seek is immediately followed by the outer SPR header read, the in-memory entry's second field is the outer record header offset, not an interior pixel/crop offset. The first field selects the SPR shard/stream. Thus the runtime's effective KIDX mapping is `(stream_index, outer_record_header_offset) -> full parent image`. The raw KIDX pointer may lie inside the compressed payload in the on-disk index, but the runtime consumer uses a normalized parent-record location; it does not pass the interior delta to zlib or the compositor as a crop coordinate. This agrees with the offline containment resolver and explains why multiple KIDX aliases can resolve to the same parent image.
+
+The code that builds/populates this in-memory 8-byte mapping vector is still to be located. Until then, the exact normalization algorithm is strongly supported by the consumer layout and the complete offline parent map, but its producer remains an open static target.
+
+Evidence: fallback function `0x29C9F0..0x29D2E9`, instructions `0x29CC08..0x29CCDE` (mapping lookup), `0x29CF50..0x29CF96` (stream selection/seek), and `0x29CA3E..0x29CBF1` (outer record read/inflate), in workflow artifact `17784171419`.
