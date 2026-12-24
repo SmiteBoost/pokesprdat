@@ -1005,6 +1005,38 @@ def write_thingtype_vector_field_xrefs(
     write_csv(output_dir / "thingtype_vector_field_xrefs.csv", rows)
 
 
+def write_thingtype_vector_field_function_outputs(
+    image: PEImage, output_dir: Path, rows: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Export complete disassembly for every function touching ThingType ref-vector fields."""
+    grouped: dict[tuple[int, int], list[dict[str, Any]]] = {}
+    for row in rows:
+        key = (int(row["function_start_rva"]), int(row["function_end_rva"]))
+        grouped.setdefault(key, []).append(row)
+
+    reports: list[dict[str, Any]] = []
+    for (begin, end), accesses in sorted(grouped.items()):
+        instructions = disassemble_function(image, begin, end, max_bytes=0x100000)
+        decoded_end = (
+            int(instructions[-1]["rva"]) + len(bytes.fromhex(instructions[-1]["bytes"]))
+            if instructions else begin
+        )
+        reports.append({
+            "function_start_rva": begin,
+            "function_end_rva": end,
+            "function_size": end - begin,
+            "decoded_bytes": max(0, min(end - begin, decoded_end - begin)),
+            "truncated": decoded_end - begin < end - begin,
+            "field_accesses": accesses,
+            "instructions": instructions,
+        })
+
+    (output_dir / "thingtype_vector_field_functions.json").write_text(
+        json.dumps(reports, indent=2) + "\n", encoding="utf-8"
+    )
+    return reports
+
+
 def write_kidx_constant_outputs(output_dir: Path, rows: list[dict[str, Any]]) -> None:
     (output_dir / "kidx_namespace_constant_xrefs.json").write_text(
         json.dumps(rows, indent=2) + "\n", encoding="utf-8"
@@ -1058,6 +1090,10 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     write_kidx_constant_outputs(output_dir, kidx_namespace_constant_xrefs)
     thingtype_vector_field_xrefs = find_thingtype_vector_field_xrefs(image, functions)
     write_thingtype_vector_field_xrefs(output_dir, thingtype_vector_field_xrefs)
+
+    thingtype_vector_field_functions = write_thingtype_vector_field_function_outputs(
+        image, output_dir, thingtype_vector_field_xrefs
+    )
 
     write_csv(output_dir / "candidate_strings.csv", strings)
     write_csv(output_dir / "string_xrefs.csv", direct_xrefs)
@@ -1339,6 +1375,10 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
             (item["function_start_rva"], item["function_end_rva"])
             for item in thingtype_vector_field_xrefs
         })),
+        "- Full containing-function disassemblies exported: {}".format(len(thingtype_vector_field_functions)),
+        "- Truncated containing-function disassemblies: {}".format(sum(
+            item["truncated"] for item in thingtype_vector_field_functions
+        )),
         "",
         "| Function | Instruction RVA | Base | Field | Instruction |",
         "|---|---:|---|---|---|",
