@@ -194,6 +194,13 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
         frame_height = leave.get("frame_height_u8")
         frame_dimensions_hex = leave.get("frame_dimensions_hex")
         frame_vector = leave.get("frame_reference_vector") or {}
+        animation_metadata = leave.get("animation_metadata")
+        animation_metadata_captured = isinstance(animation_metadata, dict)
+        if not isinstance(animation_metadata, dict):
+            animation_metadata = {}
+        animation_type_values = animation_metadata.get("thing_animation_types_values")
+        if not isinstance(animation_type_values, list):
+            animation_type_values = []
         frame_records = frame_vector.get("records")
         if not isinstance(frame_records, list):
             frame_records = []
@@ -342,6 +349,23 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
             "frame_ref_records_json": json.dumps(frame_records, separators=(",", ":")),
             "frame_ref_vector_error": frame_vector.get("error"),
             "frame_ref_vector_truncated": frame_vector.get("records_truncated"),
+            "animation_metadata_captured": animation_metadata_captured,
+            "animation_node_present": animation_metadata.get("animation_node_present"),
+            "animation_node_vtable": animation_metadata.get("animation_node_vtable"),
+            "animation_mode_u8": animation_metadata.get("animation_mode_u8"),
+            "animation_bool_raw": animation_metadata.get("animation_bool_raw"),
+            "animation_delay_u16": animation_metadata.get("animation_delay_u16"),
+            "thing_animation_types_node_present": animation_metadata.get("thing_animation_types_node_present"),
+            "thing_animation_types_node_vtable": animation_metadata.get("thing_animation_types_node_vtable"),
+            "thing_animation_types_count": animation_metadata.get("thing_animation_types_count"),
+            "thing_animation_types_values_json": json.dumps(animation_type_values, separators=(",", ":")),
+            "thing_animation_types_values_truncated": animation_metadata.get("thing_animation_types_values_truncated"),
+            "thing_animation_types_trailing_u16": animation_metadata.get("thing_animation_types_trailing_u16"),
+            "thing_animation_types_flag_raw": animation_metadata.get("thing_animation_types_flag_raw"),
+            "animation_metadata_json": (
+                json.dumps(animation_metadata, separators=(",", ":"))
+                if animation_metadata_captured else None
+            ),
             "post_parse_fields_match": fields_match,
             "input_message_wrapper": args.get("input_message_wrapper"),
             "input_message_pointer": input_before.get("input_message_ptr") or args.get("input_message_pointer"),
@@ -421,6 +445,19 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
         "frame_reference_vector_truncated_count": sum(
             row.get("frame_ref_vector_truncated") is True for row in valid_rows
         ),
+        "animation_metadata_observation_count": sum(
+            row.get("animation_metadata_captured") is True for row in valid_rows
+        ),
+        "animation_node_present_count": sum(
+            row.get("animation_node_present") is True for row in valid_rows
+        ),
+        "thing_animation_types_node_present_count": sum(
+            row.get("thing_animation_types_node_present") is True for row in valid_rows
+        ),
+        "animation_delay_value_counts": dict(Counter(
+            str(row.get("animation_delay_u16"))
+            for row in valid_rows if row.get("animation_delay_u16") is not None
+        )),
         "category_counts": dict(Counter(row["category"] for row in valid_rows)),
         "status_counts": dict(Counter(row["status"] for row in rows)),
         "cursor_delta_counts": dict(Counter(
@@ -581,6 +618,20 @@ def self_test() -> None:
             "records": [{"kidx": 123, "a": 2, "b": 3}],
             "records_truncated": False,
         },
+        "animation_metadata": {
+            "animation_node_present": True,
+            "animation_node_vtable": "0x121d980",
+            "animation_mode_u8": 1,
+            "animation_bool_raw": 1,
+            "animation_delay_u16": 100,
+            "thing_animation_types_node_present": True,
+            "thing_animation_types_node_vtable": "0x121d7d0",
+            "thing_animation_types_count": 2,
+            "thing_animation_types_values": [100, 200],
+            "thing_animation_types_values_truncated": False,
+            "thing_animation_types_trailing_u16": 3,
+            "thing_animation_types_flag_raw": 1,
+        },
         "object_memory_after_hex": memory_after.hex(),
         "input_message_after": {"cursor": 64},
     }
@@ -597,6 +648,10 @@ def self_test() -> None:
         raise ValueError("ThingType frame-reference vector extraction self-test failed")
     if row["frame_ref_records_json"] != '[{"kidx":123,"a":2,"b":3}]':
         raise ValueError("ThingType KIDX/A/B tuple serialization self-test failed")
+    if row["animation_delay_u16"] != 100 or row["animation_mode_u8"] != 1:
+        raise ValueError("native Animation metadata extraction self-test failed")
+    if row["thing_animation_types_values_json"] != "[100,200]":
+        raise ValueError("ThingAnimationTypes vector extraction self-test failed")
     flattened = flatten_frame_references(rows)
     if len(flattened) != 1 or flattened[0]["kidx"] != 123:
         raise ValueError("ThingType flattened frame-reference export self-test failed")
@@ -710,7 +765,14 @@ def main() -> int:
             "frame_ref_expected_count", "frame_ref_count_matches_pattern_product",
             "frame_ref_low_kidx_count", "frame_ref_high_kidx_count",
             "frame_ref_records_json", "frame_ref_vector_error",
-            "frame_ref_vector_truncated", "post_parse_fields_match", "input_message_wrapper",
+            "frame_ref_vector_truncated", "animation_metadata_captured",
+            "animation_node_present", "animation_node_vtable", "animation_mode_u8",
+            "animation_bool_raw", "animation_delay_u16",
+            "thing_animation_types_node_present", "thing_animation_types_node_vtable",
+            "thing_animation_types_count", "thing_animation_types_values_json",
+            "thing_animation_types_values_truncated", "thing_animation_types_trailing_u16",
+            "thing_animation_types_flag_raw", "animation_metadata_json",
+            "post_parse_fields_match", "input_message_wrapper",
             "input_message_pointer", "input_mode_flag", "input_cursor_before",
             "input_cursor_after", "input_cursor_delta", "input_buffer_length",
             "input_data_pointer", "input_current_data_pointer", "input_remaining_bytes",
