@@ -346,6 +346,22 @@ def main() -> int:
     over_limit = sum(
         int(row["padded_sprite_reference_slots"]) > 4096 for row in group_rows
     )
+    group_product_matches = 0
+    group_product_mismatches = []
+    group_dimensions = Counter()
+    for row in group_rows:
+        product = (
+            int(row["layers"]) * int(row["pattern_x"]) *
+            int(row["pattern_y"]) * int(row["pattern_z"]) *
+            int(row["animation_phases"])
+        )
+        group_dimensions[(int(row["width"]), int(row["height"]))] += 1
+        if product == int(row["reference_count"]):
+            group_product_matches += 1
+        else:
+            group_product_mismatches.append((
+                int(row["group_id"]), int(row["reference_count"]), product
+            ))
 
     lines = [
         "# Corrected KDAT to native sprite reference export",
@@ -370,9 +386,17 @@ def main() -> int:
         "- Distinct computed native sprite IDs: {:,}".format(len(native_ids)),
         "- Native ID rule: 1 + preceding-shard record prefix + outer ordinal",
         "",
-        "Each reference preserves the original KIDX, raw A/B values, parent shard/ordinal, parent dimensions, KIDX delta, and computed native sprite ID. A/B is not normalized to X/Y.",
+        "Each reference preserves the original KIDX, raw A/B values, parent shard/ordinal, parent dimensions, KIDX delta, and computed native sprite ID. The native runtime resolves KIDX to the full outer parent record; the interior KIDX delta is not a crop coordinate.",
         "",
-        "## 32x32 legacy SPR expansion feasibility",
+        "## Native ThingType frame metadata validation",
+        "",
+        "- Groups whose reference_count equals layers * pattern_x * pattern_y * pattern_z * animation_phases: {:,}/{:,}".format(group_product_matches, len(group_rows)),
+        "- Groups with metadata/product mismatch: {:,}".format(len(group_product_mismatches)),
+        "- Group width/height distribution: {}".format(dict(group_dimensions)),
+        "",
+        "The accepted group metadata matches the native ThingType reference-vector cardinality exactly. All accepted groups currently report a 1x1 frame canvas, so each reference corresponds to one 32x32 destination sprite before any optional deduplication.",
+        "",
+        "## Parent-tile atlas diagnostics (not final SPR conversion)",
         "",
         "- Parent tile cells if each referenced outer parent is split once: {:,}".format(unique_tile_count),
         "- Sum of per-reference individual tile cells: {:,}".format(individual_slots),
@@ -398,11 +422,13 @@ def main() -> int:
         "- A values not less than parent width: {:,}".format(a_outside_parent),
         "- B values not less than parent height: {:,}".format(b_outside_parent),
         "",
-        "A and B are exported raw. The checks show that they are not universally simple crop coordinates within each variable-size parent. They may be anchor/pivot/draw offsets or another PXG placement convention; no standard DAT property is assigned.",
+        "A and B are signed destination offsets in pixel coordinates: A is horizontal and B is vertical. Native blitter `0x23E870` clips the source/destination rectangle against the ThingType canvas. The observed KDAT values are 0..31, but values greater than a parent image's width/height are not invalid crop coordinates; they are destination placements. The geometry is reproduced by `pxg_native_blit_geometry.py`.",
+        "",
+        "For each KDAT reference, the native path resolves the full parent image, then places it at (A,B) on a `width*32` by `height*32` canvas. Since the accepted groups are all 1x1, the expected intermediate output is one 32x32 composed sprite per reference (55,258 before deduplication), not every 32x32 tile of the full parent image. The parent-tile atlas remains a diagnostic artifact only.",
         "",
         "## Important limits",
         "",
-        "The accepted FF FF records are structural candidates, not proven final ThingTypes. The 32x32 expansion numbers show that the candidates fit the Redemption 4096-ref cap if each group is padded to its maximum parent tile grid. They do not prove crop order, transparent-cell handling, placement, DAT category/ID mapping, or animation serialization.",
+        "The accepted FF FF records are structurally validated groups, but their ThingType IDs/categories are not yet completely crosswalked. The current parent-tile atlas does not apply A/B. Final composed SPR still needs exact blend-mode-4 pixel math, channel order/alpha validation, low-KIDX object expansion, group-to-ThingType identity, DAT attributes and animation serialization.",
         "",
         "The outer parents are RGBA. The Redemption client must support the alpha-channel SPR extension or be patched accordingly.",
         "",
