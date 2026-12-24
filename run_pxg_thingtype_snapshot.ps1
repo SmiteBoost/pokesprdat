@@ -4,7 +4,8 @@ param(
     [int]$DurationSeconds = 300,
     [string]$OutputPath = "Saidas\pxg_getthingtypes_frame_snapshot_20261224.jsonl",
     [string]$AnalysisDir = "Saidas\pxg_thingtype_frame_reference_snapshot_analysis_20261224",
-    [switch]$SkipCrosswalk
+    [switch]$SkipCrosswalk,
+    [switch]$ResolverOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -51,6 +52,18 @@ Write-Host "Running frame candidate builder self-test..."
 & py pxg_build_thingtype_frame_reference_candidates.py --self-test
 if ($LASTEXITCODE -ne 0) {
     throw "Frame candidate builder self-test failed with exit code $LASTEXITCODE."
+}
+
+if ($ResolverOnly) {
+    Write-Host "Starting resolver-only observation (no 89k-object frame snapshot)..."
+    & py pxg_capture_thingtypes_getter.py --process $ProcessName --duration $DurationSeconds --capture-kidx-resolver --resolver-observation-seconds 20 --max-resolver-contexts 50000 --output $OutputPath
+    if ($LASTEXITCODE -ne 0) {
+        throw "Resolver-only capture failed with exit code $LASTEXITCODE. The raw JSONL was preserved."
+    }
+    Write-Host ""
+    Write-Host "Resolver-only capture complete. Raw capture: $OutputPath"
+    Write-Host "Inspect kidx_image_resolver_result rows and their context_source/context_valid fields."
+    return
 }
 
 Write-Host "Starting full ThingType frame-reference snapshot..."
