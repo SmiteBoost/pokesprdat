@@ -3130,3 +3130,14 @@ Two additional 2026-12-24 captures reproduce the attempt-2 decrypted-KDAT alignm
 Completed consumed intervals reproduce the previous attempt-2 crosswalk exactly: 90s = 803 full segment containments, 69 partial overlaps, 804 outside; 300s = 1,226 full containments, 88 partial overlaps, 1,178 outside; zero ambiguous intervals. All 2,492 completed intervals in the 300s capture match the prior crosswalk's status and start/end offsets; all 1,226 full-containment rows match the same KDAT object index. All 2,492 vector-insert events also pass parser-event pairing, return RVA `0x28ACE1`, category/ID, vector layout, slot `begin + ID*8`, live-slot, stored-pointer and read-error checks.
 
 Both captures stop with `duration_elapsed`; the longer capture extends the same deterministic Item stream. The logs do not contain a login-screen event, so do not attribute the capture stop to the UI transition. These captures cover Item category only; they do not provide Creature/Effect/Missile mappings. Full evidence, blob SHAs, counts and reproduction logic: `Saidas/pxg_parser_capture_repeatability_audit_20261224.md`. Report commit: `9069ada06ab7ca5035795f9e96b70c3c3aed4081`.
+
+
+## Native A/B-composed partial frame SPR built and independently validated (2026-12-24)
+
+Added `pxg_build_native_kdat_frame_sprites.py` and integrated it into `.github/workflows/pxg-build-partial-spr.yml`. Successful Actions run [51635556444](https://github.com/SmiteBoost/pokesprdat/actions/runs/51635556444), artifact ID `17788841733` (`pxg-redemption-1098-native-frame-sprites`). The artifact contains a 55,258-slot Redemption 10.98 SPR (54,851 nonblank RLE records, 407 blank offsets), 55,258-row group/reference-to-sprite map and independent validation JSON. File size 123,672,771 bytes; SHA-256 `903d856b24d6e868ff4be033db21eefaeff74e84465acdfccf01b1288ff97061`. Independent validation: PASS, zero errors, offsets strictly increasing, final record ends at EOF.
+
+The build processes 21,194 accepted 1x1 KDAT groups, 55,258 high-KIDX references and 29,613 full native SPR parents. It uses zero-filled 32x32 canvases and signed A/B offsets with the native clipping geometry; the old provisional bottom-right parent tiling is not used. Report: `Saidas/pxg_native_frame_spr_build_20261224.md`.
+
+Post-build exact RGBA hashing found 33,347 unique canvases (33,346 nonblank) across 55,258 reference slots: 21,911 duplicate slots, including 407 all-transparent references. Deduplication is the next safe optimization; this first artifact retains one slot per reference. Remaining blockers: group-to-ThingType ID crosswalk, low-KIDX expansion, exact native partial-alpha float32/channel-order verification, complete DAT attributes/animation and Redemption runtime validation. This is a validated partial frame bank, not a final SPR/DAT pair.
+
+Build/workflow commit: `5732551d842f4a070c5ac671fc824e84f213d5fd`. Report commit: `a3abc09537b08da3801b55c5e0a127e9f1d288cb`.
