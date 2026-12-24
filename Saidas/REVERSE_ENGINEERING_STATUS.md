@@ -3592,3 +3592,10 @@ The corrected native PE workflow [51681367884](https://github.com/SmiteBoost/pok
 The tree access audit finds 13 accesses across five functions. Tree header/sentinel is at `g_things+0x208`, root at `+0x210`. Parser `0x28ECD0`, lookup path `0x28E770`, and consumer `0x295430` read these fields. `loadDat` at `0x28A7B0–0x28B444` clears the previous tree via `0x2849A0`, zeros root `+0x210`, and restores header links `+0x218/+0x220` to `+0x208`. The two Lua callback targets are now bounded by PE `.pdata`: `loadDatExtra` `0x287470–0x28A2B9` and `loadDat` `0x28A7B0–0x28B444`. Both call ThingType parser `0x28ECD0`.
 
 This validates the entry points and tree reset/consumer paths, but does not recover any of the 120 generic skip-size values or identify the insertion source. No production DAT/SPR output changed. Detailed evidence and next steps: [g_things load methods and skip-map audit](pxg_gthings_load_methods_skip_map_audit_20261224.md).
+
+
+## Correction: attribute tree is embedded in ThingType (2026-12-24)
+
+A register/data-flow re-review of native helper `0x28E770` corrects the previous broad interpretation of `+0x208/+0x210) as fields of the global `g_things` object. The function saves its incoming `rcx) as `rbx`, reads category/ID from `rbx+0x1C/+0x20`, and performs tree lookup using `rbx+0x208` with end/sentinel at `rbx+0x210`. Those offsets therefore belong to the ThingType instance passed to the helper. The global `g_things` pointer is loaded separately from slot RVA `0x1178990` and `g_things+0x230` is passed as a distinct lookup key/context. Function `0x295430` shows the same ThingType-relative base pattern.
+
+The prior tree access audit must be interpreted with each instruction's base register; it is not valid to label every `+0x208/+0x210` access as global-manager fields. The corrected target is the per-ThingType tree. The next step is to establish whether `0x28CAD0` inserts nodes into it, using its caller and actual writes/arguments. No skip-size values are yet confirmed. Details: [ThingType-owned attribute tree correction](pxg_thingtype_owned_attribute_tree_correction_20261224.md).
