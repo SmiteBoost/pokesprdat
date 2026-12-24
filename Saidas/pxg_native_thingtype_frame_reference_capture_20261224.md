@@ -26,7 +26,8 @@ The capture records:
 - the five pattern/count bytes;
 - vector begin/end/capacity and record count;
 - every parsed native KIDX/A/B record (up to 4,096 per ThingType);
-- native Animation metadata at ThingType `+0x520` (U8 mode/count, bool, U16 delay);
+- native Animation metadata at ThingType `+0x520` (U8 mode, bool, U16 delay);
+- the U32 time-offset field at ThingType `+0x59`, used by native animation consumers when mode is 1;
 - native ThingAnimationTypes metadata at ThingType `+0x3A8` (U32 vector, trailing U16, bool);
 - a check that vector count equals the product of the five pattern/count fields;
 - the verified post-store category-vector insertion event.
@@ -45,7 +46,7 @@ Expected outputs:
 - `parser_capture_summary.json`
 - `parser_thingtype_candidates.csv` — one row per parser event, with dimensions, pattern fields and the full reference vector serialized as JSON.
 - `thingtype_frame_references.csv` — one row per KIDX/A/B reference, joined to category, ThingType ID, dimensions and pattern/phase fields.
-- `parser_thingtype_candidates.csv` also includes the raw Animation and ThingAnimationTypes metadata fields/JSON.
+- `parser_thingtype_candidates.csv` also includes the raw Animation, ThingAnimationTypes and ThingType `+0x59` offset fields/JSON.
 
 The flattened CSV labels KIDX values below 2967 as `low_kdat_object_candidate` and values at/above 2967 as `high_spr_parent_candidate`. These labels are audit candidates only; the native dispatch boundary is still unproven.
 
