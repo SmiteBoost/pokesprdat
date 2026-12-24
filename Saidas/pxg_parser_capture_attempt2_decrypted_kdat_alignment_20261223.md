@@ -3,7 +3,7 @@
 Date: 2026-12-23
 Repository: `SmiteBoost/pokesprdat`
 Raw capture commit: `5f0503e0fbf261d7a3d550d911aa55a101ed3724`
-Analyzer fixes: `a260fdcba32c6f54277267bf882eff38e7e7e8db`, `1868e75dcd5c682c983a9dbc0d938073d69e1256`
+Analyzer fixes: `a260fdcba32c6f54277267bf882eff38e7e7e8db`, `1868e75dcd5c682c983a9dbc0d938073d69e1256`, `10ef1360c2012667776352bd04003239811191ae`, `f910a34a751a367a24df6cde77fee4617bc331bf`
 
 ## Critical correction: analyze the decrypted KDAT, not the container
 
@@ -83,7 +83,7 @@ The parser analyzer now:
 6. Reports full containment, partial overlap and uncovered intervals separately.
 7. Includes the inferred stream offset and consumed source interval in the CSV.
 
-Updated analyzer: `pxg_analyze_thingtype_parser_capture.py`.
+Updated analyzer: `pxg_analyze_thingtype_parser_capture.py`. Python workflow [#51472097194](https://github.com/SmiteBoost/pokesprdat/actions/runs/51472097194) passed after fixing the segment-bound serialization bug. Workflow [#51472332576](https://github.com/SmiteBoost/pokesprdat/actions/runs/51472332576) is validating the added repeated-window/stream-alignment self-test.
 
 ## Reproduction
 
