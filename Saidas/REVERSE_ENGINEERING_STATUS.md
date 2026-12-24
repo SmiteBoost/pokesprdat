@@ -1,15 +1,17 @@
 ## Attempt-2 object-to-Item ID ranges pass a global consistency audit
 
-A new reproducible audit, `pxg_audit_parser_crosswalk_object_ranges.py`, validates the existing 91-row object summary derived from the 4,687-event attempt-2 parser crosswalk.
+The reproducible audit `pxg_audit_parser_crosswalk_object_ranges.py` validates the 91-row object summary against the complete 4,687-event attempt-2 parser crosswalk.
 
 Results:
 - 91/91 KDAT objects have contiguous native Item ID ranges.
-- No overlap exists between any two verified object ranges; no native Item ID is assigned to multiple objects.
+- No overlap exists between verified object ranges; no native Item ID is assigned to multiple KDAT objects.
 - The verified IDs span 110–4,733 and contain 2,336 IDs.
 - There are 89 gaps between verified object ranges, totaling 2,288 unassigned IDs inside that envelope (50.52% coverage).
+- All 4,687 parser events have unique Item IDs from 100 through 4,786. The 2,336 verified IDs exactly equal the IDs in the 91-object summary.
+- The remaining 2,351 events partition exactly into 2,288 gaps inside 110–4,733, 10 lower-edge IDs (100–109), and 53 upper-edge IDs (4,734–4,786).
 - KDAT object-index order does not match native Item ID order; e.g. object 1 maps to 386–400 while object 3 maps to 110–131.
 
-This is a consistency check, not additional runtime evidence. The 89 gaps must not be interpolated. The 193 partial-overlap and 2,158 uncovered parser intervals remain unresolved. Report: `Saidas/pxg_parser_crosswalk_object_range_audit_20261223.md`. The Python CI workflow now compiles the auditor, runs its synthetic test and audits the committed crosswalk.
+This is a consistency check, not additional runtime evidence. None of the gaps may be interpolated. The 193 partial-overlap and 2,158 outside-known-segment parser intervals remain unresolved. Report: `Saidas/pxg_parser_crosswalk_object_range_audit_20261223.md`. Python CI compiles the auditor, runs its synthetic partition test and audits the committed crosswalk.
 
 ---
 
