@@ -3181,6 +3181,6 @@ The resolver-enabled generated Frida agent is included in the Node syntax CI che
 powershell -ExecutionPolicy Bypass -File .\\run_pxg_thingtype_snapshot.ps1
 ```
 
-Open/reopen the animation/effect preview list after the probe attaches. The output analysis folder will include the low/high resolver CSV and summary. If no low KIDX appears, open a preview for a ThingType known to contain low references and repeat with a new `-OutputPath` and `-AnalysisDir`.
+Open/reopen the animation/effect preview list after the probe attaches and leave it open through the 20-second resolver observation window after the frame snapshot completes. The output analysis folder will include the low/high resolver CSV and summary. If no low KIDX appears, open a preview for a ThingType known to contain low references and repeat with a new `-OutputPath` and `-AnalysisDir`.
 
 Report: `Saidas/pxg_native_thingtype_frame_snapshot_tool_20261224.md`. Static resolver audit remains `Saidas/pxg_native_kidx_common_image_resolver_audit_20261224.md`.
