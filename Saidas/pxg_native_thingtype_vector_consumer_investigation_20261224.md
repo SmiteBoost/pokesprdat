@@ -101,3 +101,38 @@ The same function has an error path that constructs the message `invalid sprite 
 - **Established:** RVA `0x28DC40` reads the ThingType frame-reference vector, computes the selected 12-byte record, extracts its U32 KIDX, and passes that KIDX to RVA `0x29D2F0`.
 - **Not yet established:** whether `0x29D2F0` dispatches low KDAT-object KIDX versus high SPR-parent KIDX, whether it recursively expands KDAT objects, or the exact meaning of A/B.
 - **Next:** the scanner now exports the complete disassembly of every direct callee invoked by `0x28DC40` to `thingtype_kidx_consumer_callees.json`. Inspect RVA `0x29D2F0` first, then follow any helper it calls for namespace checks, KDAT lookup, SPR parent lookup, and recursion. Workflow artifact upload was extended for this output in commit `c5750ee8932013e581a28eafea58839eb3bcb03f`; scanner export was added in `6e4e7aa4ab726c568a00f8281cc6eb00756ff9da`.
+
+
+## First downstream KIDX resolver body inspected (2026-12-24)
+
+Evidence: native PE workflow run `51604586828` (successful), artifact `17776396856`, binary `pxgme.exe`, scanner commit `6b46501dab2419cef7fcd7c4733c2a91652b87ba`.
+
+The corrected artifact now resolves the consumer range without relying on the failing primary lookup: `0x28DC40..0x28E27C`, 1,596 bytes. It exports 17 direct callees; the important target `0x29D2F0` is a real PE runtime-function entry, range `0x29D2F0..0x29D8A2` (1,458 bytes), decoded completely with no truncation. The two consumer callsites are `0x28DD61` and `0x28DFB5`.
+
+### What the resolver body proves
+
+At entry, `0x29D2F0` receives the KIDX in `R8D` (copied to `EBX`), an output pointer in `RCX`, a manager/index structure in `RDX`, and a further pointer in `R9`. It uses the KIDX as a key in a lookup structure:
+
+- It selects a per-key bucket using the supplied index metadata and a modulo/division operation.
+- It follows a collision chain and compares the node's key at `[node+8]` with the requested KIDX.
+- A second linked-list path is used when the primary bucket structure is unavailable.
+- On a successful lookup, it selects an entry from the resolved object's pointer array, allocates an output buffer, and copies the selected byte payload into that output. The success path stores the resulting buffer pointer through the caller's output pointer.
+- If lookup fails, it calls `0x29C9F0` with the KIDX and associated ThingType/category/context values. This helper has not yet been disassembled in the current artifact.
+
+This establishes that `0x29D2F0` is a keyed native lookup plus payload materialization path, rather than merely a trivial integer-to-sprite arithmetic conversion.
+
+### What remains unproven
+
+The body does **not** expose an explicit comparison against the observed namespace boundary `2967` (`0xB97`) or the upper KIDX bound. It does not yet prove that low keys are KDAT object IDs, that high keys are SPR parent IDs, or that the missing-key helper recursively expands KDAT objects. The lookup's internal data structure may encode the namespace indirectly; that requires tracing its initialization/population and the failure helper.
+
+The function at `0x23E870` is downstream of successful KIDX lookup and consumes the remaining A/B words plus image/frame metadata while manipulating packed pixel values. It is consistent with placement/cropping or image composition, but A/B semantics must not be assigned from this alone.
+
+### Next static targets
+
+1. Disassemble `0x29C9F0` and its direct callees; this is the immediate missing-key path.
+2. Trace writes/population of the bucket table and fallback linked list used by `0x29D2F0`; determine whether key ranges are stored separately or normalized before insertion.
+3. Inspect the manager/index object passed in `RDX` and the pointer passed in `R9` at the two consumer callsites.
+4. Follow the object payload layout used by the successful copy path, then correlate it with KDAT object records and SPR parent payloads.
+5. Only after static narrowing, add a bounded runtime observation of the resolver for representative low, high, and mixed ThingType groups.
+
+No final SPR/DAT output is claimed. The lookup body is now inspected, but the low/high namespace semantics, missing-key recursion, payload layout, and A/B meaning remain blockers.
