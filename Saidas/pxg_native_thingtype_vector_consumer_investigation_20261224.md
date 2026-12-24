@@ -159,3 +159,14 @@ This materially narrows the resolver: a cache miss in `0x29D2F0` can fall throug
 Scanner commit `c6422bf4000ce77dc57145bff3dd08b68e26b8a3` adds a dedicated export of `0x29C9F0` and its direct callees to `thingtype_kidx_fallback_callees.json`. Workflow allowlist commit `2c3ff8249a1abd2c4e4e547882bee391394f53fe` includes the file in the artifact. The scanner workflow is run `51609021847`; its artifact must be checked before promoting the new export as CI-validated.
 
 Next: inspect direct callees for resource identity, file selection and decompression; then trace who populates the cache/table consumed by `0x29D2F0`. Do not label the loaded resource as KDAT until its bytes/layout are correlated with the independently parsed KDAT corpus.
+
+
+### Follow-up: the fallback reads an encoded binary header (2026-12-24)
+
+The previous artifact also contains the complete bodies of helper functions `0x470070..0x470122` and `0x470130..0x4701E1` in `called_functions.json`. Their instruction sequences clarify the first part of `0x29C9F0`:
+
+- `0x470070` reads a U16 from a stream-like object. It either advances a cursor at object offset `+0x48` and reads from the buffer at `+0x58), or invokes the object's read callback.
+- `0x470130` follows the same pattern for a U32.
+- `0x29C9F0` invokes the U16 reader twice and XORs each result with `0xFACE`; it then invokes the U32 reader and XORs that result with `0xBABACA11`.
+
+Therefore, the key material is being parsed from a binary stream and decoded, not simply calculated from the KIDX. The resulting values feed the cache/resource lookup and subsequent load/decompression path. This is consistent with an encoded resource/index record, but the exact format and its relationship to KDAT remain unknown. The stream helper evidence is from the already-published native PE artifact; the new dedicated fallback-callee export is still being validated by workflow run `51609021847`.
