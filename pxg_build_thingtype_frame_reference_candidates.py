@@ -16,6 +16,7 @@ DEFAULT_INPUT = ROOT / "Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl"
 DEFAULT_OUTPUT = ROOT / "Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224"
 CATEGORY_ORDER = ("Item", "Creature", "Effect", "Missile")
 CATEGORY_IDS = {name: index for index, name in enumerate(CATEGORY_ORDER)}
+OBJECT_MEMORY_SIZE = 0xC8
 
 CANDIDATE_FIELDS = [
     "category", "thingtype_id", "object_pointer", "frame_width_u8",
@@ -28,6 +29,10 @@ REFERENCE_FIELDS = [
     "category", "thingtype_id", "object_pointer", "reference_index",
     "frame_ref_count", "kidx", "a", "b", "pattern_z_index",
     "pattern_y_index", "pattern_x_index", "layer_index", "phase_index",
+]
+OBJECT_MEMORY_FIELDS = [
+    "category", "thingtype_id", "object_pointer", "object_memory_size",
+    "object_memory_hex",
 ]
 RESOLVER_FIELDS = [
     "kidx", "low_high_namespace", "category", "thingtype_id",
@@ -259,6 +264,46 @@ def build_candidate_rows(
 
 
 
+
+def build_object_memory_rows(
+    inventory_rows: list[dict[str, Any]],
+    snapshots: dict[str, dict[str, Any]],
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    missing_pointers: set[str] = set()
+    unique_with_memory: set[str] = set()
+    for inventory_row in inventory_rows:
+        if inventory_row["is_shared_sentinel"] == "true":
+            continue
+        pointer = normalize_pointer(inventory_row["object_pointer"])
+        snapshot = snapshots.get(pointer)
+        memory_hex = snapshot.get("object_memory_hex") if snapshot else None
+        memory_size = int(snapshot.get("object_memory_size", 0)) if snapshot else 0
+        memory_error = snapshot.get("object_memory_error") if snapshot else "snapshot pointer missing"
+        if (
+            memory_error is not None
+            or memory_hex is None
+            or len(memory_hex) != OBJECT_MEMORY_SIZE * 2
+            or memory_size != OBJECT_MEMORY_SIZE
+        ):
+            missing_pointers.add(pointer)
+            continue
+        unique_with_memory.add(pointer)
+        rows.append({
+            "category": inventory_row["category"],
+            "thingtype_id": inventory_row["native_thingtype_id"],
+            "object_pointer": pointer,
+            "object_memory_size": memory_size,
+            "object_memory_hex": memory_hex,
+        })
+    return rows, {
+        "expected_object_memory_size": OBJECT_MEMORY_SIZE,
+        "unique_objects_with_memory": len(unique_with_memory),
+        "missing_unique_object_memory_count": len(missing_pointers),
+        "object_memory_rows_emitted": len(rows),
+    }
+
+
 def build_resolver_rows(
     resolver_results: dict[int, dict[str, Any]],
     inventory_rows: list[dict[str, Any]],
@@ -415,8 +460,14 @@ def self_test() -> None:
     candidates, refs, summary = build_candidate_rows(
         inventory_rows, {"0x0000000000002000": snapshot}
     )
+    snapshot["object_memory_size"] = OBJECT_MEMORY_SIZE
+    snapshot["object_memory_hex"] = "00" * OBJECT_MEMORY_SIZE
+    snapshot["object_memory_error"] = None
     if len(candidates) != 1 or len(refs) != 2:
         raise ValueError("frame candidate output self-test failed")
+    memory_rows, memory_summary = build_object_memory_rows(inventory_rows, {"0x0000000000002000": snapshot})
+    if len(memory_rows) != 1 or memory_summary["missing_unique_object_memory_count"] != 0:
+        raise ValueError("ThingType object-memory capture self-test failed")
     if summary["missing_snapshot_pointer_count"] != 0:
         raise ValueError("frame snapshot pointer join self-test failed")
 
@@ -473,6 +524,9 @@ def main() -> int:
     resolver_rows, resolver_row_summary = build_resolver_rows(
         resolver_results, inventory_rows, snapshots
     )
+    object_memory_rows, object_memory_summary = build_object_memory_rows(
+        inventory_rows, snapshots
+    )
     resolver_capture_summary = {
         **resolver_row_summary,
         "status": "NOT_CAPTURED" if resolver_summary_event is None else resolver_row_summary["status"],
@@ -486,8 +540,12 @@ def main() -> int:
         and snapshot_slot_count == inventory_summary["category_total_slots"]
     )
 
+    object_memory_missing_count = object_memory_summary["missing_unique_object_memory_count"]
     snapshot_complete = (
         pointer_inventory_matches
+        and object_memory_missing_count == 0
+        and int(complete.get("object_memory_error_count", -1)) == 0
+        and int(complete.get("object_memory_size", -1)) == OBJECT_MEMORY_SIZE
         and
         int(complete.get("omitted_object_count", -1)) == 0
         and int(complete.get("read_error_count", -1)) == 0
@@ -511,6 +569,7 @@ def main() -> int:
     references_path = output_dir / "thingtype_frame_references.csv"
     summary_path = output_dir / "frame_snapshot_summary.json"
     resolver_path = output_dir / "kidx_image_resolver_results.csv"
+    object_memory_path = output_dir / "thingtype_object_memory.csv"
     resolver_summary_path = output_dir / "kidx_image_resolver_summary.json"
 
     with inventory_path.open("w", newline="", encoding="utf-8") as handle:
@@ -533,6 +592,11 @@ def main() -> int:
         writer.writeheader()
         writer.writerows(resolver_rows)
 
+    with object_memory_path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=OBJECT_MEMORY_FIELDS)
+        writer.writeheader()
+        writer.writerows(object_memory_rows)
+
     resolver_summary_path.write_text(
         json.dumps(resolver_capture_summary, indent=2) + "\n", encoding="utf-8"
     )
@@ -542,6 +606,7 @@ def main() -> int:
         "snapshot_complete_event": complete,
         "pointer_inventory_matches": pointer_inventory_matches,
         "resolver_capture": resolver_capture_summary,
+        "object_memory_capture": object_memory_summary,
         **candidate_summary,
     }
     inventory_summary_path.write_text(
@@ -554,6 +619,7 @@ def main() -> int:
         "snapshot_complete_event": complete,
         "pointer_inventory_matches": pointer_inventory_matches,
         "resolver_capture": resolver_capture_summary,
+        "object_memory_capture": object_memory_summary,
         "inventory": {
             "category_total_slots": inventory_summary["category_total_slots"],
             "unique_object_pointers": inventory_summary["unique_object_pointers"],
@@ -565,6 +631,7 @@ def main() -> int:
             "parser_thingtype_candidates_csv": str(candidates_path),
             "frame_references_csv": str(references_path),
             "kidx_image_resolver_results_csv": str(resolver_path),
+            "thingtype_object_memory_csv": str(object_memory_path),
             "kidx_image_resolver_summary_json": str(resolver_summary_path),
         },
         "limitations": [
@@ -581,6 +648,7 @@ def main() -> int:
         "parser_candidates_csv": str(candidates_path),
         "frame_references_csv": str(references_path),
         "kidx_resolver_results_csv": str(resolver_path),
+        "thingtype_object_memory_csv": str(object_memory_path),
         "kidx_resolver_summary_json": str(resolver_summary_path),
         "summary_json": str(summary_path),
         "ordinary_thingtypes": inventory_summary["ordinary_thingtype_count"],
