@@ -429,3 +429,15 @@ At the consumer callsite, `patternZ = arg_2e0 % field_7C`, `patternY = arg_2d8`,
 - For category byte `ThingType+0x1C == 1` (Creature) with positive incoming `r8d`, a special interpolation path is enabled. It fetches the next reference (`index + 1`), reads both images, computes the A/B delta between the two records, obtains an interpolation coefficient from a global table, and calls `0x23E5A0`. This is runtime interpolation between adjacent animation frames; it is not a crop operation and should not be baked into the stored SPR frames. The DAT should preserve the discrete animation phases so the target client can animate them.
 
 This confirms the conversion sequence: for each ThingType pattern/layer/phase tuple, compute the phase-fastest vector slot with the formula above, resolve its KIDX to the full parent image, and blit that image at A/B onto the `width*32` by `height*32` destination canvas using blend mode 4. Repeat the required layer/pattern combinations in the caller's order, while keeping animation phases discrete; only after a complete frame canvas exists should it be split into 32x32 output sprites in the target's required tile order. The native callers show the pattern loops, but the complete category-specific iteration and target tile order still need cross-validation against native captures and the 10.98 DAT writer.
+
+
+### Blend mode 4 is straight-alpha source-over
+
+The six-way dispatch in `0x23E870` was decoded from its relative jump table. Mode `4` targets `0x23EF00`. That block reads source and destination RGBA channels, normalizes them by 255, and computes straight-alpha source-over:
+
+- `outA = srcA + dstA - srcA*dstA`
+- `outRGB = (srcRGB*srcA + dstRGB*dstA*(1-srcA)) / outA`
+
+The result is converted back to 8-bit channels. This confirms that the per-reference image path is alpha compositing, not additive blending or a mask-only copy. The ThingType image initializer creates a transparent destination canvas; when the selected KIDX is the only source blit for that per-reference canvas, source-over is mathematically equivalent to copying the clipped source RGBA pixels into the destination rectangle. The native implementation uses float32 arithmetic, so partial-alpha pixels may differ by one unit from a mathematically exact/integer implementation due to truncation; opaque/transparent pixel-art data is unaffected.
+
+The mode dispatch table and mode-4 body are in workflow artifact `17785907699`, file `blit_mode_switch_23e870.json`, with mode-4 target RVA `0x23EF00` and instructions `0x23EF00..0x23F110`. The 32-bit executable's corresponding table was not decoded by this pass; the confirmed mode-4 body is from the 64-bit client.
