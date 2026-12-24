@@ -85,6 +85,13 @@ jobs:
           )
           PY
           node --check /tmp/pxg_getthingtypes_agent.js
+      - name: Validate live ThingType snapshot PowerShell runner syntax
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'run_pxg_thingtype_snapshot.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | Format-List; exit 1 }
       - name: Run full ThingType frame snapshot candidate builder self-test
         run: python pxg_build_thingtype_frame_reference_candidates.py --self-test
       - name: Run native ThingType parser capture analyzer self-test
