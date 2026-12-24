@@ -38,6 +38,7 @@ Write-Host ""
 Write-Host "The probe will attach now. After it attaches, open or reopen the animation/effect preview list."
 Write-Host "The first getThingTypes call snapshots all four category vectors, each unique ThingType frame-reference vector, and the first 0xC8 bytes of every ThingType object."
 Write-Host "The native KIDX resolver hook also records image dimensions and pixel-vector validity for keys used by the frame consumer."
+Write-Host "Keep the preview list open through the 20-second resolver observation window after the frame snapshot completes."
 Write-Host ""
 
 Write-Host "Running capture probe self-test..."
