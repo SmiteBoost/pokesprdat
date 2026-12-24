@@ -10,6 +10,7 @@ Primary goal: produce a complete, mutually compatible Redemption 10.98 `things.s
 - Multiple ChatGPT sessions may work on `main`. Before every write, fetch the current branch head and the latest blob SHA for the exact file being edited. Use SHA-guarded updates. Prefer additive files and small commits.
 - Treat raw captures and source binaries as immutable. Never delete them to clean up.
 - Record every verified discovery in `Saidas/REVERSE_ENGINEERING_STATUS.md`, with source evidence, limits and reproduction steps.
+- Resolver-enabled full ThingType snapshot pipeline CI validation passed in [Actions run 51640377754](https://github.com/SmiteBoost/pokesprdat/actions/runs/51640377754): Python compile, generated Frida JavaScript syntax, PowerShell runner syntax, candidate-builder self-tests and KDAT audit all succeeded. Live capture still requires the user's running PXG client.
 - The user prefers Portuguese technical guidance, exact commands and no unnecessary Git workflow instructions.
 
 ## New verified work from 2026-12-24
@@ -134,6 +135,7 @@ Build result:
 - `4d62888` / `ef0fe96` — keep preview UI open through resolver observation window.
 - `57466b7` / `1fba30a` / `780ec07` — tighten runtime resolver evidence criteria and update static audit/report.
 - `c64ddba` / `1f0cb18` — record final CI success in status and snapshot tool report.
+- `0b5d994` — document the four-category pointer inventory baseline.
 - `f841704` — evidence index update.
 - `78f7fb3` — root README update.
 
