@@ -4,8 +4,9 @@
 Run from repository root:
     py pxg_analyze_kdat_frame_ab_fields.py
 
-The bounded 0..31 values are compatible with a 32x32 coordinate space, but
-this script intentionally does not assign a confirmed semantic name to them.
+The native ThingType consumer passes A/B to blitter 0x23E870 as signed
+horizontal/vertical destination offsets. This script summarizes the observed
+KDAT value distribution; it does not validate the pixel blend or final SPR.
 """
 
 from __future__ import annotations
@@ -197,9 +198,9 @@ def main() -> int:
         "",
         "## Interpretation",
         "",
-        "Across all accepted references, both fields are always in the range 0..31. This is consistent with two coordinates or offsets in a 32x32 logical sprite canvas. The data does not yet distinguish destination placement (x/y), source crop origin, padding, or another pair of 5-bit-limited attributes. The neutral names field_a and field_b are retained.",
+        "Across all accepted references, both fields are always in the range 0..31. Native consumer 0x28DC40 passes the two U32 fields to blitter 0x23E870, which treats A as a signed horizontal destination offset and B as a signed vertical destination offset. Negative offsets skip source pixels; positive offsets move the destination origin; the source/destination rectangle is clipped to the ThingType canvas. These are not source crop coordinates.",
         "",
-        "The outer parent width/height are not the crop dimensions: example parent shard 27 / ordinal 8738 is 5x32, with accepted references (A,B)=(0,20) and (20,0). Do not constrain A+parent_width or B+parent_height to 32; that would mix outer-buffer dimensions with unknown per-reference region dimensions.",
+        "The outer parent width/height are independent of the destination canvas: example parent shard 27 / ordinal 8738 is 5x32, with accepted references (A,B)=(0,20) and (20,0). Values larger than parent dimensions are valid destination placements and should not be rejected as out-of-bounds crop origins. Geometry is reproduced by pxg_native_blit_geometry.py.",
         "",
         "Object 838 contributes {} accepted references; object 843 contributes {}. The sample CSV preserves every accepted reference in those two objects, together with its parent record and pointer delta.".format(
             object_counts.get(838, 0), object_counts.get(843, 0)
