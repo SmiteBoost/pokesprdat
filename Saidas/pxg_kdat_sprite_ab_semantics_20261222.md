@@ -69,7 +69,7 @@ Both fields use exactly the integer range **0–31** in this manifest. This is c
 
 ## Native consumer follow-up (2026-12-24)
 
-The native ThingType consumer resolves the high-level convention: A/B are signed pixel-space destination offsets. It passes the pair to `0x23E870), which computes destination start `(max(A,0), max(B,0))` and source start `(max(-A,0), max(-B,0))` (plus the caller's source origin), then clips the copy rectangle to source and destination bounds. Positive A/B move the parent image right/down; negative values skip leading source pixels and start at destination zero. The ThingType consumer passes source origin `(0,0)` and blend mode 4.
+The native ThingType consumer resolves the high-level convention: A/B are signed pixel-space destination offsets. It passes the pair to `0x23E870`, which computes destination start `(max(A,0), max(B,0))` and source start `(max(-A,0), max(-B,0))` (plus the caller's source origin), then clips the copy rectangle to source and destination bounds. Positive A/B move the parent image right/down; negative values skip leading source pixels and start at destination zero. The ThingType consumer passes source origin `(0,0)` and blend mode 4.
 
 Thus A is X offset and B is Y offset, in pixels. They are not source crop origins, normalized coordinates, or fixed properties of KIDX. Their per-phase variation is consistent with per-reference placement. The current KDAT multi-reference rows have values 0..31, so the observed data uses nonnegative offsets.
 
