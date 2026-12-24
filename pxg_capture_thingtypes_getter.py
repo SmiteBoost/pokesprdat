@@ -649,6 +649,14 @@ function attachKidxResolverHook(module) {
             if (!this.contextData.context_valid) resolverUncontextualizedCalls++;
 
             const key = String(this.kidx);
+            let imagePointer = ptr(0);
+            let outputReadError = null;
+            try {
+                imagePointer = this.outputPointerSlot.readPointer();
+            } catch (e) {
+                outputReadError = e.message || String(e);
+            }
+            const imageInfo = inspectResolverImage(imagePointer);
             const previous = resolverSeenKidx[key];
             if (previous !== undefined) {
                 previous.calls++;
@@ -660,21 +668,22 @@ function attachKidxResolverHook(module) {
                         ...this.contextData
                     });
                 }
+                if (!previous.image_resolved && imageInfo.image_resolved) {
+                    Object.assign(previous, imageInfo);
+                    previous.output_pointer_read_error = outputReadError;
+                    send({
+                        kind: 'kidx_image_resolver_image_update',
+                        kidx: this.kidx,
+                        output_pointer_read_error: outputReadError,
+                        ...imageInfo
+                    });
+                }
                 return;
             }
             if (Object.keys(resolverSeenKidx).length >= MAX_RESOLVER_CONTEXTS) {
                 resolverOmittedUniqueKidx++;
                 return;
             }
-
-            let imagePointer = ptr(0);
-            let outputReadError = null;
-            try {
-                imagePointer = this.outputPointerSlot.readPointer();
-            } catch (e) {
-                outputReadError = e.message || String(e);
-            }
-            const imageInfo = inspectResolverImage(imagePointer);
             const result = {
                 kind: 'kidx_image_resolver_result',
                 kidx: this.kidx,
