@@ -56,7 +56,8 @@ A partial SPR is not a complete output. The final DAT must reference the reindex
 - [Updated executable and parser capture findings (5,963 calls; nonzero-mode cursor diagnosis)](../Saidas/pxg_updated_exe_parser_capture_findings_20261223.md)
 - [Attempt-2 decrypted KDAT stream alignment breakthrough (4,687 parser calls)](../Saidas/pxg_parser_capture_attempt2_decrypted_kdat_alignment_20261223.md)
 - [Attempt-2 runtime parser → KDAT interval crosswalk (4,687 rows; 2,336 verified)](../Saidas/pxg_parser_capture_attempt2_kdat_thingtype_crosswalk_20261223.csv)
-- [Attempt-2 parser ranges versus physical KDAT record envelopes](../Saidas/pxg_parser_capture_attempt2_record_envelope_audit_20261223.md)
+- [Attempt-2 parser ranges versus KIDX-derived KDAT offset envelopes](../Saidas/pxg_parser_capture_attempt2_record_envelope_audit_20261223.md)
+- [Reproducible parser/KDAT offset-envelope audit script](../pxg_audit_parser_kdat_offset_envelopes.py)
 - [Verified KDAT object → Item ID range summary (91 objects)](../Saidas/pxg_parser_capture_attempt2_kdat_object_item_ranges_20261223.csv)
 ## Runtime instrumentation
 
@@ -66,6 +67,7 @@ A partial SPR is not a complete output. The final DAT must reference the reindex
 - [ThingType parser Frida capture probe](../pxg_capture_thingtype_runtime.py)
 - [Native ThingType parser callers and vector insertion evidence](../Saidas/pxg_native_thingtype_parser_callers_20261223.md)
 - [Parser capture analyzer with exact KDAT byte-window lookup](../pxg_analyze_thingtype_parser_capture.py)
+- [KDAT parser offset-envelope audit and self-test](../pxg_audit_parser_kdat_offset_envelopes.py)
 - [Native getThingTypes vector Frida capture probe](../pxg_capture_thingtypes_getter.py)
 - [Native getThingTypes pointer-array analyzer](../pxg_analyze_getthingtypes_runtime_capture.py)
 - [First runtime vector-header capture and counts](../Saidas/pxg_getthingtypes_runtime_pointer_inventory_20261223.md)
