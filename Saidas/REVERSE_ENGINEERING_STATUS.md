@@ -3099,3 +3099,6 @@ To reduce the remaining local step to one action, `run_pxg_thingtype_capture.ps1
 - The fallback therefore demonstrably includes zlib inflate. The input/output pointer and length plumbing is visible, but the actual resource identity and outer record framing are not yet proven; do not label this input as `things.kdat` without correlating it to the decrypted KDAT bytes or resource-open path.
 
 The new parser-window A4 candidate crosswalk self-test passed in run `51623749958`. That workflow is now executing the full KDAT/A4 audit and will emit the parser-window signature crosswalk metrics as an artifact.
+
+
+The KIDX fallback is now traced beyond the zlib call: `0x29C9F0` reads two XOR-`0xFACE` U16 dimensions, initializes a four-byte-per-pixel image object, reads a XOR-`0xBABACA11` compressed-length field, fetches that compressed payload from its stream, and calls the zlib 1.3.1 inflate wrapper with output capacity `width * height * 4`. The decompressed bytes land in the image object's pixel buffer, which is cached on success. This is direct evidence for a compressed sprite-image payload path; the outer resource identity, exact channel order and low-KIDX context behavior remain unproven. Detailed callsite and callee evidence is in `Saidas/pxg_native_thingtype_vector_consumer_investigation_20261224.md`.
