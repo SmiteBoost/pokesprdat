@@ -24,7 +24,7 @@ The skip helper and U16 reader RVAs are independently identified in the native P
 
 The 120 cases targeting RVA 0x28EDD0 are:
 
-1-21, 23-24, 27-28, 30-32, 34, 36-99, 106, 122, 136-143, 145-155, 157-160, 170, 175, 178, 180.
+1-8, 11-21, 23-24, 27-28, 30-32, 34, 36-99, 106, 122, 136-143, 145-155, 157-160, 170, 175, 178, 180.
 
 For these cases, the parser's storage type is boolean true after the configured payload is skipped. The per-case map determines whether there are no bytes, a fixed number of bytes, or a U16-length-prefixed byte block to skip.
 
