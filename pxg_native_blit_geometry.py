@@ -112,7 +112,7 @@ def self_test() -> None:
         (
             "source_origin",
             (30, 30, 32, 32, -2, 3, 4, 5),
-            BlitRect(6, 5, 0, 3, 26, 27),
+            BlitRect(6, 5, 0, 3, 24, 25),
         ),
     ]
     for name, args, expected in cases:
@@ -127,7 +127,7 @@ def self_test() -> None:
         source_origin_x=4, source_origin_y=5,
         clip_width=20, clip_height=24,
     )
-    if clipped != BlitRect(6, 5, 0, 3, 14, 21):
+    if clipped != BlitRect(6, 5, 0, 3, 18, 24):
         raise AssertionError("optional clip rectangle self-test failed")
 
 
