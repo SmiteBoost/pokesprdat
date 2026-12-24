@@ -3561,3 +3561,18 @@ The TLS callback at RVA `0xAD1810` has a branch for reason 2 that walks an 8-byt
 To avoid disassembling adjacent functions as if they were part of a TLS callback, `pxg_audit_native_pe_startup.py` now uses the PE32+ exception directory's runtime-function boundaries and emits direct TLS call targets plus separate callee disassemblies. Commits: `b1950a0` (runtime-function bounds and callees) and `767e256` (Capstone immediate-operand correction). Syntax and native scan workflows are running for the updated head; inspect their results before treating the new disassembly as validated.
 
 Next: inspect routine `0xAD2280` and its direct callees for writes/references to the `g_things` pointer slot RVA `0x1178990`, the object RVA `0x13B6C40`, or its tree fields `+0x208/+0x210`. The 120 generic attribute cases and their payload sizes remain unresolved. The experimental partial DAT/SPR is unchanged.
+
+
+## g_things TLS dispatch closed; Lua load callbacks identified (2026-12-24)
+
+Native PE workflow [51679428784](https://github.com/SmiteBoost/pokesprdat/actions/runs/51679428784) completed successfully with the corrected PE32+ `.pdata` function boundaries. TLS callbacks `0xAD1810` and `0xAD17E0` call `0xAD2280`, but that routine is a CRT/TLS lifecycle dispatcher, not the `g_things` constructor: its RIP-relative data references resolve to `0x1474560`, `0x1474568`, and `0x1474580`, and it has no references to the `g_things` pointer slot `0x1178990`, object RVA `0x13B6C40`, or tree fields `+0x208/+0x210`. The earlier constructor hypothesis is rejected.
+
+The more useful route is the Lua binding registration function `0x285FD0`. Its instruction sequence constructs the binding name `g_things`, registers `loadDat` with callback RVA `0x28A7B0` (LEA at `0x286074`), and registers `loadDatExtra` with callback RVA `0x287470` (LEA at `0x28611E`). These two methods are the next static targets because they may load or populate the generic attribute skip-size tree.
+
+The cleanup routine `0x286A90` independently confirms that the tree root is stored at `g_things+0x210`; it walks nodes, recursively releases child links through `0x2849A0`, and frees nodes with size `0x28`. The generic parser's node fields remain U16 key at `+0x20` and U16 mode/value at `+0x22`.
+
+### Correction to the previous object dump
+
+The previous scanner's generic RVA-to-file-offset conversion could return unrelated file bytes for the pointed object at RVA `0x13B6C40`, because the target is in `.bss` with raw size zero. Those reported object dump bytes/qwords are invalid and must not be interpreted as live object contents. The static instruction xrefs and function disassembly remain valid. Commit `19d12a766a406286ce294a606cb08041ffad4321` adds a raw-section-backing check, explicit `not_file_backed` status, and a regression test. Validation is pending in workflow [51681122381](https://github.com/SmiteBoost/pokesprdat/actions/runs/51681122381).
+
+Detailed evidence and next steps: [pxg_gthings_tls_and_lua_method_targets_20261224.md](pxg_gthings_tls_and_lua_method_targets_20261224.md). The 120 generic case sizes remain unresolved. The experimental partial DAT/SPR remains unchanged.
