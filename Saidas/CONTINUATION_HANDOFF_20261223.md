@@ -1,6 +1,6 @@
 ## Native KIDX resolver narrowing scan
 
-`pxg_scan_native_pe_loader_xrefs.py` now scans executable code for immediate operands 2,967 (`0xB97`), 294,904 (`0x47F98`) and 294,903 (`0x47F97`), exporting each match with function bounds and nearby disassembly. Native PE CI uploads `kidx_namespace_constant_xrefs.json/csv`. Report: `Saidas/pxg_native_kidx_namespace_constant_scan_20261223.md`.
+`pxg_scan_native_pe_loader_xrefs.py` now scans executable code for immediate operands 2,967 (`0xB97`), 294,904 (`0x47FF8`) and 294,903 (`0x47FF7`), exporting each match with function bounds and nearby disassembly. Native PE CI uploads `kidx_namespace_constant_xrefs.json/csv`. Report: `Saidas/pxg_native_kidx_namespace_constant_scan_20261223.md`.
 
 Do not infer resolver semantics from a constant match alone. The checked-in binary is older/smaller than the updated runtime executable reported by the capture; exact-binary validation is still required. Native PE runs #17/#18 and Python runs #76/#77 were pending at the last check.
 
