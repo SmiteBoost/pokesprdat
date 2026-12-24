@@ -496,7 +496,7 @@ def main() -> int:
         if not exe.is_file():
             print("Executable not found: {}".format(exe), file=sys.stderr)
             return 2
-        spawned_pid = device.spawn([str(exe)])
+        spawned_pid = device.spawn([str(exe)], cwd=str(exe.parent))
         pid = spawned_pid
         print("Process started suspended: PID {}".format(pid))
     elif args.pid is not None:
