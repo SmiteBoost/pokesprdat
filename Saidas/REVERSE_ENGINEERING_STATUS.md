@@ -1,3 +1,25 @@
+## Verified partial ThingType-to-native-frame SPR IDs (2026-12-24)
+
+Joined the 258 strict native ThingType-to-physical-KDAT matches to the existing validated native A/B-composed frame SPR. The independent three-way comparison checks each ordered `(KIDX, A, B)` tuple across the native ThingType vector, physical KDAT references, and `native_frame_reference_to_sprite.csv`, plus equality of the native parent sprite ID.
+
+- 258 Item ThingTypes verified.
+- 2,365/2,365 reference rows passed; zero physical tuple mismatches and zero SPR-map mismatches.
+- 256 distinct KDAT groups and 1,397 distinct native parent sprite IDs.
+- 2,357 distinct output SPR IDs: 2,338 nonblank and 19 with zero offsets.
+- KDAT groups 1004 and 994 are shared respectively by ThingTypes 4721/4733 and 4722/4734; the resulting eight duplicate rows intentionally reuse output SPR IDs.
+- 233 other exact native/KDAT manifest matches are not present in the corrected physical export and remain unresolved.
+
+Source SPR artifact: `pxg-redemption-1098-native-frame-sprites`, artifact ID 17788841733, workflow run 51635556444; signature `0x57BBD603`, 55,258 sprites, SHA-256 `903d856b24d6e868ff4be033db21eefaeff74e84465acdfccf01b1288ff97061`. Its independent SPR validation passed with 54,851 nonblank records, 407 blank offsets, and zero errors.
+
+Generator: `pxg_crosswalk_partial_thingtypes_to_native_frame_spr.py`.
+Report: `Saidas/pxg_partial_thingtype_native_frame_spr_id_audit_20261224.md`.
+Summary: `Saidas/pxg_partial_thingtype_native_frame_spr_id_summary_20261224.json`.
+The partial SPR workflow now builds the partial ThingType candidates, performs the native/KDAT crosswalk, maps them to output SPR IDs, and publishes artifact `pxg-partial-thingtype-native-frame-spr-crosswalk`.
+
+This is a verified partial Item ThingType-to-SPR-ID bridge, not a complete DAT or final client-ready pair. The 19 blank output records need visual/runtime review; pixel rounding/channel order, remaining ThingTypes, all DAT attributes and animation metadata, and Creature/Effect/Missile coverage remain outstanding.
+
+---
+
 ## Partial ThingType frame snapshot audit (2026-12-24)
 
 Independently audited committed raw snapshot `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl` (blob SHA `a655eb158aa8bae803fed9b7fcb9a086823893ba`). It contains 90 valid JSONL records and batches 0–53: 54 complete batches × 128 = 6,912 captured object bodies out of 89,055 selected unique objects (7.76%). These bodies represent 7,014 category/ID slots: Item 0–7,010 plus Creature/Effect/Missile ID 0. One shared placeholder body maps to 103 slots (Item 0–99 and the three non-Item category-zero slots); the other 6,911 bodies map one-to-one.
