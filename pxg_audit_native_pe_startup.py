@@ -49,6 +49,7 @@ def parse_pe(path: Path) -> dict[str, Any]:
     def directory(i):
         if i>=len(dirs): return (0,0)
         x=dirs[i]; return int(x["rva"],16),int(x["size"],16)
+    ptr = 8 if is64 else 4
     tls_rva,tls_size=directory(9); tls=None
     callbacks=[]
     if tls_rva:
