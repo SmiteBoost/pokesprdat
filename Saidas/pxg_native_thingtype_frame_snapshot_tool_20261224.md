@@ -82,6 +82,6 @@ The workflow also compiles the Python tools, runs the candidate-builder self-tes
 - It records the native vectors as they exist when the getter is triggered. Reopen the preview list after the probe attaches so the getter runs during capture.
 - The snapshot does not recursively expand low KIDX values. It records whether the common native resolver returns a valid decoded image for each low/high KIDX actually used by the frame renderer. See `pxg_native_kidx_common_image_resolver_audit_20261224.md` for the static call path and interpret the runtime CSV alongside it.
 - Resolver results are opportunistic: only KIDX values requested while the preview UI renders during capture are observed. If the target low-KIDX values are absent, open the relevant ThingType preview and repeat with a new output path.
-- One resolver row is retained per unique KIDX, with the first valid ThingType context; repeated calls are counted in the summary rather than stored as duplicate rows.
+- One resolver row is retained per unique KIDX, with the first valid ThingType context; repeated calls are counted in the summary rather than stored as duplicate rows. If an early call returns no valid image but a later call resolves successfully, the stored row is upgraded to the successful image result.
 - A complete pointer/frame snapshot does not itself prove a KDAT group match. The ordered KIDX/A/B crosswalk must produce exact matches.
 - This is a data-capture and mapping step, not a final `things.spr`/`things.dat` generator.
