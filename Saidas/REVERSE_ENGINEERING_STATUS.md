@@ -3102,3 +3102,6 @@ The new parser-window A4 candidate crosswalk self-test passed in run `5162374995
 
 
 The KIDX fallback is now traced beyond the zlib call: `0x29C9F0` reads two XOR-`0xFACE` U16 dimensions, initializes a four-byte-per-pixel image object, reads a XOR-`0xBABACA11` compressed-length field, fetches that compressed payload from its stream, and calls the zlib 1.3.1 inflate wrapper with output capacity `width * height * 4`. The decompressed bytes land in the image object's pixel buffer, which is cached on success. This is direct evidence for a compressed sprite-image payload path; the outer resource identity, exact channel order and low-KIDX context behavior remain unproven. Detailed callsite and callee evidence is in `Saidas/pxg_native_thingtype_vector_consumer_investigation_20261224.md`.
+
+
+The cache lookup `0x29D2F0..0x29D8A2` is now traced: it hashes/looks up the KIDX key in a per-context manager, returns the cached image object from slot `KIDX-1` on a hit, and calls `0x29C9F0` on a miss. It does not seek the stream or apply the KIDX interior `delta_payload`; that association must be established earlier in the SPR/KIDX loading path. This is the next static target: callers of the stream seek helper `0x46FEE0` and the loader that positions the SpriteManager stream before the fallback reads its outer SPR record.
