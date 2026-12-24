@@ -1,3 +1,11 @@
+## Native KIDX namespace-bound constant scan added (2026-12-23)
+
+Extended `pxg_scan_native_pe_loader_xrefs.py` to find immediate operands matching the observed KIDX boundaries/counts 2,967 (`0xB97`), 294,904 (`0x47F98`) and 294,903 (`0x47F97`). It preserves instruction RVA, containing function and surrounding disassembly in JSON/CSV, and the native PE workflow uploads the new outputs. The JSON newline writer was corrected before the follow-up workflow.
+
+This is a static narrowing tool only; constants may be unrelated. The checked-in `pxgme.exe` (20,762,624 bytes) differs in size from the updated runtime executable observed in the user's capture (21,606,400 bytes). Re-run against the exact updated binary before claiming the lookup semantics are identical. Report: `Saidas/pxg_native_kidx_namespace_constant_scan_20261223.md`. Native PE workflow #17/#18 and Python CI #76/#77 are pending at this status update.
+
+---
+
 ## Recursive low-KIDX object graph result (2026-12-23)
 
 Report: `Saidas/pxg_low_kidx_object_graph_audit_20261223.md`.
