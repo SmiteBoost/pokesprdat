@@ -399,3 +399,16 @@ Because the seek is immediately followed by the outer SPR header read, the in-me
 The code that builds/populates this in-memory 8-byte mapping vector is still to be located. Until then, the exact normalization algorithm is strongly supported by the consumer layout and the complete offline parent map, but its producer remains an open static target.
 
 Evidence: fallback function `0x29C9F0..0x29D2E9`, instructions `0x29CC08..0x29CCDE` (mapping lookup), `0x29CF50..0x29CF96` (stream selection/seek), and `0x29CA3E..0x29CBF1` (outer record read/inflate), in workflow artifact `17784171419`.
+
+### SpriteManager cache loader populates the native KIDX mapping vector
+
+The stream-seek caller scan identifies `0x29E2C0..0x29FF74` as the loader for the `-cached-spr` metadata and the `things*.spr` shard streams. Its setup and loop explain the manager layout consumed by `0x29C9F0`:
+
+- It opens the `-cached-spr` metadata stream at `0x29E3D3` and validates/reads its header. The header fields include a version U16, a shard-count U16 decoded with XOR `0xFACE`, and a total mapping-entry count U32 decoded with XOR `0xBABACA11` (`0x29E669..0x29E6A2`).
+- It allocates the KIDX mapping vector at manager `+0x10` with 8-byte entries and the per-shard stream vector at manager `+0x28`.
+- For each shard, it opens the corresponding `things*.spr` stream (`0x29EBE0`), reads/validates the shard stream header and size, then reads a per-shard mapping count from the cached metadata stream at `0x29EC76` (U32 XOR `0xBABACA11`).
+- For each mapping entry, it writes the current shard index (`EBP`) to the first U32 at `manager+0x10 + index*8`, reads the next cached U32 offset, decodes it with XOR `0xBABACA11`, and writes it to the second U32 (`0x29ECB0..0x29ECD6`). It then stores the opened shard stream object at `manager+0x28 + shard_index*8` (`0x29ECD8..0x29ED05`).
+
+This is the producer of the in-memory mapping vector used by the KIDX fallback: each KIDX slot contains `(shard_index, outer_record_header_offset)`, and the fallback uses those fields to select the stream and seek before reading the outer SPR record. The on-disk `-cached-spr` file is therefore a normalized per-shard offset cache. The routine that initially generates this cache from the raw KIDX pointer table is still not identified; the native cache consumer and its exact in-memory layout are now established.
+
+Evidence: function `0x29E2C0..0x29FF74` and stream-seek callsites `0x29E64A` / `0x29F00E`; mapping writes `0x29EC76..0x29ED05`; workflow run `51625246533`, artifact `17785035820` (`sprite_stream_seek_callers.json`).
