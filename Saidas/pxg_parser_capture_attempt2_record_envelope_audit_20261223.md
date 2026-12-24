@@ -1,57 +1,72 @@
-# Parser-consumed KDAT ranges versus physical record boundaries
+# Parser-consumed KDAT ranges versus complete physical record boundaries
 
 Date: 2026-12-23
 Repository: `SmiteBoost/pokesprdat`
 
 ## Purpose
 
-The attempt-2 crosswalk classified 2,158 parser-consumed ranges as `outside_known_segments`. That label means the range did not fit inside or overlap a segment inferred from KIDX object pointers. It does **not** mean the bytes are outside every physical KDAT record.
+The attempt-2 crosswalk classified 2,158 parser-consumed ranges as `outside_known_segments`. That means the range did not fit inside or overlap a segment inferred from KIDX object pointers. It does **not** mean the bytes are outside a physical KDAT record.
 
-This audit compares each exact parser-consumed interval against physical KDAT record envelopes reconstructed from the existing segment manifest.
+This audit compares each exact parser-consumed interval against the complete physical record table, including records that contain no KIDX pointer.
 
 ## Inputs and method
 
 - `Saidas/pxg_parser_capture_attempt2_kdat_thingtype_crosswalk_20261223.csv` (4,687 parser rows).
-- `Saidas/pxg_kdat_object_segments.csv` (2,966 KIDX-derived segments).
-
-For each segment row, the physical record envelope is:
-`[kdat_record_offset, kdat_record_offset + record_size)`.
+- `Saidas/pxg_kdat_record_dump/kdat_records.csv` (2,967 physical records; columns `index, offset, end, size, sha256, strings`).
+- `Saidas/pxg_kdat_object_segments.csv` (2,966 KIDX-derived segments; used only for the segment-status cross-tab).
 
 For each parser row, the consumed interval is:
 `[kdat_offset_start, kdat_offset_end)`.
 
-Record envelopes are deduplicated by `kdat_record_index`. The audit assigns:
-- `inside_record`: the complete parser interval is contained in exactly one known physical record envelope;
-- `cross_record`: the interval intersects known record envelopes but is not fully contained in one;
-- `no_record`: no indexed record envelope intersects the interval.
+Record membership is evaluated against the complete physical record envelope:
+`[offset, end)`.
 
-These are envelope-membership labels, not claims about KDAT grammar or semantic object ownership.
+The full record CSV is essential. Reconstructing record envelopes from the KIDX segment CSV omits records that have no KIDX pointer, and falsely classifies their parser bytes as having no physical record.
 
 ## Results
 
-| Segment mapping status | Inside one record | Crosses record envelopes | No record envelope | Total |
-|---|---:|---:|---:|---:|
-| `unique_full_containment` | 2,336 | 0 | 0 | 2,336 |
-| `partial_overlap` | 90 | 103 | 0 | 193 |
-| `outside_known_segments` | 909 | 20 | 1,229 | 2,158 |
-| **Total** | **3,335** | **123** | **1,229** | **4,687** |
+All 4,687 parser-consumed intervals are accounted for by the full physical record table:
 
-Important refinement: 909 of the 2,158 ranges previously called `outside_known_segments` are nevertheless fully inside a known physical KDAT record. Another 20 intersect known record envelopes across a boundary. Therefore, absence of a KIDX-derived segment is not equivalent to absence of a KDAT physical record.
+| Physical record relationship | Calls |
+|---|---:|
+| Entire interval contained in exactly one physical record | 4,564 |
+| Interval crosses a physical record boundary | 123 |
+| No intersecting physical record | 0 |
 
-The 193 partial segment overlaps are also informative: 90 are inside one physical record envelope, while 103 cross record envelopes. This suggests that the KIDX pointer-derived segment boundaries do not always coincide with native parser-consumption boundaries. It does not yet prove whether this is due to wrapper prefixes/suffixes, multiple serialized Things sharing a record, record framing, or an error in the current segment model.
+Cross-tab against the previous KIDX-segment classification:
+
+| Segment mapping status | Inside one record | Crosses record boundaries | Total |
+|---|---:|---:|---:|
+| `unique_full_containment` | 2,336 | 0 | 2,336 |
+| `partial_overlap` | 90 | 103 | 193 |
+| `outside_known_segments` | 2,138 | 20 | 2,158 |
+| **Total** | **4,564** | **123** | **4,687** |
+
+This corrects the earlier provisional record-envelope audit, which reconstructed envelopes only from KIDX segment rows and therefore omitted physical records without KIDX pointers. The earlier count of 1,229 no-record intervals was an artifact of that incomplete record table and must not be used.
+
+## Important examples
+
+The first nine parser calls (Item IDs 100–108), previously outside all known KIDX segments, are all contained in physical KDAT record index 2, whose byte range is `[235, 1131)`. They are not outside physical records.
+
+Representative boundary-crossing intervals include:
+- Item 109: `[1105, 1200)`, crossing record 2 `[235,1131)` and record 3 `[1131,1830)`.
+- Item 132: `[1820,1849)`, crossing record 3 and record 4.
+- Item 180: `[3471,3818)`, crossing record 6 and record 7.
+
+The 123 cross-boundary calls are therefore real parser-consumption intervals that cross the record-dump boundaries. The available evidence does not yet explain whether the native parser intentionally consumes framing/prefix bytes from adjacent records, whether the record dump's segmentation corresponds to a different logical layer, or whether the parser's cursor interval includes bytes that should be interpreted outside a single object record.
 
 ## Interpretation and limits
 
-1. Keep the existing 2,336 strict KDAT-segment → Item ThingType mappings unchanged. They remain the only rows promoted by the current strict segment rule.
-2. Do not promote the 909 in-record / no-segment rows to object mappings. Physical record membership alone does not identify the KIDX object or prove semantic ownership.
-3. Do not split or merge KDAT records based only on the 123 cross-record parser intervals. First verify the record-dump parser's coordinate system and record-envelope construction.
-4. The 1,229 `no_record` rows are not necessarily invalid bytes. They may lie in unindexed record types, preamble/container areas, or gaps omitted by the current record-dump input. The present inputs cannot distinguish these possibilities.
+1. Keep the existing 2,336 strict KDAT-segment → Item ThingType mappings unchanged. They remain the only rows promoted by the strict KIDX-segment rule.
+2. The other 2,138 no-segment calls are physically located inside known records, but record membership alone does not identify a KIDX object or prove semantic ownership.
+3. Do not promote the 90 partial-but-in-record calls to object mappings without resolving why parser consumption crosses KIDX-derived segment boundaries.
+4. Do not split or merge KDAT records based only on the 123 cross-boundary parser intervals. First validate the record-dump framing and native parser consumption semantics.
 5. This audit covers only the attempt-2 capture: Item IDs 100–4,786. It does not establish complete Item coverage or any Creature/Effect/Missile mappings.
 
 ## Next technical step
 
-Recover the complete physical record interval table directly from the KDAT record dump (not from the segment CSV), including records that contain no KIDX pointer. Then classify every parser-consumed range against that independent table and inspect representative boundary-crossing cases. In parallel, inspect why the first nine parser calls (IDs 100–108) begin before the first known segment/record envelope in the current index.
+Investigate the 123 cross-record intervals and 193 KIDX-segment partial overlaps, prioritizing examples where the parser consumes across a boundary by only a few bytes versus large spans. Compare the native parser caller's intended record boundaries with the record-dump format. For the 2,138 in-record/no-segment calls, identify whether the corresponding record has no KIDX pointer or whether a pointer exists but its inferred segment begins/ends elsewhere. No new client capture is required for this offline analysis.
 
 ## Reproduction
 
-The counts above were computed by joining the two committed CSVs using the interval definitions in this report. No new client capture is required.
+Join the parser crosswalk's `kdat_offset_start/end` against every `offset/end` row in `Saidas/pxg_kdat_record_dump/kdat_records.csv`. Separately cross-tab against `kdat_segment_mapping_status`. Use half-open interval logic: `record.offset <= parser.start && parser.end <= record.end` for full containment, and `record.offset < parser.end && record.end > parser.start` for intersection.
