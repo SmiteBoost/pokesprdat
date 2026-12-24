@@ -5,20 +5,23 @@ Prerequisites (run from repository root):
     py pxg_export_corrected_kdat_sprite_refs.py
     py pxg_build_redemption_partial_spr.py
 
-The output is deliberately a partial SPR plus a parent/tile crosswalk. It does
-not produce things.dat: ThingType client IDs/categories and A/B placement
-semantics are still unresolved.
+The output is deliberately a partial parent-tile SPR plus crosswalks.
+It does not produce things.dat or final ThingType frame sprites: full
+ThingType ID/category ownership, KDAT object expansion and frame composition
+are still incomplete. A/B semantics are known as signed destination offsets,
+but this parent-only atlas does not apply them.
 
 Tiling convention:
   - fixed 32x32 pixels;
-  - each parent image is padded to a multiple-of-32 canvas;
+  - each full parent image is padded to a multiple-of-32 canvas;
   - the source image is bottom-right aligned on that canvas;
   - DAT tile indices are emitted with bottom-right first (w=0,h=0), matching
     the legacy ThingType draw/index convention in the target OTClient source.
 
-The bottom-right source alignment remains an explicit hypothesis. Use the CSV
-crosswalk and compare it with runtime appearance before treating the output as
-final.
+The bottom-right source alignment remains provisional. The native client
+resolves KIDX to a full outer SPR parent record; it does not use the interior
+KIDX delta as a crop coordinate. Use the CSV crosswalk and compare composed
+ThingType frames with runtime appearance before treating output as final.
 """
 from __future__ import annotations
 
@@ -806,16 +809,16 @@ def main() -> int:
         "map_csv": str(map_path),
         "kdat_reference_map_csv": str(ref_map_path),
         "kidx_semantics": (
-            "Each KDAT reference is crosswalked to all 32x32 tiles of its outer parent. "
-            "Different KIDX deltas into the same parent are preserved in separate rows "
-            "but are not decoded into independent subimages/crops."
+            "Each KDAT reference resolves to its full outer SPR parent through the native "
+            "(stream_index, outer_record_header_offset) mapping. KIDX aliases to the same "
+            "parent share the same full parent image; the interior pointer delta is not a crop."
         ),
         "remaining_limit": (
-            "This is a partial parent-tile atlas, not a finalized KIDX-to-subimage map. "
-            "KIDX deltas can point inside the same DEFLATE stream and their exact crop/"
-            "decoder state is unresolved. It does not include ThingType IDs/categories "
-            "or a final DAT. Bottom-right source alignment and A/B semantics also remain "
-            "unvalidated."
+            "This is a partial parent-tile atlas, not finalized ThingType frame sprites or DAT. "
+            "It does not compose parent images using the native phase-fastest ThingType index "
+            "order and signed A/B destination offsets, and it does not resolve all ThingType "
+            "IDs/categories or low-KIDX object expansion. Bottom-right source alignment and "
+            "final 32x32 tile order remain unvalidated against native composed frames."
         ),
     }
     report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
