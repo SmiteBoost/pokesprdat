@@ -100,14 +100,26 @@ def analyze(rows: list[dict[str, str]]) -> tuple[dict[str, Any], list[dict[str, 
         source_id = int(row["thingtype_id"])
         source_thingtypes.add(source_id)
         source_raw = row.get("source_kdat_object_index", "").strip()
+        source_values = [value.strip() for value in source_raw.split(";") if value.strip()]
+        source_status = row.get("segment_mapping_status", "")
+        source_proven = (
+            source_status == "unique_full_containment"
+            and len(source_values) == 1
+            and source_values[0].isdigit()
+        )
         target_resolved = row.get("low_kidx_resolved", "").strip().lower() == "true"
         reasons = []
         if not target_resolved:
             unresolved_target_rows.append(row)
             reasons.append("target_object_unresolved")
-        if not source_raw:
+        if not source_proven:
             unresolved_source_rows.append(row)
-            reasons.append("source_object_unmapped")
+            if len(source_values) > 1:
+                reasons.append("source_object_ambiguous")
+            elif source_values:
+                reasons.append("source_object_unverified")
+            else:
+                reasons.append("source_object_unmapped")
         if reasons:
             key = (
                 int(row["sequence"]),
@@ -118,10 +130,10 @@ def analyze(rows: list[dict[str, str]]) -> tuple[dict[str, Any], list[dict[str, 
                 **row,
                 "unresolved_reason": ";".join(reasons),
             }
-        if not source_raw:
+        if not source_proven:
             continue
 
-        source = int(source_raw)
+        source = int(source_values[0])
         source_objects.add(source)
         if not target_resolved:
             continue
@@ -223,15 +235,23 @@ def self_test() -> None:
          "segment_mapping_status": "outside_known_segments", "source_kdat_object_index": "",
          "group_index": "0", "reference_index": "0", "namespace": "low_kdat_object", "kidx": "99",
          "a": "0", "b": "0", "low_kidx_resolved": "false", "target_kdat_object_index": "99"},
+        {"sequence": "4", "thingtype_category": "Item", "thingtype_id": "103",
+         "segment_mapping_status": "partial_overlap", "source_kdat_object_index": "15;16",
+         "group_index": "0", "reference_index": "0", "namespace": "low_kdat_object", "kidx": "2",
+         "a": "0", "b": "0", "low_kidx_resolved": "true", "target_kdat_object_index": "2"},
     ]
     summary, edges, unresolved = analyze(fixture)
     if summary["low_kidx_reference_count"] != 3 or summary["high_spr_parent_reference_count"] != 1:
         raise ValueError("low/high KIDX graph self-test count mismatch")
     if summary["distinct_resolved_object_edges"] != 2 or summary["cyclic_component_count"] != 1:
         raise ValueError("low KIDX object graph cycle self-test failed")
-    if len(edges) != 2 or len(unresolved) != 1:
+    if len(edges) != 2 or len(unresolved) != 2:
         raise ValueError("low KIDX graph edge/unresolved export self-test failed")
-    if unresolved[0]["unresolved_reason"] != "target_object_unresolved;source_object_unmapped":
+    reasons = {row["unresolved_reason"] for row in unresolved}
+    if reasons != {
+        "target_object_unresolved;source_object_unmapped",
+        "source_object_ambiguous",
+    }:
         raise ValueError("low KIDX graph unresolved reason self-test failed")
     if summary["group_namespace_combinations"]["mixed"] != 1:
         raise ValueError("low/high mixed group self-test failed")
