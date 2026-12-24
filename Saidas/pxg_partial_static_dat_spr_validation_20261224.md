@@ -71,3 +71,8 @@ This is the first independently validated partial static Item DAT/SPR pair in th
 A later expanded crosswalk run now contains 6,557 reference rows for 3,293 unique Item ThingTypes over IDs 115..13,401. The DAT documented above emits only IDs 100..7,010. Within that emitted range, the crosswalk contains exactly 3,657 reference rows for 1,323 ThingTypes; 1,970 ThingTypes (2,900 reference rows) are above the emitted maximum and are not part of this DAT.
 
 Thus the original coverage numbers (1,323 mapped Items, 5,588 placeholders) remain the correct emitted-DAT counts. The earlier phrase "1,323 unique metadata-compatible physical group matches" refers to the emitted range, not the entire native Item namespace. The expanded crosswalk adds a wider native ID inventory but does not silently extend the DAT's declared Item range.
+
+
+## Important identity caveat
+
+The native ThingType/KDAT frame-vector match does not prove that the native ThingType ID is the final server Item ID for the matched KDAT object. The current DAT writes the native ThingType ID as its Item record ID, so this remains an experimental identity assumption. A separate candidate KDAT object-index/OldClientId to clientid.klua new/server ID mapping is not proven for general objects; 818 numeric comparisons against candidate native Item IDs yielded zero equal values, but the underlying object-to-ThingType identity is also unproven. Structural pair validation does not close this ID namespace gap. Do not treat the DAT as production-safe until runtime registration or lookup evidence proves the KDAT object -> ThingType(category,id) -> server Item ID relationship.
