@@ -36,7 +36,8 @@ KEYWORDS = (
     "SpriteManager", "ThingManager", "ItemType", "CreatureType",
     "EffectType", "MissileType", "getThingTypes",
     "OldClientIdToServerId", "NewClientIdToOldClientId",
-    "things.kdat", "things.kidx", "KDAT", "KIDX",
+    "things.kdat", "things.kidx", "things.spr", "things0.spr",
+    "KDAT", "KIDX", "zlib", "inflate", "deflate", "1.2.",
 )
 PRINTABLE = set(range(0x20, 0x7F))
 
