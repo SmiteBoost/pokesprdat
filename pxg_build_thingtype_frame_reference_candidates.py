@@ -535,7 +535,7 @@ def main() -> int:
         writer.writerows(resolver_rows)
 
     resolver_summary_path.write_text(
-        json.dumps(resolver_capture_summary, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(resolver_capture_summary, indent=2) + "\n", encoding="utf-8"
     )
 
     inventory_summary["frame_reference_snapshot"] = {
