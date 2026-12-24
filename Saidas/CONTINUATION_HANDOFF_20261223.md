@@ -592,3 +592,12 @@ The init LuaJIT wrappers establish separate calls to g_sprites.loadSpr(path), g_
 Native PE run #21 (51479464741) passed, but found zero immediate-operand xrefs for 0xB97, 0x47FF8 and 0x47FF7. The xref strategy is inconclusive, not proof the namespace bounds are unused. Trace the native load/getter implementations through RTTI/vtables and pointer-slot data. Static PE still differs in size from the updated runtime executable.
 
 The remaining high-value external task is still the 450-second attempt-3 capture from the updated client, to test candidate Item IDs 6,080 and 7,477–8,062. Do not claim final SPR/DAT completion before confirming ThingType ownership, low-KIDX expansion, A/B placement, crop ordering, alpha serialization and signatures.
+## New attribute compatibility checkpoint
+
+See Saidas/pxg_native_attribute_redemption_compatibility_20261223.md and Saidas/pxg_native_case_to_kdat_tag_crosswalk_20261223.md.
+
+Native RTTI/reader evidence now identifies case 144 as MarketData, case 164 as Animation, and cases 103/134 as bool holders. The likely KDAT tags are 0x0090, 0x00A4, 0x0067 and 0x0086 respectively. Case 100 / KDAT 0x0064 is confirmed as opacity percentage: native U8 * 0.01 -> float at ThingType +0x8C, matching the pinned Redemption opacity enum.
+
+Important: stock Redemption 10.98 does not consume a payload after opacity ID 101. Do not emit `101 + U8` into an unmodified DAT; patch the reader or keep opacity in a sidecar/OTML path. Case 164's fields are animation-related but their semantics and mapping to Animator remain unknown. Case 144's taxonomy labels are PXG metadata, not the four DAT categories.
+
+Python runs #88, #90 and #91 passed, and native PE run #21 passed. This is progress on attribute decoding, not completion of KDAT object ownership or final SPR/DAT generation.
