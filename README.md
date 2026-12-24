@@ -103,7 +103,7 @@ The runner attaches to the existing `pxgme.exe`; it does not spawn a second clie
 
 Default outputs:
 - `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl`
-- `Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224/` (includes `kidx_image_resolver_results.csv` and its summary)
+- `Saidas/pxg_thingtype_frame_reference_snapshot_analysis_20261224/` (includes `thingtype_object_memory.csv`, `kidx_image_resolver_results.csv` and their summaries)
 
 The runner refuses to overwrite existing attempts. Use `-OutputPath` and `-AnalysisDir` for a new attempt. This snapshot captures frame references only; it does not replace the startup parser capture for Animation and ThingAnimationTypes metadata. See [the snapshot tool report](Saidas/pxg_native_thingtype_frame_snapshot_tool_20261224.md).
 
