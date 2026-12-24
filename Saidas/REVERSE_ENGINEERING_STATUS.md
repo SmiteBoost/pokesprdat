@@ -1,3 +1,7 @@
+## Runtime vector insertion analyzer added (2026-12-23)
+
+Added `pxg_analyze_thingtype_vector_insert_capture.py` to independently validate parser-event correlation, return RVA `0x28ACE1`, category/ID start constraints, vector pointer ordering, `slot == begin + ID*8`, live vector bounds and the stored pointer identity. It emits JSON, CSV and Markdown summaries and includes a synthetic pass/fail self-test. The Python syntax workflow now compiles it and runs the self-test; the workflow run triggered by commit `fa9478f2b2d07970d673606e82239f5e664f63ff` is pending. No live vector-insertion capture has been analyzed yet.
+
 ## Native parser confirms exact KIDX/A/B tuple widths (2026-12-23)
 
 Static disassembly of parser `0x28ECD0..0x2921AD` now proves the native parser reads each frame reference as U32 + U16 + U16 (8 input bytes) and stores it as three U32 fields in a 12-byte native record at ThingType vector offset `+0xB0`. The tuple loop at `0x291340..0x291392` reads the same 8-byte wire shape used by the corrected KDAT exporter. Tuple count is the product of five U8 pattern/count fields at `+0x70,+0x74,+0x78,+0x7C,+0x80`. This confirms wire widths and native storage stride; it does not decode A/B semantics or low/high KIDX lookup. Report: `Saidas/pxg_native_thingtype_kidx_ab_reader_20261223.md`. Next: trace downstream readers of the `ThingType+0xB0` vector to find namespace dispatch and low-object expansion.
