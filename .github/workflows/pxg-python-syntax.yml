@@ -68,6 +68,14 @@ jobs:
         run: python pxg_audit_parser_kdat_offset_envelopes.py --self-test
       - name: Run ThingType group KIDX namespace audit self-test
         run: python pxg_audit_parser_group_kidx_namespaces.py --self-test
+      - name: Build ThingType group KIDX namespace audit
+        run: python pxg_audit_parser_group_kidx_namespaces.py
+      - name: Upload ThingType group KIDX namespace audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-thingtype-group-kidx-namespace
+          path: Saidas/pxg_parser_group_kidx_namespace_audit_20261223/
+          if-no-files-found: error
       - name: Run native getThingTypes capture analyzer self-test
         run: python pxg_analyze_getthingtypes_runtime_capture.py --self-test
       - name: Run native ThingType ID inventory builder self-test
