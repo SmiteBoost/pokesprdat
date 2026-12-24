@@ -1,3 +1,14 @@
+## New structural finding — low and high KIDX namespaces in parser groups (2026-12-23)
+
+Report: `Saidas/pxg_parser_group_kidx_namespace_audit_20261223.md`.
+Reproducible script: `pxg_audit_parser_group_kidx_namespaces.py` (Python syntax CI compiles it and runs its synthetic self-test).
+
+Scanning all 4,687 attempt-2 parser intervals finds 3,080 accepted frame groups: 1,218 low-KIDX-only, 1,840 high-KIDX-only, 22 mixed, and 1,607 with no accepted group. The 8-byte tuple remains `u32 KIDX | u16 A | u16 B`, but KIDX has two namespaces: 0..2966 points into KDAT object pointers; 2967..294903 points into SPR parent entries. The groups contain 2,713 low references (2,712 resolve to the KDAT object-segment manifest; one does not) and 6,454 high SPR-parent references. There are 1,568 distinct low KIDX values and 4,260 distinct high KIDX values.
+
+Concrete examples: Item 100 has a 16-entry group referencing low KIDX 1..16; Item 110 references low KIDX 82, which resolves to KDAT object segment 82; Item 105 has a direct high KIDX 270248; Item 383 has a two-layer group with alternating low KDAT-object refs and high SPR-parent refs. This shows that the corrected SPR-reference export (high KIDX only) is not the whole ThingType group grammar. Do not treat low KIDX as sprite IDs or recursively expand it into production DAT until the native consumer is traced. The 2,336 strict KDAT-segment→Item-ID mappings remain unchanged.
+
+---
+
 ## Attempt-2 object-to-Item ID ranges pass a global consistency audit
 
 The reproducible audit `pxg_audit_parser_crosswalk_object_ranges.py` validates the 91-row object summary against the complete 4,687-event attempt-2 parser crosswalk.
