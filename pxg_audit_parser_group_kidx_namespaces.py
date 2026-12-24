@@ -192,7 +192,7 @@ def classify_groups(groups: list[dict[str, Any]]) -> str:
 
 
 def audit(kdat_path: Path, crosswalk_path: Path,
-          segments_path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+          segments_path: Path) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]]]:
     kdat = kdat_path.read_bytes()
     resolved_low_indices = read_object_indices(segments_path)
     crosswalk = read_csv(crosswalk_path)
@@ -341,6 +341,15 @@ def self_test() -> None:
         raise ValueError("synthetic low/high KIDX namespace classification failed")
     if classify_groups(groups) != "mixed":
         raise ValueError("synthetic mixed-group classification failed")
+    refs = group["references"]
+    if len(refs) != 2:
+        raise ValueError("synthetic flattened reference count mismatch")
+    if refs[0]["namespace"] != "low_kdat_object" or refs[0]["low_kidx_resolved"] is not True:
+        raise ValueError("synthetic low KIDX reference export failed")
+    if refs[1]["namespace"] != "high_spr_parent" or refs[1]["low_kidx_resolved"] is not None:
+        raise ValueError("synthetic high KIDX reference export failed")
+    if refs[0]["a"] != 1 or refs[0]["b"] != 0 or refs[1]["a"] != 0 or refs[1]["b"] != 1:
+        raise ValueError("synthetic A/B reference values were not preserved")
 
     invalid = (
         b"\xff\xff" + bytes([1, 1, 1, 1, 1, 1, 1])
