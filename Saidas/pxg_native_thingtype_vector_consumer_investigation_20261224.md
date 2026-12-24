@@ -1,0 +1,47 @@
+# Native ThingType sprite-reference consumer investigation
+
+Date: 2026-12-24
+Repository: `SmiteBoost/pokesprdat`
+Binary baseline: repository-root `pxgme.exe` (PE32+, image base `0x140000000`)
+Evidence: native PE loader xrefs artifact `17724482618`; reports `pxg_native_pxgme_updated_binary_revalidation_20261223.md`, `pxg_native_thingtype_kidx_ab_reader_20261223.md`, and `pxg_native_thingtype_parser_callers_20261223.md`.
+
+## Separate the two vector layers
+
+The current evidence identifies two different vector structures. They must not be conflated:
+
+1. **ThingTypeManager category vectors:** native getter at RVA `0x285070` computes `this + 0x60 + category * 0x18`. Category offsets are Item `+0x60`, Creature `+0x78`, Effect `+0x90`, Missile `+0xA8`. This returns the category's collection of shared ThingType pointers.
+2. **Per-ThingType frame-reference vector:** the parser stores the parsed KIDX/A/B records inside each ThingType at `+0xB0`, with vector begin/end/capacity fields at `+0xB0/+0xB8/+0xC0`. Each native entry is 12 bytes: three U32 fields (KIDX, zero-extended A, zero-extended B).
+
+The manager getter therefore identifies how to find a ThingType by category and ID; it does not itself resolve any frame KIDX stored inside that ThingType.
+
+## Confirmed parser contract
+
+The parser at RVA `0x28ECD0` reads each frame reference as `U32 KIDX | U16 A | U16 B` (8 bytes from the input stream) and stores it as `U32 KIDX | U32 A | U32 B` (12 bytes in native memory). The tuple count is the product of the five U8 pattern/count fields at ThingType offsets `+0x70`, `+0x74`, `+0x78`, `+0x7C`, and `+0x80`.
+
+The parser copies the KIDX value; the read/store loop does not dispatch low and high namespaces. Both namespaces therefore enter the same per-ThingType vector and must be distinguished by a later consumer or helper.
+
+The observed namespace ranges remain:
+- Low KIDX `0..2966`: pointer namespace for KDAT object segments (KIDX 2 remains unresolved in the physical segment map).
+- High KIDX `2967..294903`: SPR parent namespace.
+
+These ranges are established by the corrected structural exports; their native runtime dispatch semantics are not yet established.
+
+## Static search result and its current limit
+
+The native PE scanner already contains a broad operand scan for memory displacements `+0xB0`, `+0xB8`, and `+0xC0`. It excludes RIP-relative and indexed operands, records the base register, access size, instruction RVA, and containing runtime-function bounds. A displacement hit alone is not proof that the base register is a ThingType pointer.
+
+The previously downloaded native PE artifact `17724482618` predates the complete field-consumer disassembly export, so it cannot be used to enumerate or classify those candidate functions. The scanner was extended in commit `9cda8a5b1bb7324ead09d5c07aa86e84582aa36e` to export every containing function's full disassembly in `thingtype_vector_field_functions.json`, alongside the existing candidate CSV/JSON. This output is required to follow the base register back to the ThingType pointer and inspect the surrounding loops/calls.
+
+No consumer RVA or low/high dispatch branch is claimed from the current artifact. The namespace-bound immediate scan returned zero hits for `0xB97`, `0x47FF8`, and `0x47FF7`; this is only a narrow negative result because bounds may be loaded from data or computed indirectly.
+
+## Next static analysis
+
+1. Re-run `pxg_scan_native_pe_loader_xrefs.py` against the checked-in `pxgme.exe` to produce `thingtype_vector_field_xrefs.json/csv` and the new `thingtype_vector_field_functions.json`.
+2. For each candidate function, inspect the base-register provenance. Promote a hit to a ThingType consumer only when the base is demonstrably the ThingType object (for example, passed from a ThingType getter or loaded from a category vector slot).
+3. Trace callers and callees around confirmed reads at `+0xB0/+0xB8/+0xC0`. Look for KIDX bounds checks, pointer-table indexing, object recursion, and SPR-parent lookup.
+4. Keep separate branches for low KDAT-object KIDX and high SPR-parent KIDX only when the machine code proves the dispatch. Do not infer dispatch from the numeric ranges alone.
+5. Once the resolver is understood, use a narrowly targeted Frida hook at the actual consumer to confirm a few representative low, high, and mixed-group cases. A new generic parser capture is not needed for this static phase.
+
+## Current conclusion
+
+The parser's per-ThingType reference vector and the manager's four category vectors are now clearly separated. The remaining blocker is not how the parser stores KIDX/A/B; that is known. The blocker is the native code that consumes each ThingType's `+0xB0` vector and resolves its KIDX values into KDAT objects or SPR parents. No final SPR/DAT pair is produced by this investigation.
