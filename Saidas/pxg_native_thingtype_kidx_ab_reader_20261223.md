@@ -64,7 +64,7 @@ The loop advances by `0xC` bytes per native record and stops after the computed 
 
 ## What this does not prove
 
-- The semantic names, coordinate systems or normalization of A and B remain unknown. They must remain raw in exported data.
+- The exact high-level names/convention of A and B remain unknown, but downstream consumer `0x23E870` proves they are pixel-space clipping/offset inputs. For nonnegative values A reduces the remaining destination width and B reduces the remaining destination height; negative values shift the copy start to clip the opposite edge. They are not direct source crop-origin coordinates.
 - The first U32 is a KIDX value, not yet a final Redemption SPR ID.
 - This read/store loop does not resolve KIDX namespaces. Low KIDX values (0..2966) and high KIDX values (2967..294903) are copied into the same native tuple field; the lookup/expansion behavior must be traced in downstream consumers.
 - The exact mapping from each parsed ThingType to its KDAT physical object remains incomplete. The attempt-2 strict crosswalk still has 2,336 fully verified intervals out of 4,687 parser calls.
@@ -74,7 +74,7 @@ The loop advances by `0xC` bytes per native record and stops after the computed 
 
 - Keep the KDAT source record as 8 bytes: `u32 kidx, u16 a, u16 b`.
 - Keep the native parsed record as 12 bytes: `u32 kidx, u32 a, u32 b` (zero-extended).
-- Do not reinterpret A/B as signed values or coordinates until runtime/render evidence establishes their semantics.
+- Preserve A/B as raw U16 values in the source export. In the native composition model, widen them as the parser does and reproduce the clipping arithmetic in `0x23E870`; do not convert them directly to source crop origins or DAT pivots.
 - Preserve both low and high KIDX values in the same tuple list; do not filter low KIDX rows out of the native model.
 - The DAT writer should model the parser's five pattern/count fields and tuple cardinality together. It must not guess an independent tuple count if the source format does not contain one at that location.
 
