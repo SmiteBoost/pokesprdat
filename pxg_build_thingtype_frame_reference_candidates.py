@@ -474,7 +474,7 @@ def main() -> int:
         resolver_results, inventory_rows, snapshots
     )
     resolver_capture_summary = {
-        "status": resolver_row_summary["status"],
+        "status": "NOT_CAPTURED" if resolver_summary_event is None else resolver_row_summary["status"],
         "summary_event": resolver_summary_event,
         **resolver_row_summary,
     }
