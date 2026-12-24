@@ -1088,7 +1088,7 @@ def write_explicit_function_report(
             "direct_calls": direct_calls,
         }
     (output_dir / output_name).write_text(
-        json.dumps(report, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(report, indent=2) + "\n", encoding="utf-8"
     )
     return report
 
