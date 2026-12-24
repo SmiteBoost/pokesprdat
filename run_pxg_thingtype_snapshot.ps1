@@ -27,7 +27,7 @@ if ($pxgProcesses.Count -gt 1) {
 if (Test-Path -LiteralPath $OutputPath) {
     throw "Refusing to overwrite existing capture: $OutputPath"
 }
-if (Test-Path -LiteralPath $AnalysisDir) {
+if (-not $ResolverOnly -and (Test-Path -LiteralPath $AnalysisDir)) {
     throw "Refusing to overwrite existing analysis directory: $AnalysisDir"
 }
 
