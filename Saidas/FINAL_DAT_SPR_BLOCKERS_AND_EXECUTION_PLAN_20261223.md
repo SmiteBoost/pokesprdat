@@ -31,9 +31,9 @@ Confirmed native path:
 - The decompressed output is written to the image object's RGBA-sized buffer and cached. Exact callsites and the complete inflate callee chain are recorded in `Saidas/pxg_native_thingtype_vector_consumer_investigation_20261224.md`.
 
 Still required:
-- Trace the writer/generator of the `-cached-spr` offset cache from the raw on-disk KIDX pointer table. The native cache loader `0x29E2C0` and consumer `0x29C9F0` are now proven: the cache supplies `(U32 stream_index, U32 outer_record_header_offset)` for each KIDX, and the consumer inflates the complete parent record.
+- Trace the writer/generator of the `-cached-spr` offset cache from the raw on-disk KIDX pointer table. The native cache loader `0x29E2C0` and consumer `0x29C9F0` are proven: the cache supplies `(U32 stream_index, U32 outer_record_header_offset)` for each KIDX, and the consumer inflates the complete parent record. Cross-validate the offline map against this native layout, including holes and aliases.
 - Confirm native parent pixel layout (channel order, row stride, alpha representation and transparent padding) against byte-exact captures.
-- Compose complete ThingType frames from full parent images in reference order using the proven A/B destination offsets, then validate the 32x32 tile extraction/order against native frame captures.
+- Compose ThingType frames with the proven phase-fastest index order (`patternZ, patternY, patternX, layer, phase`) and signed A/B destination offsets; preserve low-KIDX object expansion and validate 32x32 tile extraction/order against native frame captures.
 
 Do not treat the KIDX delta as an RGBA byte offset or feed every KIDX as a separate sprite.
 
