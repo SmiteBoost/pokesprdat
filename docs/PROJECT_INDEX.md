@@ -40,6 +40,7 @@ Native enum values are known: Item=0, Creature=1, Effect=2, Missile=3, Invalid=4
 - [Cases 103 and 134 zero-payload audit](../Saidas/pxg_kdat_native_zero_payload_case_audit_20261223.md)
 - [Direct-reader candidate analysis for cases 100, 128 and 174](../Saidas/pxg_kdat_direct_reader_case_candidate_analysis_20261223.md)
 - [KDAT A/B frame-field audit](../Saidas/pxg_kdat_wrapper_prefix_structure_audit_20261223.md)
+- [Native parser confirmation of the KIDX/A/B wire tuple and 12-byte in-memory record](../Saidas/pxg_native_thingtype_kidx_ab_reader_20261223.md)
 
 Unknown bytes and fields must remain preserved; candidate tag matches are not automatically production DAT attributes.
 
