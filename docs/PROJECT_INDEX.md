@@ -63,6 +63,7 @@ A partial SPR is not a complete output. The final DAT must reference the reindex
 - [Recursive low-KIDX object graph audit tool](../pxg_audit_low_kidx_object_graph.py)
 - [Candidate sprite reachability audit](../Saidas/pxg_low_kidx_candidate_sprite_reachability_20261223.md)
 - [Candidate sprite reachability tool](../pxg_audit_low_kidx_candidate_sprite_reachability.py)
+- [Corrected 2026-12-23 KDAT sprite-reference exporter](../pxg_export_corrected_kdat_sprite_refs.py)
 - [ThingType frame-group KIDX namespace audit tool](../pxg_audit_parser_group_kidx_namespaces.py)
 - [Low-KIDX ThingType object reference graph analyzer](../pxg_analyze_parser_group_kidx_graph.py)
 - [Reproducible parser/KDAT offset-envelope audit script](../pxg_audit_parser_kdat_offset_envelopes.py)
