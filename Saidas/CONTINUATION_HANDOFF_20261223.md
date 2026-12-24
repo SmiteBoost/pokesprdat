@@ -1,3 +1,11 @@
+## Candidate sprite reachability audit
+
+Added `pxg_audit_low_kidx_candidate_sprite_reachability.py` and CI build/upload steps. It starts from the 91 strict Item-ID KDAT object roots, follows parser-observed low-KIDX object edges with cycle-safe BFS, and joins each reachable object to the existing high-KIDX sprite-reference manifest. Outputs: `summary.json`, `object_reachability.csv`, and `candidate_sprite_references.csv` under `Saidas/pxg_low_kidx_candidate_sprite_reachability_20261223/`.
+
+This is only a candidate join. Do not assume the native renderer recursively expands low-KIDX objects or promote the transitive references into production DAT/SPR without tracing the native consumer and validating the output against runtime captures. Report: `Saidas/pxg_low_kidx_candidate_sprite_reachability_20261223.md`.
+
+---
+
 ## Next required runtime capture — updated Item range with nonzero-mode diagnostic bytes
 
 The current updated-executable trace covers Item IDs 100–6,062 and stops near cursor 256,025 (about 4.5% of the 5.7 MB input). The updated probe now records a diagnostic `data_ptr + cursor` window when InputMessage mode is nonzero. This window is not authoritative until it matches the decrypted KDAT at a stable source offset and maps to exactly one validated physical segment.
