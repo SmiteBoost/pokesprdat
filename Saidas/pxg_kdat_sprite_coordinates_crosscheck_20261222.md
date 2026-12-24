@@ -4,11 +4,11 @@ Date: 2026-12-22
 
 ## Historical bounds check and corrected interpretation
 
-The original test checked whether A is less than the referenced SPR parent width and B is less than its height. That was a useful hypothesis test, but it is not a valid general constraint now that the native blitter has been disassembled.
+The original test checked whether A is less than the referenced SPR parent width and B is less than its height. That was based on the now-rejected source-crop-origin hypothesis and is not a valid general constraint.
 
-Native ThingType consumer `0x28DC40` passes A/B to `0x23E870`. The blitter combines them with destination origin and source/destination dimensions to compute a clipped copy rectangle. For nonnegative A/B, A reduces the remaining destination width and B reduces the remaining destination height; negative values shift the copy start to clip the opposite edge. It then copies/composites RGBA pixels. Thus A/B are pixel-space clipping/offset inputs, not direct source crop-origin coordinates.
+Native ThingType consumer `0x28DC40` passes A/B to `0x23E870`. For this caller, source origin is `(0,0)` and the destination is the ThingType-sized frame canvas. The blitter computes destination start `(max(A,0), max(B,0))` and source start `(max(-A,0), max(-B,0))`, then clips to source and destination bounds. Therefore A is the horizontal destination offset (X), B the vertical destination offset (Y), both in pixel units. Positive values move the parent image right/down; negative values clip the leading source edge.
 
-The historical 637/637 in-bounds sample across three objects remains a descriptive statistic only; it does not prove crop-origin semantics. A full join of the 77,931-entry multi-reference manifest against the all-shard KIDX parent map resolves all entries, but naive source-origin checks fail for 1,062 X and 895 Y entries. These are not invalid references under the native clipping model. The exact high-level convention (trim margin, anchor, or frame-local offset) remains open.
+The historical 637/637 in-bounds sample across three objects is only a descriptive statistic and does not prove crop-origin semantics. A full join of the 77,931-entry multi-reference manifest against the all-shard KIDX parent map resolves all entries; naive parent-width/height checks fail for 1,062 X and 895 Y entries because A/B are destination offsets. This is not evidence of invalid references.
 
 
 ## Reproduction sources
