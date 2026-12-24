@@ -3401,3 +3401,20 @@ The resolver hook recorded 31 calls, all high KIDX. All 31 returned non-null poi
 Reproduction: `py pxg_summarize_thingtype_snapshot.py` or `py pxg_summarize_thingtype_snapshot.py --json`.
 
 Detailed evidence and limitations: `Saidas/pxg_native_thingtype_snapshot_attempt2_audit_20261224.md`. The analyzer is `pxg_summarize_thingtype_snapshot.py`. Next decisive evidence is a resolver trace correlated with actual rendering of a ThingType containing low KIDX references; until then preserve low KIDX/A/B tuples and do not flatten them into SPR IDs.
+
+
+## First independently validated partial static DAT/SPR pair (2026-12-24)
+
+Build run `51659418957` completed successfully and included the independent DAT/SPR pair validator. Report: `Saidas/pxg_partial_static_dat_spr_validation_20261224.md`.
+
+- DAT: signature 1098, 90,671 bytes, SHA-256 `10e896f2d19e596934a8446e12d67686bee27266cc5d5671a4d2e1599e369e3a`; parser consumed all 90,671 bytes, zero trailing.
+- Paired native-frame SPR: signature `0x57BBD603`, 33,347 sprite IDs, 74,686,526 bytes, SHA-256 `810e26e5137000b650d8adf231cb295ca0b381a448068844e0e688ef8ed34eea`.
+- Pair validation: PASS, zero errors; all mapped phase-zero sprite sequences and frame metadata match the native ThingType/KDAT crosswalk; no out-of-range IDs or blank-state mismatches.
+- DAT contains 6,911 Item records (IDs 100..7010): 1,323 mapped ThingTypes and 5,588 empty placeholders.
+- 3,657 crosswalk refs yield 1,928 static phase-zero refs and 1,534 unique mapped output sprite IDs. Twenty mapped refs share the one blank output ID 1854.
+- 210 mapped multi-phase items are intentionally reduced to static phase zero. Creature, Effect and Missile categories are absent.
+- 3,489 recognized standard attributes are emitted from parsed prefixes; 858 groups stop at unknown PXG tags, 56 at FF FF extension/nested data, 4 at odd trailing bytes. Opaque tails are omitted.
+
+The latest crosswalk's unique best field permutation expands the unique metadata-compatible physical group matches to 1,323 (371 ambiguous, two single-vector metadata mismatches), adding 1,065 mappings beyond the earlier legacy physical subset. It reports zero native-reference, physical tuple, SPR-map, coordinate or output-ID-range mismatches.
+
+Artifacts: DAT `17797278401`, native-frame SPR `17797083497`, crosswalk `17796454854`. This is a validated partial static Item pair, not a complete PXG pair or a visually verified in-client build.
