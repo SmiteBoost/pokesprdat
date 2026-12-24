@@ -3105,3 +3105,8 @@ The KIDX fallback is now traced beyond the zlib call: `0x29C9F0` reads two XOR-`
 
 
 The cache lookup `0x29D2F0..0x29D8A2` is now traced: it hashes/looks up the KIDX key in a per-context manager, returns the cached image object from slot `KIDX-1` on a hit, and calls `0x29C9F0` on a miss. It does not seek the stream or apply the KIDX interior `delta_payload`; that association must be established earlier in the SPR/KIDX loading path. This is the next static target: callers of the stream seek helper `0x46FEE0` and the loader that positions the SpriteManager stream before the fallback reads its outer SPR record.
+
+
+## Native KIDX-to-SPR parent lookup resolved (2026-12-24)
+
+The fallback `0x29C9F0` indexes an 8-byte per-KIDX mapping entry at `manager+0x10` using `KIDX-1`. Entry U32[0] selects a stream in the manager's stream vector (`manager+0x28`); entry U32[1] is passed to seek helper `0x46FEE0`. Immediately after the seek, the function reads the outer SPR header (two U16 values XOR `0xFACE`, then U32 size XOR `0xBABACA11`) and inflates the full parent image. This confirms that runtime KIDX lookup resolves to `(SPR stream/shard, outer record header offset)` and returns the whole parent image. The raw KIDX pointer's interior delta is not a crop coordinate or a DEFLATE restart offset in the image consumer. The producer that fills this normalized mapping vector is still being traced. Detailed instructions: `Saidas/pxg_native_thingtype_vector_consumer_investigation_20261224.md`, artifact `17784171419`.
