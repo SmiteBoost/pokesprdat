@@ -3184,3 +3184,12 @@ powershell -ExecutionPolicy Bypass -File .\\run_pxg_thingtype_snapshot.ps1
 Open/reopen the animation/effect preview list after the probe attaches and leave it open through the 20-second resolver observation window after the frame snapshot completes. The output analysis folder will include the low/high resolver CSV and summary. If no low KIDX appears, open a preview for a ThingType known to contain low references and repeat with a new `-OutputPath` and `-AnalysisDir`.
 
 Report: `Saidas/pxg_native_thingtype_frame_snapshot_tool_20261224.md`. Static resolver audit remains `Saidas/pxg_native_kidx_common_image_resolver_audit_20261224.md`.
+
+
+## Raw ThingType object memory added to full snapshot (2026-12-24; live capture pending)
+
+Extended each unique ThingType snapshot row to include the first `0xC8` bytes of inline object memory. This includes the inline fields through the MSVC vector header at `+0xB0`; the existing explicit field extraction and frame-reference records remain alongside it. The capture validates readable memory bounds and counts object-memory read failures in `thingtype_frame_reference_snapshot_complete`.
+
+The analyzer now writes `thingtype_object_memory.csv`, one row per ordinary category/ID slot, with the raw `0xC8)-byte hex image. Strict `PASS` requires every ordinary pointer to have exactly 0xC8 readable bytes and the complete event to report zero object-memory errors. The analyzer self-test covers this export. The raw memory is not yet a decoded DAT schema: pointed-to dynamic structures and Animation/ThingAnimationTypes still require separate analysis/capture.
+
+The one-command runner automatically includes this dump; no extra user flag is needed. It also preserves the resolver CSV and frame-reference crosswalk outputs. CI validation for this latest object-memory extension is pending; the previously resolver-enabled pipeline passed in [Actions run 51640377754](https://github.com/SmiteBoost/pokesprdat/actions/runs/51640377754).
