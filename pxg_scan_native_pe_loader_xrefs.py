@@ -861,6 +861,103 @@ def write_csv(path: Path, rows: list[dict[str, Any]]):
         writer.writerows(rows)
 
 
+
+
+KIDX_NAMESPACE_CONSTANTS = {
+    2967: "low_kdat_object_pointer_count_or_boundary",
+    294904: "total_kidx_pointer_count_or_boundary",
+    294903: "maximum_kidx_index",
+}
+
+
+def find_kidx_namespace_constant_xrefs(
+    image: PEImage, functions: list[tuple[int, int, int]]
+) -> list[dict[str, Any]]:
+    """Find executable instructions that embed observed KIDX namespace bounds."""
+    if not image.is_64:
+        return []
+    decoder = Cs(CS_ARCH_X86, CS_MODE_64)
+    decoder.detail = True
+    cache: dict[tuple[int, int], list[dict[str, Any]]] = {}
+    found = []
+    for section in image.sections:
+        if not (section.characteristics & 0x20000000):
+            continue
+        code = image.raw_bytes_for_section(section)
+        base_va = image.image_base + section.virtual_address
+        for insn in decoder.disasm(code, base_va):
+            if insn.mnemonic not in {
+                "cmp", "test", "mov", "movzx", "movsxd", "lea",
+                "imul", "add", "sub", "and", "or",
+            }:
+                continue
+            matches = sorted({
+                int(operand.imm)
+                for operand in insn.operands
+                if operand.type == X86_OP_IMM and int(operand.imm) in KIDX_NAMESPACE_CONSTANTS
+            })
+            if not matches:
+                continue
+            rva = insn.address - image.image_base
+            function = locate_function(rva, functions)
+            context = []
+            begin = function[0] if function else None
+            end = function[1] if function else None
+            if function:
+                key = (begin, end)
+                if key not in cache:
+                    cache[key] = disassemble_function(
+                        image, begin, end, max_bytes=min(max(end - begin, 0x10000), 0x100000)
+                    )
+                instructions = cache[key]
+                index = next(
+                    (i for i, row in enumerate(instructions) if int(row["rva"]) == rva),
+                    None,
+                )
+                if index is not None:
+                    context = instructions[max(0, index - 12):index + 13]
+            for value in matches:
+                found.append({
+                    "constant": value,
+                    "constant_label": KIDX_NAMESPACE_CONSTANTS[value],
+                    "instruction_rva": rva,
+                    "function_start_rva": begin if function else "",
+                    "function_end_rva": end if function else "",
+                    "mnemonic": insn.mnemonic,
+                    "operands": insn.op_str,
+                    "context": context,
+                })
+    found.sort(key=lambda row: (row["constant"], row["instruction_rva"]))
+    return found
+
+
+def write_kidx_constant_outputs(output_dir: Path, rows: list[dict[str, Any]]) -> None:
+    (output_dir / "kidx_namespace_constant_xrefs.json").write_text(
+        json.dumps(rows, indent=2) + "\\n", encoding="utf-8"
+    )
+    csv_rows = []
+    for row in rows:
+        csv_rows.append({
+            "constant": row["constant"],
+            "constant_hex": "0x{:X}".format(row["constant"]),
+            "constant_label": row["constant_label"],
+            "instruction_rva": "0x{:X}".format(row["instruction_rva"]),
+            "function_start_rva": (
+                "0x{:X}".format(row["function_start_rva"])
+                if row["function_start_rva"] != "" else ""
+            ),
+            "function_end_rva": (
+                "0x{:X}".format(row["function_end_rva"])
+                if row["function_end_rva"] != "" else ""
+            ),
+            "instruction": "{} {}".format(row["mnemonic"], row["operands"]),
+            "context": " ; ".join(
+                "0x{:X}: {} {}".format(item["rva"], item["mnemonic"], item["operands"])
+                for item in row["context"]
+            ),
+        })
+    write_csv(output_dir / "kidx_namespace_constant_xrefs.csv", csv_rows)
+
 def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     image = PEImage.load(path)
     strings = list(iter_ascii_strings(image)) + list(iter_utf16_strings(image))
@@ -882,6 +979,9 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
 
     thingtype_parser_callers = find_direct_callers(image, 0x28ECD0, functions)
     write_parser_caller_outputs(output_dir, thingtype_parser_callers)
+
+    kidx_namespace_constant_xrefs = find_kidx_namespace_constant_xrefs(image, functions)
+    write_kidx_constant_outputs(output_dir, kidx_namespace_constant_xrefs)
 
     write_csv(output_dir / "candidate_strings.csv", strings)
     write_csv(output_dir / "string_xrefs.csv", direct_xrefs)
@@ -1133,6 +1233,26 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         ))
     report_lines.extend([
         "",
+        "## KIDX namespace-bound constant xrefs",
+        "",
+        "The scanner searches executable code for immediate constants matching observed KIDX namespace boundaries/counts. These are candidate static xrefs only; they must be inspected in context and re-run against the exact runtime binary before assigning semantics.",
+        "",
+        "- Matching instructions: {}".format(len(kidx_namespace_constant_xrefs)),
+        "",
+        "| Constant | Candidate meaning | Instruction RVA | Function | Instruction |",
+        "|---:|---|---:|---|---|",
+    ]
+    for item in kidx_namespace_constant_xrefs:
+        function_text = (
+            "0x{:X}..0x{:X}".format(item["function_start_rva"], item["function_end_rva"])
+            if item["function_start_rva"] != "" else "unmapped"
+        )
+        report_lines.append("| 0x{:X} | {} | 0x{:X} | {} | {} {} |".format(
+            item["constant"], item["constant_label"], item["instruction_rva"],
+            function_text, item["mnemonic"], item["operands"]
+        ))
+    report_lines.extend([
+        "",
         "## Candidate strings",
         "",
         "| RVA | Encoding | Section | String |",
@@ -1253,6 +1373,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
             (item["caller_function_start_rva"], item["caller_function_end_rva"])
             for item in thingtype_parser_callers
         }),
+        "kidx_namespace_constant_xrefs": len(kidx_namespace_constant_xrefs),
         "output_dir": output_dir.relative_to(ROOT).as_posix(),
     }
 
