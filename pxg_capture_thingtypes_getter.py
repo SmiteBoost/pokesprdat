@@ -333,6 +333,7 @@ function scheduleFrameReferenceSnapshot(manager, vectors) {
                 total_reference_records_omitted: totalReferenceRecordsOmitted,
                 remaining_reference_budget: remainingReferenceBudget
             });
+            emitKidxResolverSummary();
         }
     }
 
@@ -350,6 +351,7 @@ function scheduleFrameReferenceSnapshot(manager, vectors) {
             total_reference_records_omitted: 0,
             remaining_reference_budget: MAX_FRAME_REFERENCE_RECORDS
         });
+        emitKidxResolverSummary();
     } else {
         setTimeout(sendNextBatch, 0);
     }
@@ -462,8 +464,8 @@ function captureVector(manager, category) {
 function inspectResolverContext(thingTypePointer, recordPointer, kidx) {
     const result = {
         context_valid: false,
-        thingtype_pointer: thingTypePointer.isNull() ? null : thingTypePointer.toString(),
-        record_pointer: recordPointer.isNull() ? null : recordPointer.toString(),
+        thingtype_pointer: null,
+        record_pointer: null,
         reference_index: null,
         record_kidx: null,
         a: null,
@@ -471,7 +473,10 @@ function inspectResolverContext(thingTypePointer, recordPointer, kidx) {
         kidx_argument_matches_record: false
     };
     try {
-        if (thingTypePointer.isNull() || recordPointer.isNull()) return result;
+        if (thingTypePointer === undefined || recordPointer === undefined ||
+            thingTypePointer.isNull() || recordPointer.isNull()) return result;
+        result.thingtype_pointer = thingTypePointer.toString();
+        result.record_pointer = recordPointer.toString();
         const vectorBegin = thingTypePointer.add(0xb0).readPointer();
         const vectorEnd = thingTypePointer.add(0xb8).readPointer();
         if (vectorBegin.isNull() || vectorEnd.isNull()) return result;
@@ -708,18 +713,22 @@ if (mod === null) {
             read_diagnostic: signatureRead
         });
     } else {
-        const target = mod.base.add(HOOK_RVA);
-        send({
-            kind: 'ready',
-            module: mod.name,
-            base: mod.base.toString(),
-            size: mod.size,
-            hook_rva: HOOK_RVA.toString(),
-            hook_address: target.toString(),
-            signature: actualSignature
-        });
+        const resolverReady = attachKidxResolverHook(mod);
+        if (resolverReady) {
+            const target = mod.base.add(HOOK_RVA);
+            send({
+                kind: 'ready',
+                module: mod.name,
+                base: mod.base.toString(),
+                size: mod.size,
+                hook_rva: HOOK_RVA.toString(),
+                hook_address: target.toString(),
+                signature: actualSignature,
+                resolver_hook_installed: resolverHookInstalled,
+                resolver_rva: CAPTURE_KIDX_RESOLVER ? RESOLVER_RVA.toString() : null
+            });
 
-        Interceptor.attach(target, {
+            Interceptor.attach(target, {
             onEnter(args) {
                 eventCount++;
                 if (eventCount > MAX_EVENTS) return;
@@ -768,7 +777,8 @@ if (mod === null) {
                     selected_vector_member_hex: safeHex(retval, 0x18)
                 });
             }
-        });
+            });
+        }
     }
 }
 """.replace("__MAX_EVENTS__", str(max_events)) \
