@@ -19,9 +19,13 @@ The project has recovered most of the container formats and several important ma
 - The Redemption 10.98 DAT writer and structural round-trip validator exist and pass their own golden-fixture self-tests. It requires a normalized, complete, category-correct manifest.
 - A partial Redemption SPR exists: signature `0x57BBD603`, 68,906 slots, 64,013 valid RLE records, 4,893 blank slots, and zero structural errors in an independent validator. Its current parent tiling/alignment is provisional, so it is not the final sprite output.
 
-## Latest runtime capture update (2026-12-23)
+## Latest runtime capture update — decrypted KDAT alignment confirmed (2026-12-23)
 
-A runtime capture from the updated client build is now available: [updated executable/parser capture findings](pxg_updated_exe_parser_capture_findings_20261223.md). It records 5,963 matched parser enter/leave pairs, all Item IDs 100–6062. The parser hook at RVA `0x28ECD0` still fires in this build. However, the capture only advances the InputMessage cursor from 300 to 256,025 of 5,702,091 bytes, and `mode_flag=1`; the previous probe therefore captured no cursor bytes and produced zero KDAT matches. Seven post-parse field mismatches remain excluded. A follow-up probe now records a separate diagnostic `data_ptr + cursor` window for nonzero mode; it must produce unique KDAT byte and physical-segment matches before any KDAT→ThingType mapping is accepted. This is partial runtime evidence, not a production crosswalk.
+The second capture resolves the previous zero-match issue: the analyzer had been pointed at the encrypted container `assets/things/things.kdat`, not the decrypted stream `Saidas/pxg_kdat_decrypted/things.kdat`. All 4,687 captured 256-byte windows match the decrypted file at `cursor + 8`; 4,502 are globally unique and 185 repeat elsewhere but still match at the same cursor-derived offset. Cursor progression is contiguous across all 4,687 calls.
+
+Mapping each parser-consumed interval `[cursor_before+8, cursor_after+8)` against the 2,966-row physical segment manifest yields 2,336 intervals fully contained in one segment, 193 partial overlaps and 2,158 outside currently known segments. The fully contained intervals span 91 KDAT object indices; 2,317 also have matching post-parse category/ID fields, while 19 are excluded mismatches. This is the first runtime-backed KDAT object → native Item ID evidence. It covers only Item IDs 100–4,786, not the complete client inventory.
+
+Full report: [attempt-2 decrypted KDAT alignment](pxg_parser_capture_attempt2_decrypted_kdat_alignment_20261223.md). The parser analyzer now defaults to the decrypted KDAT and infers the shared +8 stream offset; its CI validation is pending. No complete production DAT manifest or final SPR/DAT pair exists yet.
 
 ## Critical path (ordered)
 
