@@ -59,10 +59,12 @@ def find_segment_range_matches(
     if segments is None:
         return contained, overlapping
     for segment in segments:
+        item = dict(segment)
+        item["offset"] = start
         if segment["absolute_start"] <= start and end <= segment["absolute_end"]:
-            contained.append(segment)
+            contained.append(item)
         if segment["absolute_start"] < end and segment["absolute_end"] > start:
-            overlapping.append(segment)
+            overlapping.append(item)
     return contained, overlapping
 
 
@@ -361,8 +363,14 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
         "kdat_ambiguous_window_match_event_count": sum(
             row["kdat_window_match_status"] == "ambiguous_match" for row in rows
         ),
+        "kdat_stream_aligned_window_event_count": sum(
+            row["kdat_window_match_status"] == "stream_aligned_match" for row in rows
+        ),
+        "kdat_stream_base_offset": inferred_base_offset,
+        "kdat_stream_base_offset_support_count": inferred_base_support,
+        "kdat_stream_base_offset_support_ratio": inferred_base_ratio,
         "kdat_unique_segment_mapping_event_count": sum(
-            row["kdat_segment_mapping_status"] == "unique_segment" for row in rows
+            row["kdat_segment_mapping_status"] == "unique_segment_range" for row in rows
         ),
         "kdat_segment_mapping_status_counts": dict(Counter(
             row["kdat_segment_mapping_status"] for row in rows
