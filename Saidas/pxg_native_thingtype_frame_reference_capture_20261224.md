@@ -74,3 +74,15 @@ Do not use the capture as a complete inventory unless:
 6. category/ThingType ID coverage is compared with the known native ID inventory.
 
 This capture should provide the direct per-ThingType reference graph needed to connect KDAT low-object candidates to actual native ThingTypes and to reproduce the native frame composition path.
+
+## Animation metadata crosswalk
+
+To map captured Animation nodes to KDAT 0x00A4 tail records, first regenerate the physical-gap and A4 occurrence exports, then run the exact metadata matcher:
+
+```powershell
+py pxg_audit_kdat_true_intergroup_gaps.py
+py pxg_audit_kdat_a4_animation_tail.py
+py pxg_crosswalk_native_animation_to_kdat_a4.py
+```
+
+The matcher uses phase count, first U8, normalized bool and U16 interval, and reports ambiguous duplicate keys separately. It also checks the existing candidate Item-ID crosswalk against the captured native ThingType ID; that equality is a validation signal, not an assignment rule. The Python workflow now runs both direct crosswalks automatically when the parser capture analysis CSV is committed.
