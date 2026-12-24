@@ -66,7 +66,7 @@ The runner then performs the ordered KIDX/A/B KDAT-group crosswalk and writes it
 
 ## CI integration
 
-When `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl` is committed, `.github/workflows/pxg-python-syntax.yml` rebuilds the analysis and direct group crosswalk. It uploads:
+When `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl` is committed, `.github/workflows/pxg-python-syntax.yml` rebuilds the analysis and uploads the raw capture plus analysis even if the snapshot is incomplete. The direct group crosswalk runs only when the summary status is `PASS`. It uploads:
 - `pxg-getthingtypes-frame-reference-snapshot`
 - `pxg-native-thingtype-kdat-group-crosswalk`
 
