@@ -72,6 +72,8 @@ jobs:
             Saidas/pxg_native_pe_loader_xrefs_20261223/**/thingtype_parser_callers.csv
             Saidas/pxg_native_pe_loader_xrefs_20261223/**/kidx_namespace_constant_xrefs.json
             Saidas/pxg_native_pe_loader_xrefs_20261223/**/kidx_namespace_constant_xrefs.csv
+            Saidas/pxg_native_pe_loader_xrefs_20261223/**/thingtype_vector_field_xrefs.json
+            Saidas/pxg_native_pe_loader_xrefs_20261223/**/thingtype_vector_field_xrefs.csv
             Saidas/pxg_native_pe_loader_xrefs_20261223/pxgme/thingtype_parser_vtable_rtti.csv
             Saidas/pxg_native_pe_loader_xrefs_20261223/pxgme/thingtype_parser_vtable_rtti.json
             Saidas/pxg_native_pe_loader_xrefs_20261223/pxgme/thingtype_parser_vtable_rtti.md
