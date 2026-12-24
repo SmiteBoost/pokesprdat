@@ -3658,3 +3658,12 @@ Scanner commit `ad69d7c` adds bounded raw-backed disassembly windows for helper 
 ### Follow-up: loadKeys is a key-file validator, not the global skip-map writer
 
 The expanded native scan completed successfully. Full body `0x285760–0x285FC6` builds resource name `key`, opens it, creates a stream, validates checksum/header fields, iterates key records, and calls `0x2924B0` per record. The helper sets a per-record flag at `+0xA8`, updates `+0xA0`, and on an error path references global pointer slot `0x1178990` only to call `0x287290` with an error/context object. Neither function shows tree-link writes or insertion into the manager-owned tree. Thus `loadKeys` is not a supported explanation for the 120 generic attribute skip-size cases. Details: [loadKeys audit](pxg_native_generic_attribute_skip_reader_loadkeys_audit_20261224.md).
+
+
+## Exact generic attribute skip/seek semantics confirmed (2026-12-24)
+
+The disassembly from workflow `51687670064` confirms the byte-skip contract. `0x46FF70` computes current stream position plus the supplied byte count. `0x46FEE0` either bounds-checks against buffered stream size (`+0x50)) and updates current position (`+0x48), or invokes the backing stream's virtual seek operation. Thus non-`0xFFFF` values from global-tree node `+0x22` are fixed byte counts. The `0xFFFF` branch at parser `0x291530` reads a U16 length using `0x470070` and skips that many bytes: it means U16-length-prefixed payload.
+
+The `loadKeys` callback record loop calls `0x2924B0`, which updates per-record object fields and delegates to `0x2921B0`; no direct global tree insertion is visible in the wrapper. Follow-up scanner commit `eab2fbd2ee756c688ba31fa5d593a6029d277e7b` adds `0x2921B0`, `0x292540`, `0x287290`, and `0x46F640`. Workflow [51688665767](https://github.com/SmiteBoost/pokesprdat/actions/runs/51688665767) is pending. Evidence and caveats: [generic skip reader/loadKeys audit](pxg_native_generic_attribute_skip_reader_loadkeys_audit_20261224.md), updated in commit `17c7b602ccd572f15feaeccf1b8dd75c01bc96ac`.
+
+The global tree's actual U16 key/value entries remain unrecovered. Do not confuse the per-ThingType tree with the manager-global tree, and do not assign guessed byte counts to the 120 generic cases.
