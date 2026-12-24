@@ -557,7 +557,7 @@ def self_test() -> None:
     with tempfile.TemporaryDirectory() as temporary_dir:
         partial_path = Path(temporary_dir) / "partial.jsonl"
         partial_path.write_text(
-            "".join(json.dumps(event) + "\\n" for event in partial_events),
+            "".join(json.dumps(event) + chr(10) for event in partial_events),
             encoding="utf-8",
         )
         try:
