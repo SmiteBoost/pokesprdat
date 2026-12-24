@@ -2946,3 +2946,10 @@ Still unknown: whether the decompressed resource is KDAT, the exact version/fram
 
 The same fallback artifact also narrows the compressed record: it reads two U16 values (each XOR `0xFACE`) as image dimensions, reads a U32 compressed-byte length (XOR `0xBABACA11`), copies exactly that many following bytes from the stream, then inflates into a buffer with capacity `width * height * 4`. The direct stream helpers are `0x470130` (U32 read) and `0x46FCA0` (byte copy). This strongly identifies the fallback as a compressed four-byte-per-pixel image loader. Container ownership remains unresolved: do not label the stream KDAT or SPR until its source path and resource index mapping are proven.
 
+
+### Native fallback identified as the SPR parent-image loader (2026-12-24)
+
+The missing-KIDX fallback's stream record is now cross-validated against the recovered SPR corpus. Its native code reads two XOR-encoded U16 dimensions, an XOR-encoded U32 compressed length, then exactly that many compressed bytes, and inflates to `width * height * 4` RGBA bytes. The repository's 45 decrypted SPR shards contain 294,858 parent records, all reported as valid ZLIB payloads with exact RGBA sizes. The 500-entry native decompression capture has 500/500 successful outputs; its first four IDs/sizes (145360/469, 145361/1666, 145362/2940, 145363/2725) match shard-13 records 2097–2100 byte-for-byte, with dimensions 17x19, 38x44, 52x68 and 54x71 and exact decoded sizes 1292, 6688, 14144 and 15336. The trace-v3 audit independently confirms this first-four match.
+
+This identifies fallback `0x29C9F0` as the SPR parent-image loading path, not the parser for KDAT FF FF object groups. It does **not** yet settle how low KIDX object keys are registered/resolved before the fallback. Next: inspect `0x802830`, `0x8029F0`, `0x804F20` and trace KDAT cache population/lookup in `0x29D2F0`.
+
