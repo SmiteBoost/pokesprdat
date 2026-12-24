@@ -55,7 +55,7 @@ When resolver capture is enabled, it verifies the native frame consumer signatur
 - `getthingtypes_id_inventory.csv`
 - `parser_thingtype_candidates.csv` — the schema consumed by `pxg_crosswalk_native_thingtypes_to_kdat_groups.py`
 - `thingtype_frame_references.csv` — flattened category/ID/reference/KIDX/A/B rows
-- `thingtype_object_memory.csv` — raw `0xC8`-byte inline memory image for each ordinary ThingType slot
+- `thingtype_object_memory.csv` — raw `0xC8`-byte inline memory image for each ordinary ThingType slot, with parsed vector-header pointer cross-check fields
 - `kidx_image_resolver_results.csv` — runtime resolver results cross-referenced to ThingType pointer/reference index where possible
 - `kidx_image_resolver_summary.json` — low/high KIDX resolution totals and resolver call counts
 - `getthingtypes_id_inventory_summary.json`
