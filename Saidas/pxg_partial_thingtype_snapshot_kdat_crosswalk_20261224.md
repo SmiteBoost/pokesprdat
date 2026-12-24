@@ -35,7 +35,7 @@ The capture is therefore useful for partial native/KDAT matching, but cannot pas
 
 ## Exact native ThingType to KDAT matches
 
-The 7,010 ordinary captured Item slots (excluding ID 0 shared sentinel slots) all have complete frame vectors. Comparing their ordered KIDX/A/B sequences against the 7,606 rows in `pxg_kdat_frame_group_manifest_multi_20261222.csv` produced 725 exact sequence matches.
+The 6,911 ordinary captured Item slots (excluding the shared placeholder object referenced by Item IDs 0–99 and category ID 0 in Creature/Effect/Missile) all have complete frame vectors. Comparing their ordered KIDX/A/B sequences against the 7,606 rows in `pxg_kdat_frame_group_manifest_multi_20261222.csv` produced 725 exact sequence matches.
 
 A metadata-order discrepancy was found. The KDAT manifest fields are serialized in a cyclic order relative to the native ThingType fields. The empirically validated correspondence is:
 
@@ -81,3 +81,8 @@ The corrected script still:
 3. Preserve this raw capture unchanged.
 4. For remaining work, reduce per-run object limits and/or capture batches to separate immutable output files. Do not restart into this same JSONL path.
 5. Obtain the remaining Item objects and then ordinary Creature, Effect, and Missile vectors, plus Animation/ThingAnimationTypes metadata, before attempting a full DAT build.
+
+
+## Shared placeholder exclusion clarification
+
+The native inventory contains one shared placeholder ThingType pointer used by Item IDs 0–99 and ID 0 in each of Creature, Effect, and Missile. The partial capture contains 6,912 unique object bodies but 7,014 category/ID slots. Exactly 6,911 captured object bodies are ordinary Item ThingTypes (IDs 100–7,010); the remaining body is the shared placeholder. The 725 exact KIDX/A/B matches reported above were recomputed after excluding that shared placeholder body, so they correspond to 725 distinct ordinary Item IDs in the captured range (180–6,838). The crosswalk builder already excludes inventory rows marked as shared sentinel; future partial analysis must preserve that behavior.

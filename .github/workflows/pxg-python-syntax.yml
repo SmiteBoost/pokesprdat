@@ -302,7 +302,8 @@ jobs:
         run: |
           python pxg_build_thingtype_frame_reference_candidates.py \
             --input Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl \
-            --output-dir Saidas/pxg_thingtype_frame_reference_partial_analysis_20261224
+            --output-dir Saidas/pxg_thingtype_frame_reference_partial_analysis_20261224 \
+            --allow-partial
       - name: Crosswalk partial native ThingTypes to KDAT groups
         if: ${{ hashFiles('Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl') != '' && steps.frame_snapshot.outputs.complete != 'true' }}
         run: |

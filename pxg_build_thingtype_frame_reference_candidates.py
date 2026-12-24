@@ -8,6 +8,7 @@ import json
 from collections import Counter
 from pathlib import Path
 from typing import Any
+import tempfile
 
 import pxg_build_getthingtypes_id_inventory as id_inventory
 
@@ -56,7 +57,7 @@ def normalize_pointer(value: str) -> str:
         raise ValueError("invalid object pointer {!r}".format(value)) from exc
 
 
-def load_capture(path: Path) -> tuple[dict[str, Any], dict[str, dict[str, Any]], dict[str, Any], dict[int, dict[str, Any]], dict[str, Any] | None]:
+def load_capture(path: Path, allow_partial: bool = False) -> tuple[dict[str, Any], dict[str, dict[str, Any]], dict[str, Any], dict[int, dict[str, Any]], dict[str, Any] | None]:
     inventory_events: list[dict[str, Any]] = []
     snapshots: dict[str, dict[str, Any]] = {}
     complete_events: list[dict[str, Any]] = []
@@ -100,8 +101,10 @@ def load_capture(path: Path) -> tuple[dict[str, Any], dict[str, dict[str, Any]],
 
     if not inventory_events:
         raise ValueError("no getthingtypes_inventory event found")
-    if not started_events or not complete_events:
-        raise ValueError("frame-reference snapshot did not emit started and complete events")
+    if not started_events:
+        raise ValueError("frame-reference snapshot did not emit a started event")
+    if not complete_events and not allow_partial:
+        raise ValueError("frame-reference snapshot did not emit a complete event")
 
     inventory = max(
         inventory_events,
@@ -110,14 +113,25 @@ def load_capture(path: Path) -> tuple[dict[str, Any], dict[str, dict[str, Any]],
             for vector in event.get("vectors", [])
         ),
     )
-    complete = complete_events[-1]
-    expected_batches = int(complete.get("batch_count", -1))
-    if batch_indices != list(range(expected_batches)):
-        raise ValueError("frame snapshot batch indices are incomplete or out of order")
-    if batch_count != expected_batches:
-        raise ValueError("frame snapshot batch count mismatch")
-    if int(complete.get("captured_object_count", -1)) != len(snapshots):
-        raise ValueError("captured object count does not match snapshot rows")
+    if complete_events:
+        complete = complete_events[-1]
+        expected_batches = int(complete.get("batch_count", -1))
+        if batch_indices != list(range(expected_batches)):
+            raise ValueError("frame snapshot batch indices are incomplete or out of order")
+        if batch_count != expected_batches:
+            raise ValueError("frame snapshot batch count mismatch")
+        if int(complete.get("captured_object_count", -1)) != len(snapshots):
+            raise ValueError("captured object count does not match snapshot rows")
+        complete["capture_complete_event_present"] = True
+    else:
+        if batch_indices != list(range(batch_count)):
+            raise ValueError("partial frame snapshot batches are not a contiguous prefix")
+        complete = {
+            "capture_complete_event_present": False,
+            "observed_batch_count": batch_count,
+            "captured_object_count": len(snapshots),
+            "partial_capture": True,
+        }
     complete["observed_batch_count"] = batch_count
     resolver_summary = resolver_summary_events[-1] if resolver_summary_events else None
     return inventory, snapshots, complete, resolver_results, resolver_summary
@@ -535,12 +549,40 @@ def self_test() -> None:
     if len(resolver_rows) != 1 or resolver_summary["snapshot_reference_matches"] != 1:
         raise ValueError("KIDX resolver cross-reference self-test failed")
 
+    partial_events = [
+        {"kind": "getthingtypes_inventory", "vectors": []},
+        {"kind": "thingtype_frame_reference_snapshot_started"},
+        {"kind": "thingtype_frame_reference_batch", "batch_index": 0, "objects": []},
+    ]
+    with tempfile.TemporaryDirectory() as temporary_dir:
+        partial_path = Path(temporary_dir) / "partial.jsonl"
+        partial_path.write_text(
+            "".join(json.dumps(event) + "\\n" for event in partial_events),
+            encoding="utf-8",
+        )
+        try:
+            load_capture(partial_path)
+        except ValueError:
+            pass
+        else:
+            raise ValueError("partial snapshot must require explicit allow_partial")
+        _, partial_snapshots, partial_complete, _, _ = load_capture(
+            partial_path, allow_partial=True
+        )
+        if partial_snapshots or partial_complete.get("capture_complete_event_present") is not False:
+            raise ValueError("partial snapshot loading self-test failed")
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=DEFAULT_INPUT)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--require-complete", action="store_true")
+    parser.add_argument(
+        "--allow-partial",
+        action="store_true",
+        help="export available batches without a completion event; output remains INCOMPLETE",
+    )
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
 
@@ -550,7 +592,9 @@ def main() -> int:
         print(json.dumps({"status": "PASS", "self_test": "frame snapshot candidate export"}, indent=2))
         return 0
 
-    inventory, snapshots, complete, resolver_results, resolver_summary_event = load_capture(args.input.resolve())
+    inventory, snapshots, complete, resolver_results, resolver_summary_event = load_capture(
+        args.input.resolve(), allow_partial=args.allow_partial
+    )
     inventory_rows, inventory_summary = id_inventory.build_rows(inventory)
     candidates, references, candidate_summary = build_candidate_rows(
         inventory_rows, snapshots
