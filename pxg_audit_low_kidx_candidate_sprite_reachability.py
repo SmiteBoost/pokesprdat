@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 DEFAULT_EDGES = ROOT / "Saidas/pxg_parser_group_kidx_graph_20261223/low_kidx_object_edges.csv"
 DEFAULT_RECURSIVE_EDGES = ROOT / "Saidas/pxg_low_kidx_object_graph_20261223/object_edges.csv"
-DEFAULT_SPRITES = ROOT / "Saidas/pxg_kdat_sprite_reference_manifest_20261222.csv"
+DEFAULT_SPRITES = ROOT / "Saidas/pxg_kdat_physical_refs_20261223.csv"
 DEFAULT_RANGES = ROOT / "Saidas/pxg_parser_capture_attempt2_kdat_object_item_ranges_20261223.csv"
 DEFAULT_OUTPUT = ROOT / "Saidas/pxg_low_kidx_candidate_sprite_reachability_20261223"
 
