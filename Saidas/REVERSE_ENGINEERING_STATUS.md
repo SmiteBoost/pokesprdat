@@ -15,17 +15,26 @@ This is a consistency check, not additional runtime evidence. None of the gaps m
 
 ---
 
-## Native parser caller now exposes a concrete Item vector insertion example (2026-12-23)
+## Native parser caller proves four-category vector ID/index iteration (2026-12-23)
 
-Successful native PE workflow #15 found two direct callers of parser RVA `0x28ECD0`. The detailed report is `Saidas/pxg_native_thingtype_parser_callers_20261223.md`.
+Successful native PE workflow #15 found two direct callers of parser RVA `0x28ECD0`. The full 650-instruction body of caller `0x28A7B0..0x28B444` is now retained by the scanner and analyzed in report `Saidas/pxg_native_thingtype_parser_callers_20261223.md`. Follow-up native PE workflow [#51476847424](https://github.com/SmiteBoost/pokesprdat/actions/runs/51476847424) passed and exported the full caller instructions.
 
-The caller at `0x28A7B0..0x28B444` invokes the parser at `0x28ACDC` (return address `0x28ACE1`). Its setup initializes category register R14D to 0 (Item) and index/ID registers R12D and EDI to 100, passes the destination ThingType pointer in RCX and InputMessage wrapper in R9, then after the parser computes an 8-byte vector slot from the vector data pointer and index and stores the parsed pointer there. This is a concrete static example of a parsed Item ThingType being installed at native Item vector index 100.
+The complete loop proves, for this checked-in static binary:
+- R14D iterates category enums 0..3.
+- EDI carries the category-local ThingType ID passed to the parser in EDX.
+- R12D carries the 8-byte vector slot index.
+- RBP advances by 0x18 between the four 24-byte category vector headers.
+- The parser result pointer is stored at `vector_begin + index * 8`.
+- Item starts at ID/index 100; Creature, Effect and Missile each start at ID/index 1.
+- After each category vector is exhausted, the loader increments category and resets the next category's ID/index to 1.
 
-A second caller at `0x287470..0x28A2B9`, callsite `0x288239`, passes category dynamically from SIL, ID from EDI, destination pointer from RBP, and InputMessage wrapper from stack state. It is a candidate generic category/ID path.
+This is stronger than the earlier single Item/100 example: the loader statically iterates all four category vectors and uses the same category-local ID as the vector index. Combined with the parser's stores of R8B to `ThingType+0x1C` and EDX to `ThingType+0x20`, this establishes the category-local ID/index contract for this loader path. It does not assign KDAT objects to all 89,157 ThingTypes; only 2,336 attempt-2 Item IDs currently have strict KDAT-segment mappings.
 
-Important build caveat: workflow #15 analyzed checked-in `pxgme.exe` (20,762,624 bytes), while the updated runtime capture reports a 21,606,400-byte executable. Its observed return RVA `0x28ACE1` matches the static caller's return RVA, but this is not proof of identical binaries. Re-run the static scanner against the exact updated executable before generalizing caller bounds or loop semantics.
+The second caller at `0x287470..0x28A2B9`, callsite `0x288239`, passes category dynamically from SIL and ID from EDI.
 
-This complements the attempt-2 KDAT stream alignment: parser events provide exact KDAT cursor intervals and native category/ID; the static caller provides a concrete vector-slot insertion example. It does not yet provide a complete four-category crosswalk. Next: correlate the post-parser vector write in a runtime capture and locate equivalent callers for Creature, Effect and Missile.
+Build caveat remains: workflow #15 analyzed checked-in `pxgme.exe` (20,762,624 bytes), while the updated runtime capture reports a 21,606,400-byte executable. Its observed return RVA `0x28ACE1` matches the static callsite return RVA, but this does not prove identical binaries. Re-run the scanner against the exact updated runtime executable before assuming its full caller layout is unchanged.
+
+Next: use this proven vector-index contract to validate the full getThingTypes inventory and focus remaining work on KDAT object/group ownership, attributes, frame groups and exact SPR decoding. A new four-category native ID inventory is not a substitute for the KDAT-to-ThingType crosswalk.
 
 ---
 
