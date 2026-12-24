@@ -43,7 +43,7 @@ It deduplicates object pointers while retaining every category/ID slot that refe
 - MSVC vector header at `+0xB0` (begin/end/capacity);
 - 12-byte records `{ KIDX: U32, A: U32, B: U32 }`.
 
-The probe checks begin/end/capacity ordering, 12-byte alignment, readable memory bounds and the native vector-count product. It emits object batches of 128, with a maximum of 4,096 records per object and 2,000,000 records total. Any omitted object, unreadable vector, truncated record list or pattern-product mismatch causes the strict analyzer to report `INCOMPLETE` rather than silently accepting partial data.
+The probe checks begin/end/capacity ordering, 12-byte alignment, readable memory bounds and the native vector-count product. It emits object batches of 128, with a maximum of 4,096 records per object and 2,000,000 records total. Any omitted object, unreadable object-memory range, unreadable vector, truncated record list or pattern-product mismatch causes the strict analyzer to report `INCOMPLETE` rather than silently accepting partial data.
 
 When resolver capture is enabled, it verifies the native frame consumer signature at RVA `0x28DC40` and image resolver signature at RVA `0x29D2F0` before hooking. At resolver entry it captures R8D KIDX and the caller's R14/R15 ThingType/reference-record context. At resolver return it reads the output image pointer, dimensions at image `+0x30/+0x34`, pixel vector at `+0x18`, pixel count, vector validity and first pixel. The `image_resolved` flag is true only when the pixel vector is readable, dimensions are nonzero, pixel count is nonzero and `pixel_count == width * height`. It records one result per unique KIDX, plus a context update if a later call supplies a valid ThingType/reference pair. A summary is emitted after a 20-second observation window following the frame snapshot.
 
@@ -54,6 +54,7 @@ When resolver capture is enabled, it verifies the native frame consumer signatur
 - `getthingtypes_id_inventory.csv`
 - `parser_thingtype_candidates.csv` — the schema consumed by `pxg_crosswalk_native_thingtypes_to_kdat_groups.py`
 - `thingtype_frame_references.csv` — flattened category/ID/reference/KIDX/A/B rows
+- `thingtype_object_memory.csv` — raw `0xC8`-byte inline memory image for each ordinary ThingType slot
 - `kidx_image_resolver_results.csv` — runtime resolver results cross-referenced to ThingType pointer/reference index where possible
 - `kidx_image_resolver_summary.json` — low/high KIDX resolution totals and resolver call counts
 - `getthingtypes_id_inventory_summary.json`
