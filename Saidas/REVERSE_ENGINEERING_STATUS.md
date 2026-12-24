@@ -3327,3 +3327,19 @@ Cases 0, 9, 10 and 33 all share native handler RVA `0x28EEE8`: one U16 is read a
 - Case 33: only 2 candidates across 2 objects and no native group join; target Cloth-slot U16 compatibility remains unconfirmed.
 
 Report: `Saidas/pxg_native_u16_case_candidates_0_9_10_33_20261224.md`. Do not promote these cases to the production DAT mapping.
+
+
+## Complete 185-case native parser evidence matrix (2026-12-24)
+
+Added generator `pxg_build_native_case_matrix.py` (self-test included in the Python syntax workflow) and report `Saidas/pxg_native_case_matrix_20261224.md`.
+
+Matrix coverage from native PE xref artifact `17791295817`, KDAT direct-reader candidate artifact `17795568294` and partial native ThingType/KDAT crosswalk artifact `17796660152`:
+- All 185 switch cases represented.
+- 39 distinct handler targets and 22 reachable stream-reader fingerprints.
+- 57 cases have RTTI holder types.
+- 12 cases have exact-tail KDAT candidates; 7 cases have native ThingType/KDAT joined rows.
+- The report highlights native semantic/type evidence for cases 22, 25, 26, 29, 100, 104, 115, 116, 117, 144, 161, 162, 164, 171, 172, 181 and 182.
+
+The matrix is triage, not a parser proof: reader fingerprints summarize reachable helper calls, RTTI types are not always semantic property names, KDAT same-number/fixed-width tails remain candidates, and the native snapshot is partial. Target 10.98 names are shown only as same-numeric-ID comparisons; case 10 is a direct example where native and target payload contracts differ.
+
+Generator self-test passed locally. CI run `51658564738` is queued for the workflow change that adds its compile and self-test; do not mark that run passed until it completes.
