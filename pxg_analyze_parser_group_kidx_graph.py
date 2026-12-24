@@ -88,6 +88,7 @@ def analyze(rows: list[dict[str, str]]) -> tuple[dict[str, Any], list[dict[str, 
     target_degree: Counter[int] = Counter()
     unresolved_source_rows = []
     unresolved_target_rows = []
+    unresolved_by_key: dict[tuple[int, int, int], dict[str, Any]] = {}
     source_objects: set[int] = set()
     target_objects: set[int] = set()
     source_thingtypes: set[int] = set()
@@ -100,10 +101,24 @@ def analyze(rows: list[dict[str, str]]) -> tuple[dict[str, Any], list[dict[str, 
         source_thingtypes.add(source_id)
         source_raw = row.get("source_kdat_object_index", "").strip()
         target_resolved = row.get("low_kidx_resolved", "").strip().lower() == "true"
+        reasons = []
         if not target_resolved:
             unresolved_target_rows.append(row)
+            reasons.append("target_object_unresolved")
         if not source_raw:
             unresolved_source_rows.append(row)
+            reasons.append("source_object_unmapped")
+        if reasons:
+            key = (
+                int(row["sequence"]),
+                int(row["group_index"]),
+                int(row["reference_index"]),
+            )
+            unresolved_by_key[key] = {
+                **row,
+                "unresolved_reason": ";".join(reasons),
+            }
+        if not source_raw:
             continue
 
         source = int(source_raw)
@@ -187,7 +202,7 @@ def analyze(rows: list[dict[str, str]]) -> tuple[dict[str, Any], list[dict[str, 
             "into SPR references or production DAT records."
         ),
     }
-    return summary, edge_rows, unresolved_source_rows + unresolved_target_rows
+    return summary, edge_rows, list(unresolved_by_key.values())
 
 
 def self_test() -> None:
@@ -214,8 +229,10 @@ def self_test() -> None:
         raise ValueError("low/high KIDX graph self-test count mismatch")
     if summary["distinct_resolved_object_edges"] != 2 or summary["cyclic_component_count"] != 1:
         raise ValueError("low KIDX object graph cycle self-test failed")
-    if len(edges) != 2 or len(unresolved) != 2:
+    if len(edges) != 2 or len(unresolved) != 1:
         raise ValueError("low KIDX graph edge/unresolved export self-test failed")
+    if unresolved[0]["unresolved_reason"] != "target_object_unresolved;source_object_unmapped":
+        raise ValueError("low KIDX graph unresolved reason self-test failed")
     if summary["group_namespace_combinations"]["mixed"] != 1:
         raise ValueError("low/high mixed group self-test failed")
 
