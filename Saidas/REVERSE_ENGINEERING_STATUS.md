@@ -2747,3 +2747,13 @@ Interpretation and limits:
 - This temporal coincidence does not prove that the login UI causes the Frida cleanup block, nor that the hook interferes with loading. The warning is emitted because the separate cleanup worker did not finish within its five-second wait.
 - The 627 events are a bounded startup sample, not proof of complete Item loading or complete ThingType inventory. The JSONL needs to be retained and analyzed if committed; do not infer missing categories from this count.
 - Next investigation should separate the timeline: record the capture start, first/last parser event, login-screen appearance, cleanup start and cleanup completion; then test whether cleanup remains blocked when the capture is stopped at a different point. Avoid another long capture or repeated concurrent attach until the short smoke JSONL and process/session state are checked.
+
+## Distinguishing login transition from Frida cleanup timing (2026-12-24)
+
+The user clarified that PXG remains responsive and that the login screen appears at the same moment as the Frida cleanup warning in the 30-second smoke run. The run ended with `stop_reason=duration_elapsed` and 627 parser-enter, 627 parser-leave and 627 vector-insert events.
+
+Important timing distinction: the capture script starts cleanup only after its configured duration expires (or another stop condition is reached). Therefore, if the login screen appears at approximately the 30-second deadline, the cleanup warning will naturally occur at that same moment. This coincidence alone does not establish that the login screen triggers a Frida bug or that the hook causes the transition. The 627 events are only the observations accumulated during the 30-second window.
+
+Probe instrumentation update: commit `d902c581cd36aaa9dacad322b35da137d4585738` adds a monotonic `capture_elapsed_seconds` value to received events and writes an explicit `cleanup_start` JSONL record with the stop reason and event counts before attempting Frida unload/detach. The existing `capture_end` record remains after the bounded cleanup wait. This gives the next capture a timestamped boundary between data collection and cleanup, without changing game memory or the hook addresses.
+
+Next test should use a fresh output file and a capture duration long enough to continue past the login screen (for example, 90 seconds), with PXG launched under the same `--spawn` workflow. Compare the login-screen time against the event elapsed values and the `cleanup_start` record. Do not use the cleanup warning itself as a login-screen detector. Preserve the 30-second smoke capture unchanged. Before running, ensure no previous capture process is still active.
