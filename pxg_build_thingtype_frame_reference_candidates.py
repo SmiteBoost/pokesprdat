@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
 import json
 from collections import Counter
 from pathlib import Path
@@ -68,7 +69,8 @@ def load_capture(path: Path, allow_partial: bool = False) -> tuple[dict[str, Any
     resolver_results: dict[int, dict[str, Any]] = {}
     resolver_summary_events: list[dict[str, Any]] = []
 
-    with path.open("r", encoding="utf-8") as handle:
+    input_context = gzip.open(path, "rt", encoding="utf-8") if path.suffix.lower() == ".gz" else path.open("r", encoding="utf-8")
+    with input_context as handle:
         for line_no, line in enumerate(handle, 1):
             if not line.strip():
                 continue
