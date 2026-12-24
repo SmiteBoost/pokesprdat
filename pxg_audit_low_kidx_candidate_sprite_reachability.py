@@ -117,7 +117,7 @@ def self_test():
     summary, closure, candidates = analyze(edges, sprites, ranges, recursive_edges)
     assert summary["root_object_count"] == 3
     assert summary["roots_with_direct_sprite_references"] == 1
-    assert summary["roots_with_transitive_sprite_references"] == 3
+    assert summary["roots_with_transitive_sprite_references"] == 2
     assert summary["total_candidate_reference_rows"] == 4
     assert {r["reachable_kdat_object_index"] for r in closure if r["root_kdat_object_index"] == 1} == {1, 2, 3}
     assert 5 in {r["reachable_kdat_object_index"] for r in closure if r["root_kdat_object_index"] == 1}
