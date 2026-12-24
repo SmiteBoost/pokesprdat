@@ -136,6 +136,11 @@ Build result:
 - `57466b7` / `1fba30a` / `780ec07` — tighten runtime resolver evidence criteria and update static audit/report.
 - `c64ddba` / `1f0cb18` — record final CI success in status and snapshot tool report.
 - `0b5d994` — document the four-category pointer inventory baseline.
+- `a6cbf4c` / `2c06f9f` / `9682599` — capture, validate and export raw `0xC8` ThingType object memory.
+- `dbedc72` / `2a31556` — report object-memory completeness and document the one-command runner.
+- `10b72ad` / `e6235f4` / `6b22b1a` — document raw object-memory outputs and limitations.
+- `8bcf3cd` / `dd2312d` / `7898c9b` / `19cc85d` / `0d46e91` — update README, handoff and status for remaining DAT attribute work.
+- `1d2964c` / `ae9b93f` — record passing CI validation for the object-memory extension.
 - `f841704` — evidence index update.
 - `78f7fb3` — root README update.
 
