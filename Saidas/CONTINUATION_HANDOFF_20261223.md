@@ -1,3 +1,15 @@
+## Corrected sprite-export and candidate reachability result (2026-12-23)
+
+GitHub Actions run `51480441714` successfully executed the corrected KDAT sprite exporter before candidate reachability.
+
+- Corrected physical export: 21,194 groups, 55,258 KIDX/A/B references, 291,937 high-KIDX parent mappings available, 29,613 outer parents used, 29,613 native sprite IDs.
+- 32x32 legacy expansion model: 172,697 padded DAT slots; largest group 3,136; zero groups exceed 4,096 slots. This is numeric feasibility only; crop order, A/B placement and alpha handling remain unresolved.
+- Candidate reachability from 91 strict source-object roots: 847 direct low-KIDX edges, 3,039 recursive low-KIDX edge occurrences, 1,295 combined unique object edges.
+- 12,921 candidate sprite-reference rows: 3,146 direct and 9,775 transitive; 79/91 roots have at least one candidate (75 direct, 29 transitive, overlap25); 12 roots have none.
+- Candidate rows cover 322 reachable KDAT objects, 8,745 distinct high KIDX values and 6,866 computed native sprite IDs.
+
+The candidate CSV inherits the corrected export's parent/native-ID resolution and preserves raw A/B. The 9,775 transitive rows remain hypotheses until the native low-KIDX consumer is traced. The earlier one-hop artifact using the 2026-12-22 manifest is superseded and must not be used for final counts. Details: `Saidas/pxg_kdat_physical_export_audit_20261223.md` and `Saidas/pxg_low_kidx_candidate_sprite_reachability_20261223.md`.
+
 ## Native KIDX resolver narrowing scan
 
 `pxg_scan_native_pe_loader_xrefs.py` now scans executable code for immediate operands 2,967 (`0xB97`), 294,904 (`0x47FF8`) and 294,903 (`0x47FF7`), exporting each match with function bounds and nearby disassembly. Native PE CI uploads `kidx_namespace_constant_xrefs.json/csv`. Report: `Saidas/pxg_native_kidx_namespace_constant_scan_20261223.md`.
