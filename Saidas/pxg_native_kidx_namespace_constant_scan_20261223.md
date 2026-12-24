@@ -11,7 +11,7 @@ The parser-consumed frame-group audit identified two KIDX namespaces with a boun
 |---:|---:|---|
 | 2,967 | `0xB97` | Low KDAT-object pointer count or namespace boundary |
 | 294,904 | `0x47FF8` | Total KIDX pointer count or upper boundary |
-| 294,903 | `0x47F97` | Maximum observed KIDX index |
+| 294,903 | `0x47FF7` | Maximum observed KIDX index |
 
 The scan retains the instruction RVA, containing runtime function when available, and surrounding disassembly. It exports `kidx_namespace_constant_xrefs.json` and `kidx_namespace_constant_xrefs.csv` under the native PE scan output folder.
 
