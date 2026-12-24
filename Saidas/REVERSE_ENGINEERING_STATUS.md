@@ -3491,3 +3491,12 @@ The next scanner revision (commit `87c23ff`) expands code xrefs to every aligned
 ## Blank native-frame canvas audit (2026-12-24)
 
 The native-frame SPR contains one blank output canvas (sprite ID `1854`) used by 407 native frame-reference rows spanning 246 distinct native parent sprites. The partial DAT uses that blank output sprite in 20 mapped references. These are not missing offset-table entries: the SPR validator confirms a valid blank record, and the reference audit reports zero fully clipped rectangles. The source regions may be genuinely transparent, or pixel extraction/alpha handling may be wrong; this requires comparison with original parent pixel buffers or a native render. Details: [pxg_native_frame_blank_canvas_audit_20261224.md](pxg_native_frame_blank_canvas_audit_20261224.md).
+
+
+## Skip-map lookup contract disassembled (2026-12-24)
+
+The expanded xref/disassembly workflow [51665843255](https://github.com/SmiteBoost/pokesprdat/actions/runs/51665843255) completed successfully on scanner commit `87c23ff8591a18919ee3b11214e70ca9722a6aa2`; artifact `17799993189` has SHA-256 `04173f124851c0891f3bcb5345705fd7c989905eecdca64b00d45d61b198fd20`. The scan reports 183 references across 12 functions, including aligned qword fields throughout the first `0x300` bytes of the target object. The Python syntax/self-test workflow [51665843356](https://github.com/SmiteBoost/pokesprdat/actions/runs/51665843356) also passed.
+
+The parser disassembly confirms that handler `0x28EDD0` loads the `g_things` tree root at object offset `+0x210`, uses the embedded header/sentinel at `+0x208`, follows node links at `+0x10/+0x18`, and compares the U16 key at node `+0x20`. On a match, node `+0x22` is a U16 fixed skip count; `0xFFFF` selects a U16 length-prefixed skip path. This confirms the lookup contract but yields no actual entries. The destructor at `0x286A90` and subtree cleanup helper `0x2849A0` confirm 0x28-byte tree nodes. No constructor/registration routine or direct write populating the root/key/value entries has yet been identified. Details and exact instruction RVAs: [pxg_native_skip_map_lookup_20261224.md](pxg_native_skip_map_lookup_20261224.md).
+
+The previous scanner-pending note above is superseded: the workflow has completed successfully. The next static target is the PE CRT initializer table and its constructor call graph; if that does not expose tree insertion, a live post-initialization snapshot is still required. No per-case payload sizes are recovered; do not guess them.
