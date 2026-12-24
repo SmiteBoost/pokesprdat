@@ -461,7 +461,7 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
             row.get("thing_animation_types_node_present") is True for row in valid_rows
         ),
         "thing_animation_types_node_total_count": sum(
-            as_int(row.get("thing_animation_types_node_count")) or 0
+            int(row.get("thing_animation_types_node_count") or 0)
             for row in valid_rows
         ),
         "thing_animation_types_nodes_truncated_count": sum(
