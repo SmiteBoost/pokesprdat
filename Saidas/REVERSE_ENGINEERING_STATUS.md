@@ -2729,3 +2729,21 @@ Code commits:
 - `15784687110fa430c105c536da6d69ce63903460` — report actual cleanup-worker completion.
 
 No GitHub Actions run was returned for the latest code commit at the time of this update; do not describe CI as passed. The next local check is `py -m py_compile pxg_capture_thingtype_runtime.py`, followed by a short bounded smoke capture using a new output filename. The existing 9,633-event capture remains unchanged.
+
+## Login-screen transition observed during bounded ThingType capture (2026-12-24)
+
+The user reports that the PXG remains fully operational and that the Frida cleanup warning coincides exactly with the login screen appearing, immediately after the client finishes loading its files. In the short 30-second smoke capture, the console reported:
+
+```text
+Warning: Frida cleanup is still blocked after 5.0s; the capture log remains saved.
+Summary: {"fatal": 0, "ready": 1, "thingtype_parser_enter": 627, "thingtype_parser_leave": 627, "thingtype_vector_insert": 627}
+Stop reason: duration_elapsed
+```
+
+Interpretation and limits:
+- 627 parser calls, parser returns and vector insertions were observed, with no fatal event reported.
+- The capture stopped because its configured 30-second duration elapsed. The event cap was not reached.
+- The user-observed timing places the login-screen transition at the same point as the cleanup warning. PXG itself remains open and responsive.
+- This temporal coincidence does not prove that the login UI causes the Frida cleanup block, nor that the hook interferes with loading. The warning is emitted because the separate cleanup worker did not finish within its five-second wait.
+- The 627 events are a bounded startup sample, not proof of complete Item loading or complete ThingType inventory. The JSONL needs to be retained and analyzed if committed; do not infer missing categories from this count.
+- Next investigation should separate the timeline: record the capture start, first/last parser event, login-screen appearance, cleanup start and cleanup completion; then test whether cleanup remains blocked when the capture is stopped at a different point. Avoid another long capture or repeated concurrent attach until the short smoke JSONL and process/session state are checked.
