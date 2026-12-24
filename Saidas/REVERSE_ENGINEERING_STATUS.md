@@ -2719,3 +2719,13 @@ The 9,633 events correspond to approximately 21.4 events/second if distributed a
 The independent attempt-4 native inventory reports 70,301 ordinary Item slots (IDs 100–70,400), plus 11,420 Creature, 6,543 Effect and 790 Missile slots. Thus the 9,633 Item capture is a partial time-window sample, not the complete Item inventory. The static loader path and attempt-4 inventory are based on the checked-in PE; revalidate against the updated runtime executable before assuming every static RVA/behavior is identical.
 
 Next capture design: retain a fresh output filename, set a longer `--duration` separately from a sufficiently high `--max-events` / `--max-vector-events`, and add explicit elapsed-time/stop-reason reporting before using the result to infer loader completion. Do not overwrite the 9,633-event capture. Before another attach, ensure no previous capture Python process remains; the prior cleanup warning still leaves Frida detach completion unconfirmed.
+
+## Capture termination telemetry added (2026-12-24)
+
+The runtime probe now appends a final `capture_end` JSONL record after the bounded cleanup wait. It records `stop_reason` (`duration_elapsed`, `keyboard_interrupt`, `process_not_found`, or `setup_failed`), requested duration, measured capture elapsed time, event counters, cleanup elapsed time, and whether the cleanup worker actually completed within its timeout. This distinguishes capture-window expiration from a user interrupt and avoids reporting cleanup as successful when the worker remains blocked.
+
+Code commits:
+- `feb4f7de94c2ebd643d3a9dc72def0797b2a3ea9` — add capture stop-reason and elapsed-time telemetry.
+- `15784687110fa430c105c536da6d69ce63903460` — report actual cleanup-worker completion.
+
+No GitHub Actions run was returned for the latest code commit at the time of this update; do not describe CI as passed. The next local check is `py -m py_compile pxg_capture_thingtype_runtime.py`, followed by a short bounded smoke capture using a new output filename. The existing 9,633-event capture remains unchanged.
