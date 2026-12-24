@@ -61,7 +61,10 @@ jobs:
 
       - name: Run SPR writer self-test
         run: python pxg_build_redemption_partial_spr.py --self-test
-\n      - name: Validate native A/B blit geometry\n        run: python pxg_native_blit_geometry.py --self-test\n
+
+      - name: Validate native A/B blit geometry
+        run: python pxg_native_blit_geometry.py --self-test
+
       - name: Build native KIDX-to-SPR stream map
         run: python pxg_build_kidx_to_native_sprite_map.py
 
