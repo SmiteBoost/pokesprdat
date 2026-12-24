@@ -96,9 +96,15 @@ This is consistent with a two-layer group combining KDAT-object references and d
 5. Keep the 1,607 no-group intervals separate; this scan does not prove they have no visual content.
 6. Keep the existing 2,336 strict KDAT-segment-to-Item-ID assignments unchanged. Namespace classification is not a replacement for object ownership proof.
 
-## Next step
+## Recursive graph result and next step
 
-Build a low-KIDX reference graph from all accepted parser groups. Join each low KIDX to its KDAT object segment, scan the referenced object for its own low/high references, and detect cycles and fan-in. For mixed groups such as Item 383, compare the low-reference layer's target objects with the direct high SPR-parent layer. This can reveal whether low KDAT objects are reusable sprite sets, subgroups, or another resource type. Keep the graph and all raw tuples as evidence; do not flatten them into the production DAT yet.
+The recursive audit is now implemented in `pxg_audit_low_kidx_object_graph.py`; see `Saidas/pxg_low_kidx_object_graph_audit_20261223.md`. Starting from the direct low-KIDX references, it expands 1,697 nodes: 1,696 resolve to KDAT object segments and KIDX 2 remains the only unresolved node. The candidate graph has 1,229 unique object-to-object edges, 129 recursively discovered nodes, no cycles under the accepted-group validator, and maximum traversal depth 4.
+
+Inside that closure, 10,371 groups were accepted; 613 objects contain high SPR-parent references, 199 contain further low-KIDX references, and KIDX 0 has the largest fan-in (134) despite having no accepted group. Treat KIDX 0 as a high-sharing/empty candidate, not a confirmed null sentinel.
+
+The group scanner now exports every raw 8-byte tuple to `thingtype_group_kidx_references.csv`. The direct graph analyzer emits source-object → low-target edges only when the parser source maps to exactly one segment with `unique_full_containment`; ambiguous or partial source ranges are preserved as unresolved, not converted into edges. The CI reachability step combines these direct edges with the recursively scanned object edges before joining reachable objects to the high-KIDX sprite-reference manifest.
+
+This graph remains structural evidence, not proof that the native client recursively expands low KIDX references in this exact way. Correlate it with the native consumer before flattening. Prioritize Item 383's mixed low/high group, KIDX 171 (42 groups, 48 high refs and one further low ref), KIDX 0, and KIDX 2. Keep A/B attached to each edge; do not generate production DAT sprite arrays from reachability alone.
 
 ## Reproduction basis
 
