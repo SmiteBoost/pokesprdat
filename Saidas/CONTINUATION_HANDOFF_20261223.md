@@ -8,15 +8,23 @@ This is a consistency check only; do not interpolate. The 193 partial-overlap an
 
 ---
 
-## New static parser caller evidence — concrete Item vector slot
+## Static ThingType loader now proves all four category ID/index loops
 
-Read `Saidas/pxg_native_thingtype_parser_callers_20261223.md`. Successful native PE workflow #15 found two direct calls to parser RVA `0x28ECD0`.
+Read `Saidas/pxg_native_thingtype_parser_callers_20261223.md`. Native PE workflow #15 found two direct parser callers; follow-up workflow [#51476847424](https://github.com/SmiteBoost/pokesprdat/actions/runs/51476847424) passed and the scanner now preserves full caller-function instruction arrays.
 
-The call at `0x28ACDC` in caller `0x28A7B0..0x28B444` initializes category=0 (Item) and ID/index=100, passes the destination ThingType pointer and InputMessage wrapper, then computes `vector_data + index*8` and stores the parsed pointer in that slot. The return address `0x28ACE1` matches the updated runtime capture's observed return RVA. The other caller at `0x288239` passes category dynamically from SIL and ID from EDI.
+The complete caller `0x28A7B0..0x28B444` shows a category loop R14D=0..3 and an inner category-local ID/index loop. It passes EDI as parser EDX (ID), R14D as parser R8D (category), RCX as destination ThingType pointer and R9 as InputMessage wrapper. After parsing it stores the object pointer at `vector_begin + index*8`, advances the ID/index, and then moves to the next 24-byte vector header.
 
-Caveat: static workflow #15 analyzed the checked-in 20,762,624-byte PE; the newer runtime executable is 21,606,400 bytes. Same return RVA is a useful correlation, not proof of identical code. Re-scan the exact updated executable before assuming caller function bounds or category loops.
+Category starts:
+- Item (0): ID/index 100.
+- Creature (1): ID/index 1.
+- Effect (2): ID/index 1.
+- Missile (3): ID/index 1.
 
-Next: instrument the post-parser vector insertion (capture category, index, vector base and stored pointer alongside the KDAT cursor interval), and locate analogous insertion callers for Creature, Effect and Missile. The attempt-2 KDAT alignment already proves the +8 stream offset and 2,336 contained segment-to-Item-ID intervals; do not infer assignments for the other 2,351 partial/uncovered intervals.
+This proves the native category-local ID equals its vector index for this static loader path; it does not prove KDAT ownership for every slot. Attempt-2 still has only 2,336 strict KDAT-segment-to-Item-ID mappings.
+
+Caveat: the static workflow analyzed the 20,762,624-byte checked-in executable; the updated runtime executable is 21,606,400 bytes. Matching return RVA `0x28ACE1` is a correlation, not binary identity. Re-scan the exact updated executable before assuming its surrounding caller code is identical.
+
+Next: use the index contract to validate all four runtime vectors and focus on the remaining KDAT object/group ownership, attribute, frame-group and SPR decode problems. Do not create KDAT ownership rows by equating object index with native ID.
 
 ---
 
