@@ -16,7 +16,7 @@ This is a read-only capture. It does not patch the client or write to its memory
 powershell -ExecutionPolicy Bypass -File .\run_pxg_thingtype_snapshot.ps1
 ```
 
-The runner attaches to the existing `pxgme.exe` process. After the probe attaches, open or reopen the animation/effect preview list so the native `getThingTypes(category)` getter is called. The first valid getter return snapshots all four category vectors and every unique object pointer in those vectors. The same probe also hooks the native frame consumer and KIDX image resolver, capturing image outputs for keys used by the frame renderer.
+The runner attaches to the existing `pxgme.exe` process. After the probe attaches, open or reopen the animation/effect preview list so the native `getThingTypes(category)` getter is called, then leave the preview open through the 20-second resolver observation window after the frame snapshot completes. The first valid getter return snapshots all four category vectors and every unique object pointer in those vectors. The same probe also hooks the native frame consumer and KIDX image resolver, capturing image outputs for keys used by the frame renderer.
 
 The runner refuses to overwrite an existing raw capture or analysis directory. Use `-OutputPath` and `-AnalysisDir` to create a separately named attempt. Defaults:
 
