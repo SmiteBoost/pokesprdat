@@ -193,6 +193,18 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
         frame_width = leave.get("frame_width_u8")
         frame_height = leave.get("frame_height_u8")
         frame_dimensions_hex = leave.get("frame_dimensions_hex")
+        frame_vector = leave.get("frame_reference_vector") or {}
+        frame_records = frame_vector.get("records")
+        if not isinstance(frame_records, list):
+            frame_records = []
+        frame_ref_low_count = sum(
+            isinstance(item, dict) and isinstance(item.get("kidx"), int)
+            and item["kidx"] < 2967 for item in frame_records
+        )
+        frame_ref_high_count = sum(
+            isinstance(item, dict) and isinstance(item.get("kidx"), int)
+            and item["kidx"] >= 2967 for item in frame_records
+        )
         has_leave = bool(leave)
         fields_match = (
             category_after == category_enum and id_after == thingtype_id
@@ -317,6 +329,19 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
             "frame_width_u8": frame_width,
             "frame_height_u8": frame_height,
             "frame_dimensions_hex": frame_dimensions_hex,
+            "pattern_x": frame_vector.get("pattern_x"),
+            "pattern_y": frame_vector.get("pattern_y"),
+            "pattern_z": frame_vector.get("pattern_z"),
+            "layers": frame_vector.get("layers"),
+            "animation_phases": frame_vector.get("animation_phases"),
+            "frame_ref_count": frame_vector.get("record_count"),
+            "frame_ref_expected_count": frame_vector.get("expected_reference_count"),
+            "frame_ref_count_matches_pattern_product": frame_vector.get("record_count_matches_pattern_product"),
+            "frame_ref_low_kidx_count": frame_ref_low_count,
+            "frame_ref_high_kidx_count": frame_ref_high_count,
+            "frame_ref_records_json": json.dumps(frame_records, separators=(",", ":")),
+            "frame_ref_vector_error": frame_vector.get("error"),
+            "frame_ref_vector_truncated": frame_vector.get("records_truncated"),
             "post_parse_fields_match": fields_match,
             "input_message_wrapper": args.get("input_message_wrapper"),
             "input_message_pointer": input_before.get("input_message_ptr") or args.get("input_message_pointer"),
@@ -377,6 +402,25 @@ def build_rows(events: list[dict[str, Any]], kdat_data: bytes | None = None, seg
             if isinstance(row.get("frame_width_u8"), int)
             and isinstance(row.get("frame_height_u8"), int)
         )),
+        "frame_reference_vector_observation_count": sum(
+            isinstance(row.get("frame_ref_count"), int) for row in valid_rows
+        ),
+        "frame_reference_record_total": sum(
+            row.get("frame_ref_count") or 0 for row in valid_rows
+        ),
+        "frame_reference_low_kidx_total": sum(
+            row.get("frame_ref_low_kidx_count") or 0 for row in valid_rows
+        ),
+        "frame_reference_high_kidx_total": sum(
+            row.get("frame_ref_high_kidx_count") or 0 for row in valid_rows
+        ),
+        "frame_reference_pattern_count_mismatch": sum(
+            row.get("frame_ref_count_matches_pattern_product") is False
+            for row in valid_rows
+        ),
+        "frame_reference_vector_truncated_count": sum(
+            row.get("frame_ref_vector_truncated") is True for row in valid_rows
+        ),
         "category_counts": dict(Counter(row["category"] for row in valid_rows)),
         "status_counts": dict(Counter(row["status"] for row in rows)),
         "cursor_delta_counts": dict(Counter(
@@ -484,6 +528,14 @@ def self_test() -> None:
         "frame_width_u8": 32,
         "frame_height_u8": 32,
         "frame_dimensions_hex": "2000000020000000",
+        "frame_reference_vector": {
+            "pattern_x": 1, "pattern_y": 1, "pattern_z": 1,
+            "layers": 1, "animation_phases": 1,
+            "record_count": 1, "expected_reference_count": 1,
+            "record_count_matches_pattern_product": True,
+            "records": [{"kidx": 123, "a": 2, "b": 3}],
+            "records_truncated": False,
+        },
         "object_memory_after_hex": memory_after.hex(),
         "input_message_after": {"cursor": 64},
     }
@@ -496,6 +548,10 @@ def self_test() -> None:
         raise ValueError("InputMessage cursor/ThingType ID self-test failed")
     if row["frame_width_u8"] != 32 or row["frame_height_u8"] != 32:
         raise ValueError("ThingType frame dimension extraction self-test failed")
+    if row["frame_ref_count"] != 1 or row["frame_ref_low_kidx_count"] != 1:
+        raise ValueError("ThingType frame-reference vector extraction self-test failed")
+    if row["frame_ref_records_json"] != '[{"kidx":123,"a":2,"b":3}]':
+        raise ValueError("ThingType KIDX/A/B tuple serialization self-test failed")
     if row["kdat_window_match_status"] != "unique_match":
         raise ValueError("KDAT byte-window matching self-test failed")
     if row["kdat_window_match_offsets"] != "6" or row["kdat_input_buffer_base_offsets"] != "6":
