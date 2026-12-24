@@ -2,13 +2,9 @@
 
 New report: `Saidas/pxg_parser_capture_attempt2_record_envelope_audit_20261223.md`.
 
-The 4,687 parser-consumed intervals were compared with physical record envelopes reconstructed from the 2,966-row KIDX-derived segment manifest. Results: 3,335 intervals are wholly inside one known record envelope, 123 intersect across record envelopes, and 1,229 intersect no currently indexed record envelope. Cross-tab against the prior segment classification:
+The complete 2,967-row physical record table (`Saidas/pxg_kdat_record_dump/kdat_records.csv`) was then used instead of reconstructing record envelopes from KIDX segments. Corrected results: 4,564 intervals are wholly inside one physical record; 123 cross record boundaries; 0 are outside all physical records. Cross-tab: 2,336 strict full segment containments are inside one record; of 193 partial segment overlaps, 90 are inside one record and 103 cross record boundaries; of 2,158 outside-known-segment intervals, 2,138 are inside one physical record and 20 cross record boundaries. The previous provisional 3,335/123/1,229 count was wrong because the KIDX segment CSV omits physical records without KIDX pointers; it is superseded by this complete-record-table audit.
 
-- 2,336 strict full segment containments are also inside one record.
-- Of 193 partial segment overlaps, 90 are inside one record and 103 cross record envelopes.
-- Of 2,158 outside-known-segment intervals, 909 are nevertheless inside one known record, 20 cross record envelopes, and 1,229 intersect no indexed record envelope.
-
-This is a refinement of the meaning of `outside_known_segments`, not a promotion of new KDAT object mappings. Keep the 2,336 strict mappings unchanged. Record membership alone does not prove KIDX object ownership. Next: build an independent complete record-envelope table from the KDAT record dump, including records with no KIDX pointer, then investigate the 123 boundary crossings and first nine parser calls (Item IDs 100–108) before the first known envelope. No new capture is required for this offline step.
+This refines `outside_known_segments`, not a promotion of new KDAT object mappings. Keep the 2,336 strict mappings unchanged. Record membership alone does not prove KIDX object ownership. The first nine parser calls (Item IDs 100–108) are all inside physical record index 2 (`[235,1131)`). Next: investigate the 123 boundary crossings and why 2,138 in-record calls do not fit a KIDX-derived segment. No new capture is required for this offline step.
 
 ---
 
