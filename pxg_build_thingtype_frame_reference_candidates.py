@@ -17,6 +17,19 @@ DEFAULT_OUTPUT = ROOT / "Saidas/pxg_thingtype_frame_reference_snapshot_analysis_
 CATEGORY_ORDER = ("Item", "Creature", "Effect", "Missile")
 CATEGORY_IDS = {name: index for index, name in enumerate(CATEGORY_ORDER)}
 
+CANDIDATE_FIELDS = [
+    "category", "thingtype_id", "object_pointer", "frame_width_u8",
+    "frame_height_u8", "layers", "pattern_x", "pattern_y", "pattern_z",
+    "animation_phases", "frame_ref_count",
+    "frame_ref_count_matches_pattern_product", "frame_ref_vector_truncated",
+    "frame_ref_vector_error", "frame_ref_records_json", "snapshot_slot_count",
+]
+REFERENCE_FIELDS = [
+    "category", "thingtype_id", "object_pointer", "reference_index",
+    "frame_ref_count", "kidx", "a", "b", "pattern_z_index",
+    "pattern_y_index", "pattern_x_index", "layer_index", "phase_index",
+]
+
 
 def normalize_pointer(value: str) -> str:
     try:
@@ -203,6 +216,7 @@ def build_candidate_rows(
 
     summary = {
         "ordinary_inventory_rows": sum(category_counts.values()),
+        "snapshot_slot_count": sum(len(item.get("slots", [])) for item in snapshots.values()),
         "candidate_rows_emitted": len(candidates),
         "complete_candidate_rows": sum(category_complete.values()),
         "missing_snapshot_pointer_count": len(missing_pointers),
@@ -297,10 +311,12 @@ def main() -> int:
     candidates, references, candidate_summary = build_candidate_rows(
         inventory_rows, snapshots
     )
+    snapshot_slot_count = sum(len(item.get("slots", [])) for item in snapshots.values())
     pointer_inventory_matches = (
         len(snapshots) == inventory_summary["unique_object_pointers"]
         and int(complete.get("unique_object_count", -1)) == inventory_summary["unique_object_pointers"]
         and int(complete.get("slot_count", -1)) == inventory_summary["category_total_slots"]
+        and snapshot_slot_count == inventory_summary["category_total_slots"]
     )
 
     snapshot_complete = (
@@ -334,12 +350,12 @@ def main() -> int:
         writer.writerows(inventory_rows)
 
     with candidates_path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(candidates[0]))
+        writer = csv.DictWriter(handle, fieldnames=CANDIDATE_FIELDS)
         writer.writeheader()
         writer.writerows(candidates)
 
     with references_path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(references[0]))
+        writer = csv.DictWriter(handle, fieldnames=REFERENCE_FIELDS)
         writer.writeheader()
         writer.writerows(references)
 
