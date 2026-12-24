@@ -34,7 +34,7 @@ The attempt-2 parser capture now has two complementary layers of evidence:
 - Complete KDAT offset-envelope audit: all 4,687 parser-consumed intervals fall inside exactly one KIDX-derived envelope (4,564) or cross an envelope boundary (123); none fall outside all envelopes. These are KIDX-derived offset envelopes, not independently proven native ThingType record boundaries. Of the 2,158 intervals outside KIDX-derived segments, 909 are before the first KIDX segment in records that do contain segments and 1,229 are in records with no KIDX segment. The 193 partial overlaps split into 90 inside one envelope and 103 crossing boundaries. Keep the 2,336 strict segment mappings unchanged.
 - Frame-group namespace scan: 3,080 accepted groups across 4,687 parser intervals: 1,218 low-KIDX-only, 1,840 high-KIDX-only, 22 mixed, and 1,607 with no accepted group. Tuple layout is `u32 KIDX | u16 A | u16 B`. Low KIDX 0..2966 addresses the KDAT object-pointer namespace; high KIDX 2967..294903 addresses SPR parent entries. The capture contains 2,713 low references (2,712 resolve to a segment; the only unresolved value is KIDX 2) and 6,454 high SPR-parent references.
 - Recursive low-KIDX candidate graph: 1,697 nodes, 1,696 resolved and one unresolved (KIDX 2), 1,229 unique object edges, no cycles detected, maximum depth 4. The closure contains 23,271 high SPR-parent reference occurrences (17,716 distinct high KIDX values). This is structural candidate evidence only; it does not prove native recursive expansion or final layer ordering.
-- Candidate sprite reachability tooling now joins high-KIDX sprite-reference rows reachable from the 91 strict Item roots. It must remain explicitly exploratory until the native consumer is traced and A/B semantics are established.
+- Candidate sprite reachability tooling joins high-KIDX sprite-reference rows reachable from the 91 strict Item roots. It remains exploratory until native low-KIDX object expansion and final ThingType/group ownership are proven.
 
 Reports/tools:
 - [KDAT offset-envelope audit](pxg_parser_capture_attempt2_record_envelope_audit_20261223.md)
@@ -57,7 +57,7 @@ Already available:
 
 Still required:
 1. Trace the native consumer of low KIDX references. Determine whether it dereferences the KDAT object-pointer namespace recursively, preserves a separate layer/resource relation, or uses another lookup. Confirm behavior with the checked-in native executable and, where possible, the exact updated runtime executable.
-2. Resolve A/B semantics for both low and high namespaces and determine how offsets/layers compose. Preserve raw tuples until confirmed.
+2. A/B semantics are now resolved at the native compositor as signed pixel-space destination offsets. Preserve raw values and apply them during frame composition; low-KIDX object expansion and layer ordering remain to be proven.
 3. Explain the 193 partial KIDX-segment overlaps and 2,158 intervals outside known KIDX segments. The complete offset-envelope audit narrows these: 909 lie before the first KIDX segment in records that contain segments; 1,229 lie in records with no KIDX segment; 123 parser intervals cross envelope boundaries. Do not promote envelope membership alone to object ownership.
 4. Extend parser capture beyond Item IDs 100–4,786 and cover all remaining Item IDs plus Creature, Effect and Missile. Rebuild the crosswalk with strict, category-correct source assignments and explicit unresolved/ambiguous rows.
 5. Produce the complete normalized manifest with category, native ID, attributes, frame groups, low/high references, sprite mapping, evidence and confidence. Reject duplicate/conflicting assignments and keep unknown PXG payloads losslessly preserved.
@@ -66,20 +66,20 @@ Acceptance: every serialized ThingType has exactly one proven native `(category,
 
 ### P1 — Recover exact sprite image decoding, crops and A/B placement
 
-**Why this blocks SPR and DAT:** native parent records are variable-size RGBA images. KIDX values can point into an interior DEFLATE stream, and a KDAT group can reference the same parent multiple times with different A/B values. The current 32x32 bottom-right tiling is only a structural placeholder.
+**Why this blocks SPR and DAT:** native parent records are variable-size images whose compressed payloads are inflated by bundled zlib 1.3.1 into width × height × 4 byte buffers. KIDX values can point into an interior DEFLATE stream, and a KDAT group can reference the same parent multiple times. The current 32x32 bottom-right tiling is only a structural placeholder.
 
 Already available:
 - 294,858 outer parent records and the complete KIDX → parent resolver.
 - 55,258 accepted KDAT references resolved to native parent/native sprite IDs in the corrected physical-boundary export (supersedes the earlier 113,646-row candidate scan).
 - Native decompressor captures and a 500/500 successful decode report.
 - Metadata narrowing for unresolved native sprite IDs 137169 and 137172; exact compressed-payload matching remains required for promotion.
-- A/B values are 0..31 and often vary per reference/phase; this is consistent with per-reference placement metadata, but not yet a proven origin/pivot convention.
+- A/B are resolved as signed pixel-space destination offsets (A=X, B=Y) in the native compositor; they are not crop origins. The ThingType-sized destination canvas is composed first, then must be tiled for Redemption.
 
 Still required:
-1. Hook the native decoder at the point where KIDX delta/offset is interpreted. Capture the DEFLATE state (input pointer, bit buffer, window/history, output position) or capture the actual decoded parent buffer plus crop rectangle for each KIDX use.
+1. Trace how the KIDX delta is consumed after the full parent image is inflated. Capture the DEFLATE state at the KIDX use (input pointer, bit buffer, window/history, output position) or capture the exact native subimage/crop selected from the decoded parent.
 2. Determine whether KIDX interior offsets represent restart points, uncompressed-output offsets, sprite boundaries inside one continuous stream, or another decoder-specific index. Do not treat them as independent zlib streams unless the native implementation proves that.
 3. Recover exact RGBA crop rectangle, width/height, transparent padding, row stride and alpha handling for every distinct referenced KIDX image.
-4. Resolve A/B as draw offset, crop origin, pivot, anchor or phase-local displacement using native rendering/capture pairs. Preserve raw A/B until proven.
+4. Apply the proven A/B destination offsets while composing each frame; independently establish frame-reference order and any low-KIDX recursive expansion.
 5. Build a small golden corpus of known native sprite IDs with byte-exact compressed inputs and byte-exact decoded RGBA/crop outputs; include multi-phase examples where one KIDX has varying A/B.
 6. Expand to all accepted references and report unresolved/header-pointing cases separately.
 
@@ -142,7 +142,7 @@ Acceptance: no parse errors or missing sprites; golden renders and animation tim
 
 | Output | What exists | What prevents finalization |
 |---|---|---|
-| SPR | Full parent/shard inventory, KIDX parent resolver, native decode samples, structurally valid partial RLE file | Exact DEFLATE interior-offset behavior, crops, RGBA subimages, A/B/anchor semantics and final ID coverage |
+| SPR | Full parent/shard inventory, KIDX parent resolver, native zlib 1.3.1 inflate path into RGBA buffers, A/B destination-offset semantics, native decode samples and structurally valid partial RLE file | Exact KIDX interior-offset-to-subimage mapping, frame composition/order, final ID coverage and runtime visual validation |
 | DAT | Native category/ID inventory, KDAT physical group/reference export, tag audits, reusable 10.98 writer | Proven KDAT→ThingType category/ID crosswalk, exact object/group boundaries, complete attributes/frame groups and animation conversion |
 | Matching pair | Independent structural SPR validator and DAT writer self-test | Correct shared sprite-ID namespace, complete manifests, all DAT references present in SPR, Redemption runtime/visual validation |
 
