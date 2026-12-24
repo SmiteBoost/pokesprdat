@@ -137,6 +137,7 @@ def crosswalk_rows(
                 }
                 for row in candidate_filtered_matches
             ], separators=(",", ":")),
+            "group_record_disambiguated": len(matches) == 1 or len(candidate_filtered_matches) == 1,
             "candidate_group_record_disambiguated": len(candidate_filtered_matches) == 1,
             "candidate_new_id_equals_thingtype_id": candidate_id_match,
         })
@@ -173,6 +174,9 @@ def crosswalk_rows(
         "candidate_object_but_group_ambiguous_count": sum(
             row["match_type"] == "CANDIDATE_ID_DISAMBIGUATED_OBJECT_GROUP_AMBIGUOUS"
             for row in output
+        ),
+        "group_record_disambiguated_count": sum(
+            row["group_record_disambiguated"] is True for row in output
         ),
         "interpretation_limits": [
             "Only six-byte 0x00A4 records ending exactly at a KDAT group gap are considered.",
@@ -225,7 +229,7 @@ def self_test() -> None:
     summary, rows = crosswalk_rows(native, same_object_index, candidate_map)
     if rows[0]["match_type"] != "CANDIDATE_ID_DISAMBIGUATED_OBJECT_GROUP_AMBIGUOUS":
         raise AssertionError("A4 object/group ambiguity self-test failed")
-    if rows[0]["candidate_group_record_disambiguated"] is not False:
+    if rows[0]["candidate_group_record_disambiguated"] is not False or rows[0]["group_record_disambiguated"] is not False:
         raise AssertionError("A4 group-level ambiguity flag self-test failed")
 
 
@@ -275,7 +279,8 @@ def main() -> None:
         "candidate_new_server_ids_json", "candidate_native_item_ids_json",
         "candidate_id_match_object_indices_json", "candidate_object_mapping_disambiguated",
         "candidate_filtered_occurrence_count", "candidate_filtered_offsets_json",
-        "candidate_group_record_disambiguated", "candidate_new_id_equals_thingtype_id",
+        "group_record_disambiguated", "candidate_group_record_disambiguated",
+        "candidate_new_id_equals_thingtype_id",
     ]
     with args.output_csv.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
