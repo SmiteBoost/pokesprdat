@@ -85,7 +85,7 @@ The parser analyzer now:
 6. Reports full containment, partial overlap and uncovered intervals separately.
 7. Includes the inferred stream offset and consumed source interval in the CSV.
 
-Updated analyzer: `pxg_analyze_thingtype_parser_capture.py`. Python workflow [#51472097194](https://github.com/SmiteBoost/pokesprdat/actions/runs/51472097194) passed after fixing the segment-bound serialization bug. Workflow [#51472332576](https://github.com/SmiteBoost/pokesprdat/actions/runs/51472332576) is validating the added repeated-window/stream-alignment self-test.
+Updated analyzer: `pxg_analyze_thingtype_parser_capture.py`. Python workflow [#51472097194](https://github.com/SmiteBoost/pokesprdat/actions/runs/51472097194) passed after fixing the segment-bound serialization bug. Workflow [#51472332576](https://github.com/SmiteBoost/pokesprdat/actions/runs/51472332576) passed the repeated-window/stream-alignment self-test. The U8 category-width analyzer self-test also passed in [#51472836314](https://github.com/SmiteBoost/pokesprdat/actions/runs/51472836314); probe compile [#51472830328](https://github.com/SmiteBoost/pokesprdat/actions/runs/51472830328) is still running.
 
 ## Reproduction
 
