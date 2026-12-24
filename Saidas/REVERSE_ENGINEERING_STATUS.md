@@ -22,7 +22,7 @@ Results:
 - The remaining 2,351 events partition exactly into 2,288 gaps inside 110–4,733, 10 lower-edge IDs (100–109), and 53 upper-edge IDs (4,734–4,786).
 - KDAT object-index order does not match native Item ID order; e.g. object 1 maps to 386–400 while object 3 maps to 110–131.
 
-This is a consistency check, not additional runtime evidence. None of the gaps may be interpolated. The 193 partial-overlap and 2,158 outside-known-segment parser intervals remain unresolved. Report: `Saidas/pxg_parser_crosswalk_object_range_audit_20261223.md`. Python CI compiles the auditor, runs its synthetic partition test and audits the committed crosswalk.
+This is a consistency check, not additional runtime evidence. None of the gaps may be interpolated. The 193 partial-overlap and 2,158 outside-known-segment parser intervals remain unresolved. Report: `Saidas/pxg_parser_crosswalk_object_range_audit_20261223.md`. Python CI run #57 (run ID `51477783395`) passed compilation, the auditor's synthetic partition test, and the committed crosswalk audit; the full workflow is still running through later evidence-generation steps.
 
 ---
 
