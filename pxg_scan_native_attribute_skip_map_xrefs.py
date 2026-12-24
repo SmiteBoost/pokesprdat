@@ -123,7 +123,8 @@ def scan(image_path: Path, global_rva: int) -> dict:
         if row["target_label"] == "global_map_pointer_slot" or not row["function_start_rva"]:
             continue
         function_starts.add(int(row["function_start_rva"], 16))
-    for explicit_rva in (0x28EDD0, 0x2849A0):
+    # Include the two Lua callbacks registered by g_things for loadDat/loadDatExtra.
+    for explicit_rva in (0x28EDD0, 0x2849A0, 0x28A7B0, 0x287470):
         fn = locate_function(explicit_rva, functions)
         if fn:
             function_starts.add(fn[0])
