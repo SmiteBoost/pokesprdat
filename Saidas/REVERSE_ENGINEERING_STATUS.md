@@ -1,3 +1,7 @@
+## Current binary identity clarification and native parser caller revalidation (2026-12-23)
+
+The root `pxgme.exe` is the updated client identified by the user. Do not treat the 20,762,624-byte on-disk file length and the 21,606,400-byte Frida loaded-module size as conflicting file sizes; the latter is a mapped-image extent. The native PE artifact from workflow #21 (artifact 17724482618) was reviewed. It confirms two direct parser callsites at `0x288239` and `0x28ACDC`; the latter is in the four-category vector-population loop with Item IDs beginning at 100 and Creature/Effect/Missile IDs beginning at 1. See `Saidas/pxg_native_pxgme_updated_binary_revalidation_20261223.md`. This resolves the earlier binary-size concern, not the low/high KIDX lookup semantics.
+
 ## Corrected sprite-export and candidate reachability result (2026-12-23)
 
 GitHub Actions run `51480441714` completed successfully with the corrected KDAT sprite exporter and candidate reachability artifacts. Follow-up run `51480506007` also passed the Python compile and self-test workflow after the graph field-label correction.
@@ -14,7 +18,7 @@ The candidate CSV inherits the corrected export's parent/native-ID resolution an
 
 Extended `pxg_scan_native_pe_loader_xrefs.py` to find immediate operands matching the observed KIDX boundaries/counts 2,967 (`0xB97`), 294,904 (`0x47FF8`) and 294,903 (`0x47FF7`). It preserves instruction RVA, containing function and surrounding disassembly in JSON/CSV, and the native PE workflow uploads the new outputs. The JSON newline writer was corrected before the follow-up workflow.
 
-This is a static narrowing tool only; constants may be unrelated. The checked-in `pxgme.exe` (20,762,624 bytes) differs in size from the updated runtime executable observed in the user's capture (21,606,400 bytes). Re-run against the exact updated binary before claiming the lookup semantics are identical. Report: `Saidas/pxg_native_kidx_namespace_constant_scan_20261223.md`. Native PE workflow #19 failed because the report list was not closed; commit `f9af84a97810` fixed that delimiter, and commit `6b28ae5a93fc` separated the following KIDX xref loop after a second syntax issue was found. Follow-up native workflow #21 (run `51479464741`) and Python workflow #87 (run `51479492988`) are in progress. Do not mark the scanner validated until these runs pass.
+This is a static narrowing tool only; constants may be unrelated. The user confirmed that the root `pxgme.exe` in the repository is the updated executable used for runtime capture. The 20,762,624-byte figure is on-disk file length; the 21,606,400-byte Frida figure is the loaded module/image extent, so these are not directly comparable. The zero-hit immediate-constant scan remains limited to immediate operands and does not settle the resolver. See `Saidas/pxg_native_pxgme_updated_binary_revalidation_20261223.md`. Report: `Saidas/pxg_native_kidx_namespace_constant_scan_20261223.md`. Native PE workflow #19 failed because the report list was not closed; commit `f9af84a97810` fixed that delimiter, and commit `6b28ae5a93fc` separated the following KIDX xref loop after a second syntax issue was found. Follow-up native workflow #21 (run `51479464741`) and Python workflow #87 (run `51479492988`) are in progress. Do not mark the scanner validated until these runs pass.
 
 ---
 
