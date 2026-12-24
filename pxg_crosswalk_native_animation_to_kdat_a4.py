@@ -232,13 +232,13 @@ def self_test() -> None:
         "thingtype_id": "7476",
         "animation_node_present": "true",
         "animation_phases": "6",
-        "animation_mode_u8": "0",
+        "animation_mode_u8": "1",
         "animation_bool_raw": "1",
         "animation_delay_u16": "100",
         "thingtype_animation_offset_u32": "650",
     }]
     a4_index = {
-        (6, 0, 1, 100): [
+        (6, 1, 1, 100): [
             {"object_index": "103", "kdat_record_index": "102", "marker_offset": "500", "tag_offset_in_gap": "10"},
             {"object_index": "104", "kdat_record_index": "103", "marker_offset": "600", "tag_offset_in_gap": "20"},
         ]
