@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Explore sprite-manifest rows reachable through parser-observed low-KIDX edges."""
+"""Join sprite rows through strict parser roots plus recursive low-KIDX object edges."""
 from __future__ import annotations
 import argparse
 import csv
@@ -119,7 +119,7 @@ def self_test():
     assert summary["roots_with_direct_sprite_references"] == 1
     assert summary["roots_with_transitive_sprite_references"] == 2
     assert summary["total_candidate_reference_rows"] == 4
-    assert {r["reachable_kdat_object_index"] for r in closure if r["root_kdat_object_index"] == 1} == {1, 2, 3}
+    assert {r["reachable_kdat_object_index"] for r in closure if r["root_kdat_object_index"] == 1} == {1, 2, 3, 5, 6}
     assert 5 in {r["reachable_kdat_object_index"] for r in closure if r["root_kdat_object_index"] == 1}
     assert 6 in {r["reachable_kdat_object_index"] for r in closure if r["root_kdat_object_index"] == 1}
     assert any(r["root_kdat_object_index"] == 1 and r["minimum_low_kidx_depth"] == 2 and r["sprite_kidx_u24"] == "200003" for r in candidates)
