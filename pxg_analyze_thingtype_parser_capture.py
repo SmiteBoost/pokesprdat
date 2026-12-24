@@ -645,7 +645,7 @@ def self_test() -> None:
             "thing_animation_types_nodes": [{
                 "node_index": 0, "node_pointer": "0x1000",
                 "node_vtable": "0x121d7d0", "vector_values": [100, 200],
-                "trailing_u16": 3, "flag_raw": 1, "next_pointer": "0x0",
+                "trailing_u16": 3, "flag_raw": 1,
             }],
             "thing_animation_types_node_count": 1,
             "thing_animation_types_nodes_truncated": False,
@@ -673,9 +673,9 @@ def self_test() -> None:
     if row["thing_animation_types_values_json"] != "[100,200]":
         raise ValueError("ThingAnimationTypes vector extraction self-test failed")
     if row["thing_animation_types_node_count"] != 1:
-        raise ValueError("ThingAnimationTypes linked-list count self-test failed")
-    if '"next_pointer":"0x0"' not in row["thing_animation_types_nodes_json"]:
-        raise ValueError("ThingAnimationTypes linked-list serialization self-test failed")
+        raise ValueError("ThingAnimationTypes node count self-test failed")
+    if '"node_vtable":"0x121d7d0"' not in row["thing_animation_types_nodes_json"]:
+        raise ValueError("ThingAnimationTypes node serialization self-test failed")
     flattened = flatten_frame_references(rows)
     if len(flattened) != 1 or flattened[0]["kidx"] != 123:
         raise ValueError("ThingType flattened frame-reference export self-test failed")
