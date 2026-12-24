@@ -1385,6 +1385,10 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
 
     thingtype_parser_callers = find_direct_callers(image, 0x28ECD0, functions)
     write_parser_caller_outputs(output_dir, thingtype_parser_callers)
+    sprite_stream_seek_callers = find_direct_callers(image, 0x46FEE0, functions)
+    (output_dir / "sprite_stream_seek_callers.json").write_text(
+        json.dumps(sprite_stream_seek_callers, indent=2) + "\n", encoding="utf-8"
+    )
 
     kidx_namespace_constant_xrefs = find_kidx_namespace_constant_xrefs(image, functions)
     write_kidx_constant_outputs(output_dir, kidx_namespace_constant_xrefs)
@@ -1822,6 +1826,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
             thingtype_switch["unique_target_count"] if thingtype_switch else 0
         ),
         "thingtype_parser_direct_call_sites": len(thingtype_parser_callers),
+        "sprite_stream_seek_direct_call_sites": len(sprite_stream_seek_callers),
         "thingtype_parser_caller_functions": len({
             (item["caller_function_start_rva"], item["caller_function_end_rva"])
             for item in thingtype_parser_callers
