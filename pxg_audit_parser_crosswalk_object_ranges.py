@@ -261,7 +261,7 @@ def render_report(summary: dict[str, Any]) -> str:
         "",
         "| Previous verified ID | Next verified ID | Missing IDs |",
         "|---:|---:|---:|",
-    ]
+    ])
     lines.extend(
         "| {} | {} | {} |".format(
             item["after_id"], item["before_id"], item["missing_count"]
