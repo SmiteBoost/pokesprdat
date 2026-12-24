@@ -428,6 +428,10 @@ def main() -> int:
         if message.get("type") == "send":
             payload = message.get("payload", {})
             kind = payload.get("kind", "event")
+            if capture_started is not None:
+                payload["capture_elapsed_seconds"] = round(
+                    time.monotonic() - capture_started, 6
+                )
             counts[kind] = counts.get(kind, 0) + 1
             with args.output.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(payload, ensure_ascii=False) + "\n")
@@ -452,6 +456,7 @@ def main() -> int:
             args.capture_vector_insertions, args.max_vector_events
         ))
         script.on("message", on_message)
+        capture_started = time.monotonic()
         script.load()
         if spawned_pid is not None:
             device.resume(spawned_pid)
@@ -460,7 +465,6 @@ def main() -> int:
             print("Attached to PID {}; capture active.".format(pid))
         print("Output: {}".format(args.output.resolve()))
         print("Capture window: {} seconds.".format(args.duration))
-        capture_started = time.monotonic()
         deadline = capture_started + args.duration
         while time.monotonic() < deadline:
             time.sleep(0.25)
@@ -474,6 +478,17 @@ def main() -> int:
         return 3
     finally:
         capture_finished = time.monotonic()
+        cleanup_start = {
+            "kind": "cleanup_start",
+            "stop_reason": stop_reason,
+            "capture_elapsed_seconds": (
+                round(capture_finished - capture_started, 6)
+                if capture_started is not None else None
+            ),
+            "counts_at_cleanup_start": dict(counts)
+        }
+        with args.output.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(cleanup_start, ensure_ascii=False) + "\\n")
         cleanup_completed = cleanup_frida(script, session)
         cleanup_finished = time.monotonic()
         capture_end = {
