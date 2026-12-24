@@ -77,7 +77,7 @@ The native A4 consumer analysis supports an animation-related role, but async/ti
 
 ## Static partial Item DAT
 
-The new builder pxg_build_partial_thingtype_dat.py consumes the verified crosswalk and the KDAT standard-attribute prefix audit. Local input generation and structural/payload checks passed:
+The builder pxg_build_partial_thingtype_dat.py consumes the verified crosswalk and the KDAT standard-attribute prefix audit. The generated DAT passed the pinned Redemption 10.98 writer and round-trip validator.
 
 | Metric | Result |
 |---|---:|
@@ -90,28 +90,36 @@ The new builder pxg_build_partial_thingtype_dat.py consumes the verified crosswa
 | Multi-phase ThingTypes emitted as static | 210 |
 | Recognized attributes across unique KDAT groups | 3,385 |
 | Attribute assignments across ThingTypes | 3,489 |
+| things.dat size | 90,671 bytes |
+| things.dat SHA-256 | 10e896f2d19e596934a8446e12d67686bee27266cc5d5671a4d2e1599e369e3a |
+
+Writer validation:
+- Status: PASS.
+- Signature: 1098.
+- Item records: 6,911; max Item ID: 7010.
+- Total sprite references parsed: 7,516 (includes placeholder references).
+- Parsed bytes: 90,671; trailing bytes: 0.
 
 The DAT uses phase zero only. For any original multi-phase group, the emitted frame group has phases=1 and references only rows whose phase_index is zero. This deliberately avoids guessing the Animator contract.
 
 Attribute serialization uses raw_serialized_id as the 10.98 serialized byte, except raw ID 16 which maps to serialized ID 253 (NoMoveAnimation). The audit's thing_attr_id is an internal enum ID and is not the serialized byte. The emitted attributes are limited to recognized standard attributes from the parsed prefix; opaque PXG extension tails are omitted.
 
-The build workflow is configured to run the existing Redemption 10.98 DAT writer and its round-trip validator, then publish artifact pxg-partial-thingtype-static-dat. Workflow run 51658309014 is in progress; until it completes, the binary DAT is not claimed as writer-validated.
+## Published artifacts
 
-## Source artifacts and reproduction
+All three artifacts below are from workflow run 51658309014:
 
-Source artifacts from workflow run 51656423735:
+- Native-frame SPR: pxg-redemption-1098-native-frame-sprites, artifact ID 17796768431. Signature 0x57BBD603, 33,347 sprite IDs, 33,346 nonblank, one blank record. SHA-256: 810e26e5137000b650d8adf231cb295ca0b381a448068844e0e688ef8ed34eea.
+- ThingType/KDAT/SPR crosswalk: pxg-partial-thingtype-native-frame-spr-crosswalk, artifact ID 17796973165.
+- Static partial Item DAT: pxg-partial-thingtype-static-dat, artifact ID 17798341076. Contains things.dat, the JSON input, item audit, and summary.
 
-- Native-frame SPR: pxg-redemption-1098-native-frame-sprites, artifact ID 17796604545. Signature 0x57BBD603, 33,347 sprite IDs, 33,346 nonblank, one blank record. SHA-256: 810e26e5137000b650d8adf231cb295ca0b381a448068844e0e688ef8ed34eea.
-- Corrected physical KDAT / attribute export: pxg-redemption-1098-partial-spr, artifact ID 17797451530.
+The DAT must be paired with things.spr from the native-frame SPR artifact of the same workflow run. The pair manifest is Saidas/pxg_partial_asset_pair_manifest_20261224.json.
 
-Reproduce in the repository root:
+## Reproduction
 
     python pxg_crosswalk_partial_thingtypes_to_native_frame_spr.py --self-test
     python pxg_crosswalk_partial_thingtypes_to_native_frame_spr.py
     python pxg_build_partial_thingtype_dat.py --self-test
     python pxg_build_partial_thingtype_dat.py
-
-The expanded crosswalk writes partial_thingtype_to_native_frame_spr_id_crosswalk.csv, ambiguous_thingtype_physical_group_candidates.csv, thingtype_physical_group_metadata_mismatches.csv, and partial_thingtype_native_frame_spr_summary.json. The DAT builder writes things.dat, its JSON input, a per-item audit, and a summary.
 
 ## Limits
 
