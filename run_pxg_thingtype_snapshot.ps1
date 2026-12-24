@@ -52,7 +52,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host "Starting full ThingType frame-reference snapshot..."
-& py pxg_capture_thingtypes_getter.py --process $ProcessName --duration $DurationSeconds --capture-frame-references --max-frame-reference-objects 100000 --frame-batch-size 128 --max-frame-references-per-object 4096 --max-frame-reference-records 2000000 --output $OutputPath
+& py pxg_capture_thingtypes_getter.py --process $ProcessName --duration $DurationSeconds --capture-frame-references --max-frame-reference-objects 100000 --frame-batch-size 128 --max-frame-references-per-object 4096 --max-frame-reference-records 2000000 --capture-kidx-resolver --resolver-observation-seconds 20 --max-resolver-contexts 50000 --output $OutputPath
 if ($LASTEXITCODE -ne 0) {
     throw "Frame-reference capture failed with exit code $LASTEXITCODE. The raw JSONL was preserved."
 }
