@@ -2898,3 +2898,10 @@ Workflow run 26 (`51600258008`) completed successfully and published artifact `1
 
 
 Additional triage from workflow artifact `17773956858`: RVA `0x83430` is a generic dynamic-array storage-management routine (begin/end/capacity comparisons, allocation/copy, pointer rewrites) without KIDX/A/B interpretation; RVA `0x7A880` treats the same offsets as floating-point values. Thus even a three-offset vector-header match is insufficient. Follow generic helpers only from callers whose base object is independently proven to be a parsed ThingType.
+
+
+### Confirmed ThingType KIDX consumer found (2026-12-24)
+
+Static full-context analysis identified RVA `0x28DC40..0x28E27C` as a confirmed reader of the per-ThingType frame-reference vector. It reads the pattern/count fields at `+0x70..+0x80`, computes the vector entry count from `(+0xB8 - +0xB0)/12`, checks the selected index, and forms the record address with a 12-byte stride. It loads the record's first U32 (KIDX) and passes it in `R8D` to RVA `0x29D2F0`. It then passes the record tail at `record+4` to RVA `0x23E870` on the successful path, so A/B processing follows the KIDX lookup. The function's error path contains the text `invalid sprite index %d for thing %d`.
+
+This is the first confirmed native path from a ThingType's stored KIDX to a downstream lookup routine. The low/high namespace dispatch and KDAT recursion are still unknown; do not claim that RVA `0x29D2F0` implements either until its body is inspected. The scanner now exports direct callees of RVA `0x28DC40` in `thingtype_kidx_consumer_callees.json` (scanner commit `6e4e7aa4ab726c568a00f8281cc6eb00756ff9da`; workflow upload commit `c5750ee8932013e581a28eafea58839eb3bcb03f`).
