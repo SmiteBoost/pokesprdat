@@ -3002,3 +3002,11 @@ Native consumer `0x28DC40` also reveals the mixed-radix vector index: `i = ((((L
 
 Added `pxg_crosswalk_native_thingtypes_to_kdat_groups.py`. It compares each complete native parser vector's ordered `(KIDX,A,B)` tuples against individual KDAT frame groups and, secondarily, concatenated groups per KDAT object. A single-group exact match is accepted only when all five pattern/count fields and sprite count also match. Duplicate signatures remain ambiguous; concatenated-object matches are labeled weaker candidates because physical group order is inferred. The script emits a per-ThingType crosswalk and summary JSON. Its self-test is wired into Python CI; the crosswalk self-test is pending in workflow run `51616212128`.
 
+
+
+### Current generation gate
+
+The native composition path now has these pieces: ThingType frame dimensions from parser fields `+0x4C/+0x50`; per-reference KIDX/A/B vector at `+0xB0`; signed pixel-space destination offsets A=X/B=Y; vector mixed-radix order; parent-image loading through the `g_sprites.loadSpr("/assets/things/things")` resource family; and high-confidence source-over blend mode 4. The geometry helper reproduces the native clip rectangle.
+
+The remaining immediate gate is the direct local parser capture and exact sequence crosswalk to KDAT frame groups. Once that produces unambiguous category/ThingType-to-group mappings, the next implementation is per-frame RGBA composition using the native placement geometry and blend mode, followed by the existing Redemption 10.98 DAT writer and SPR validation. Animation-phase call paths, exact blend byte behavior, attribute completeness, and final runtime validation remain open.
+
