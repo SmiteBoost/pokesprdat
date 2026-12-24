@@ -2,9 +2,9 @@
 
 Run `py pxg_audit_parser_crosswalk_object_ranges.py` (synthetic test: `--self-test`). Report: `Saidas/pxg_parser_crosswalk_object_range_audit_20261223.md`.
 
-The 91 KDAT objects in the attempt-2 verified crosswalk each map to one contiguous native Item ID range. There are no overlapping ranges and no duplicate IDs across objects. The 2,336 verified IDs span 110–4,733; 89 gaps contain 2,288 unassigned IDs inside that envelope (50.52% coverage). Object-index order is not native ID order (e.g. object 1 → 386–400, object 3 → 110–131). Never infer IDs from object order.
+All 91 KDAT objects in the attempt-2 verified crosswalk map to contiguous native Item ID ranges, with no overlapping ranges or duplicate IDs. The 2,336 verified IDs span 110–4,733; 89 gaps contain 2,288 unassigned IDs inside that envelope. The complete parser crosswalk has 4,687 unique Item IDs (100–4,786), and the verified IDs exactly equal the 91-object summary. The remaining 2,351 IDs partition into 2,288 interior gaps, 10 lower-edge IDs (100–109), and 53 upper-edge IDs (4,734–4,786). KDAT object-index order is not native ID order (object 1 → 386–400; object 3 → 110–131).
 
-This is only a consistency check of the 2,336 verified assignments. The 193 partial-overlap and 2,158 uncovered parser intervals remain unresolved; no interpolation is allowed. Python CI now runs this audit on the committed summary CSV.
+This is a consistency check only; do not interpolate. The 193 partial-overlap and 2,158 outside-known-segment parser intervals remain unresolved. Python CI runs the synthetic partition test and audits the committed summary against the full parser crosswalk.
 
 ---
 
