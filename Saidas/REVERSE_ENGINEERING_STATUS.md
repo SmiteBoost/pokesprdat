@@ -2890,3 +2890,8 @@ The scanner run generated 17,294 candidate memory operands across `+0xB0/+0xB8/+
 The initial workflow artifact omitted the generated `thingtype_vector_field_functions.json` because its upload allowlist did not include the file. Commit `a4e165263a23811f49994a17ad6c31132ee2f167` fixes the artifact path. Workflow run 26 validates that correction. The detailed metrics and limitations are recorded in `Saidas/pxg_native_thingtype_vector_consumer_investigation_20261224.md`.
 
 Do not treat displacement matches, non-stack base registers, or the 81-function shortlist as proof of KIDX resolution. Next step: inspect the newly published full function disassemblies and establish base-register provenance before identifying any consumer or low/high dispatch.
+
+
+### Full-context artifact triage: offset collisions confirmed (2026-12-24)
+
+Workflow run 26 (`51600258008`) completed successfully and published artifact `17773956858`, including the full `thingtype_vector_field_functions.json` export (2,539 functions; no truncated function records). Initial disassembly inspection found concrete offset collisions: RVA `0x780C0` treats `[RBX+0xB0]` as a pointer to a secondary structure, while RVA `0x86C30` initializes and walks a sentinel-linked structure rooted at `RSI+0xB0` and uses `+0xC0` numerically. Neither is promoted as the KIDX consumer. This confirms that displacement matches, including non-stack bases and three-offset matches, are insufficient without proving that the base register is the parsed ThingType pointer and that the function iterates 12-byte KIDX/A/B records. No resolver or namespace dispatch is identified yet. Detailed evidence: `Saidas/pxg_native_thingtype_vector_consumer_investigation_20261224.md`.
