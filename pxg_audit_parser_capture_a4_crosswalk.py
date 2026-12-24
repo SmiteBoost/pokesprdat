@@ -184,7 +184,7 @@ def self_test() -> None:
         "sequence": "1",
         "category": "Item",
         "thingtype_id": "7476",
-        "input_candidate_bytes_at_data_ptr_cursor_hex": "0000a4000161640000",
+        "input_candidate_bytes_at_data_ptr_cursor_hex": "0000a4000101640000",
     }]
     capture_by_id, hit_rows, stats = build_capture_index(parser_rows)
     if stats["valid_mode_bool_occurrences"] != 1:
