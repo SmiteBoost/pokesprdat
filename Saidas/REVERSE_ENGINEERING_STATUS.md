@@ -4651,3 +4651,12 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Grupos: 1.218 low-only, 1.840 high-only e 22 mixed. A/B varia em ambos namespaces; nao assumir A/B=0 nem atribuir semantica espacial sem evidencia.
 - Auditoria detalhada: `Saidas/pxg_low_kidx_target_resolution_audit_20261225.md`. KIDX 2 continua pendente: indice-alvo 2 existe na interpretacao do grupo, mas o ponteiro bruto previamente decodificado resulta em offset 4, dentro do cabecalho KDAT. O caminho runtime de lookup ainda precisa ser capturado.
 - Nenhum arquivo de producao SPR/DAT foi alterado.
+
+
+### 2026-12-25 — crosscheck direto dos ponteiros KIDX 0..16 contra segmentos KDAT
+
+- A tabela descriptografada `things.kidx` foi lida diretamente. Os DWORDs little-endian em `16 + 4 * index`, apos XOR `0xBABACA11`, foram comparados com o inicio absoluto de cada segmento no manifesto.
+- KIDX 0, 1 e 3..16 (16 indices) coincidem exatamente com o inicio do segmento de mesmo indice. KIDX 2 e a unica excecao no intervalo: offset decodificado **4**, sem segmento de objeto 2.
+- O cabecalho KDAT tem 8 bytes: bytes 0..3 guardam o tamanho do payload; bytes 4..7 guardam Adler-32 `0x9F28E071`; o payload comeca no offset 8. O offset 4 de KIDX 2 aponta precisamente para o campo Adler-32, nao para dados de sprite.
+- Isso fortalece a classificacao de KIDX 2 como slot/sentinel invalido ou entrada de ponteiro anomala. Nao prova qual fallback o runtime usa e nao autoriza alterar a tabela ou criar objeto 2.
+- Auditoria reproduzivel: `Saidas/pxg_kidx_initial_pointer_segment_crosscheck_20261225.md`. Nenhum arquivo SPR/DAT de producao foi alterado.
