@@ -34,6 +34,8 @@ def build_agent(max_events: int) -> str:
 
 const MAX_EVENTS = __MAX_EVENTS__;
 const HOOK_RVA = ptr('0x2851b0');
+const GLOBAL_THINGS_POINTER_SLOT_RVA = ptr('0x1178990');
+let moduleBase = ptr(0);
 let eventCount = 0;
 
 function ptrText(value) {
@@ -204,14 +206,18 @@ const mod = Process.findModuleByName('pxgme.exe');
 if (mod === null) {
     send({ kind: 'fatal', error: 'Module pxgme.exe not found' });
 } else {
+    moduleBase = mod.base;
     const target = mod.base.add(HOOK_RVA);
+    const globalManager = safeReadPointer(mod.base, GLOBAL_THINGS_POINTER_SLOT_RVA.toInt32());
     send({
         kind: 'ready',
         module: mod.name,
         base: mod.base.toString(),
         size: mod.size,
         hook_rva: HOOK_RVA.toString(),
-        hook_address: target.toString()
+        hook_address: target.toString(),
+        global_things_pointer_slot: mod.base.add(GLOBAL_THINGS_POINTER_SLOT_RVA).toString(),
+        global_things_pointer_at_attach: globalManager === null ? null : ptrText(globalManager)
     });
 
     Interceptor.attach(target, {
@@ -241,6 +247,8 @@ if (mod === null) {
                 thread_id: this.threadId,
                 caller: ptrText(this.returnAddress),
                 manager_pointer: ptrText(this.manager),
+                global_things_pointer: ptrText(safeReadPointer(moduleBase, GLOBAL_THINGS_POINTER_SLOT_RVA.toInt32())),
+                manager_matches_global_things: (() => { const p = safeReadPointer(moduleBase, GLOBAL_THINGS_POINTER_SLOT_RVA.toInt32()); return p !== null && this.manager.equals(p); })(),
                 reader_holder_pointer: ptrText(this.reader_holder),
                 stream: this.stream_snapshot
             });
