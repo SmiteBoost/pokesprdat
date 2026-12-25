@@ -28,3 +28,13 @@ Possible explanations still to test include version/data-set differences, condit
 4. Preserve all 67 runtime values as evidence, but do not synthesize the 98 absent keys or mark the 120-case coverage complete.
 
 No DAT/SPR output was changed.
+
+
+## Follow-up: behavior when a dynamic key is absent
+
+The full parser disassembly in artifact `17823917707` resolves an important part of the mismatch. In the `0x28EDD0` lookup path:
+
+- If the manager tree is empty or the key is not found, control reaches `0x28EE38`. It sets the parser's local attribute-present/dispatch flag and copies the current attribute ID, then continues to the common attribute handler call at `0x28F0C9` (`0xBAE4A0`). It does **not** call the stream-advance helper on this not-found path.
+- If a key is found, the parser reads node U16 value at `+0x22`; a normal value invokes `0x46FF70` to advance the fixed byte count, while `0xFFFF` reads a U16 length and advances by that payload length. It then continues to the same common handler.
+
+Therefore an absent map key is not treated as a zero-valued entry and does not immediately error; it bypasses the metadata-driven pre-skip and continues through the common handler. This is consistent with the map being an optional pre-skip metadata table for selected attributes, rather than a requirement to contain every switch case. It does not by itself prove that all 98 absent dynamic cases are safe for every file/version; the common handler's per-attribute behavior and target data build still need validation.
