@@ -1,3 +1,19 @@
+## Disassembly result: 0x2B9F20 is not the global skip-map writer (2026-12-25)
+
+Workflow [51720990638](https://github.com/SmiteBoost/pokesprdat/actions/runs/51720990638) completed successfully and published artifact `17823294014`. The expanded disassembly includes the complete function `0x2B9F20–0x2BAF34` and helper `0xEE1500–0xEE17DF`.
+
+The insertion call at `0x2BA90A` passes:
+- RCX = insertion-side flag;
+- RDX = newly allocated node in R13;
+- R8 = parent/current node in R12;
+- R9 = local tree header at `[rsp+0x40]`.
+
+The helper `0xEE1500` uses R9 as the tree header/sentinel and updates its root/leftmost/rightmost links. In this callsite, that header is stack-local to `0x2B9F20`, not the global `g_things+0x208` header. The function's RIP-relative global-pointer reference elsewhere in its body does not change the insertion target. Therefore `0x2B9F20` is a false positive for global skip-map population and is excluded from that hypothesis.
+
+The earlier caller census still has no proven writer for the global `g_things+0x208/+0x210` skip-size tree. No dynamic U16 key/value entries or per-attribute skip sizes have been recovered. The next investigation should focus on the remaining generic-insertion callers and the constructor/load-time paths that can pass the actual global tree header; do not use this local tree or infer skip sizes from it. No DAT/SPR outputs were changed.
+
+---
+
 ## Expanded disassembly correction for global manager candidate (2026-12-25)
 
 Correction to the earlier pending note: workflow [51717931235](https://github.com/SmiteBoost/pokesprdat/actions/runs/51717931235) completed successfully, but its artifact did not contain the intended helper disassembly. Inspection showed that the scanner focus list omitted candidate function `0x2B9F20`, and the workflow upload list only included the old `20261224` output directory. Therefore that run did not resolve the candidate.
