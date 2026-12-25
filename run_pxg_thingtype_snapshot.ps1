@@ -55,6 +55,12 @@ if ($LASTEXITCODE -ne 0) {
     throw "Getter capture self-test failed with exit code $LASTEXITCODE."
 }
 
+Write-Host "Running filtered KIDX scan analyzer self-test..."
+& py pxg_analyze_kidx_filtered_thingtype_scan.py --self-test
+if ($LASTEXITCODE -ne 0) {
+    throw "Filtered KIDX analyzer self-test failed with exit code $LASTEXITCODE."
+}
+
 Write-Host "Running frame candidate builder self-test..."
 & py pxg_build_thingtype_frame_reference_candidates.py --self-test
 if ($LASTEXITCODE -ne 0) {
@@ -69,9 +75,30 @@ if ($KidxFilterOnly) {
     if ($LASTEXITCODE -ne 0) {
         throw "Filtered KIDX capture failed with exit code $LASTEXITCODE. The raw JSONL was preserved."
     }
+    $kidxFilterAnalysisDir = [System.IO.Path]::Combine(
+        [System.IO.Path]::GetDirectoryName($OutputPath),
+        ([System.IO.Path]::GetFileNameWithoutExtension($OutputPath) + "_analysis")
+    )
+    if (Test-Path -LiteralPath $kidxFilterAnalysisDir) {
+        throw "Refusing to overwrite existing filtered analysis directory: $kidxFilterAnalysisDir"
+    }
+    Write-Host "Analyzing filtered KIDX capture..."
+    & py pxg_analyze_kidx_filtered_thingtype_scan.py --input $OutputPath --output-dir $kidxFilterAnalysisDir
+    $analysisExitCode = $LASTEXITCODE
+    if ($analysisExitCode -notin @(0, 3)) {
+        throw "Filtered KIDX analysis failed with exit code $analysisExitCode. Raw capture preserved."
+    }
+    $kidxFilterSummaryPath = Join-Path $kidxFilterAnalysisDir "kidx_filtered_scan_summary.json"
+    $kidxFilterSummary = Get-Content -LiteralPath $kidxFilterSummaryPath -Raw | ConvertFrom-Json
     Write-Host ""
-    Write-Host "Filtered KIDX capture complete: $OutputPath"
-    Write-Host "Check thingtype_frame_reference_snapshot_complete for scanned_object_count, matched_object_count and filtered_object_count."
+    Write-Host "Filtered KIDX capture: $($kidxFilterSummary.status)"
+    Write-Host "Observed keys: $($kidxFilterSummary.observed_kidx_count)/$($kidxFilterSummary.target_kidx_count)"
+    Write-Host "Missing keys: $($kidxFilterSummary.missing_kidx -join ', ')"
+    Write-Host "Matches: $($kidxFilterSummary.match_row_count)"
+    Write-Host "Analysis: $kidxFilterAnalysisDir"
+    if ($analysisExitCode -eq 3) {
+        Write-Warning "The scan is incomplete. Do not interpret missing keys as absent from the native ThingTypes."
+    }
     Write-Host "Do not pass this filtered capture to the strict full-snapshot crosswalk builder."
     return
 }
