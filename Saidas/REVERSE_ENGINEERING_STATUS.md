@@ -4758,3 +4758,12 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Interpretacao: forte candidato ao parser da tabela global de atributos/skip sizes do DAT. Ainda nao esta provado qual U16 e o attribute ID e qual e o skip size, nem se o valor e consumido como comprimento. Nao alimentar o writer com valores inferidos.
 - Auditoria corrigida: `Saidas/pxg_native_thingtype_u16_attribute_tree_2851b0_audit_20261225.md`. Workflow [51722120335](https://github.com/SmiteBoost/pokesprdat/actions/runs/51722120335), artifact `17823514371`.
 - Proximo passo: capturar os bytes/pares efetivamente lidos em `loadDat` e `loadDatExtra`, identificar as chaves contra enums de atributos e localizar os leitores da arvore para provar o papel do valor U16. Nenhum arquivo de producao SPR/DAT foi alterado.
+
+### 2026-12-25 — probe runtime para a arvore U16 global de loadDat/loadDatExtra
+
+- Novo `pxg_capture_global_u16_attribute_tree.py`: probe Frida read-only para `0x2851B0` e helper leitor U16 `0x470070`. Valida assinaturas do binario e dos callsites antes de instalar hooks.
+- O probe registra origem (`loadDat` ou `loadDatExtra`), manager/reader pointers, quantidade U16, pares ordenados, cursor antes/depois, valor bruto quando legivel e contagem da arvore em `manager+0x228`.
+- O modo `--spawn-path` inicia o processo suspenso, instala hooks e retoma depois, para nao perder o carregamento inicial. Modo `--process pxgme.exe` anexa a um processo existente e so captura se o loader for chamado novamente durante a janela.
+- Procedimento e comandos: `Saidas/pxg_global_u16_attribute_tree_capture_procedure_20261225.md`.
+- Limite: pares ainda sao provisoriamente chamados key/value U16; nao esta provado que sejam (attribute ID, skip size). A captura runtime ainda nao foi executada pelo usuario. Self-test/CI do probe esta em validacao; nao declarar sucesso ate o workflow concluir.
+- Proximo passo: executar a captura desde a inicializacao e comparar as chaves/valores com enums de atributos e com os leitores da arvore. Nenhum arquivo de producao SPR/DAT foi alterado.
