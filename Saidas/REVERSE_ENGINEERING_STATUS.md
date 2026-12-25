@@ -4293,3 +4293,14 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Nos oito grupos object177 53–60, a sequência idêntica em índices 0..3 é: (low KDAT object1217, A/B4/4), (high KIDX7916→native parent7915, A/B0/0), (low KDAT object1217, A/B4/4), (high KIDX7917→native parent7916, A/B0/0).
 - Aplicando o índice phase-fastest já validado, as posições 0/1 formam layer0 com phase0/phase1; posições2/3 formam layer1 com phase0/phase1. Isso descreve a organização no formato KDAT, não comprova que o native renderer recursa nos objetos low ou que a phase represente animação temporal convencional.
 - Relatório detalhado atualizado em `Saidas/pxg_item383_low_kidx_object_sprite_candidates_20261225.md`, commit `c5836253f55dbddaceac862c1ae9b853474514a5`.
+
+
+### 2026-12-25 — causa da omissão de KIDX high em grupos mistos no export físico
+
+- Auditoria estática de `pxg_export_corrected_kdat_sprite_refs.py` explicou a divergência de KIDX 7734, 7916 e 7917 entre o scan estrutural/all-shard map e `pxg_kdat_physical_refs_20261223.csv`.
+- Em `main()`, o exportador resolve cada tuple com `parents.get(kidx)`; se qualquer tuple do grupo não tiver parent no mapa SPR, define `valid = False` e rejeita o grupo inteiro antes de emitir qualquer linha física.
+- Como o mapa de parents representa KIDX high de SPR e não os low KDAT object IDs, grupos mistos low/high são descartados por inteiro. Isso elimina também os high refs válidos do mesmo grupo.
+- Casos reconciliados: object172/group15 contém low object404 + high KIDX7734; object177/groups53–60 contêm low object1217 nos índices originais 0 e 2 e high KIDX7916/7917 nos índices 1 e 3.
+- Portanto, esses três KIDX não devem ser classificados como assets ausentes. O all-shard map resolve todos; a ausência física é consequência da rejeição do grupo misto no exportador.
+- Não alteramos os totais nem a semântica do export físico nesta etapa. Correção segura futura: validar o grupo estruturalmente, preservar a ordem de todos os tuples e separar low refs para o grafo KDAT e high refs para o CSV SPR físico. Adicionar fixtures de regressão para os padrões mistos antes de mudar o exportador.
+- Evidência detalhada e limites: `Saidas/pxg_item383_low_kidx_object_sprite_candidates_20261225.md`, seção “Physical-reference export omission explained by mixed low/high groups”. Commit desta descoberta: `511fc437c96eb6205deb3f082bdcc5be4b278094`.
