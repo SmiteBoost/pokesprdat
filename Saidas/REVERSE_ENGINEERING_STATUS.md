@@ -4391,3 +4391,13 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Limites: ainda falta inspeção de fluxo de `this`/argumentos nos dois helpers intermediários e captura runtime que prove category=Item/ID383. O caminho identifica ThingType rendering, não a invocação específica de Item383.
 - Scanner exporta disassembly e callers completos dos três endereços em novo PE artifact: scanner commit `169db0eaa2888453593f74819e5cbb43d0baf019`; allowlist commit `6c1565e98f1d7cba9964dbbd7288f348d2dd38a7`; workflow nativo pendente.
 - Relatório principal atualizado em `Saidas/pxg_item383_frame_consumer_cache_path_20261225.md`, commit `5dc5ea7ff8028dfcbbb4e23b3c565d771116a2e7`. Nenhum DAT/SPR de produção foi alterado.
+
+
+### 2026-12-25 — instrumentação runtime do caminho de renderização UIItem
+
+- `pxg_capture_thingtypes_getter.py` foi ampliado para interceptar os callsites UIItem resolver `0x293158` (registro em RBP) e `0x29364C` (registro em RDI); `RBX` contém o objeto ThingType em ambos.
+- Em cada chamada, lê categoria/ID no objeto (`+0x1C/+0x20`), KIDX/A/B do registro selecionado (stride12), e parâmetros na pilha (`[RSP+0x20]` ID; `[RSP+0x28]` categoria). Só considera contexto válido se KIDX, índice/range, ID e categoria coincidirem.
+- Assinaturas de função e callsites são validadas antes de ativar hooks UIItem. Em caso de mismatch, emite warning e mantém a instrumentação legacy do resolver; não aborta a captura anterior.
+- Commits: initial hooks `c18debe3271185a14d71733eeb625d3b6661f771`; fallback `5ef696ddb0ebcc055ab0e722deb99e0ab2324216`; permite captura UIItem sem getter events `f8927b6870748be85efca993fd0087a9671065d6`; conta só contextos UIItem validados `8117308b99c8cf7c18717db2e7cd2048d33da017`.
+- Python self-test do primeiro hook (`51811554845`) passou. Follow-up Python runs `51811911265`, `51811933251` e `51812059360` ainda pendentes quando este status foi escrito; workflows nativos também aguardam o PE artifact para validar bytes dos callsites.
+- Ainda não existe captura runtime confirmando category=Item / ID383 no `UIItem`. Depois do CI, executar com `--capture-kidx-resolver` enquanto um item estiver visível em widget/list UIItem; comando e saída serão registrados junto da evidência.
