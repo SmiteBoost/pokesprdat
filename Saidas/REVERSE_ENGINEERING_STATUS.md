@@ -4507,3 +4507,12 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - A captura runtime ampla `pxg_resolver_only_item383_offsets_20261225.jsonl` contém 3.327 eventos, mas nenhum evento de fallback/seek/resolver para chave exatamente 2. Ela valida 1.283 seeks de outras chaves, não o comportamento de KIDX 2. Ainda não sabemos se KIDX 2 é aceito como imagem especial, usa uma linha sentinel, já está no cache ou se o fallback falha.
 - Próximo passo: capturar especificamente a solicitação de Item 100 (ou outro consumidor real de KIDX 2), correlacionando ThingType/category/ID e reference index com `kidx_fallback_lookup_enter`, `kidx_fallback_seek` e `kidx_image_resolver_context_result`. A evidência decisiva será a linha KIDX-1, reader, offset, dimensões e buffer retornado. Não fabricar uma entrada SPR/DAT nem expandir o low object 2 antes disso.
 - Nenhum arquivo de produção SPR/DAT foi alterado.
+
+
+### 2026-12-25 — evidência adicional de resolução nativa para low-KIDX
+
+- Reanálise estruturada dos 1.283 eventos `kidx_fallback_seek` da captura ampla encontrou 118 seeks low-KIDX (todos categoria Item), cobrindo 90 chaves distintas entre 937 e 2.525. Em todos os 118, `reader_pointer_actual` e `seek_offset_actual` coincidem com a linha calculada da tabela; zero divergências.
+- Isso confirma que o fallback nativo não é exclusivo de KIDX high/SPR: várias chaves low são efetivamente consultadas e posicionam um reader. Não resolve, contudo, KIDX 1..16 do Item 100; nenhuma dessas chaves apareceu na captura e KIDX 2 continua sem observação runtime.
+- O menor low KIDX observado nessa captura é 937. Portanto não se pode extrapolar a validação para os índices baixos 1..16. O fato de o KIDX 2 apontar para offset 4 no arquivo KIDX e o fato de o fallback usar a linha KIDX-1 são compatíveis com uma chave especial, mas não provam isso.
+- O Item 100 tem vetor nativo completo de 16 entradas (KIDX 1..16, A/B=0/0), e é o alvo lógico para a próxima captura focada. Reutilizar o probe resolver-only já integrado; preservar um novo JSONL sem sobrescrever as capturas existentes e filtrar `thingtype_category=0`, `thingtype_id=100`, `reference_index` e KIDX.
+- Nenhum arquivo de produção SPR/DAT foi alterado.
