@@ -4438,3 +4438,13 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - A auditoria de namespace do mesmo workflow identificou 22 grupos mixed entre 4.687 ThingTypes classificados (1.218 low-only, 1.840 high-only, 22 mixed, 1.607 sem grupo). Essa contagem tem escopo distinto do scan físico do exportador; não subtrair diretamente nem presumir que os 22 sejam exatamente os grupos rejeitados na varredura física.
 - Portanto, o self-test do roteador passou, mas não alterou os CSVs físicos. A próxima implementação deve ser um export paralelo, preservando todos os tuples e `reference_index`, com saídas separadas para arestas low-KIDX -> objeto KDAT e referências high-KIDX -> parent SPR. Só depois de comparar invariantes e cobertura poderemos substituir o exportador legado.
 - O CSV físico existente permanece inalterado; nenhum SPR/DAT de produção foi reconstruído.
+
+
+### 2026-12-25 — exportador paralelo de grupos KDAT por namespace
+
+- Criado `pxg_export_mixed_kdat_group_refs.py` como exportação paralela, sem sobrescrever os CSVs legados.
+- O scanner preserva cada grupo estruturalmente válido e divide seus tuples em `kdat_object_edges.csv` (KIDX baixo -> índice de objeto KDAT) e `physical_sprite_refs.csv` (KIDX alto -> parent SPR validado), mantendo `group_id`, `reference_index`, KIDX e A/B brutos. `group_manifest.csv` registra cardinalidade e classificação low-only/high-only/mixed.
+- Limite de namespace usado: KIDX < 2967, conforme a primitiva `pxg_route_mixed_kdat_group_refs.py` já existente. Esse limite continua sendo uma hipótese operacional documentada e deve ser confrontado com a auditoria de namespace e com a cadeia recursiva de objetos.
+- Grupos com referência high-KIDX sem parent SPR validado são rejeitados como grupo completo; referências low-KIDX não são rejeitadas por ausência de parent SPR. O exportador não tenta converter low-KIDX em sprite final e não resolve ainda o fechamento recursivo dos objetos.
+- Workflow atualizado para compilar, executar self-test e produzir artifact `pxg-mixed-kdat-namespace-export`. A execução CI deste commit ainda precisa ser verificada antes de declarar os totais ou o exportador validado.
+- Os artefatos legados e quaisquer DAT/SPR de produção permanecem intocados.
