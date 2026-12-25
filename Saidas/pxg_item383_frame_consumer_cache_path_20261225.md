@@ -357,3 +357,15 @@ Detailed RTTI report: Saidas/pxg_uioutfit_frame_consumer_rtti_20261225.md, commi
 4. Keep NewServerId and final Redemption SPR ID mapping separate; neither follows from the UIOutfit RTTI nor the parser-group match.
 
 No production DAT/SPR or production crosswalk was modified.
+
+
+## Próxima análise do decoder nativo de pixels (2026-12-25)
+
+O caminho de cache miss em 0x29C9F0 chama 0x8093B0 com os bytes comprimidos e o tamanho esperado de saída (dimensões × 4). 0x8093B0 é um wrapper de 0x809240; o codec e a semântica da saída ainda não foram identificados.
+
+Adicionei desassembly explícita e enumeração de chamadores para 0x809240 e 0x8093B0 ao scanner PE:
+- Scanner commit: 317a75a49216f4fc1ca039931b7849fbd7757b66.
+- Artifact allowlist commit: 485ec449f468b8f40af4821246ec55d5f87c1c4c.
+- Novos relatórios esperados: thingtype_native_sprite_decoder_0809240.json e thingtype_native_sprite_decoder_08093b0.json, com caller lists correspondentes.
+
+O objetivo é descobrir se a função é um codec conhecido ou wrapper de biblioteca e se existem outros chamadores com contratos semelhantes. Ainda não decodifica imagens nem altera os artefatos SPR.
