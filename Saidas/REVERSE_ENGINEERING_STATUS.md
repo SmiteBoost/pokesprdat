@@ -3842,3 +3842,12 @@ Next capture command remains:
 py .\pxg_capture_global_skip_map.py --spawn --duration 180 --max-events 8
 ```
 After startup, exercise the client action that loads extra/custom things data if one is available. Inspect `load_method_enter` for `loadDatExtra`, then correlate its thread and time with any `global_skip_map_enter` event. No new user capture has been made yet; no second map is claimed.
+
+## Native KIDX resolver path traced (2026-12-25)
+
+Static disassembly now connects the ThingType frame consumer to the shared KIDX resolver: `0x28DC40` loads each selected frame-record KIDX and calls `0x29D2F0` at `0x28DD61` / `0x28DFB5`. The resolver uses a KIDX-keyed cache and, on a miss, calls KDAT fallback loader `0x29C9F0` at `0x29D676`. The fallback reads two U16 values and passes them to frame-buffer initializer `0x240240`, which multiplies the pair and initializes pixel storage. This supports a KIDX-to-image/frame-buffer resolution path; it does **not** prove recursive expansion of nested low-KIDX group markers.
+
+This changes how the low-KIDX graph must be used: its 1,697 nodes / 1,696 resolved object IDs / depth 4 remain structural candidate reachability only. Do not flatten its transitive high-KIDX references into production ThingType sprite arrays. Next native experiment: trace `0x29D2F0` and `0x29C9F0` at runtime for one low KIDX and one high KIDX, recording cache hit/miss, KDAT stream offset, the two U16 dimensions, and the returned frame-buffer metadata. Full evidence and limitations: [native KIDX resolver report](pxg_native_kidx_image_resolver_path_20261225.md).
+
+Validation: the latest Python syntax/self-test workflow [51725303550](https://github.com/SmiteBoost/pokesprdat/actions/runs/51725303550) completed successfully. No production DAT/SPR bytes were changed.
+
