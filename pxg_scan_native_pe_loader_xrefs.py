@@ -501,6 +501,7 @@ def find_direct_call_targets_in_function(
 
 
 def find_multi_hop_endpoint_paths(
+    image: PEImage,
     start_function_rva: int,
     resolver_caller_functions: dict[int, set[int]],
     resolver_probe_callers: dict[int, list[dict[str, Any]]],
@@ -2514,6 +2515,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
                 resolver_probe_callers,
             )
             multi_hop_paths = find_multi_hop_endpoint_paths(
+                image,
                 method_start_rva,
                 resolver_caller_functions,
                 resolver_probe_callers,
