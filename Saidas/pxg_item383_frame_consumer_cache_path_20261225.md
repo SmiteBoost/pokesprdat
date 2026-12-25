@@ -158,3 +158,12 @@ The PE32 parent-caller JSON reports are empty because the scanner's direct-calle
 The strongest lead is now the `0x25FD80` / `0x25FB50` composition chain. Inspect the arguments and object fields flowing into `0x25E900`, `0x25C9A0`, and their callers; then trace direct/indirect callers above `0x25FD80` and `0x25FB50`. Prioritize identifying the object category/type selectors and any item/container/equipment data structures, but do not assign those semantics from offsets alone. The separate `0x0CBCE0` path remains unexplained and may be reached indirectly.
 
 No runtime Item 383 resolver event was produced by this static scan. No production DAT/SPR output or crosswalk was changed.
+
+
+## Second-level caller scan expansion (2026-12-25)
+
+The first parent-caller scan identified two unique callers of `0x25E900`: `0x25FB50` and `0x25FD80`. The scanner target list has now been expanded to export their full disassemblies and direct callers as well (scanner commit `65cb3182626a5071dbfc0933b2db1d9baa47cd22`). The new workflow runs are [51737049486](https://github.com/SmiteBoost/pokesprdat/actions/runs/51737049486) and [51737049428](https://github.com/SmiteBoost/pokesprdat/actions/runs/51737049428); inspect the successful run's artifact before using the new reports.
+
+This expansion follows the evidence-backed chain rather than guessing UI labels: `0x25FD80` calls `0x25FB50` and calls `0x25E900` twice; `0x25FB50` calls `0x25E900` twice; `0x25E900` calls `0x25C9A0` three times; `0x25C9A0` calls the frame consumer twice. The direct callers of `0x25FD80` and `0x25FB50` are the next unknown layer.
+
+No Item 383 runtime resolution is claimed. No production DAT/SPR output or crosswalk changed.
