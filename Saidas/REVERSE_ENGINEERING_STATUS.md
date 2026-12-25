@@ -4722,3 +4722,5 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Documentacao ampliada em `Saidas/pxg_native_thingtype_frame_snapshot_tool_20261224.md`.
 - Self-test local reproduzivel: `py pxg_analyze_kidx_filtered_thingtype_scan.py --self-test`. A validacao CI dos commits recentes ainda esta pendente no GitHub Actions; os jobs observados permanecem em checkout, portanto nao declarar PASS ate conclusao.
 - Nenhum arquivo de producao SPR/DAT foi alterado.
+
+- O workflow `.github/workflows/pxg-python-syntax.yml` agora executa o self-test do novo analisador e valida a sintaxe Node do agente Frida gerado com o filtro ativado, alem das variantes anteriores. A execucao correspondente ainda precisa concluir para confirmar a validacao CI.
