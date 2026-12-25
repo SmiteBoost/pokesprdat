@@ -585,3 +585,27 @@ New output: `uiwidget_derived_constructor_pointer_xrefs.json`.
 - Scanner commit: `ad1d8f97d8646397162097d31782d95e8ceb3a8b`.
 - Artifact allowlist commit: `db615179eb2b5c107db7d7e00f4e8eda9953eef3`.
 - A negative result only rules out exact absolute pointers in file-backed non-executable sections; dynamic and encoded registries remain possible.
+
+
+## UIWidget hierarchy RTTI and UIItem endpoint audit
+
+The completed UIWidget-derived vtable scan resolves 14 distinct derived classes from 15 PE64 direct calls to base constructor `0x127E00`. Their full RTTI inventory is in `Saidas/pxg_uiwidget_derived_vtable_inventory_20261225.md` (report commit `87fc5b9a5ecc5b9e3ec590fa48e70ec69cc138ff`).
+
+Relevant scope findings:
+- `UIOutfit` vtable `0x1219A20`, slot +0x20 → `0x25FD80`; this is the previously identified outfit/composition path.
+- `UIHtml` vtable `0x1218080`, slot 78 → `0x0CBCE0`, the only derived UIWidget method with a direct call to `0x28DC40` in the endpoint audit. Its caller prepares the literal `emit` and category/ThingType arguments; this remains a UI/event path, not proof of ordinary Item rendering.
+- `UIItem` vtable `0x1218420` has 57 executable method pointers. None of its 57 methods directly calls the investigated parser/cache/fallback/blitter/zlib endpoints.
+
+### UIItem one-helper search
+
+Native PE workflow `51806699723`, artifact `17858050773`, generated `uiitem_method_call_graph.json` for all 57 UIItem methods. Each method's direct callees were intersected with all functions that directly call the known endpoints. Results: zero direct endpoint methods and zero one-helper endpoint paths. This rules out only the call patterns covered by this bounded static graph; it does not rule out deeper helper chains, indirect virtual calls, callback/factory dispatch, or endpoints outside the probe list.
+
+### Two-helper search added
+
+To avoid stopping at the one-helper boundary, the scanner now traverses one additional direct-CALL edge from each UIItem method's direct callees and checks whether the second-level helper calls a known endpoint. Output fields are `two_hop_resolver_paths` in `uiitem_method_call_graph.json` plus `uiitem_method_call_graph_summary.json`. The matching logic has a synthetic path self-test.
+
+- Scanner commit: `c024adb8b5251e1fcd4ea46ac32951cb5ee9cffd`.
+- Artifact allowlist commit: `4e4d11ae6fdfce529108eb62381a649f4ee6ecc5`.
+- Python workflow `51809055799` and native PE workflows `51809055752`, `51809066772` must pass/finish before the two-hop result is accepted.
+
+Do not infer that a UIItem method is the Item 383 renderer based only on its RTTI name. A positive path still needs argument/object evidence showing category Item / ThingType 383, and a negative two-hop scan would still not exclude indirect dispatch or deeper delegation. No production DAT/SPR was modified.
