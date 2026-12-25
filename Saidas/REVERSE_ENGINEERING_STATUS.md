@@ -4873,3 +4873,15 @@ No event in this capture referenced KIDX 2, ThingType 100, or ThingType 12650. T
 - Relatorio: `Saidas/pxg_secondary_frame_consumer_0cbce0_argument_audit_20261225.md`.
 - Proxima etapa estatica: identificar a classe/vtable do objeto usado em `0x0CC3A7` e a origem do objeto local em `[rsp+0xA0]`. A prova runtime desejada continua sendo ThingType Item 100 / reference 1 / KIDX 2 com category/selector observados.
 - Nenhum evento runtime novo de KIDX 2 e nenhuma alteracao em dados de producao.
+
+
+### 2026-12-25 — RTTI identifica segundo consumidor KIDX como UIHtml
+
+- A funcao PE64 `0x0CBCE0–0x0CC8E5`, anteriormente descrita apenas como um caller nao identificado, pertence a classe `UIHtml`: vtable RVA `0x1218080`, RTTI `PASS`, nome demangled `UIHtml`, metodo no slot 78.
+- O relatorio `uiwidget_derived_method_resolver_calls.json` liga independentemente o metodo UIHtml ao callsite `0x0CC3EC` de `0x28DC40`; `native_endpoint_caller_vtable_rtti.json` confirma RTTI e slot 78.
+- Fluxo exato: o metodo UIHtml cria/obtem um objeto local em `[rsp+0xA0]`; verifica se o slot 23 do vtable desse objeto (offset `+0xB8`) aponta para RVA `0xB576C0`; se sim, chama slot 24 (`+0xC0`) com EDX=0. O retorno nao nulo em RAX e passado em RDX para `0x28DC40`.
+- O frame consumer recebe R8D = DWORD do objeto `+0x2C`, R9D = byte `+0x65`, argumento stack 5 = byte `+0x66`, argumento stack 6 = byte `+0x67`, argumento stack 7 = zero. O byte `+0x67` e o argumento relacionado a categoria no caminho downstream, mas seu valor/semantica nao foram observados.
+- Cuidado: RTTI UIHtml identifica o caller, nao o tipo do objeto local nested em `[rsp+0xA0]`. O alvo do slot 23 no vtable UIHtml e RVA `0x12A7B0`, diferente de `0xB576C0`; nao confundir os dois vtables.
+- Os helpers que criam/populam o objeto local sao chamados em `0x0CC36C` (RVA `0x33A270`) e `0x0CC37E` (RVA `0x33F150`), mas seus corpos nao estao presentes como relatorios de funcao independentes no artifact atual.
+- Relatorio: `Saidas/pxg_uihtml_kidx_consumer_rtti_audit_20261225.md`.
+- Isso confirma um consumidor KIDX usado por UIHtml, separado de UIOutfit; nao prova categoria Item, runtime KIDX 2, nem associacao ThingType->SPR. Nenhum arquivo de producao DAT/SPR foi alterado.
