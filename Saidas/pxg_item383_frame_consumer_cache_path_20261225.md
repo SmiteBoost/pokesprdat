@@ -502,3 +502,20 @@ The fourth byte of the 32-bit pixel is unambiguously the alpha-like component; t
 Dedicated report: `Saidas/pxg_native_blitter_modes_20261225.md`, commit `92fbadeda39250af1571ad9a339aed5d74b8e7c6`. This corrects an important assumption in the diagnostic `pxg_build_native_kdat_frame_sprites.py`: copy-if-alpha-nonzero is not a universal native blit rule. The native 4th argument mode must be captured per reference group/callsite before reproducing final frames.
 
 Item 383 still lacks a runtime-correlated mode value. No production DAT/SPR has been changed.
+
+
+## UIItem identificado na hierarquia, com enumeração completa em andamento
+
+A lista RTTI das classes derivadas de UIWidget inclui `UIItem`: vtable RVA `0x1218420`, primeiro método virtual `0xBA5280`, construtor derivado `0x26F7C0`. Isso é um candidato de interface para investigar a cadeia de Item, mas o nome `UIItem` sozinho não prova que ele consome ThingType category Item ou que chama o renderer `0x28DC40`.
+
+Scanner atualizado para enumerar até 96 métodos por cada uma das 14 vtables derivadas e correlacionar os métodos com chamadores diretos de `0x28DC40`, `0x29D2F0`, `0x29C9F0`, `0x0CBCE0` e `0x8093B0`. Resultado adicional esperado: `uiwidget_derived_method_resolver_calls.json`.
+
+Também passou a exportar a disassembly completa e os chamadores diretos de cada construtor derivado de UIWidget, inclusive UIItem (`0x26F7C0`), em `uiwidget_derived_constructor_*.json` e `uiwidget_derived_constructor_inventory.json`.
+
+- Full vtable/resolver-call scanner commit `8aeac5ee6ba3f342930b63a9b81c330e3d151a9c`.
+- Artifact allowlist `31a3917409408bb4ce62519e955d40a4622d1736`.
+- Constructor disassembly scanner commit `0e37a8f51fd1242f8eca7e70c3729174c9baca26`.
+- Constructor artifact allowlist `7715ef662e5c07265158fb3c2332f881cfb9602b`.
+- Workflows `51805755937`, `51805766999`, `51806143844`, `51806160113` ainda em execução/queued no momento do registro.
+
+Até inspecionar os slots e os callsites, UIItem continua uma hipótese a testar, não o renderer Item 383 confirmado.
