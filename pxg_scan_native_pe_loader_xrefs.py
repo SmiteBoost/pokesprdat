@@ -1852,6 +1852,22 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         json.dumps(thingtype_frame_consumer_function_pointer_slots, indent=2) + "\\n",
         encoding="utf-8",
     )
+    # Inspect constructor callees that establish the object's base/subobjects.
+    thingtype_frame_consumer_constructor_callees = [
+        0x127E00, 0x2D22D0, 0x450EE0,
+    ]
+    for callee_rva in thingtype_frame_consumer_constructor_callees:
+        callee_name = "thingtype_frame_consumer_constructor_callee_{:06x}".format(
+            callee_rva
+        )
+        write_explicit_function_report(
+            image, output_dir, functions, callee_rva, callee_name + ".json"
+        )
+        callee_callers = find_direct_callers(image, callee_rva, functions)
+        (output_dir / (callee_name + "_callers.json")).write_text(
+            json.dumps(callee_callers, indent=2) + "\\n",
+            encoding="utf-8",
+        )
     thingtype_frame_consumer_parent_reports = {}
     for parent_rva in thingtype_frame_consumer_parent_functions:
         report_name = "thingtype_frame_consumer_parent_{:06x}.json".format(parent_rva)
