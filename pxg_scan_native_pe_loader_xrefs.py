@@ -1856,6 +1856,20 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     thingtype_frame_consumer_constructor_callees = [
         0x127E00, 0x2D22D0, 0x450EE0,
     ]
+    # Trace the native sprite payload decoder called by the KIDX fallback.
+    native_sprite_decoder_targets = [0x809240, 0x8093B0]
+    for decoder_rva in native_sprite_decoder_targets:
+        decoder_name = "thingtype_native_sprite_decoder_{:06x}".format(
+            decoder_rva
+        )
+        write_explicit_function_report(
+            image, output_dir, functions, decoder_rva, decoder_name + ".json"
+        )
+        decoder_callers = find_direct_callers(image, decoder_rva, functions)
+        (output_dir / (decoder_name + "_callers.json")).write_text(
+            json.dumps(decoder_callers, indent=2) + "\\n",
+            encoding="utf-8",
+        )
     for callee_rva in thingtype_frame_consumer_constructor_callees:
         callee_name = "thingtype_frame_consumer_constructor_callee_{:06x}".format(
             callee_rva
