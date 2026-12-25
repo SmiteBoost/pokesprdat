@@ -126,6 +126,7 @@ jobs:
             Saidas/pxg_generic_tree_insert_callers_20261224/**
             Saidas/pxg_gthings_tree_accesses_20261224/**
             Saidas/pxg_gthings_tree_helpers_20261224/**
+            Saidas/pxg_gthings_tree_helpers_20261225/**
             Saidas/pxg_gthings_crt_initializer_candidates_20261224/**
             Saidas/pxg_native_pe_startup_audit_20261224/**
           if-no-files-found: error
