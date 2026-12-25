@@ -4047,3 +4047,16 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Detailed report: `Saidas/pxg_item383_frame_consumer_cache_path_20261225.md`; capture audit: `Saidas/pxg_item383_resolver_capture_audit_20261225.md`.
 - CI runs for corrected code: Python `51733263067` and native PE `51733263109`; verify final conclusions before asking for a new capture.
 - No production DAT/SPR output or crosswalk changed.
+
+
+### 2026-12-25 — register-corrected Item 383 resolver capture
+
+- New user capture: `Saidas/pxg_resolver_only_item383_registerfix_20261225.jsonl`, commit `b47b0a5d0ea5b7e109c232650b5c474639a33ab4`.
+- 2,181 valid JSONL lines, no malformed records; 804 fallback lookups and 804 seeks. All 804 reader-pointer and offset pairs match the KIDX table.
+- 596 Item, 207 Creature, 1 Effect seek events. The 596 Item events cover 226 ThingType IDs (1294–61359); Item ThingType 383 was not among them.
+- Six context results and six updates were captured, all valid Creature contexts (5687, 4999, 6292). Both consumer callsites were observed with correct frame registers: R15 at `0x28DD61`, R13 at `0x28DFB5`.
+- No target KIDX 171–179 or 200950 was exercised. This is a negative observation for this capture window only; Item 383 itself remains confirmed in the live Item vector with 18 frame refs.
+- CI success: `51733263067` Python; `51733263109` native PE scanner.
+- Audit commit `24b00784034a3f19831c2c07883220dbceb3b21b`: `Saidas/pxg_item383_resolver_capture_audit_20261225.md`.
+- Next: identify an actual in-client scene/action using native Item ThingType 383. If the user-visible identity is unknown, inspect native object construction and the ID-selection path; do not simply increase capture duration or borrow mappings from unrelated items.
+- No production DAT/SPR output or crosswalk changed.
