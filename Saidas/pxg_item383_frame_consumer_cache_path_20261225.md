@@ -314,3 +314,46 @@ A partir do corpo de `0x261070`, foram isoladas três chamadas iniciais para fun
 O scanner agora produz disassembly e caller lists para os três alvos, para verificar se são construtores de base/membros compartilhados ou helpers de limpeza/atribuição reutilizados por outras classes. Implementação `5435280b6878658de993bf45d7d6e815ea6c9399`; allowlist do artifact `9205a14d3af08bacc6e3ee1d659e235dff5f8007`.
 
 Não chamar essas funções de construtores de classes específicas até conferir seus prólogos, membros e callsites. Os outputs ainda dependem da execução do workflow nativo.
+
+
+## Item 383 exact parser-group match, with native SPR parent resolved (2026-12-25)
+
+A new independent audit is now checked in:
+- Saidas/pxg_item383_parser_kdat_group_match_20261225.md
+- Reproduction tool: pxg_audit_item383_parser_group_exact_match.py
+- Tool commit: 54303453a8686624af51f7c607fe217f500f4db2
+- Audit report commit: 3b3f04c22230458c44e453cac6a1209e4a17d427
+- Stronger self-test commit: a3159a61c1b0dfb184a0af9138b359b837d74aa9
+
+The 18 native Item 383 frame tuples match parser sequence 284 / group 0 exactly, in order. The parser interval is [11199,11370); its matching group is [11217,11370), 153 bytes. After the previously validated native-to-DAT field permutation, all dimensions match: 1x1 canvas, 2 layers, pattern 3x3x1, one phase.
+
+The strict physical object-segment crosswalk can still correctly report partial overlap / NO_EXACT_MATCH: source object 18's segment is only [11267,11287) (20 bytes) within the full 153-byte parser group. It must not be accepted as ownership of the entire group.
+
+The low KIDX values 171..179 all resolve to KDAT object segments. The high KIDX 200950 maps, via the corrected 45-shard KIDX map and physical-reference export, to native outer SPR parent 200921. Ten independent physical export rows for KIDX 200950 all agree on this parent; it is shard 27, ordinal 5100, 7x32, compressed size 516 bytes, KIDX delta 287 into the compressed payload. Parent 200921 is not a final Redemption sprite ID.
+
+The workflow integration was initially committed with a missing shell line-continuation after pxg_analyze_item383_kidx_offsets.py; run 51743558452 failed at the compile command with a command-not-found error, so no audit step ran. Fixed in workflow commit c78f302a37bf3692b5747caeefc7ee75447a5aab. The follow-up audit workflow was then superseded by stronger tuple/parser identity tests in a3159a61c1b0dfb184a0af9138b359b837d74aa9; verify the newest Actions run and inspect the pxg-item383-parser-kdat-group-audit artifact before marking the automation PASS.
+
+## UIOutfit RTTI: the frame-consumer chain is a named UI class (2026-12-25)
+
+Native PE workflow 51742372830, artifact 17831288955, resolved the class name from Itanium RTTI:
+- Vtable RVA 0x1219A20; type_info RVA 0x117C9F0.
+- RTTI name 8UIOutfit; demangled class name UIOutfit.
+- The vtable contains 57 code pointers. Slot index 4 / byte offset +0x20 points to 0x25FD80.
+- Constructor entry is 0x261070; it installs vtable 0x1219A20 into [this].
+- Constructor 0x261070 calls 0x127E00, 0x2D22D0, and 0x450EE0 as base/member initialization candidates. Helper 0x127E00 also installs a vptr and has 15 direct callers, including the UIOutfit constructor.
+- The method preserves this in RBX and passes the same pointer to 0x25FB50; that helper accesses fields initialized by the constructor.
+
+This identifies the recovered rendering/composition chain as UIOutfit, not a generic item renderer. Earlier resolver observations were Creature-category ThingTypes, consistent with an outfit path. It does not prove UIOutfit can never request an Item, but we must stop treating it as the likely Item 383 path without a category-0 runtime trace.
+
+The previous generic scan reported 300 syntactic call [reg+0x20] sites, 174 with a broad vptr/RCX heuristic. These are not 174 UIOutfit calls; the same slot offset occurs in unrelated classes. The exact UIOutfit vtable evidence is its 57-slot method table, not the heuristic count.
+
+Detailed RTTI report: Saidas/pxg_uioutfit_frame_consumer_rtti_20261225.md, commit d100f73a7967824432c01ca4d3ac8b154a7e308e.
+
+### Revised Item 383 strategy
+
+1. Keep UIOutfit's Creature/outfit consumer path documented separately.
+2. Locate the distinct native path that renders category Item ThingTypes, then correlate it with 0x28DC40 -> 0x29D2F0.
+3. Continue resolving low KDAT objects 171..179 and determine the role of high KIDX 200950 / selector B=1.
+4. Keep NewServerId and final Redemption SPR ID mapping separate; neither follows from the UIOutfit RTTI nor the parser-group match.
+
+No production DAT/SPR or production crosswalk was modified.
