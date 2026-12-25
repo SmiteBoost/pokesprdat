@@ -4670,3 +4670,12 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Isso indica um valor compartilhado de tabela para referencia vazia/invalida ou estado especial, e nao 45 offsets independentes. A semantica runtime ainda nao foi provada: pode haver skip, placeholder, retorno vazio ou fallback.
 - Nao alterar offset 4 para 8, nao fabricar objetos e nao descartar referencias automaticamente. A auditoria detalhada e reproduzivel esta em `Saidas/pxg_kidx_offset4_shared_sentinel_audit_20261225.md`.
 - Proximo passo: instrumentar o resolver com indices sentinel (KIDX 2, 11515 ou 58042) e registrar cache, fallback, seek e retorno. Nenhum arquivo SPR/DAT de producao foi alterado.
+
+### 2026-12-25 — cobertura das capturas runtime para KIDX sentinel
+
+- Varredura integral de cinco JSONL runtime ja versionados (duas capturas UIItem, uma resolver-only para Item 383 e duas capturas de login) nao encontrou nenhum dos 45 KIDX cujo offset decodificado e 4.
+- Em particular, os logs anteriores nao contem KIDX 2 nem os outros indices sentinel com uso observado no manifesto parser. Portanto, nao ha evidência runtime de cache hit/miss, fallback, seek ou retorno para essas chaves.
+- A ausencia de eventos e uma limitacao de cobertura da captura: o probe atual ja registra os KIDX e seus contextos nos callsites relevantes, mas as execucoes nao exercitaram ThingTypes com essas referencias durante a janela. Isso nao prova que o runtime rejeite ou ignore os sentinel.
+- Auditoria reproduzivel: `Saidas/pxg_kidx_sentinel_runtime_coverage_audit_20261225.md`.
+- Proximo passo: obter uma renderizacao real de um ThingType que use uma das chaves (Item ThingType 100 para KIDX 2) e correlacionar contexto, resolver, fallback, reader/offset e buffer. Se a UI nao acionar esses recursos, investigar o caminho nativo de carregamento/registro. Nao alterar KIDX nem produzir sprites sinteticos.
+- Nenhum arquivo de producao SPR/DAT foi alterado.
