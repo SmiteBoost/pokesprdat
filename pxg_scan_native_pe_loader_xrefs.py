@@ -2103,6 +2103,39 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         )
     sprite_stream_seek_callers = find_direct_callers(image, 0x46FEE0, functions)
     blit_mode_switch = write_blit_mode_switch_output(image, output_dir)
+    native_frame_blitter_reports = []
+    for blit in blit_mode_switch:
+        target_rva = int(blit["target_rva"])
+        blit_name = "native_frame_blitter_mode_{}".format(int(blit["mode"]))
+        function_report = write_explicit_function_report(
+            image, output_dir, functions, target_rva, blit_name + ".json"
+        )
+        callers = find_direct_callers(image, target_rva, functions)
+        (output_dir / (blit_name + "_callers.json")).write_text(
+            json.dumps(callers, indent=2) + "\\n",
+            encoding="utf-8",
+        )
+        native_frame_blitter_reports.append({
+            "mode": int(blit["mode"]),
+            "target_rva": target_rva,
+            "function_start_rva": (
+                function_report.get("function_start_rva", "")
+                if function_report else ""
+            ),
+            "function_end_rva": (
+                function_report.get("function_end_rva", "")
+                if function_report else ""
+            ),
+            "function_size": (
+                function_report.get("function_size", "")
+                if function_report else ""
+            ),
+            "direct_call_sites": len(callers),
+        })
+    (output_dir / "native_frame_blitter_mode_summary.json").write_text(
+        json.dumps(native_frame_blitter_reports, indent=2) + "\\n",
+        encoding="utf-8",
+    )
     frame_buffer_initializer = write_explicit_function_report(image, output_dir, functions, 0x240240, "thingtype_frame_buffer_initializer.json")
     frame_buffer_storage_helper = write_explicit_function_report(
         image, output_dir, functions, 0xEA0800,
