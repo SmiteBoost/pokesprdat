@@ -4074,3 +4074,15 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 
 
 - Parent-caller scan run 51734488932 completed successfully, but artifact 17829170993 omitted the new parent-function reports because the workflow upload step has an explicit filename allowlist. Fixed .github/workflows/pxg-native-pe-xrefs.yml to include thingtype_frame_consumer_parent_*.json and thingtype_frame_consumer_parent_callers_*.json. Workflow fix commit f2f1043e1291a227561695da0d367aca2dcfc748. A replacement workflow run/artifact is still required before analyzing those reports. No Item 383 mapping or production DAT/SPR change resulted.
+
+
+### 2026-12-25 — parent callers of native Item frame consumer chain recovered
+
+- Corrected PE64 workflow [51735697934](https://github.com/SmiteBoost/pokesprdat/actions/runs/51735697934) completed successfully; artifact `17829009200` contains the newly generated parent disassemblies and caller lists (the explicit upload allowlist fix worked).
+- Direct callers above `0x0CBCE0`: none found by the PE64 direct-call scan.
+- `0x25C9A0`: three call sites, all inside `0x25E900` (`0x25ED3F`, `0x25EE9C`, `0x25EF9F`).
+- `0x25E900`: four call sites from two unique callers: `0x25FB50–0x25FD74` at `0x25FC8D` / `0x25FCF3`, and `0x25FD80–0x261065` at `0x26082E` / `0x260FAF`. The larger `0x25FD80` also calls `0x25FB50` at `0x2601CE`.
+- This narrows the static path to `0x25FD80 -> 0x25FB50 / 0x25E900 -> 0x25C9A0 -> 0x28DC40 -> 0x29D2F0`. It does not yet identify the C++ class, UI action, or runtime Item 383 use.
+- PE32 caller reports remain empty because the current direct-caller scanner does not cover 32-bit images; do not infer absence of PE32 callers.
+- Detailed evidence: `Saidas/pxg_item383_frame_consumer_cache_path_20261225.md`, updated in commit `84bba8f492b9280242c73c58ff6f149a8d8a6ac3`.
+- Next: inspect argument/object flow in `0x25FD80` and `0x25FB50`, enumerate their callers, and identify category/type selectors or item/container/equipment data structures. Treat field semantics as hypotheses until confirmed. No Item 383 resolver event and no production DAT/SPR change.
