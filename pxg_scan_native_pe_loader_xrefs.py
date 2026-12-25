@@ -1549,6 +1549,159 @@ def test_extract_vtable_pointer_initializers() -> None:
         raise ValueError("UIWidget derived-vtable this-alias self-test failed")
 
 
+
+def locate_vtable_from_function_slot(
+    image: PEImage,
+    function_rva: int,
+    functions: list[tuple[int, int, int]],
+    max_preceding_slots: int = 32,
+    max_method_slots: int = 96,
+) -> list[dict[str, Any]]:
+    """Locate Itanium vtables whose address-point region contains a function slot."""
+    if not image.is_64:
+        return []
+    target_va = image.image_base + function_rva
+    rows = []
+    width = 8
+    for section in image.sections:
+        if section.characteristics & 0x20000000:
+            continue
+        for slot_offset in range(0, max(0, section.raw_size - width + 1), width):
+            slot_value = struct.unpack_from("<Q", image.data, section.raw_offset + slot_offset)[0]
+            if slot_value != target_va:
+                continue
+            slot_rva = section.virtual_address + slot_offset
+            for preceding in range(max_preceding_slots + 1):
+                candidate_vtable = slot_rva - preceding * width
+                if candidate_vtable < width:
+                    continue
+                typeinfo_slot_offset = image.rva_to_offset(candidate_vtable - width)
+                if typeinfo_slot_offset is None or typeinfo_slot_offset + 8 > len(image.data):
+                    continue
+                typeinfo_va = struct.unpack_from("<Q", image.data, typeinfo_slot_offset)[0]
+                if not (image.image_base <= typeinfo_va < image.image_base + 0x100000000):
+                    continue
+                typeinfo_rva = typeinfo_va - image.image_base
+                typeinfo_offset = image.rva_to_offset(typeinfo_rva)
+                if typeinfo_offset is None or typeinfo_offset + 16 > len(image.data):
+                    continue
+                typeinfo_vtable_va, name_va = struct.unpack_from(
+                    "<QQ", image.data, typeinfo_offset
+                )
+                if not (
+                    image.image_base <= typeinfo_vtable_va < image.image_base + 0x100000000
+                    and image.image_base <= name_va < image.image_base + 0x100000000
+                ):
+                    continue
+                name_rva = name_va - image.image_base
+                name_offset = image.rva_to_offset(name_rva)
+                if name_offset is None:
+                    continue
+                name_end = image.data.find(
+                    bytes((0,)), name_offset, min(len(image.data), name_offset + 256)
+                )
+                if name_end <= name_offset:
+                    continue
+                mangled = image.data[name_offset:name_end].decode("ascii", "replace")
+                if not mangled.startswith(("N", "St", "K", "Z")):
+                    continue
+                method_rows = []
+                for method_index in range(min(max_method_slots, preceding + 24)):
+                    method_offset = image.rva_to_offset(candidate_vtable + method_index * width)
+                    if method_offset is None or method_offset + width > len(image.data):
+                        break
+                    method_va = struct.unpack_from("<Q", image.data, method_offset)[0]
+                    if not (image.image_base <= method_va < image.image_base + 0x100000000):
+                        break
+                    method_rva = method_va - image.image_base
+                    method_fn = locate_function(method_rva, functions)
+                    method_section = image.section_for_rva(method_rva)
+                    if (
+                        method_fn is None or method_section is None
+                        or not (method_section.characteristics & 0x20000000)
+                    ):
+                        break
+                    method_rows.append({
+                        "slot_index": method_index,
+                        "slot_rva": candidate_vtable + method_index * width,
+                        "target_rva": method_rva,
+                        "function_start_rva": method_fn[0],
+                        "function_end_rva": method_fn[1],
+                    })
+                target_indices = [
+                    item["slot_index"] for item in method_rows
+                    if item["target_rva"] == function_rva
+                ]
+                if not target_indices:
+                    continue
+                demangled = mangled
+                cxxfilt = shutil.which("c++filt")
+                if cxxfilt:
+                    try:
+                        proc = subprocess.run(
+                            [cxxfilt, "_Z" + mangled],
+                            check=False, capture_output=True, text=True, timeout=5,
+                        )
+                        if proc.returncode == 0 and proc.stdout.strip():
+                            demangled = proc.stdout.strip()
+                    except (OSError, subprocess.SubprocessError):
+                        pass
+                rows.append({
+                    "function_rva": function_rva,
+                    "function_pointer_slot_rva": slot_rva,
+                    "vtable_rva": candidate_vtable,
+                    "vtable_function_index": target_indices[0],
+                    "typeinfo_rva": typeinfo_rva,
+                    "typeinfo_vtable_rva": typeinfo_vtable_va - image.image_base,
+                    "mangled_name": mangled,
+                    "demangled_name": demangled,
+                    "contiguous_code_method_count": len(method_rows),
+                    "methods": method_rows,
+                })
+    unique = {}
+    for row in rows:
+        unique[(row["vtable_rva"], row["function_rva"])] = row
+    return list(unique.values())
+
+
+def test_locate_vtable_from_function_slot() -> None:
+    class FixtureImage:
+        def __init__(self):
+            self.image_base = 0x140000000
+            self.data = bytearray(0x600)
+            self.sections = [
+                Section(".text", 0x100, 0x80, 0x100, 0x80, 0x20000000),
+                Section(".rdata", 0x200, 0x300, 0x200, 0x300, 0x40000000),
+            ]
+            self.typeinfo_rva = 0x280
+            self.vtable_rva = 0x240
+            self.name_rva = 0x2D0
+            struct.pack_into("<Q", self.data, self.vtable_rva - 8,
+                             self.image_base + self.typeinfo_rva)
+            struct.pack_into("<QQ", self.data, self.typeinfo_rva,
+                             self.image_base + 0x210,
+                             self.image_base + self.name_rva)
+            name = b"N7Fixture3FooE" + bytes((0,))
+            self.data[self.name_rva:self.name_rva + len(name)] = name
+            for i, rva in enumerate((0x110, 0x120, 0x130)):
+                struct.pack_into("<Q", self.data, self.vtable_rva + i * 8,
+                                 self.image_base + rva)
+
+        def rva_to_offset(self, rva: int) -> int | None:
+            return rva if 0 <= rva < len(self.data) else None
+
+        def section_for_rva(self, rva: int) -> Section | None:
+            return next((item for item in self.sections if item.contains_rva(rva)), None)
+
+    fixture = FixtureImage()
+    mock_functions = [(0x110, 0x115, 0), (0x120, 0x125, 0), (0x130, 0x135, 0)]
+    found = locate_vtable_from_function_slot(fixture, 0x120, mock_functions)
+    if len(found) != 1 or found[0]["vtable_rva"] != 0x240:
+        raise ValueError("function-slot vtable RTTI self-test failed")
+    if found[0]["mangled_name"] != "N7Fixture3FooE":
+        raise ValueError("function-slot vtable RTTI name self-test failed")
+
+
 def read_itanium_vtable_type(
     image: PEImage, vtable_rva: int, method_count: int,
     functions: list[tuple[int, int, int]]
@@ -1942,6 +2095,13 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     ]
     thingtype_frame_consumer_function_pointer_slots = find_function_pointer_slots(
         image, thingtype_frame_consumer_parent_functions
+    )
+    alternate_item_frame_consumer_vtables = locate_vtable_from_function_slot(
+        image, 0x0CBCE0, functions
+    )
+    (output_dir / "alternate_item_frame_consumer_vtables.json").write_text(
+        json.dumps(alternate_item_frame_consumer_vtables, indent=2) + "\n",
+        encoding="utf-8",
     )
     thingtype_frame_consumer_constructor_code_refs = find_code_references_to_function(
         image, 0x261070, functions
@@ -2612,6 +2772,7 @@ def main() -> int:
     test_relative_switch_entries()
     test_itanium_vtable_reader()
     test_vtable_this_dispatch_classifier()
+    test_locate_vtable_from_function_slot()
     test_extract_vtable_pointer_initializers()
 
     paths = args.input or [path for path in DEFAULT_INPUTS if path.is_file()]
