@@ -251,7 +251,7 @@ def test_object1217_phase_groups() -> None:
             group_parents.append(next_parent + parent_index)
         if group_index == 3:
             # The real groups share one outer parent across the group2/group3 boundary.
-            group_parents[0] = parent_ids_by_group[2][0]
+            group_parents[0] = parent_ids_by_group[2][-1]
         parent_ids_by_group[group_index] = group_parents
         for phase_index in range(14):
             parent_id = group_parents[phase_index % len(group_parents)]
