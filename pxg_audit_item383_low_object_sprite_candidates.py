@@ -169,12 +169,14 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
             "label_sample": segment.get("strings", ""),
         })
 
-    unresolved_sprite_kidx = sorted({int(row["kidx"]) for row in sprite_rows if not row["parent_map_found"]})
     root_sprite_rows = [row for row in sprite_rows if int(row["depth"]) == 0]
     child_sprite_rows = [row for row in sprite_rows if int(row["depth"]) > 0]
     mapped_root_rows = [row for row in root_sprite_rows if row["parent_map_found"]]
+    mapped_child_rows = [row for row in child_sprite_rows if row["parent_map_found"]]
     mapped_root_unique_kidx = sorted({int(row["kidx"]) for row in mapped_root_rows})
     mapped_root_parent_ids = sorted({int(row["native_sprite_parent_id"]) for row in mapped_root_rows})
+    unresolved_root_sprite_kidx = sorted({int(row["kidx"]) for row in root_sprite_rows if not row["parent_map_found"]})
+    unresolved_child_sprite_kidx = sorted({int(row["kidx"]) for row in child_sprite_rows if not row["parent_map_found"]})
     closure_metrics = object_graph.graph_metrics(nodes, set(ROOT_OBJECTS), adjacency)
     summary = {
         "status": "PASS" if (
@@ -198,10 +200,12 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
         "root_object_high_candidate_mapped_occurrences": len(mapped_root_rows),
         "root_object_high_candidate_unmapped_occurrences": len(root_sprite_rows) - len(mapped_root_rows),
         "root_object_high_candidate_unique_native_parent_ids": len(mapped_root_parent_ids),
-        "root_object_high_candidate_unique_kidx_unmapped": unresolved_sprite_kidx,
+        "root_object_high_candidate_unique_kidx_unmapped": unresolved_root_sprite_kidx,
         "child_object_high_candidate_occurrences": len(child_sprite_rows),
-        "child_object_high_candidate_mapped_occurrences": sum(1 for row in child_sprite_rows if row['parent_map_found']),
+        "child_object_high_candidate_mapped_occurrences": len(mapped_child_rows),
         "child_object_high_candidate_unique_native_parent_ids": len({int(row['native_sprite_parent_id']) for row in child_sprite_rows if row['parent_map_found']}),
+        "child_object_high_candidate_unmapped_occurrences": len(child_sprite_rows) - len(mapped_child_rows),
+        "child_object_high_candidate_unique_kidx_unmapped": unresolved_child_sprite_kidx,
         "limitations": [
             "Only complete FF FF groups passing KIDX/A/B range checks are included; unframed preambles and opaque payloads are omitted.",
             "This is a structural candidate graph, not proof that the native client recursively expands low KDAT KIDX references.",
