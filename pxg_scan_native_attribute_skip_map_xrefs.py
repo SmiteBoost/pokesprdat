@@ -84,6 +84,8 @@ def scan(image_path: Path, global_rva: int) -> dict:
         targets[pointer_rva + 0x208] = "embedded_tree_sentinel_field"
         targets[pointer_rva + 0x210] = "embedded_tree_root_field"
     rows = []
+    call_xrefs = []
+    call_targets = {0x21EC30: "u16_tree_insert_21EC30", 0x21ECF0: "u16_tree_insert_21ECF0", 0x21E890: "u16_tree_search_21E890", 0x21F4C0: "string_tree_insert_21F4C0"}
     for section in image.sections:
         if not (section.characteristics & 0x20000000):
             continue
@@ -92,6 +94,20 @@ def scan(image_path: Path, global_rva: int) -> dict:
         for insn in decoder.disasm(code, base_va):
             source_rva = insn.address - image.image_base
             fn = locate_function(source_rva, functions)
+            if insn.mnemonic == "call" and insn.operands and insn.operands[0].type == X86_OP_IMM:
+                call_target_va = int(insn.operands[0].imm)
+                if image.image_base <= call_target_va < image.image_base + 0x10000000:
+                    call_target_rva = call_target_va - image.image_base
+                    if call_target_rva in call_targets:
+                        call_xrefs.append({
+                            "source_rva": "0x{:06X}".format(source_rva),
+                            "function_start_rva": "0x{:06X}".format(fn[0]) if fn else "",
+                            "function_end_rva": "0x{:06X}".format(fn[1]) if fn else "",
+                            "target_rva": "0x{:06X}".format(call_target_rva),
+                            "target_label": call_targets[call_target_rva],
+                            "mnemonic": insn.mnemonic,
+                            "operands": insn.op_str,
+                        })
             for index, operand in enumerate(insn.operands):
                 target = None
                 if operand.type == X86_OP_MEM and operand.mem.base == X86_REG_RIP:
@@ -119,6 +135,9 @@ def scan(image_path: Path, global_rva: int) -> dict:
     referenced_functions = []
     seen_functions = set()
     function_starts = set()
+    for row in call_xrefs:
+        if row["function_start_rva"]:
+            function_starts.add(int(row["function_start_rva"], 16))
     for row in rows:
         if row["target_label"] == "global_map_pointer_slot" or not row["function_start_rva"]:
             continue
@@ -206,6 +225,8 @@ def scan(image_path: Path, global_rva: int) -> dict:
         "unregistered_code_windows": unregistered_ranges,
         "reference_count": len(rows),
         "references": rows,
+        "call_xref_count": len(call_xrefs),
+        "call_xrefs": call_xrefs,
     }
 
 def main() -> int:
@@ -246,6 +267,9 @@ def main() -> int:
         lines.append("| {} | {}-{} | {} | {} | {} {} |".format(
             row["source_rva"], row["function_start_rva"], row["function_end_rva"],
             row["target_rva"], row["target_label"], row["mnemonic"], row["operands"]))
+    lines += ["", "## Direct-call xrefs to U16 tree candidates", "", "| Call RVA | Caller | Target | Label | Instruction |", "|---|---|---|---|---|"]
+    for row in result["call_xrefs"]:
+        lines.append("| {} | {}-{} | {} | {} | {} {} |".format(row["source_rva"], row["function_start_rva"], row["function_end_rva"], row["target_rva"], row["target_label"], row["mnemonic"], row["operands"]))
     lines += ["", "## Pointed object qwords", "", "| Offset | Qword |", "|---|---|"]
     for field in result["global_map_object_qwords"]:
         lines.append("| {} | {} |".format(field["offset"], field["qword"]))
