@@ -95,3 +95,16 @@ The precise semantic names of the four modulation values and the mode-5 transfor
 - Artifact allowlist commit: `781d459c36ef86e8aabd75fc507bd5a0bf452378`.
 
 No production `.dat`, `.spr` or production crosswalk was modified.
+
+
+## Raw scalar and modulation-state probe (pending PE artifact)
+
+To avoid guessing the exact values behind the floating-point formulas, the native PE scanner now reads the four scalar addresses used by the dispatcher (`0xFDB260`, `0xFDB270`, `0xFDB19C`, `0xFDB264`) as raw little-endian float32 values. It also reads the global pointer slot at RVA `0x1176700`, used by the dispatcher at `0x23E99D`, and if the target is file-backed records the first four float fields.
+
+New report: `native_frame_blitter_constants.json`.
+
+- Scanner commit: `ca81436e6d2bdaac74554e30a237d9934afd4141`.
+- Artifact allowlist commit: `b80580aea1d6f6acbdeb50b82d49ac16661d5c9f`.
+- The runs triggered by these commits must complete before the actual float values or modulation structure are claimed.
+
+This probe is read-only. If the pointer slot or target is in `.bss`/uninitialised data, the static PE cannot reveal the runtime values; then capture the global at runtime rather than inferring zeros.
