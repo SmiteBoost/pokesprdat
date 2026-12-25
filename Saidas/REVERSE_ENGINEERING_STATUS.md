@@ -4767,3 +4767,12 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Procedimento e comandos: `Saidas/pxg_global_u16_attribute_tree_capture_procedure_20261225.md`.
 - Limite: pares ainda sao provisoriamente chamados key/value U16; nao esta provado que sejam (attribute ID, skip size). A captura runtime ainda nao foi executada pelo usuario. Self-test/CI do probe esta em validacao; nao declarar sucesso ate o workflow concluir.
 - Proximo passo: executar a captura desde a inicializacao e comparar as chaves/valores com enums de atributos e com os leitores da arvore. Nenhum arquivo de producao SPR/DAT foi alterado.
+
+### 2026-12-25 — confirmada a consulta da arvore U16 no parser de atributos estendidos
+
+- Disassembly de `0x28ECD0` mostra o parser lendo o attribute ID U16 em `0x28EDA3` por `0x470070`.
+- IDs ate `0xB8` (184) seguem uma jump table de handlers fixos. Para IDs acima de `0xB8`, o parser carrega o gerenciador global e procura a chave BP na arvore `manager+0x208/+0x210`.
+- Quando a chave existe, o caminho `0x29114F` le o U16 em `node+0x22` e chama `0x46FF70` em `0x291164` com RCX=reader e RDX=valor armazenado.
+- Isso confirma que a arvore montada por `0x2851B0` e consultada para tratar atributos estendidos fora do conjunto de handlers fixos. O segundo U16 e passado ao helper de leitura do fluxo; a disassembly do corpo de `0x46FF70` ainda e necessaria para afirmar se o argumento e exatamente o numero de bytes a pular.
+- Auditoria ampliada: `Saidas/pxg_native_thingtype_u16_attribute_tree_2851b0_audit_20261225.md`. Scanner atualizado para disassemblar `0x28ECD0` e `0x46FF70`; workflow correspondente em fila/em execucao.
+- Proximo passo: confirmar o comportamento de `0x46FF70`, depois executar a captura runtime dos pares U16 e validar os valores reais. Nenhum arquivo de producao SPR/DAT foi alterado.
