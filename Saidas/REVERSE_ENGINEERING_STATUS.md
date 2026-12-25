@@ -1,3 +1,13 @@
+## Item 100 parser bytes located inside KDAT record 2 (2026-12-25)
+
+A new cross-reference narrows the unresolved parser-to-segment join. Native Item ThingType 100 consumes KDAT byte interval [308,459): parser cursor 300..451 plus the verified stream base +8. Its 256-byte window is an exact unique match. The KDAT record dump independently places record ordinal 2 at [235,1131), so the entire Item 100 interval is physically inside that record. The segment manifest still reports `outside_known_segments`, because it has no validated segment row for KIDX object index 2.
+
+Do not conflate KDAT record ordinal 2, KIDX object index 2, native ThingType ID 100, or server Item ID. Record 2's extracted string metadata is `Stones`, but that is not evidence that ThingType 100 is the Stones item. The KIDX pointer entry for object index 2 still decodes to container offset 4; this new containment result does not prove that object index 2 owns the record or that the parser interval is a sprite frame group.
+
+Audit and reproducible evidence: [Item 100 KDAT record-2 interval audit](pxg_item100_kdat_record2_interval_audit_20261225.md). Next: decode the internal structure of record 2 and correlate adjacent parser-consumed intervals with group markers/cardinalities. No production DAT/SPR files were changed.
+
+---
+
 ## Item 100 UIItem resolver capture path prepared (2026-12-25)
 
 The existing Frida probe already hooks the two resolver callsites inside the native UIItem ThingType renderer: `0x293158` (frame record in RBP) and `0x29364C` (frame record in RDI). At each site it reads the ThingType pointer from RBX, KIDX from R8, the selected 12-byte frame record, and the ThingType ID/category passed on the stack. It validates record-KIDX and object-vs-argument identity before carrying the context into resolver/fallback events.
