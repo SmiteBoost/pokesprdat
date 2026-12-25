@@ -80,6 +80,14 @@ jobs:
             pxg_analyze_global_skip_map_capture.py
       - name: Run global skip-map capture analyzer self-test
         run: python pxg_analyze_global_skip_map_capture.py --self-test
+      - name: Analyze committed global skip-map runtime capture
+        run: python pxg_analyze_global_skip_map_capture.py --input Saidas/pxg_global_skip_map_capture.jsonl --output-dir Saidas/pxg_global_skip_map_analysis_20261225
+      - name: Upload global skip-map runtime analysis
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-global-skip-map-runtime-analysis
+          path: Saidas/pxg_global_skip_map_analysis_20261225/
+          if-no-files-found: error
       - name: Run getThingTypes bound-object audit self-test
         run: python pxg_audit_getthingtypes_binding_target.py --self-test
       - name: Run native getThingTypes Frida capture probe self-test
