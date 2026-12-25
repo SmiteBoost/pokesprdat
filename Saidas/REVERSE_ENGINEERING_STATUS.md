@@ -3765,3 +3765,14 @@ The `loadDatExtra` caller at `0x287754` passes its original `this` receiver unch
 ### Capture refinement: verify manager against g_things global pointer
 
 Follow-up commit `490c22a49e3a52e8d62ff53f6155c531fb553403` extends `pxg_capture_global_skip_map.py` to read the live pointer slot at module RVA `0x1178990` and record whether the `0x2851B0` receiver equals the current global `g_things` pointer. This makes the runtime capture independently verify receiver identity instead of relying only on static caller provenance. The syntax workflow for the initial capture-script commit remains in progress at [51723934839](https://github.com/SmiteBoost/pokesprdat/actions/runs/51723934839); recheck it before asking the user to execute the script.
+
+
+## Global skip map captured and cross-validated at runtime (2026-12-25)
+
+The Frida log `Saidas/pxg_global_skip_map_capture.jsonl` now contains a complete invocation of `0x2851B0`. The receiver matched the live global pointer slot `0x1178990` (`manager_matches_global_things=true`). The stream table contained 67 U16 key/value entries beginning at reader cursor 14; its raw length was exactly 270 bytes (`2 + 67*4`). After the writer returned, an in-order traversal of the manager tree visited 67 nodes, matched the declared count, and reproduced every stream key/value pair in the same order with no traversal error.
+
+Normalized exact mapping: [`pxg_global_skip_map_entries_20261225.csv`](pxg_global_skip_map_entries_20261225.csv). Detailed validation and distribution: [runtime capture report](pxg_global_skip_map_runtime_capture_20261225.md). The captured map contains 41 fixed-byte-skip entries and 26 `0xFFFF` U16-length-prefixed entries. Fixed skip frequency: 1 byte (8), 2 (11), 3 (1), 4 (15), 6 (1), 7 (1), 8 (1), 11 (1), 16 (2).
+
+This validates one runtime `loadDat` map. It does not yet prove full coverage of all 120 shared dynamic parser cases or explain the relationship of the `loadDatExtra` call to an auxiliary/second map. Cross-reference the 67 captured keys against all 185 native attribute dispatch cases and the 120 shared dynamic arms, then investigate `loadDatExtra`. No final DAT/SPR output has been modified.
+
+Commits: `0d5fe26274c1c3de88f77912e192d1d38a2966ec` (normalized CSV), `a9bc10f16a9030aaca13a30fe136c73cf0820d6c` (capture report).
