@@ -4071,3 +4071,6 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Next: inspect the new parent callers and determine the natural game action/scene that selects native Item ThingType 383. Do not extend capture duration blindly or infer UI semantics from function addresses alone.
 - CI for register-fixed capture passed: Python `51733263067`, native PE `51733263109`. The new parent-caller scanner run is triggered by the latest scanner commit and must be checked separately.
 - No production DAT/SPR output or crosswalk changed.
+
+
+- Parent-caller scan run 51734488932 completed successfully, but artifact 17829170993 omitted the new parent-function reports because the workflow upload step has an explicit filename allowlist. Fixed .github/workflows/pxg-native-pe-xrefs.yml to include thingtype_frame_consumer_parent_*.json and thingtype_frame_consumer_parent_callers_*.json. Workflow fix commit f2f1043e1291a227561695da0d367aca2dcfc748. A replacement workflow run/artifact is still required before analyzing those reports. No Item 383 mapping or production DAT/SPR change resulted.
