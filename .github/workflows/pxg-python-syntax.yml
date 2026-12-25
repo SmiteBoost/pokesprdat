@@ -104,6 +104,8 @@ jobs:
         run: python pxg_audit_getthingtypes_binding_target.py --self-test
       - name: Run native getThingTypes Frida capture probe self-test
         run: python pxg_capture_thingtypes_getter.py --self-test
+      - name: Run filtered KIDX ThingType scan analyzer self-test
+        run: python pxg_analyze_kidx_filtered_thingtype_scan.py --self-test
       - name: Validate Frida frame snapshot agent JavaScript syntax
         run: |
           python - <<'PY'
@@ -115,9 +117,13 @@ jobs:
           Path('/tmp/pxg_getthingtypes_resolver_only_agent.js').write_text(
               probe.build_agent(10, capture_frame_references=False, capture_kidx_resolver=True), encoding='utf-8'
           )
+          Path('/tmp/pxg_getthingtypes_filtered_agent.js').write_text(
+              probe.build_agent(10, capture_frame_references=True, capture_kidx_resolver=True, frame_reference_kidx_filter=True), encoding='utf-8'
+          )
           PY
           node --check /tmp/pxg_getthingtypes_agent.js
           node --check /tmp/pxg_getthingtypes_resolver_only_agent.js
+          node --check /tmp/pxg_getthingtypes_filtered_agent.js
       - name: Validate live ThingType snapshot PowerShell runner syntax
         shell: pwsh
         run: |
