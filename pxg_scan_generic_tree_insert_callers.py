@@ -13,7 +13,8 @@ from pxg_scan_native_pe_loader_xrefs import PEImage, locate_function, runtime_fu
 ROOT = Path(__file__).resolve().parent
 DEFAULT_IMAGE = ROOT / "pxgme.exe"
 DEFAULT_OUTPUT = ROOT / "Saidas/pxg_generic_tree_insert_callers_20261224"
-DEFAULT_TARGETS = (0xD121B0, 0xEE1500)
+# Include compact U16-key wrapper candidates and their allocation/value helpers.
+DEFAULT_TARGETS = (0xD121B0, 0xEE1500, 0x21EC30, 0x21ECF0, 0x21F4C0, 0x21E890, 0x21E770, 0xEEF700)
 
 
 def scan(image_path: Path, targets: tuple[int, ...]) -> dict:
@@ -64,6 +65,7 @@ def scan(image_path: Path, targets: tuple[int, ...]) -> dict:
 
 def self_test() -> None:
     assert 0xD121B0 in DEFAULT_TARGETS and 0xEE1500 in DEFAULT_TARGETS
+    assert {0x21EC30, 0x21ECF0, 0x21F4C0, 0x21E890, 0x21E770, 0xEEF700}.issubset(DEFAULT_TARGETS)
     assert len(DEFAULT_TARGETS) == len(set(DEFAULT_TARGETS))
     print("generic tree insertion caller scanner self-test: PASS")
 
@@ -73,7 +75,7 @@ def main() -> int:
     ap.add_argument("--self-test", action="store_true")
     ap.add_argument("--image", type=Path, default=DEFAULT_IMAGE)
     ap.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
-    ap.add_argument("--targets", default="0xD121B0,0xEE1500")
+    ap.add_argument("--targets", default=",".join("0x{:X}".format(x) for x in DEFAULT_TARGETS))
     args = ap.parse_args()
     if args.self_test:
         self_test()
