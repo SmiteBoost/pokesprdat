@@ -4528,3 +4528,14 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - O menor low KIDX observado nessa captura é 937. Portanto não se pode extrapolar a validação para os índices baixos 1..16. O fato de o KIDX 2 apontar para offset 4 no arquivo KIDX e o fato de o fallback usar a linha KIDX-1 são compatíveis com uma chave especial, mas não provam isso.
 - O Item 100 tem vetor nativo completo de 16 entradas (KIDX 1..16, A/B=0/0), e é o alvo lógico para a próxima captura focada. Reutilizar o probe resolver-only já integrado; preservar um novo JSONL sem sobrescrever as capturas existentes e filtrar `thingtype_category=0`, `thingtype_id=100`, `reference_index` e KIDX.
 - Nenhum arquivo de produção SPR/DAT foi alterado.
+
+
+### 2026-12-25 — auditoria da captura UIItem nomeada para Item 100
+
+- A captura `Saidas/pxg_uiitem_item100_resolver_capture_20261225.jsonl` foi encontrada no repositório (4.707.329 bytes, 4.562 linhas JSONL) e analisada integralmente. O arquivo contém 1.374 `kidx_fallback_lookup_enter`, 1.374 `kidx_fallback_seek`, 1.008 `kidx_image_resolver_context_result`, 802 `kidx_image_resolver_result`, além de inventário e snapshot de Item ThingType 383.
+- Foram validados 1.810 eventos de contexto UIItem (`context_source=uiitem_thingtype_renderer_callsite`, `context_valid=true`), abrangendo 278 pares categoria/ThingType ID. Nenhum evento tem `thingtype_category=0` e `thingtype_id=100`; portanto, apesar do nome do arquivo, esta execução não capturou o Item ThingType 100.
+- A captura contém snapshot incidental de Item 383, com 18 referências e produto de padrões 3 x 3 x 1 x 1 x 2 = 18. Não confundir esse snapshot com Item 100.
+- Nos contextos UIItem, 193 linhas são low-KIDX (<2967), cobrindo 90 chaves distintas entre 937 e 2.525; todos esses contextos são categoria Item. O stream de fallback contém 110 eventos low-KIDX seek. Esses números pertencem a esta captura e não devem ser somados a capturas anteriores como chaves únicas sem deduplicação.
+- A captura confirma que os hooks UIItem funcionam em renderização real e preservam identidade ThingType, reference index, KIDX, A/B e resultado do resolver. Amplia a evidência de uso nativo de low-KIDX em itens exibidos na UI, mas não observa KIDX 1..16 nem KIDX 2 e não resolve o comportamento do Item 100.
+- Próximo passo: identificar a superfície/UI que realmente renderiza o ThingType interno 100 e repetir a captura com essa superfície visível. Não presumir que o ID do item de jogo/servidor seja 100. Filtrar categoria 0, ThingType 100, reference_index e KIDX, mantendo fallback/seek, reader/offset, dimensões e validade do vetor de pixels.
+- Auditoria detalhada: `Saidas/pxg_uiitem_item100_resolver_capture_audit_20261225.md`. Nenhum SPR/DAT de produção foi alterado.
