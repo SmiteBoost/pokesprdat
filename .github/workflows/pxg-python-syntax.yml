@@ -33,6 +33,7 @@ jobs:
             pxg_audit_kdat_tagged_string_post_tag_field.py \
             pxg_export_corrected_kdat_sprite_refs.py \
             pxg_route_mixed_kdat_group_refs.py \
+            pxg_export_mixed_kdat_group_refs.py \
             pxg_build_redemption_partial_spr.py \
             pxg_native_blit_geometry.py \
             pxg_crosswalk_native_thingtypes_to_kdat_groups.py \
@@ -83,6 +84,8 @@ jobs:
             pxg_analyze_item383_kidx_offsets.py \
             pxg_audit_item383_parser_group_exact_match.py \
             pxg_audit_item383_low_object_sprite_candidates.py
+      - name: Run mixed KDAT namespace export self-test
+        run: python pxg_export_mixed_kdat_group_refs.py --self-test
       - name: Run Item 383 KIDX resolver capture analyzer self-test
         run: python pxg_analyze_item383_resolver_capture.py --self-test
       - name: Run Item 383 KIDX reader offset analyzer self-test
@@ -170,6 +173,14 @@ jobs:
           if-no-files-found: error
       - name: Export corrected KDAT sprite references
         run: python pxg_export_corrected_kdat_sprite_refs.py
+      - name: Export parallel mixed KDAT namespace references
+        run: python pxg_export_mixed_kdat_group_refs.py
+      - name: Upload mixed KDAT namespace export
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-mixed-kdat-namespace-export
+          path: Saidas/pxg_mixed_kdat_export_20261225/
+          if-no-files-found: error
       - name: Upload corrected KDAT sprite reference export
         uses: actions/upload-artifact@v4
         with:
