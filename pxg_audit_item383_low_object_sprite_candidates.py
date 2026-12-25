@@ -207,6 +207,7 @@ def test_object1217_phase_groups() -> None:
     parent_counts = OBJECT_1217_EXPECTED_PARENT_COUNTS
     next_kidx = 218506
     next_parent = 218475
+    parent_ids_by_group: dict[int, list[int]] = {}
     for group_index, offset in enumerate(OBJECT_1217_EXPECTED_GROUP_OFFSETS):
         groups.append({
             "object_index": 1217, "group_index": group_index,
@@ -218,6 +219,10 @@ def test_object1217_phase_groups() -> None:
         group_parents = []
         for parent_index in range(parent_counts[group_index]):
             group_parents.append(next_parent + parent_index)
+        if group_index == 3:
+            # The real groups share one outer parent across the group2/group3 boundary.
+            group_parents[0] = parent_ids_by_group[2][0]
+        parent_ids_by_group[group_index] = group_parents
         for phase_index in range(14):
             parent_id = group_parents[phase_index % len(group_parents)]
             sprites.append({
