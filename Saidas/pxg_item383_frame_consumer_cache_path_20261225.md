@@ -197,3 +197,6 @@ Cross-checking the already-uploaded CRT initializer candidate audit revealed a s
 Important limitation: the audit labels these as heuristic candidate runs and explicitly requires inspection of startup call paths. The data is in .rdata, not proven .CRT, and the one LEA does not by itself prove that 0x261080 invokes every entry. Therefore 0x25FD80 must not yet be labelled a C++ global constructor or a UI callback. It does explain why the direct-call scanner found no ordinary caller: it may be invoked indirectly from a table walker.
 
 Next investigation: disassemble 0x261080, trace its caller/startup context, determine whether it iterates and invokes the 57 entries, and compare the neighboring entries' roles. If confirmed, trace the initialization side effects of 0x25FD80 and the object passed to 0x25FB50 to decide whether this is a global renderer/animation setup path rather than a user-triggered item-render path.
+
+
+The scanner's explicit target list was extended to include function 0x261080 in commit 4760b3f49ffe49d07502b5193fc269dc871bde96, so the next PE64 artifact will include its disassembly and direct callers. The report/status record the candidate table evidence; the pointer-slot scan itself remains pending CI artifact validation.
