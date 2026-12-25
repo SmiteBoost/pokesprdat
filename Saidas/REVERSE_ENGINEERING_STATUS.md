@@ -4405,3 +4405,12 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - CI Python `51812059360` (commit `8117308b99c8cf7c18717db2e7cd2048d33da017`) passou: self-test Frida e validação de sintaxe do agente JavaScript concluídos com success. As etapas posteriores gerais ainda rodavam ao consultar.
 - Os workflows PE `51811169749`/`51811185894` falharam na análise adicional de chamadas indiretas UIItem por regex desbalanceada, não na prova do caminho de dois helpers já existente. Corrigido no scanner commit `9778e081de5fa440bba260af63b3d168314997da`, com extração de registrador-base sem escape frágil e self-test sintético. Validar workflows `51812514520` (Python) e `51812514529` (PE) antes de usar o novo artifact.
 - A captura Frida agora só conta UIItem resolver contexts depois de validar categoria/ID do objeto e registro frame KIDX/A/B; também pode concluir sem evento getter quando há contexto UIItem validado. Categoria Item/ID383 ainda não foi observado em runtime.
+
+
+### 2026-12-25 — CI do capturador runtime e correção do scanner indireto
+
+- No workflow Python `51812514520` (commit do scanner `9778e081de5fa440bba260af63b3d168314997da`), os passos `Run native getThingTypes Frida capture probe self-test` e `Validate Frida frame snapshot agent JavaScript syntax` concluíram com success. O job ainda executava uploads gerais quando verificado.
+- O workflow de varredura nativa `51812514529` ainda está no passo de análise PE; nenhum artifact novo com as três disassemblies de UIItem foi publicado ao registrar esta linha.
+- A falha antiga das runs `51811169749/51811185894` foi causada pela regex desbalanceada no parser de chamadas indiretas UIItem. Corrigida pelo helper `extract_indirect_base_register()` e self-test em commit `9778e081de5fa440bba260af63b3d168314997da`.
+- A revisão da captura runtime está no commit `8117308b99c8cf7c18717db2e7cd2048d33da017`; os hooks UIItem verificam assinatura, categoria/ID e tuple KIDX/A/B, e o modo UIItem não depende de evento `getThingTypes` para retornar sucesso se um contexto válido for observado.
+- Ainda não solicitar captura do usuário até a análise PE confirmar os bytes dos callsites e a versão final da instrumentação. Nenhum arquivo `.dat`/`.spr` de produção foi modificado.
