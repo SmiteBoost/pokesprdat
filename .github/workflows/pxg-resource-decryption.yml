@@ -7,6 +7,9 @@ on:
       - "pxg_decrypt_gui.py"
       - "pxg_salsa20_8.py"
       - "tests/test_pxg_decrypt_client_folder.py"
+      - "assets/things/**"
+      - "Saidas/pxg_kdat_decrypted/**"
+      - "Saidas/pxg_sprite_decrypted/**"
       - ".github/workflows/pxg-resource-decryption.yml"
   pull_request:
     paths:
