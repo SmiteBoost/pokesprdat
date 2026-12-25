@@ -218,8 +218,8 @@ def test_object1217_phase_groups() -> None:
         group_parents = []
         for parent_index in range(parent_counts[group_index]):
             group_parents.append(next_parent + parent_index)
-        for _ in range(14):
-            parent_id = group_parents[len(group_parents) % len(group_parents)]
+        for phase_index in range(14):
+            parent_id = group_parents[phase_index % len(group_parents)]
             sprites.append({
                 "object_index": 1217, "group_index": group_index,
                 "kidx": next_kidx, "field_a": 0, "field_b": 0,
