@@ -17,6 +17,8 @@ import csv
 import json
 import re
 import struct
+import shutil
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -1421,6 +1423,92 @@ def find_function_pointer_slots(
 
 
 
+
+def read_itanium_vtable_type(
+    image: PEImage, vtable_rva: int, method_count: int,
+    functions: list[tuple[int, int, int]]
+) -> dict[str, Any]:
+    """Read Itanium type_info at vtable[-1] and enumerate virtual targets."""
+    result: dict[str, Any] = {
+        "vtable_rva": "0x{:X}".format(vtable_rva),
+        "rtti_abi": "itanium",
+        "rtti_status": "unresolved",
+        "typeinfo_rva": "",
+        "mangled_name": "",
+        "demangled_name": "",
+        "methods": [],
+    }
+    typeinfo_offset = image.rva_to_offset(vtable_rva - 8) if vtable_rva >= 8 else None
+    if typeinfo_offset is not None and typeinfo_offset + 8 <= len(image.data):
+        typeinfo_va = struct.unpack_from("<Q", image.data, typeinfo_offset)[0]
+        if image.image_base <= typeinfo_va < image.image_base + 0x100000000:
+            typeinfo_rva = typeinfo_va - image.image_base
+            typeinfo_offset = image.rva_to_offset(typeinfo_rva)
+            if typeinfo_offset is not None and typeinfo_offset + 16 <= len(image.data):
+                name_va = struct.unpack_from("<Q", image.data, typeinfo_offset + 8)[0]
+                if image.image_base <= name_va < image.image_base + 0x100000000:
+                    name_rva = name_va - image.image_base
+                    name_offset = image.rva_to_offset(name_rva)
+                    if name_offset is not None:
+                        end = image.data.find(b"\\0", name_offset, min(len(image.data), name_offset + 512))
+                        if end > name_offset:
+                            mangled = image.data[name_offset:end].decode("ascii", "replace")
+                            demangled = mangled
+                            cxxfilt = shutil.which("c++filt")
+                            if cxxfilt:
+                                try:
+                                    proc = subprocess.run(
+                                        [cxxfilt, "_Z" + mangled],
+                                        check=False, capture_output=True,
+                                        text=True, timeout=5,
+                                    )
+                                    candidate = proc.stdout.strip()
+                                    if proc.returncode == 0 and candidate and candidate != "_Z" + mangled:
+                                        demangled = candidate.replace("> >", ">>")
+                                except (OSError, subprocess.SubprocessError):
+                                    pass
+                            result.update({
+                                "rtti_status": "PASS",
+                                "typeinfo_rva": "0x{:X}".format(typeinfo_rva),
+                                "mangled_name": mangled,
+                                "demangled_name": demangled,
+                                "mangled_name_rva": "0x{:X}".format(name_rva),
+                            })
+
+    for slot in range(method_count):
+        offset = image.rva_to_offset(vtable_rva + slot * 8)
+        if offset is None or offset + 8 > len(image.data):
+            result["methods"].append({"slot": slot, "status": "unreadable"})
+            break
+        target_va = struct.unpack_from("<Q", image.data, offset)[0]
+        if not (image.image_base <= target_va < image.image_base + 0x100000000):
+            result["methods"].append({
+                "slot": slot, "status": "not_module_pointer",
+                "raw_value": "0x{:X}".format(target_va),
+            })
+            break
+        target_rva = target_va - image.image_base
+        section = image.section_for_rva(target_rva)
+        fn = locate_function(target_rva, functions)
+        row = {
+            "slot": slot,
+            "vtable_entry_rva": "0x{:X}".format(vtable_rva + slot * 8),
+            "target_rva": "0x{:X}".format(target_rva),
+            "target_section": section.name if section else "",
+            "function_start_rva": "0x{:X}".format(fn[0]) if fn else "",
+            "function_end_rva": "0x{:X}".format(fn[1]) if fn else "",
+            "function_size": fn[1] - fn[0] if fn else "",
+            "status": "code_pointer" if section and (section.characteristics & 0x20000000) else "non_code_pointer",
+        }
+        if fn:
+            snippet = disassemble_function(image, fn[0], fn[1], max_bytes=0x100)
+            row["entry_instructions"] = snippet[:12]
+        result["methods"].append(row)
+    result["method_count_requested"] = method_count
+    result["method_count_code"] = sum(1 for item in result["methods"] if item.get("status") == "code_pointer")
+    return result
+
+
 def find_vtable_code_xrefs(
     image: PEImage, vtable_rva: int, functions: list[tuple[int, int, int]]
 ) -> list[dict[str, Any]]:
@@ -1469,6 +1557,7 @@ def find_virtual_call_slot_candidates(
     decoder = Cs(CS_ARCH_X86, CS_MODE_64)
     decoder.detail = True
     rows = []
+    function_cache: dict[tuple[int, int], list[dict[str, Any]]] = {}
     for section in image.sections:
         if not (section.characteristics & 0x20000000):
             continue
@@ -1484,6 +1573,21 @@ def find_virtual_call_slot_candidates(
                 continue
             source_rva = insn.address - image.image_base
             fn = locate_function(source_rva, functions)
+            context = []
+            if fn:
+                key = (fn[0], fn[1])
+                if key not in function_cache:
+                    function_cache[key] = disassemble_function(
+                        image, fn[0], fn[1], max_bytes=0x10000
+                    )
+                decoded = function_cache[key]
+                call_index = next(
+                    (index for index, item in enumerate(decoded)
+                     if int(item["rva"]) == source_rva),
+                    None,
+                )
+                if call_index is not None:
+                    context = decoded[max(0, call_index - 16):call_index + 5]
             rows.append({
                 "call_site_rva": source_rva,
                 "function_start_rva": fn[0] if fn else "",
@@ -1493,6 +1597,7 @@ def find_virtual_call_slot_candidates(
                 "mnemonic": insn.mnemonic,
                 "operands": insn.op_str,
                 "instruction_bytes": insn.bytes.hex(),
+                "function_context": context,
             })
     return rows
 
@@ -1529,7 +1634,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     # disassembly and callers may reveal whether Item frames are requested
     # by map rendering, inventory composition, or another normal path.
     thingtype_frame_consumer_parent_functions = [
-        0x0CBCE0, 0x25C9A0, 0x25E900, 0x25FB50, 0x25FD80, 0x261080,
+        0x0CBCE0, 0x25C9A0, 0x25E900, 0x25FB50, 0x25FD80, 0x261070,
     ]
     thingtype_frame_consumer_function_pointer_slots = find_function_pointer_slots(
         image, thingtype_frame_consumer_parent_functions
@@ -1544,6 +1649,13 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     )
     (output_dir / "thingtype_frame_consumer_vtable_xrefs.json").write_text(
         json.dumps(thingtype_frame_consumer_vtable_xrefs, indent=2) + "\\n",
+        encoding="utf-8",
+    )
+    thingtype_frame_consumer_vtable_audit = read_itanium_vtable_type(
+        image, 0x1219A20, 57, functions
+    )
+    (output_dir / "thingtype_frame_consumer_vtable_methods.json").write_text(
+        json.dumps(thingtype_frame_consumer_vtable_audit, indent=2) + "\\n",
         encoding="utf-8",
     )
     (output_dir / "thingtype_frame_consumer_vtable_slot20_calls.json").write_text(
