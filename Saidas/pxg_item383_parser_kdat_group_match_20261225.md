@@ -100,3 +100,19 @@ The audit records SHA-256 hashes of all source files in summary.json. Its output
 ## Limitation
 
 The complete 89,055-pointer ThingType snapshot remains partial. Only the targeted Item 383 vector is complete. The parser group match does not establish NewServerId, final Redemption sprite IDs, or the final rendered pixels.
+
+
+## Automação da auditoria Item 383 executada com PASS (2026-12-25)
+
+O workflow Python 51744351941 concluiu com sucesso e publicou o artifact pxg-item383-parser-kdat-group-audit, ID 17832980330. O summary.json dentro do artifact informa status PASS.
+
+Checks efetivamente executados:
+- 18 referências nativas e 18 referências parser.
+- 18/18 tuples KIDX/A/B idênticos e na mesma ordem.
+- Dimensões após a permutação validada exatamente iguais.
+- Parser sequence 284 / group 0.
+- Nove low KIDX 171..179 resolvidos; zero unresolved.
+- KIDX 200950 -> native parent 200921, com dez ocorrências físicas concordantes.
+- A sobreposição de 20 bytes do objeto físico 18 dentro do grupo de 153 bytes foi medida; a condição de NO_EXACT_MATCH estrita continua justificada.
+
+Hashes SHA-256 das fontes foram gravados no summary.json do artifact para reprodução. A auditoria automatizada passou sem modificar DAT/SPR de produção.
