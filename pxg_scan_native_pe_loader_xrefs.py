@@ -1450,7 +1450,7 @@ def read_itanium_vtable_type(
                     name_rva = name_va - image.image_base
                     name_offset = image.rva_to_offset(name_rva)
                     if name_offset is not None:
-                        end = image.data.find(b"\\0", name_offset, min(len(image.data), name_offset + 512))
+                        end = image.data.find(b"\0", name_offset, min(len(image.data), name_offset + 512))
                         if end > name_offset:
                             mangled = image.data[name_offset:end].decode("ascii", "replace")
                             demangled = mangled
