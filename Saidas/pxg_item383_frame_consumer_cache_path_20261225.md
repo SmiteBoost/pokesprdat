@@ -73,3 +73,16 @@ This is a major narrowing of the next runtime experiment, but it does **not** pr
 5. Do not manually invoke either native function until the complete argument and object-lifetime contract is known.
 
 No production DAT/SPR output or crosswalk was modified by this analysis.
+
+
+## Additional fallback-path evidence: native stream reader primitives
+
+The `0x29C9F0` fallback's called helpers were also inspected:
+
+- `0x470070` reads a U16 from the reader. In buffered mode it reads at cursor `+0x48`, advances by 2, and uses buffer size `+0x50` / data pointer `+0x58`; otherwise it delegates to the underlying stream reader.
+- `0x470130` has the same behavior for a U32 and advances by 4.
+- `0x46FCA0` is a counted byte-read/copy routine over the same reader state; it updates the cursor and handles the unbuffered stream path.
+- The fallback calls `0x470070` twice, XORs each U16 with `0xFACE`, then calls `0x470130` and XORs the U32 with `0xBABACA11`. The transformed U32 is range-checked against `0xFFFFFF` and compared with a global cached/index value before the path proceeds.
+- `0x8093B0` is a small wrapper around `0x809240`; its higher-level decoding/compression semantics have not yet been established, so it is not labeled as a decompressor here.
+
+This confirms that the cache-miss fallback can consult a native stream reader and consume an encoded header/metadata sequence, rather than being only an in-memory hash lookup. A separate branch is taken when the reader pointer is null and consults vector/table data through the manager entry. The precise relationship between the KIDX argument, encoded U32, and physical SPR record offset is still unresolved; no offset formula should be assumed from this disassembly alone.
