@@ -67,9 +67,9 @@ def route_group_references(
 
 def self_test() -> None:
     parents = {
-        7734: {"native_sprite_id": 7733, "shard": 1, "ordinal": 2},
-        7916: {"native_sprite_id": 7915, "shard": 1, "ordinal": 184},
-        7917: {"native_sprite_id": 7916, "shard": 1, "ordinal": 185},
+        7734: {"native_sprite_id": 7732, "shard": 0, "ordinal": 7731},
+        7916: {"native_sprite_id": 7915, "shard": 0, "ordinal": 7914},
+        7917: {"native_sprite_id": 7916, "shard": 0, "ordinal": 7915},
     }
     object172 = [
         {"reference_index": 0, "kidx": 404, "a": 0, "b": 0},
@@ -84,7 +84,7 @@ def self_test() -> None:
         raise ValueError("object172 original order was not preserved")
     if routed[0]["target_object_index"] != 404:
         raise ValueError("object172 low object target changed")
-    if routed[1]["native_sprite_id"] != 7733:
+    if routed[1]["native_sprite_id"] != 7732:
         raise ValueError("object172 high KIDX parent mapping changed")
 
     object177 = [
