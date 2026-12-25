@@ -77,7 +77,10 @@ jobs:
             pxg_crosswalk_partial_thingtypes_to_native_frame_spr.py \
             pxg_build_partial_thingtype_dat.py \
             pxg_validate_partial_thingtype_dat_spr_pair.py \
-            pxg_analyze_global_skip_map_capture.py
+            pxg_analyze_global_skip_map_capture.py \
+            pxg_analyze_item383_resolver_capture.py
+      - name: Run Item 383 KIDX resolver capture analyzer self-test
+        run: python pxg_analyze_item383_resolver_capture.py --self-test
       - name: Run global skip-map capture analyzer self-test
         run: python pxg_analyze_global_skip_map_capture.py --self-test
       - name: Analyze committed global skip-map runtime capture
