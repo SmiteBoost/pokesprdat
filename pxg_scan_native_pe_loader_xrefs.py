@@ -1424,6 +1424,131 @@ def find_function_pointer_slots(
 
 
 
+
+def extract_vtable_pointer_initializers(
+    caller_reports: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Find a derived constructor's vptr store immediately after a base ctor call."""
+    found: list[dict[str, Any]] = []
+    for caller in caller_reports:
+        instructions = caller.get("caller_function_instructions", [])
+        call_site = int(caller.get("call_site_rva", -1))
+        call_index = next(
+            (index for index, item in enumerate(instructions)
+             if int(item.get("rva", -2)) == call_site),
+            None,
+        )
+        if call_index is None:
+            continue
+
+        # Keep this scoped to the immediate post-base-constructor prologue.
+        for index in range(call_index + 1, min(len(instructions), call_index + 24)):
+            item = instructions[index]
+            if item.get("mnemonic") != "lea":
+                continue
+            parts = [part.strip() for part in item.get("operands", "").split(",", 1)]
+            if len(parts) != 2:
+                continue
+            vptr_register, source = parts
+            match = re.search(
+                r"\[rip\s*([+-])\s*(0x[0-9a-f]+)\]",
+                source,
+                flags=re.IGNORECASE,
+            )
+            if not match:
+                continue
+            try:
+                instruction_bytes = bytes.fromhex(item.get("bytes", ""))
+            except ValueError:
+                continue
+            if not instruction_bytes:
+                continue
+            displacement = int(match.group(2), 16)
+            if match.group(1) == "-":
+                displacement = -displacement
+            vtable_rva = (
+                int(item["rva"]) + len(instruction_bytes) + displacement
+            )
+
+            for later in instructions[index + 1:min(len(instructions), index + 10)]:
+                if later.get("mnemonic") != "mov":
+                    continue
+                move_parts = [
+                    part.strip()
+                    for part in later.get("operands", "").split(",", 1)
+                ]
+                if len(move_parts) != 2 or move_parts[1] != vptr_register:
+                    continue
+                destination = move_parts[0]
+                if not (
+                    destination.startswith("qword ptr [")
+                    and destination.endswith("]")
+                ):
+                    continue
+                object_register = destination[len("qword ptr ["):-1]
+                if not re.fullmatch(r"[a-z0-9]+", object_register):
+                    continue
+
+                this_alias_confirmed = any(
+                    setup.get("mnemonic") == "mov"
+                    and [
+                        part.strip()
+                        for part in setup.get("operands", "").split(",", 1)
+                    ] == [object_register, "rcx"]
+                    for setup in instructions[max(0, call_index - 20):call_index]
+                ) or object_register == "rcx"
+                found.append({
+                    "base_constructor_callsite_rva": call_site,
+                    "derived_constructor_start_rva": caller.get(
+                        "caller_function_start_rva", ""
+                    ),
+                    "derived_constructor_end_rva": caller.get(
+                        "caller_function_end_rva", ""
+                    ),
+                    "vptr_lea_rva": int(item["rva"]),
+                    "vptr_store_rva": int(later["rva"]),
+                    "vtable_rva": vtable_rva,
+                    "vptr_register": vptr_register,
+                    "object_register": object_register,
+                    "this_alias_confirmed": this_alias_confirmed,
+                    "store_operands": later.get("operands", ""),
+                })
+                break
+            else:
+                continue
+            break
+    found.sort(key=lambda row: (
+        int(row["derived_constructor_start_rva"] or 0),
+        int(row["base_constructor_callsite_rva"]),
+    ))
+    return found
+
+
+def test_extract_vtable_pointer_initializers() -> None:
+    fixture = [{
+        "call_site_rva": 0x1000,
+        "caller_function_start_rva": 0x0FF0,
+        "caller_function_end_rva": 0x1020,
+        "caller_function_instructions": [
+            {"rva": 0x0FF0, "bytes": "48 89 cb",
+             "mnemonic": "mov", "operands": "rbx, rcx"},
+            {"rva": 0x1000, "bytes": "e8 00 00 00 00",
+             "mnemonic": "call", "operands": "0x2000"},
+            {"rva": 0x1005, "bytes": "48 8d 05 00 01 00 00",
+             "mnemonic": "lea", "operands": "rax, [rip + 0x100]"},
+            {"rva": 0x100C, "bytes": "48 89 03",
+             "mnemonic": "mov", "operands": "qword ptr [rbx], rax"},
+        ],
+    }]
+    rows = extract_vtable_pointer_initializers(fixture)
+    if len(rows) != 1:
+        raise ValueError("UIWidget derived-vtable initializer self-test count failed")
+    if rows[0]["vtable_rva"] != 0x110C:
+        raise ValueError("UIWidget derived-vtable initializer target self-test failed")
+    if not rows[0]["this_alias_confirmed"]:
+        raise ValueError("UIWidget derived-vtable this-alias self-test failed")
+
+
 def read_itanium_vtable_type(
     image: PEImage, vtable_rva: int, method_count: int,
     functions: list[tuple[int, int, int]]
@@ -1843,6 +1968,40 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     # Base constructor 0x127E00 installs the vtable at RVA 0x1219C30.
     uioutfit_base_vtable_audit = read_itanium_vtable_type(
         image, 0x1219C30, 57, functions
+    )
+    uiwidget_base_constructor_callers = find_direct_callers(
+        image, 0x127E00, functions
+    )
+    uiwidget_derived_vtable_initializers = extract_vtable_pointer_initializers(
+        uiwidget_base_constructor_callers
+    )
+    uiwidget_derived_vtables: dict[int, dict[str, Any]] = {}
+    for initializer in uiwidget_derived_vtable_initializers:
+        vtable_rva = int(initializer["vtable_rva"])
+        if vtable_rva not in uiwidget_derived_vtables:
+            uiwidget_derived_vtables[vtable_rva] = read_itanium_vtable_type(
+                image, vtable_rva, 1, functions
+            )
+        audit = uiwidget_derived_vtables[vtable_rva]
+        initializer["rtti_status"] = audit.get("rtti_status", "")
+        initializer["mangled_name"] = audit.get("mangled_name", "")
+        initializer["demangled_name"] = audit.get("demangled_name", "")
+        initializer["first_virtual_method_rva"] = (
+            audit["methods"][0].get("target_rva", "")
+            if audit.get("methods") else ""
+        )
+    (output_dir / "uiwidget_derived_class_vtables.json").write_text(
+        json.dumps({
+            "base_constructor_rva": "0x127E00",
+            "base_vtable_rva": "0x1219C30",
+            "base_class_rtti": uioutfit_base_vtable_audit,
+            "direct_base_constructor_call_sites": len(uiwidget_base_constructor_callers),
+            "derived_vptr_initializers_found": len(uiwidget_derived_vtable_initializers),
+            "unique_derived_vtable_count": len(uiwidget_derived_vtables),
+            "derived_vtables": list(uiwidget_derived_vtables.values()),
+            "initializers": uiwidget_derived_vtable_initializers,
+        }, indent=2) + "\\n",
+        encoding="utf-8",
     )
     (output_dir / "uioutfit_base_vtable_methods.json").write_text(
         json.dumps(uioutfit_base_vtable_audit, indent=2) + "\\n",
@@ -2420,6 +2579,7 @@ def main() -> int:
     test_relative_switch_entries()
     test_itanium_vtable_reader()
     test_vtable_this_dispatch_classifier()
+    test_extract_vtable_pointer_initializers()
 
     paths = args.input or [path for path in DEFAULT_INPUTS if path.is_file()]
     if not paths:
