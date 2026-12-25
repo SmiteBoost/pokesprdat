@@ -575,3 +575,13 @@ O artifact PE64 de run `51806528068` / artifact `17857092273` foi inspecionado:
 - Construtor UIItem `0x26F7C0` tem zero chamadores CALL diretos PE64 enumerados; isso não exclui factory/dispatch indireto.
 
 Isso elimina a hipótese mais simples de UIItem chamar diretamente o renderer/cache. Ainda pode delegar para um helper intermediário ou usar outro endpoint não incluído; por isso a próxima saída `uiitem_method_call_graph.json` procura caminhos de um helper. Workflow/artefato direto: `51806528068` / `17857092273`. Não classificar UIItem como renderer de ThingType ainda.
+
+
+## UIWidget-derived constructor registration/factory pointer scan
+
+Because UIItem (`0x26F7C0`) has no direct CALL callers, the scanner now enumerates absolute function-pointer slots in non-executable PE sections for all 14 UIWidget-derived constructors and searches executable code for references to those slots. This can reveal static constructor registries or factory tables that do not use direct CALL instructions.
+
+New output: `uiwidget_derived_constructor_pointer_xrefs.json`.
+- Scanner commit: `ad1d8f97d8646397162097d31782d95e8ceb3a8b`.
+- Artifact allowlist commit: `db615179eb2b5c107db7d7e00f4e8eda9953eef3`.
+- A negative result only rules out exact absolute pointers in file-backed non-executable sections; dynamic and encoded registries remain possible.
