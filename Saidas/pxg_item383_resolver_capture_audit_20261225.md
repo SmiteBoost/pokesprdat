@@ -169,3 +169,22 @@ Commits:
 - Workflow artifact inclusion: `a7d6ea2b82b133a26901aabadc907b0b9049c985`.
 
 CI runs were queued at audit time: native PE loader xrefs `51730230424` and Python syntax checks `51730230252`. The previous capture-probe syntax workflow `51729580512` completed successfully. Wait for the new scanner workflow before interpreting caller count or using its output.
+
+
+## Eighth step: native frame consumer and KIDX cache path recovered (2026-12-25)
+
+The native PE workflow completed successfully: [run 51730234624](https://github.com/SmiteBoost/pokesprdat/actions/runs/51730234624), artifact ID `17826424858`. The PE64 caller report contains 9 direct CALL sites to `0x28DC40`, grouped into three containing functions:
+
+- `0x0CBCE0`: one call at `0x0CC3EC`.
+- `0x25C9A0`: two calls at `0x25CC21` and `0x25CF28`.
+- `0x25E900`: six calls at `0x25ED86`, `0x25EF1C`, `0x25F376`, `0x25F41B`, `0x25F4B0`, and `0x25F545`.
+
+The PE32 report is empty because the scanner's direct-caller routine explicitly skips non-64-bit images; this is not proof of no PE32 callers.
+
+The consumer function `0x28DC40` directly calls resolver/cache function `0x29D2F0` twice (`0x28DD61` and `0x28DFB5`). The call setup passes an output object in RCX, a global manager/cache pointer in RDX, the selected frame record's first U32 in R8D (KIDX in the captured tuple layout), ThingType ID via stack argument `[rsp+0x20]`, category/index via `[rsp+0x28]`, and an additional pointer from ThingType offset `+0xA0` in R9. At the second call, category is loaded directly from ThingType offset `+0x1C`; the first call uses a prepared register and its exact category source remains to be traced.
+
+Static disassembly of `0x29D2F0` shows a bucketed hash lookup: it computes a bucket from the 32-bit key and bucket count, walks a linked collision chain, compares node key at `+8`, and returns a cached vector element on hit. On miss/invalid cache state it calls `0x29C9F0`, the fallback/build path. The function also consumes extra stack arguments at `[rsp+0x2E0]` and `[rsp+0x2E8]`; their precise semantics are not yet proven.
+
+This narrows the route to `Item ThingType frame record -> 0x28DC40 -> 0x29D2F0 -> 0x29C9F0 on cache miss`, but it does not establish runtime resolution of Item 383. The ten expected KIDX values have not yet been observed in Item 383 context. Do not manually invoke either native function before the argument and lifetime contracts are complete.
+
+Detailed evidence and next steps: [native consumer/cache path report](pxg_item383_frame_consumer_cache_path_20261225.md). No production DAT/SPR outputs were changed.
