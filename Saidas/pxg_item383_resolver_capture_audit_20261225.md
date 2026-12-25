@@ -188,3 +188,16 @@ Static disassembly of `0x29D2F0` shows a bucketed hash lookup: it computes a buc
 This narrows the route to `Item ThingType frame record -> 0x28DC40 -> 0x29D2F0 -> 0x29C9F0 on cache miss`, but it does not establish runtime resolution of Item 383. The ten expected KIDX values have not yet been observed in Item 383 context. Do not manually invoke either native function before the argument and lifetime contracts are complete.
 
 Detailed evidence and next steps: [native consumer/cache path report](pxg_item383_frame_consumer_cache_path_20261225.md). No production DAT/SPR outputs were changed.
+
+
+### Fallback stream-reader refinement
+
+A follow-up disassembly of `0x29C9F0`'s helpers established that its cache-miss path can use the native buffered stream reader:
+
+- `0x470070` reads U16 and advances reader cursor `+0x48` by 2.
+- `0x470130` reads U32 and advances the same cursor by 4.
+- `0x46FCA0` performs counted byte reads/copies over the same reader state.
+- The fallback XORs the two U16 values with `0xFACE`, and the U32 with `0xBABACA11`; the transformed U32 is range-checked against `0xFFFFFF` and compared with a global cached/index value.
+- `0x8093B0` wraps `0x809240`; its exact decoding semantics are not yet established.
+
+Thus the miss path may consume encoded stream metadata, but the relationship between KIDX, the transformed U32, and physical SPR offsets remains unproven. See the detailed report `pxg_item383_frame_consumer_cache_path_20261225.md`. No runtime Item 383 resolution has been claimed.
