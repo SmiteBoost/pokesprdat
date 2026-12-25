@@ -4141,3 +4141,6 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 
 
 - Correção do teste sintético Itanium RTTI: as execuções nativas `51741488915`, `51741552343` e `51741767316/51741776652` falharam no self-test porque a fixture continha os caracteres literais `\\0`, não byte NUL. Corrigido usando `bytes((0,))` no commit `9955b42b42cf147cae5c51a66d09784c9dc78f0d`. Workflows `51741930533` (native PE) e `51741930453` (Python) ainda pendentes no momento da atualização. O nome RTTI da classe não está confirmado. Relatório detalhado: commit `ee0d7cd9875639b9cde349256a142528722b3927`.
+
+
+- Expansão da análise do construtor `0x261070`: agora disassemble e enumera chamadores das funções `0x127E00), `0x2D22D0) e `0x450EE0), chamadas no início e na inicialização de membros. São apenas candidatos a construtores de base/membros. Scanner commit `5435280b6878658de993bf45d7d6e815ea6c9399`; allowlist `9205a14d3af08bacc6e3ee1d659e235dff5f8007`; relatório detalhado commit `2449b162977bf56aa249e7da1a5595a279eda8ca`. Aguardando artefato PE antes de atribuir semântica.
