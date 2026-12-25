@@ -7,7 +7,7 @@ O processador recebe a pasta original do cliente PokeXGames e prepara uma copia 
 Ele trabalha com os formatos PXG ja investigados no projeto:
 
 - `things.kdat` e `things.kidx`: transformacao PXG Salsa20/8 por nome de recurso, seguida de validacao do envelope de tamanho e Adler-32.
-- `thingsN.spr`: descriptografia Salsa20/8 de cada payload comprimido, usando a chave e a inicializacao de estado recuperadas da captura nativa. Cada payload deve passar por ZLIB e produzir exatamente `width * height * 4` bytes RGBA.
+- `thingsN.spr`: o contador global de registros e armazenado como `stored_count XOR 0x707DDA4D`. Cada registro tem cabecalho `<HHI` em little-endian: `width = stored_width XOR 0xFACE`, `height = stored_height XOR 0xFACE` e `compressed_size = stored_size XOR 0xBABACA11`. O payload e transformado com Salsa20/8 usando a chave/nonce recuperada da captura nativa; a saida deve passar por ZLIB e produzir exatamente `width * height * 4` bytes RGBA.
 
 O programa nao altera os arquivos originais. A saida e criada em uma pasta nova. Se um arquivo ja estiver descriptografado e passar na validacao, ele e preservado; caso contrario, a transformacao e aplicada e validada.
 
@@ -58,7 +58,7 @@ Cada execucao e autocontida e tem o layout que os scripts do repositorio esperam
 
 O manifesto registra hashes SHA-256, tamanhos, layout SPR identificado, contagem de registros e validacoes de cada arquivo. Os SPRs permanecem divididos em shards; cada relatorio CSV contem os offsets e as dimensoes de cada registro.
 
-O cabecalho SPR usa o layout nativo `<HHI` em little-endian no offset do registro: `width = stored_width XOR 0xFACE`, `height = stored_height XOR 0xFACE` e `compressed_size = stored_size XOR 0xBABACA11`. A ordem e as mascaras estao confirmadas pelo validador nativo `pxg_verify_native_spr_matches.py`, que compara os campos com capturas nativas e verifica o payload byte a byte. O processador valida todos os registros apos essa decodificacao.
+O layout do cabecalho SPR e detectado entre formatos candidatos. O programa so aceita um layout quando ele e unico e quando todos os registros do shard passam pela validacao Salsa20/8 + ZLIB + tamanho RGBA. Nao usa apenas igualdade de tamanho para decidir.
 
 ## Usar com os analisadores existentes
 
