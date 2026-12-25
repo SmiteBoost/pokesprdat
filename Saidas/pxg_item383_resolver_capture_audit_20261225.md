@@ -60,3 +60,19 @@ After the probe attaches, explicitly open/reopen the native Item preview that re
 ```powershell
 py .\pxg_analyze_item383_resolver_capture.py --input "Saidas\pxg_resolver_only_item383_targeted_20261225.jsonl" --output-dir "Saidas\pxg_item383_targeted_analysis_20261225" --require-complete
 ```
+
+
+## Third capture audit: target preview still not exercised
+
+The new targeted capture and its analyzer outputs were committed together in `ed8dc246f200271e963d5264bdce1a832afb43f2`.
+
+- JSONL: 730 valid records, no JSON parse errors.
+- Events: 721 aggregate resolver results, 3 context results, and 3 context updates.
+- Analyzer result: `INCOMPLETE`, 0/18 expected Item 383 reference contexts, no tuple mismatches because no target references were observed.
+- The three observed contexts are again Creature category 1 / ThingTypes 5687, 4999, and 6292 (reference index 4).
+
+Important distinction from the earlier capture: the inventory snapshot in this run reports the Item category vector with 70,401 entries, while the recorded `getthingtypes_return` is category 1 / Creature. Thus Item ThingTypes are present in the manager; this run simply did not exercise the Item 383 image-resolution consumer path. It is not evidence that the Item vector is missing or that KIDX 171–179 / 200950 are invalid.
+
+The analyzer's `--require-complete` correctly did not produce a PASS. No production DAT/SPR data was changed. CI for the delayed-context analyzer correction passed: [run 51728491776](https://github.com/SmiteBoost/pokesprdat/actions/runs/51728491776).
+
+Next investigation should stop repeating the same broad 120-second preview capture. We need identify a client UI/action that actually requests an Item-category ThingType preview (not Creature), or instrument the Item preview consumer path directly. Capture acceptance remains all 18 exact KIDX/A/B contexts for category 0 / ThingType 383.
