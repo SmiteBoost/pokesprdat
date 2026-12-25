@@ -1388,6 +1388,38 @@ def write_blit_mode_switch_output(image: PEImage, output_dir: Path) -> list[dict
     return rows
 
 
+
+def find_function_pointer_slots(
+    image: PEImage, target_rvas: list[int]
+) -> list[dict[str, Any]]:
+    """Find static data entries that contain exact native function addresses."""
+    targets = {
+        image.image_base + int(rva): int(rva) for rva in target_rvas
+    }
+    rows = []
+    width = 8 if image.is_64 else 4
+    for section in image.sections:
+        if section.characteristics & 0x20000000:
+            continue
+        raw = image.raw_bytes_for_section(section)
+        for offset in range(0, len(raw) - width + 1, width):
+            value = int.from_bytes(raw[offset:offset + width], "little")
+            target_rva = targets.get(value)
+            if target_rva is None:
+                continue
+            rows.append({
+                "slot_rva": section.virtual_address + offset,
+                "slot_file_offset": section.raw_offset + offset,
+                "section": section.name,
+                "pointer_width": width,
+                "target_function_rva": target_rva,
+                "target_function_va": value,
+                "encoding": "absolute_va",
+            })
+    return rows
+
+
+
 def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     image = PEImage.load(path)
     strings = list(iter_ascii_strings(image)) + list(iter_utf16_strings(image))
@@ -1422,6 +1454,13 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     thingtype_frame_consumer_parent_functions = [
         0x0CBCE0, 0x25C9A0, 0x25E900, 0x25FB50, 0x25FD80,
     ]
+    thingtype_frame_consumer_function_pointer_slots = find_function_pointer_slots(
+        image, thingtype_frame_consumer_parent_functions
+    )
+    (output_dir / "thingtype_frame_consumer_function_pointer_slots.json").write_text(
+        json.dumps(thingtype_frame_consumer_function_pointer_slots, indent=2) + "\\n",
+        encoding="utf-8",
+    )
     thingtype_frame_consumer_parent_reports = {}
     for parent_rva in thingtype_frame_consumer_parent_functions:
         report_name = "thingtype_frame_consumer_parent_{:06x}.json".format(parent_rva)
