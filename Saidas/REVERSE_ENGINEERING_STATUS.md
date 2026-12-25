@@ -4724,3 +4724,13 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Nenhum arquivo de producao SPR/DAT foi alterado.
 
 - O workflow `.github/workflows/pxg-python-syntax.yml` executa o self-test do novo analisador e valida a sintaxe Node do agente Frida gerado com o filtro ativado, alem das variantes anteriores. O run `51829266826` terminou com `success`; os passos `Run filtered KIDX ThingType scan analyzer self-test` e `Validate Frida frame snapshot agent JavaScript syntax` passaram. Isso valida testes/sintaxe, nao uma captura real do processo PXG.
+
+### 2026-12-25 — 0x2851B0 e uma arvore U16 por ThingType, nao o writer global
+
+- O artifact do workflow `51722120335` inclui disassembly de `0x2851B0`, `loadDat` (`0x28A7B0`) e `loadDatExtra` (`0x287470`).
+- A rotina `0x2851B0` recebe o objeto em RCX, reinicializa a arvore em `object+0x208`, usa `object+0x210` como raiz/estado, sentinel em `+0x218/+0x220` e contagem em `+0x228`.
+- Le o numero de entradas e, em cada iteracao, dois valores U16 por meio de `0x470070`; grava chave em `node+0x20` e valor em `node+0x22` de nos de 0x28 bytes; insere pela arvore `0xEE1500`.
+- Dois callsites confirmam o contexto por objeto: `loadDat` chama em RVA `0x28ABA1` com RCX=R13 (objeto recebido no inicio do loader); `loadDatExtra` chama em `0x287754` com RCX apontando para o ThingType/objeto temporario que o caminho extra preparou.
+- Portanto, o layout semelhante ao candidato global nao basta para classificar a rotina como writer da tabela global de skip sizes. A hipotese fica rejeitada para estes callsites. A semantica dos pares U16 ainda nao foi identificada; nao assumir que sejam skip sizes.
+- Auditoria reproduzivel: `Saidas/pxg_native_thingtype_u16_attribute_tree_2851b0_audit_20261225.md`; workflow [51722120335](https://github.com/SmiteBoost/pokesprdat/actions/runs/51722120335), artifact `17823514371`.
+- Proximo passo: resolver os argumentos RCX/RDX dos chamadores de `0x21EC30` e `0x21ECF0` e continuar procurando o writer que recebe o header global real. Nenhum arquivo de producao SPR/DAT foi alterado.
