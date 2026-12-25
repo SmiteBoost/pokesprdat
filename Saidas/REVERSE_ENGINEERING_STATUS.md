@@ -4734,3 +4734,17 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Portanto, o layout semelhante ao candidato global nao basta para classificar a rotina como writer da tabela global de skip sizes. A hipotese fica rejeitada para estes callsites. A semantica dos pares U16 ainda nao foi identificada; nao assumir que sejam skip sizes.
 - Auditoria reproduzivel: `Saidas/pxg_native_thingtype_u16_attribute_tree_2851b0_audit_20261225.md`; workflow [51722120335](https://github.com/SmiteBoost/pokesprdat/actions/runs/51722120335), artifact `17823514371`.
 - Proximo passo: resolver os argumentos RCX/RDX dos chamadores de `0x21EC30` e `0x21ECF0` e continuar procurando o writer que recebe o header global real. Nenhum arquivo de producao SPR/DAT foi alterado.
+
+
+---
+
+## 2026-12-25 — primeira cadeia explicita ThingType DAT -> KIDX -> SPR
+
+- Nova auditoria: `Saidas/pxg_thingtype4285_kidx195849_spr_chain_20261225.md`.
+- O parser crosswalk liga native Item ThingType 4285 (sequence 4186) ao intervalo KDAT [172780,173103), segmento/objeto 81 e record 81, com `unique_full_containment` e `crosswalk_verified=true`.
+- O snapshot nativo contem o vetor completo de 32 referencias do Item 4285. A referencia 10 e KIDX 195849, A=14/B=14; metadata do ThingType: frame 2x2, layers 2, pattern 2x1x8, phases 1.
+- KIDX 195849 pertence ao namespace high SPR e resolve para shard 27 / outer-record ordinal 0, registro 32x32 de 1.204 bytes. O ID nativo SPR e 195821, calculado pelo prefixo validado de 195.820 registros nos shards 0..26.
+- Portanto, a cadeia estrutural comprovada e ThingType Item 4285 -> referencia 10 (KIDX 195849, A/B 14/14) -> shard 27 / ordinal 0 -> native SPR ID 195821. KIDX nao e o native sprite ID.
+- Limite: ainda falta observar esse par exato em evento runtime do resolver e comparar o buffer de pixels nativo com o registro extraido. Isso nao atribui OldClientId/NewServerId nem conclui o DAT Redemption final.
+- Contraponto mantido: Item 100 usa KIDX low; KIDX 2 continua anomalo (offset 4 no cabecalho KDAT), e nao deve ser confundido com record ordinal 2. Low-KIDX nao pode ser achatado em IDs SPR.
+- Proximo passo: captura UIItem com ThingType 4285/KIDX 195849; em paralelo, capturar Item 100 para comparar KIDX 1/2/3. Nenhum arquivo de producao SPR/DAT foi alterado.
