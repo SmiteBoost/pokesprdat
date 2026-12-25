@@ -32,6 +32,14 @@ EXPECTED_SIGNATURE = bytes.fromhex(
 )
 CONSUMER_RVA = 0x28DC40
 RESOLVER_RVA = 0x29D2F0
+FALLBACK_RVA = 0x29C9F0
+FALLBACK_SEEK_RVA = 0x46FEE0
+EXPECTED_FALLBACK_SIGNATURE = bytes.fromhex(
+    "41 57 41 56 41 55 41 54 55 57 56 53 48 81 ec 88 02 00 00"
+)
+EXPECTED_FALLBACK_SEEK_SIGNATURE = bytes.fromhex(
+    "56 53 48 83 ec 48 80 79 4d 00 48 89 cb 74 11 39 51 50 72 40"
+)
 EXPECTED_CONSUMER_SIGNATURE = bytes.fromhex(
     "41 57 41 56 41 55 41 54 55 57 56 53 48 81 ec 68 02 00 00"
 )
@@ -70,6 +78,10 @@ const OBJECT_MEMORY_SIZE = 0xc8;
 const HOOK_RVA = ptr('0x285070');
 const CONSUMER_RVA = ptr('0x28dc40');
 const RESOLVER_RVA = ptr('0x29d2f0');
+const FALLBACK_RVA = ptr('0x29c9f0');
+const FALLBACK_SEEK_RVA = ptr('0x46fee0');
+const EXPECTED_FALLBACK_SIGNATURE = '__EXPECTED_FALLBACK_SIGNATURE__';
+const EXPECTED_FALLBACK_SEEK_SIGNATURE = '__EXPECTED_FALLBACK_SEEK_SIGNATURE__';
 const EXPECTED_CONSUMER_SIGNATURE = '__EXPECTED_CONSUMER_SIGNATURE__';
 const EXPECTED_RESOLVER_SIGNATURE = '__EXPECTED_RESOLVER_SIGNATURE__';
 const SIGNATURE_RVA = ptr('0x28507a');
@@ -740,6 +752,64 @@ function emitKidxResolverSummary() {
     }, RESOLVER_OBSERVATION_MS);
 }
 
+function inspectKidxIndexEntry(nodePointer, kidx) {
+    const result = {
+        node_pointer: nodePointer.isNull() ? null : nodePointer.toString(),
+        kidx_table_index: kidx > 0 ? kidx - 1 : null,
+        kidx_table_begin: null, kidx_table_end: null, kidx_table_count: null,
+        row_pointer: null, reader_index: null, reader_offset: null,
+        reader_vector_begin: null, reader_vector_end: null,
+        reader_vector_count: null, reader_pointer: null, error: null
+    };
+    try {
+        if (nodePointer.isNull()) { result.error = 'null cache node'; return result; }
+        if (kidx === 0) { result.error = 'KIDX zero has no KIDX-1 table entry'; return result; }
+        const tableBegin = safeReadPointer(nodePointer, 0x10);
+        const tableEnd = safeReadPointer(nodePointer, 0x18);
+        const readersBegin = safeReadPointer(nodePointer, 0x28);
+        const readersEnd = safeReadPointer(nodePointer, 0x30);
+        if (tableBegin === null || tableEnd === null || readersBegin === null || readersEnd === null) {
+            result.error = 'one or more index-table vector pointers are null'; return result;
+        }
+        result.kidx_table_begin = tableBegin.toString();
+        result.kidx_table_end = tableEnd.toString();
+        result.reader_vector_begin = readersBegin.toString();
+        result.reader_vector_end = readersEnd.toString();
+        if (tableEnd.compare(tableBegin) < 0 || readersEnd.compare(readersBegin) < 0) {
+            result.error = 'vector end precedes begin'; return result;
+        }
+        const tableBytes = tableEnd.sub(tableBegin).toInt32();
+        const readerBytes = readersEnd.sub(readersBegin).toInt32();
+        if (tableBytes < 0 || tableBytes % 8 !== 0 ||
+            readerBytes < 0 || readerBytes % Process.pointerSize !== 0) {
+            result.error = 'index-table or reader-vector size is misaligned'; return result;
+        }
+        const tableCount = tableBytes / 8;
+        const readerCount = readerBytes / Process.pointerSize;
+        result.kidx_table_count = tableCount;
+        result.reader_vector_count = readerCount;
+        const tableIndex = kidx - 1;
+        if (tableIndex >= tableCount) { result.error = 'KIDX-1 is outside the index table'; return result; }
+        const row = tableBegin.add(tableIndex * 8);
+        if (inspectMemory(row, 8).bytes_read !== 8) {
+            result.error = 'KIDX table row is not fully readable'; return result;
+        }
+        const readerIndex = row.readU32();
+        const readerOffset = row.add(4).readU32();
+        result.row_pointer = row.toString();
+        result.reader_index = readerIndex;
+        result.reader_offset = readerOffset;
+        if (readerIndex >= readerCount) { result.error = 'reader index is outside the reader vector'; return result; }
+        const readerSlot = readersBegin.add(readerIndex * Process.pointerSize);
+        if (inspectMemory(readerSlot, Process.pointerSize).bytes_read !== Process.pointerSize) {
+            result.error = 'reader pointer slot is not fully readable'; return result;
+        }
+        const readerPointer = readerSlot.readPointer();
+        result.reader_pointer = readerPointer.isNull() ? null : readerPointer.toString();
+        return result;
+    } catch (e) { result.error = e.message || String(e); return result; }
+}
+
 function attachKidxResolverHook(module) {
     if (!CAPTURE_KIDX_RESOLVER) return true;
     // The consumer keeps the ThingType in R14 and the selected 12-byte
@@ -773,10 +843,16 @@ function attachKidxResolverHook(module) {
     }
     const consumerAddress = module.base.add(CONSUMER_RVA);
     const resolverAddress = module.base.add(RESOLVER_RVA);
+    const fallbackAddress = module.base.add(FALLBACK_RVA);
+    const fallbackSeekAddress = module.base.add(FALLBACK_SEEK_RVA);
     const consumerSignature = inspectMemory(consumerAddress, 19);
     const resolverSignature = inspectMemory(resolverAddress, 19);
+    const fallbackSignature = inspectMemory(fallbackAddress, 19);
+    const fallbackSeekSignature = inspectMemory(fallbackSeekAddress, 20);
     if (consumerSignature.hex !== EXPECTED_CONSUMER_SIGNATURE ||
-        resolverSignature.hex !== EXPECTED_RESOLVER_SIGNATURE) {
+        resolverSignature.hex !== EXPECTED_RESOLVER_SIGNATURE ||
+        fallbackSignature.hex !== EXPECTED_FALLBACK_SIGNATURE ||
+        fallbackSeekSignature.hex !== EXPECTED_FALLBACK_SEEK_SIGNATURE) {
         send({
             kind: 'fatal',
             error: 'Native KIDX resolver/consumer signature mismatch; refusing resolver hook',
@@ -787,10 +863,94 @@ function attachKidxResolverHook(module) {
             resolver_actual: resolverSignature.hex,
             resolver_expected: EXPECTED_RESOLVER_SIGNATURE,
             consumer_read: consumerSignature,
-            resolver_read: resolverSignature
+            resolver_read: resolverSignature,
+            fallback_rva: FALLBACK_RVA.toString(),
+            fallback_expected: EXPECTED_FALLBACK_SIGNATURE,
+            fallback_actual: fallbackSignature.hex,
+            fallback_read: fallbackSignature,
+            fallback_seek_rva: FALLBACK_SEEK_RVA.toString(),
+            fallback_seek_expected: EXPECTED_FALLBACK_SEEK_SIGNATURE,
+            fallback_seek_actual: fallbackSeekSignature.hex,
+            fallback_seek_read: fallbackSeekSignature
         });
         return false;
     }
+
+    const pendingKidxFallbackByThread = Object.create(null);
+    Interceptor.attach(fallbackAddress, {
+        onEnter(args) {
+            const threadId = Process.getCurrentThreadId();
+            const kidx = args[2].toUInt32();
+            const stack = this.context.rsp;
+            const info = {
+                kind: 'kidx_fallback_lookup_enter',
+                thread_id: threadId,
+                kidx: kidx,
+                thingtype_id: null,
+                thingtype_category: null,
+                output_slot_pointer: null,
+                entry_metadata: null,
+                ...inspectKidxIndexEntry(args[1], kidx),
+                seek_observed: false
+            };
+            try { info.thingtype_id = stack.add(0x28).readU32(); } catch (e) {}
+            try { info.thingtype_category = stack.add(0x30).readU32(); } catch (e) {}
+            try {
+                const outputSlot = stack.add(0x38).readPointer();
+                info.output_slot_pointer = outputSlot.isNull() ? null : outputSlot.toString();
+            } catch (e) {}
+            try { info.entry_metadata = stack.add(0x40).readU32(); } catch (e) {}
+            pendingKidxFallbackByThread[threadId] = info;
+            this.captureInfo = info;
+            send(info);
+        },
+        onLeave(retval) {
+            const info = this.captureInfo;
+            if (info === undefined) return;
+            info.fallback_return_pointer = retval.toString();
+            if (!info.seek_observed) send({kind: 'kidx_fallback_lookup_without_seek', ...info});
+            const threadId = Process.getCurrentThreadId();
+            if (pendingKidxFallbackByThread[threadId] === info)
+                delete pendingKidxFallbackByThread[threadId];
+        }
+    });
+
+    Interceptor.attach(fallbackSeekAddress, {
+        onEnter(args) {
+            let returnRva = null;
+            try { returnRva = this.returnAddress.sub(module.base).toUInt32(); } catch (e) {}
+            if (returnRva !== 0x29cf93) return;
+            const threadId = Process.getCurrentThreadId();
+            const info = pendingKidxFallbackByThread[threadId];
+            if (info === undefined) return;
+            info.seek_observed = true;
+            const actualReader = args[0];
+            const actualOffset = args[1].toUInt32();
+            send({
+                kind: 'kidx_fallback_seek',
+                thread_id: threadId,
+                kidx: info.kidx,
+                thingtype_id: info.thingtype_id,
+                thingtype_category: info.thingtype_category,
+                cache_node_pointer: info.node_pointer,
+                kidx_table_index: info.kidx_table_index,
+                kidx_table_count: info.kidx_table_count,
+                row_pointer: info.row_pointer,
+                reader_index: info.reader_index,
+                reader_offset: info.reader_offset,
+                reader_pointer_from_table: info.reader_pointer,
+                reader_pointer_actual: actualReader.toString(),
+                seek_offset_actual: actualOffset,
+                reader_pointer_matches_table:
+                    info.reader_pointer !== null && info.reader_pointer === actualReader.toString(),
+                seek_offset_matches_table:
+                    Number.isInteger(info.reader_offset) && info.reader_offset === actualOffset,
+                seek_callsite_rva: '0x29CF8E',
+                seek_return_rva: '0x29CF93',
+                index_entry_error: info.error
+            });
+        }
+    });
 
     Interceptor.attach(resolverAddress, {
         onEnter(args) {
@@ -1013,6 +1173,8 @@ if (mod === null) {
     .replace("__MAX_RESOLVER_CONTEXTS__", str(max_resolver_contexts)) \
     .replace("__EXPECTED_CONSUMER_SIGNATURE__", consumer_signature_hex) \
     .replace("__EXPECTED_RESOLVER_SIGNATURE__", resolver_signature_hex) \
+    .replace("__EXPECTED_FALLBACK_SIGNATURE__", EXPECTED_FALLBACK_SIGNATURE.hex()) \
+    .replace("__EXPECTED_FALLBACK_SEEK_SIGNATURE__", EXPECTED_FALLBACK_SEEK_SIGNATURE.hex()) \
     .replace("__EXPECTED_SIGNATURE__", signature_hex)
 
 
@@ -1055,6 +1217,8 @@ def main() -> int:
             raise SystemExit("native signature length self-test failed")
         if len(EXPECTED_CONSUMER_SIGNATURE) != 19 or len(EXPECTED_RESOLVER_SIGNATURE) != 19:
             raise SystemExit("native resolver signature length self-test failed")
+        if len(EXPECTED_FALLBACK_SIGNATURE) != 19 or len(EXPECTED_FALLBACK_SEEK_SIGNATURE) != 20:
+            raise SystemExit("native fallback signature length self-test failed")
         agent = build_agent(
             10, capture_frame_references=True, capture_kidx_resolver=True
         )
@@ -1062,6 +1226,7 @@ def main() -> int:
             "__MAX_FRAME_REFERENCE_RECORDS__", "__CAPTURE_KIDX_RESOLVER__",
             "__RESOLVER_OBSERVATION_MS__", "__MAX_RESOLVER_CONTEXTS__",
             "__EXPECTED_CONSUMER_SIGNATURE__", "__EXPECTED_RESOLVER_SIGNATURE__",
+            "__EXPECTED_FALLBACK_SIGNATURE__", "__EXPECTED_FALLBACK_SEEK_SIGNATURE__",
         ]
         if any(token in agent for token in placeholders):
             raise SystemExit("capture agent template replacement self-test failed")
@@ -1082,6 +1247,10 @@ def main() -> int:
             raise SystemExit("per-ThingType resolver context capture self-test failed")
         if "thingtype_category" not in resolver_only_agent or "thingtype_id" not in resolver_only_agent:
             raise SystemExit("ThingType identity capture self-test failed")
+        if "kidx_fallback_seek" not in resolver_only_agent or "inspectKidxIndexEntry" not in resolver_only_agent:
+            raise SystemExit("KIDX fallback table/seek capture self-test failed")
+        if "reader_pointer_matches_table" not in resolver_only_agent or "seek_offset_matches_table" not in resolver_only_agent:
+            raise SystemExit("KIDX fallback mapping validation self-test failed")
         if "0x28dd61" not in resolver_only_agent or "0x28dfb5" not in resolver_only_agent:
             raise SystemExit("resolver callsite RVA self-test failed")
         with tempfile.TemporaryDirectory() as temporary_dir:
@@ -1146,6 +1315,9 @@ def main() -> int:
         "kidx_image_resolver_context_result": 0,
         "kidx_image_resolver_context_image_update": 0,
         "kidx_image_resolver_context_update": 0,
+        "kidx_fallback_lookup_enter": 0,
+        "kidx_fallback_seek": 0,
+        "kidx_fallback_lookup_without_seek": 0,
     }
     fatal_seen = False
     snapshot_complete = False
@@ -1204,6 +1376,16 @@ def main() -> int:
                                 payload.get("image_height"),
                                 payload.get("pixel_count"),
                                 payload.get("context_valid"),
+                            )
+                        )
+                elif kind == "kidx_fallback_seek":
+                    if counts[kind] <= 20:
+                        print(
+                            "KIDX fallback seek: category={} thingtype={} kidx={} reader_index={} offset={} table_match={}".format(
+                                payload.get("thingtype_category"), payload.get("thingtype_id"),
+                                payload.get("kidx"), payload.get("reader_index"),
+                                payload.get("seek_offset_actual"),
+                                payload.get("reader_pointer_matches_table") and payload.get("seek_offset_matches_table"),
                             )
                         )
                 elif kind == "kidx_image_resolver_context_result":
