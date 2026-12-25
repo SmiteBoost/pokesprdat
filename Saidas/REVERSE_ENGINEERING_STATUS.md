@@ -3927,3 +3927,18 @@ py .\\pxg_analyze_item383_resolver_capture.py --input "Saidas\\pxg_resolver_only
 ```
 
 Do not treat the old capture as evidence of a ThingType-to-KIDX mapping. Preserve both raw captures; do not overwrite the earlier JSONL.
+
+
+### Second Item 383 resolver capture: consumer correlation works, but preview was Creature (2026-12-25)
+
+Audited the updated `Saidas/pxg_resolver_only_item383_20261225.jsonl` (commit `ecf8a74242b2cb8661a0fdab9a2e087aca8f058c`): 778 valid JSONL records, comprising 771 aggregate resolver results, three per-reference context results, and three context updates. All three valid contexts are category 1 / Creature ThingTypes 4999, 6292, and 5687, reference index 4. Their decoded image vectors are valid and dimensions match pixel counts. This proves the consumer-callsite context correlation works for these Creature renders.
+
+There are zero context results for target category 0 / Item ThingType 383. None of the expected KIDX 171–179 or 200950 appears in a ThingType context row. The capture is not evidence that Item 383's references fail; it shows that the wrong previews were rendered during the observation window.
+
+Also fixed the Item 383 analyzer to accept `kidx_image_resolver_context_update` events, which are emitted when a resolver's context becomes valid after its initial result. Added a delayed-context regression self-test. Code commit: `232169c9571c4b43b882f9472c9d0b4a08f2b30d`. Full audit and next capture instructions: [Item 383 resolver capture audit](pxg_item383_resolver_capture_audit_20261225.md).
+
+Next capture must use a new filename and explicitly open/reopen the native Item preview for category 0 / ThingType 383 after the probe attaches. Command:
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run_pxg_thingtype_snapshot.ps1 -ResolverOnly -DurationSeconds 120 -OutputPath "Saidas\pxg_resolver_only_item383_targeted_20261225.jsonl"
+```
+Then run the analyzer with `--require-complete`. No DAT/SPR production output changed.
