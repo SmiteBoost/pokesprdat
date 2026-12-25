@@ -36,7 +36,6 @@ MAX_RECORDS = 2_000_000
 MAX_DIMENSION = 2048
 MAX_COMPRESSED_RECORD = 64 * 1024 * 1024
 MAX_DECOMPRESSED_RECORD = 32 * 1024 * 1024
-SPR_RECORD_COUNT_XOR = 0x707DDA4D
 SKIP_DIRS = {".git", "__pycache__", "node_modules", "saidas", "resultados", "results", "pxg_decrypted", "pxg_decrypted_output"}
 
 
@@ -185,14 +184,6 @@ def _atomic_write(destination: Path, data: bytes) -> None:
         raise
 
 
-def _read_u32le(handle) -> int:
-    raw = handle.read(4)
-    if len(raw) != 4:
-        raise PXGDecryptError("Cabecalho SPR truncado: contador de registros ausente.")
-    stored_count = struct.unpack("<I", raw)[0]
-    return stored_count ^ SPR_RECORD_COUNT_XOR
-
-
 def _read_payload(handle, length: int) -> bytes:
     payload = handle.read(length)
     if len(payload) != length:
@@ -232,31 +223,44 @@ def _layout_fields(header: bytes, layout: SpriteLayout) -> tuple[int, int, int]:
     return int(width), int(height), int(size)
 
 
-def _candidate_valid(handle, file_size: int, count: int, layout: SpriteLayout, sample_records: int = 12) -> bool:
-    if count <= 0 or count > MAX_RECORDS:
-        return False
+def _candidate_valid(handle, file_size: int, layout: SpriteLayout, sample_records: int = 12) -> int | None:
+    """Walk record boundaries to EOF; the leading four bytes stay opaque.
+
+    Repository evidence confirms the first SPR record starts at offset 0x4,
+    but does not establish a universal meaning/mask for that prefix. Do not
+    misinterpret it as a plain or globally XOR-masked record count.
+    """
     try:
         handle.seek(4)
-        for _ in range(min(count, sample_records)):
+        ordinal = 0
+        while handle.tell() < file_size:
             header = handle.read(8)
             if len(header) != 8:
-                return False
+                return None
             width, height, compressed_size = _layout_fields(header, layout)
             if not (1 <= width <= MAX_DIMENSION and 1 <= height <= MAX_DIMENSION):
-                return False
+                return None
             if not (1 <= compressed_size <= MAX_COMPRESSED_RECORD):
-                return False
+                return None
             if handle.tell() + compressed_size > file_size:
-                return False
-            encrypted = _read_payload(handle, compressed_size)
-            expected = width * height * 4
-            if _decompress_exact(encrypted, expected) is None:
-                decoded = transform_sprite(encrypted)
-                if _decompress_exact(decoded, expected) is None:
-                    return False
-        return True
+                return None
+            if ordinal < sample_records:
+                encrypted = _read_payload(handle, compressed_size)
+                expected = width * height * 4
+                if _decompress_exact(encrypted, expected) is None:
+                    decoded = transform_sprite(encrypted)
+                    if _decompress_exact(decoded, expected) is None:
+                        return None
+            else:
+                handle.seek(compressed_size, 1)
+            ordinal += 1
+            if ordinal > MAX_RECORDS:
+                return None
+        if handle.tell() != file_size or ordinal == 0:
+            return None
+        return ordinal
     except (OSError, PXGDecryptError, struct.error):
-        return False
+        return None
     finally:
         handle.seek(0)
 
@@ -266,16 +270,19 @@ def detect_sprite_layout(source: Path) -> tuple[int, SpriteLayout]:
     if file_size < 12 or file_size > MAX_RESOURCE_BYTES:
         raise PXGDecryptError(f"Tamanho SPR invalido: {source.name} ({file_size} bytes).")
     with source.open("rb") as handle:
-        count = _read_u32le(handle)
-        candidates = [layout for layout in LAYOUTS if _candidate_valid(handle, file_size, count, layout)]
+        candidates = []
+        for layout in LAYOUTS:
+            count = _candidate_valid(handle, file_size, layout)
+            if count is not None:
+                candidates.append((count, layout))
     if not candidates:
         raise PXGDecryptError(
-            f"{source.name}: nenhum layout de cabecalho SPR passou pela validacao Salsa20/8 + ZLIB."
+            f"{source.name}: nenhum layout de cabecalho SPR passou pela validacao Salsa20/8 + ZLIB + EOF."
         )
     if len(candidates) != 1:
-        names = ", ".join(item.name for item in candidates)
+        names = ", ".join(item.name for _, item in candidates)
         raise PXGDecryptError(f"{source.name}: layout SPR ambiguo ({names}); nao vou escolher por suposicao.")
-    return count, candidates[0]
+    return candidates[0]
 
 
 def decrypt_sprite_shard(source: Path, destination: Path, report_path: Path) -> dict:
@@ -293,12 +300,13 @@ def decrypt_sprite_shard(source: Path, destination: Path, report_path: Path) -> 
     offset = 4
     try:
         with source.open("rb") as src, os.fdopen(fd, "wb") as dst:
-            count_bytes = src.read(4)
-            if len(count_bytes) != 4 or (struct.unpack("<I", count_bytes)[0] ^ SPR_RECORD_COUNT_XOR) != count:
-                raise PXGDecryptError(f"{source.name}: contador XOR do shard alterado durante processamento.")
-            dst.write(count_bytes)
-            input_hash.update(count_bytes)
-            output_hash.update(count_bytes)
+            prefix_bytes = src.read(4)
+            if len(prefix_bytes) != 4:
+                raise PXGDecryptError(f"{source.name}: prefixo inicial de quatro bytes truncado.")
+            # Preserve the unknown per-shard 4-byte prefix verbatim.
+            dst.write(prefix_bytes)
+            input_hash.update(prefix_bytes)
+            output_hash.update(prefix_bytes)
             for ordinal in range(count):
                 header = src.read(8)
                 if len(header) != 8:
@@ -428,7 +436,8 @@ def process_client_folder(selected: Path, output: Path | None = None, progress: 
             "output_directory": str(output_dir),
             "algorithm": {
                 "generic_resources": "PXG native Salsa20/8; key=SHA256(basename UTF-8).hexdigest()[:32] as ASCII; output keeps 8-byte size/Adler32 envelope",
-                "sprite_payloads": "PXG native Salsa20/8; captured 32-byte key; nonce0=0xDEADBEEF; nonce1=compressed_size XOR 0xBABACA11",
+                "sprite_container": "preserve opaque 4-byte prefix; parse 8-byte records through EOF; header width/height XOR 0xFACE and compressed_size XOR 0xBABACA11",
+            "sprite_payloads": "PXG native Salsa20/8; captured 32-byte key; nonce0=0xDEADBEEF; nonce1=compressed_size XOR 0xBABACA11",
             },
             "k_resources": [kdat_report, kidx_report],
             "sprite_shards": spr_reports,
