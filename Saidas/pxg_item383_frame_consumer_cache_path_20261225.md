@@ -543,3 +543,21 @@ New output: `uiitem_method_call_graph.json` (per slot: method function, direct c
 - Scanner commit `92eec3b94912abb12b36a6e8e2c582c7aaf068c1`.
 - Artifact allowlist commit `3978cdafdd182c73a6f219ad3f349ce9f8d59598`.
 - These runs need to pass the Python self-tests and finish the PE scan before the graph can be interpreted.
+
+
+## RTTI do consumidor alternativo resolvida: UIHtml
+
+O artifact nativo PE workflow `51804870708`, ID `17857071544`, resolveu a hipótese do método `0x0CBCE0`:
+
+- Classe: `UIHtml`.
+- Vtable RVA: `0x1218080`.
+- O método `0x0CBCE0` ocupa o slot virtual 78, offset `+0x270`.
+- A vtable possui 84 ponteiros de método contíguos em código executável.
+- O endereço do ponteiro que havia sido encontrado estaticamente é exatamente `0x12182F0 = 0x1218080 + 78*8`.
+- O RTTI simple name é `6UIHtml` (nome C++ desmangled `UIHtml`).
+
+Isso confirma que o consumidor alternativo que chama `0x28DC40` com o literal `emit` pertence à classe `UIHtml`. Portanto, também é um caminho de UI/evento e não deve ser tratado como renderer de Item 383. É a segunda exclusão importante de uma falsa pista: `UIOutfit` e `UIHtml` chamam o consumer comum, mas isso não prova que ambos lidem com ThingType Item.
+
+Slots próximos na vtable: 72 `0x0C3F80`, 73 `0x0C4010`, 74 `0x0C5EB0), 75 `0x0C3ED0`, 76 `0x0C40B0`, 77 `0x0C3F00`, 78 `0x0CBCE0`, 79 `0x0C8F90`, 80 `0x0C5250`, 81–83 são thunks para funções compartilhadas.
+
+Artifact PE workflow `51804870708` / artifact `17857071544`; relatório RTTI saiu em `alternate_item_frame_consumer_vtables.json`. A busca ampliada, corrigida para nomes simples Itanium e para fixture PE64, validou o alvo. Isso não encerra a busca do renderer de Item; agora devemos concentrar a análise na classe `UIItem` e nos métodos que chegam ao parser/cache/blitter.
