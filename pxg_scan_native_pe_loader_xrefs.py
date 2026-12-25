@@ -2276,6 +2276,38 @@ def find_code_references_to_function(
 
 
 
+
+def extract_indirect_base_register(operand: str) -> str:
+    """Return the base register from Intel memory operands such as qword ptr [rax+20]."""
+    lowered = operand.strip().lower()
+    prefixes = ("qword ptr [", "dword ptr [")
+    prefix = next((value for value in prefixes if lowered.startswith(value)), "")
+    if not prefix:
+        return ""
+    remainder = lowered[len(prefix):]
+    match = re.match(r"[a-z][a-z0-9]*", remainder)
+    return match.group(0) if match else ""
+
+
+def test_extract_indirect_base_register() -> None:
+    cases = {
+        "qword ptr [rax + 0x20]": "rax",
+        "qword ptr [r12]": "r12",
+        "dword ptr [rdi+8]": "rdi",
+        "qword ptr [r8 + rcx*4]": "r8",
+        "0x140123456": "",
+        "rax": "",
+    }
+    for operand, expected in cases.items():
+        actual = extract_indirect_base_register(operand)
+        if actual != expected:
+            raise ValueError(
+                "indirect base-register extraction failed for {!r}: {!r}".format(
+                    operand, actual
+                )
+            )
+
+
 def collect_uiitem_indirect_dispatch_candidates(
     image: PEImage,
     uiitem_audit: dict[str, Any] | None,
@@ -2311,12 +2343,7 @@ def collect_uiitem_indirect_dispatch_candidates(
             ):
                 continue
             context = instructions[max(0, index - 16):min(len(instructions), index + 7)]
-            memory_match = re.search(
-                r"(?:qword|dword) ptr \\[([a-z0-9]+)",
-                operand,
-                flags=re.IGNORECASE,
-            )
-            base_register = memory_match.group(1) if memory_match else ""
+            base_register = extract_indirect_base_register(operand)
             dispatch_guess = (
                 classify_vtable_this_argument(
                     context, base_register, int(instruction["rva"])
@@ -3627,6 +3654,7 @@ def main() -> int:
     test_locate_vtable_from_function_slot()
     test_extract_vtable_pointer_initializers()
     test_match_two_hop_resolver_paths()
+    test_extract_indirect_base_register()
 
     paths = args.input or [path for path in DEFAULT_INPUTS if path.is_file()]
     if not paths:
