@@ -183,3 +183,17 @@ The expanded scan completed successfully in run `51737049486`, artifact `1782992
 Scanner commit `8e0d56740e5cbd955dec891a4f444c39354ade84` adds an exact static-data scan for absolute function pointers to the five frame-chain routines (`0x0CBCE0`, `0x25C9A0`, `0x25E900`, `0x25FB50`, `0x25FD80`). Workflow allowlist commit `8db3aabef43dc93c7e44390fb6b0fa4c81b570eb` ensures the resulting JSON is uploaded. The scan is intended to detect vtable entries or callback tables; absence of a pointer slot would not rule out dynamically constructed/relocated/encoded pointers or indirect calls through another thunk.
 
 Do not infer that these routines are inventory/UI code yet. No Item 383 resolver event was observed, and no production DAT/SPR or crosswalk changed.
+
+
+## New lead: 0x25FD80 is present in a global function-pointer run
+
+Cross-checking the already-uploaded CRT initializer candidate audit revealed a stronger lead than the direct-call scan alone:
+
+- The PE64 .rdata section contains a contiguous 57-entry absolute function-pointer run at RVA 0x1219A20..0x1219BE8 (8-byte stride).
+- Entry at slot RVA 0x1219A40 points exactly to function 0x25FD80.
+- The candidate-run audit records a code reference from function RVA 0x261080 to the beginning of this table at 0x1219A20 (lea rax, [rip + 0xfb8999]).
+- 0x25FD80 ends at 0x261065; 0x261080 is the immediately following runtime function. This proximity and the 57-entry pointer run make a startup/global-initialization dispatch table a plausible interpretation.
+
+Important limitation: the audit labels these as heuristic candidate runs and explicitly requires inspection of startup call paths. The data is in .rdata, not proven .CRT, and the one LEA does not by itself prove that 0x261080 invokes every entry. Therefore 0x25FD80 must not yet be labelled a C++ global constructor or a UI callback. It does explain why the direct-call scanner found no ordinary caller: it may be invoked indirectly from a table walker.
+
+Next investigation: disassemble 0x261080, trace its caller/startup context, determine whether it iterates and invokes the 57 entries, and compare the neighboring entries' roles. If confirmed, trace the initialization side effects of 0x25FD80 and the object passed to 0x25FB50 to decide whether this is a global renderer/animation setup path rather than a user-triggered item-render path.
