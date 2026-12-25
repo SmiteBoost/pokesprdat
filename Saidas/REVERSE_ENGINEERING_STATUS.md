@@ -3908,3 +3908,22 @@ After attachment, open/reopen the preview that renders native Item 383 and keep 
 py .\\pxg_analyze_item383_resolver_capture.py --input "Saidas\\pxg_resolver_only_item383_20261225.jsonl" --output-dir "Saidas\\pxg_item383_resolver_analysis_20261225"
 ```
 A complete capture should contain 18 valid per-reference context rows. The report distinguishes complete context mapping from successful image decoding. No DAT/SPR builder or production output was changed.
+
+
+## Item 383 resolver capture: uploaded file is pre-instrumentation (2026-12-25)
+
+Audit of `Saidas/pxg_resolver_only_item383_20261225.jsonl` at commit `98cf288ba9841e68d7aeb78ecbf900ae432a7b6d` found only 13 JSONL records: one ready event, ten `kidx_image_resolver_result` events, one ThingType inventory event, and one getter return event. There are zero `kidx_image_resolver_context_result` or `kidx_image_resolver_context_image_update` events. All ten resolver calls have `context_valid=false`, and none identifies Item category 0 / ThingType 383. KIDX 145360-145363 each resolved an image vector with dimensions/pixel count internally consistent, but this does not associate them with Item 383's 18 frame-reference records.
+
+The capture commit predates the context-capture implementation commits `b29ee75f0a54c8f885259a7d00a7a26983f2bd67`, `f2fae8d51c669c65b0c9b4f85a96eef00f1a7d64`, and `70f9d09548c0e7bd178039d0950e92e6f4a065db`. The runner refuses to overwrite an existing output path. Therefore the next capture must use a NEW filename, for example:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\\run_pxg_thingtype_snapshot.ps1 -ResolverOnly -DurationSeconds 120 -OutputPath "Saidas\\pxg_resolver_only_item383_context_20261225.jsonl"
+```
+
+After the probe attaches, open/reopen the native preview that renders Item 383 and keep it rendering during the observation window. Then analyze the new file:
+
+```powershell
+py .\\pxg_analyze_item383_resolver_capture.py --input "Saidas\\pxg_resolver_only_item383_context_20261225.jsonl" --output-dir "Saidas\\pxg_item383_resolver_context_analysis_20261225"
+```
+
+Do not treat the old capture as evidence of a ThingType-to-KIDX mapping. Preserve both raw captures; do not overwrite the earlier JSONL.
