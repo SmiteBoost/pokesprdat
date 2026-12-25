@@ -9,7 +9,7 @@ This repository contains the evidence, tools, captures and intermediate assets u
 - **Windows:** double-click [`ABRIR_PROJETO.bat`](ABRIR_PROJETO.bat) to open the project menu, folders and documentation.
 - **Windows decryption:** double-click [`ABRIR_PXG_DESCRIPTOGRAFAR.bat`](ABRIR_PXG_DESCRIPTOGRAFAR.bat) to decrypt a selected PXG client folder into validated KDAT/KIDX and SPR shards.
 - [Project dashboard](docs/PAINEL_DO_PROJETO.html) — browser-based navigation for the main tools and reports.
-- [PXG resource decryption guide](docs/PXG_RESOURCE_DECRYPTION.md) — folder-based Salsa20/8 decryption and validation.
+- [PXG resource decryption guide](docs/PXG_RESOURCE_DECRYPTION.md) — folder-based Salsa20/8 decryption and validation. **Validated on the committed client: 45 SPR shards / 294,858 records and both K resources; all 47 outputs match saved decrypted references byte-for-byte.**
 1. [Current status and blockers](Saidas/REVERSE_ENGINEERING_STATUS.md) — authoritative rolling status.
 2. [Continuation handoff](Saidas/CONTINUATION_HANDOFF_20261224.md) — coordination notes for parallel sessions.
 3. [Repository structure and safe organization policy](docs/REPOSITORY_STRUCTURE.md).
