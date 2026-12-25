@@ -1,3 +1,15 @@
+## PXG client resource decryption entry point (2026-12-25)
+
+A folder-based PXG decryptor is integrated at repository root: `pxg_decrypt_client_folder.py`, with the Tkinter UI in `pxg_decrypt_gui.py` and Windows launcher `ABRIR_PXG_DESCRIPTOGRAFAR.bat`. It consumes the recovered PXG-specific transform in `pxg_salsa20_8.py`; it does not use the unrelated Sykes PKMD AES-GCM or OTP rotation profiles.
+
+For `things.kdat` and `things.kidx`, the decryptor applies the basename-derived Salsa20/8 transform and requires both the size and Adler-32 envelope checks to pass. For each `thingsN.spr`, it tests candidate 8-byte record-header layouts, requires a unique valid layout, decrypts each compressed payload with the captured sprite key/nonce, and checks ZLIB EOF and exact `width * height * 4` RGBA length. All source files are left untouched. A run writes an atomic, timestamped tree under `Saidas/pxg_resource_decrypt_runs/<run>/Saidas/`, plus a SHA-256 manifest and per-shard CSV reports. The run folder can be supplied as `--root` to tools that use the repository's existing Saidas-relative report layout.
+
+The new automated suite has 10 synthetic tests covering encrypted and already-decrypted K resources, sprite payloads, invalid inputs, layout selection, full folder processing, multiple candidate folders and no-overwrite behavior. A full run against a fresh retail PXG installation has **not yet been performed in this session**; the tool will only mark a run successful after validating all selected files. The decrypted `.kdat/.kidx` remain PXG-native streams and the decoded `.spr` files remain separate PXG shards. This does not produce the final Redemption 10.98 `things.dat/things.spr` pair; the existing native ThingType/KIDX reconstruction and builders are still required.
+
+Reproduction: `py -m unittest discover -s tests -v`, then `py pxg_decrypt_client_folder.py "<client folder>"`. Full instructions: [PXG resource decryption guide](../docs/PXG_RESOURCE_DECRYPTION.md).
+
+---
+
 ## KIDX 2 is absent from accepted nested KDAT group references (2026-12-25)
 If the generic image fallback seeks the KDAT reader to offset 4, the bytes there decode under the native XOR rules to dimensions 6847x26086 and payload size 616,437,736 bytes. The fallback's static size guard rejects payloads above 0xFFFFFF, so this conditional path cannot return a valid image. The reader selection for KIDX 2 remains unobserved; a cache hit or special-case path is still possible. Details: [KIDX 2 nested-group usage audit](pxg_kidx2_nested_group_usage_audit_20261225.md).
 
