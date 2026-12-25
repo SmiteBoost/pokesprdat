@@ -119,3 +119,54 @@ The shared object set is useful for comparing the same composition across relate
 Workflow `51745215926` executed the self-test, built the audit and uploaded artifact `17832692267` (`pxg-item383-low-object-sprite-candidates`). All three Item 383 low-object steps completed successfully. The artifact summary is `PASS`: 17 objects resolved, graph acyclic, 178 accepted groups across the closure, 25 low-reference occurrences, 343 high-range candidate occurrences across root plus depth-1 child objects, and zero KIDX values without an all-shard parent-map entry.
 
 The run was still executing later unrelated workflow steps when inspected; the Item 383 audit itself had completed and its artifact was published.
+
+
+## Low-KIDX child edges with exact KDAT group offsets
+
+The recursive closure artifact for the same Item383 root set records 25 direct low-reference occurrences. The 20 low references in object177 are concentrated in the following groups:
+
+| Source object | Group | KDAT offset | Child object | A | B | Group layout |
+|---:|---:|---:|---:|---:|---:|---|
+| 171 | 11 | 298329 | 1690 | 4 | 6 | 1 ref |
+| 172 | 15 | 300449 | 404 | 0 | 0 | 2 refs total; one high candidate |
+| 177 | 47 | 309820 | 1878 | 8 | 9 | 1 ref |
+| 177 | 50 | 310007 | 1878 | 8 | 9 | 1 ref |
+| 177 | 51 | 310059 | 1878 | 8 | 9 | 1 ref |
+| 177 | 52 | 310111 | 0 | 0 | 0 | 1 ref |
+| 178 | 2 | 310621 | 1480 | 15 | 18 | 1 ref |
+| 178 | 3 | 310642 | 1182 | 0 | 0 | 1 ref |
+| 178 | 4 | 310665 | 1695 | 9 | 9 | 1 ref |
+
+The remaining 16 low-reference occurrences come from object177 groups53–60: each of those eight groups contains two separate references to child object1217, both with raw A/B=4/4. Each group also contains two high-range references described below.
+
+## Repeated layered pattern in object177 groups53–60
+
+This is the clearest recurring nested structure found so far:
+
+| Property | Value |
+|---|---:|
+| Number of groups | 8 (indexes 53–60) |
+| Canvas | 1×1 |
+| Layers | 2 |
+| Pattern | 1×1×1 |
+| Phases | 2 |
+| Total frame references per group | 4 |
+| Low object references per group | 2 → KDAT object1217 |
+| High SPR-parent candidates per group | 2 |
+
+Across all eight groups:
+- There are 16 low edges to object1217, each A/B=4/4.
+- There are 8 occurrences of high KIDX7916, A/B=0/0, resolving to native parent7915.
+- There are 8 occurrences of high KIDX7917, A/B=0/0, resolving to native parent7916.
+- Object1217 itself has 7 accepted groups and 98 high-range candidate occurrences in the structural scan.
+
+This repeated 2-layer/2-phase shape is strong evidence of a structured composition/animation block in the KDAT data. However, the parser audit is structural: it does not establish whether the native renderer recursively traverses both references to object1217, whether the two high references are separate output layers, or the exact temporal order of the four tuples. A runtime renderer trace is still required before reconstructing the final pixels.
+
+## Additional automation outputs
+
+The low-object candidate tool was extended to publish:
+- `low_object_reference_edges.csv`: every low-KIDX edge with source object, group index, byte offset, child ID, raw A/B and group dimensions.
+- `root_group_shape_distribution.csv`: counts of root-group layouts by dimensions, layer/pattern/phase counts and low/high reference counts.
+- `summary.json.object_177_repeated_composition_pattern`: explicit acceptance result for all eight matching groups.
+
+The structural motif is part of the CI PASS condition, rather than a manually copied observation. Scanner/audit update commit: `07694b4cacb684362aa2388b3d7fb086a377770d`; workflow result pending inspection.
