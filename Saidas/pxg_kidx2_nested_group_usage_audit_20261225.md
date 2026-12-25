@@ -56,3 +56,17 @@ The result was reproduced by reading the header and all data rows from:
 Filter the `kidx_index` column for the exact string `2`. All six parts return zero rows. Then compare the result with the Item 100 parser interval and the pointer map row for KIDX 2.
 
 No production SPR/DAT artifact was modified.
+
+## Conditional decode if the generic image fallback seeks to KDAT offset 4
+
+The audited common image fallback reads two U16 values and XOR-decodes each with 0xFACE, then reads a U32 payload size and XOR-decodes it with 0xBABACA11. It rejects decoded payload sizes above 0xFFFFFF before reading/decompressing the payload (fallback RVA 0x29C9F0, size check at RVA 0x29CB0F).
+
+If the runtime KIDX-2 table row selects the KDAT reader and seeks to the raw pointer offset 4, the eight bytes at that location decode as:
+
+| Field | Encoded bytes/value | Decoded value |
+|---|---|---:|
+| Width | 0xE071 XOR 0xFACE | 6,847 |
+| Height | 0x9F28 XOR 0xFACE | 26,086 |
+| Payload size | 0x9E04DDF9 XOR 0xBABACA11 | 616,437,736 bytes |
+
+The decoded payload size exceeds the native fallback's 0xFFFFFF (16,777,215-byte) limit by a wide margin. Thus, **if** KIDX 2 reaches this generic fallback using that KDAT reader/offset pair, it cannot produce a valid image through this path; the fallback should reject it at the size check. This does not prove that the runtime selects that reader for KIDX 2, nor does it exclude a cache hit or a separate special-case path. No valid Item 100/KIDX 2 runtime context has been captured yet.
