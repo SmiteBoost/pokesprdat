@@ -2214,7 +2214,11 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
                 continue
             matched_targets = [
                 target for target, function_starts in resolver_caller_functions.items()
-                if int(function_start) in function_starts
+                if (
+                    int(function_start, 0)
+                    if isinstance(function_start, str)
+                    else int(function_start)
+                ) in function_starts
             ]
             if not matched_targets:
                 continue
@@ -2231,7 +2235,11 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
                     "0x{:X}".format(target): [
                         row for row in resolver_probe_callers[target]
                         if row.get("caller_function_start_rva") != ""
-                        and int(row["caller_function_start_rva"]) == int(function_start)
+                        and int(row["caller_function_start_rva"]) == (
+                            int(function_start, 0)
+                            if isinstance(function_start, str)
+                            else int(function_start)
+                        )
                     ]
                     for target in matched_targets
                 },
