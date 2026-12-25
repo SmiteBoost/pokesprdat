@@ -92,3 +92,21 @@ The next capture refinement should be targeted and read-only:
 4. Do not claim image resolution from this snapshot alone. Separately determine how to invoke or reach the native frame consumer at RVA `0x28DC40` for this exact object. Its downstream resolver is RVA `0x29D2F0`; the current consumer hook only observes real calls and does not synthesize them.
 
 This avoids another broad 120-second capture and removes the nonexistent UI prerequisite. It also keeps the two proof stages separate: direct Item 383 identity/frame-vector inspection first, actual KIDX image resolution second. No DAT/SPR production artifact is changed by this audit.
+
+## Fifth step: targeted Item 383 frame snapshot added (2026-12-25)
+
+Commit: `2779baa06415f3033221a474b2d8bcc87d3ad952`.
+
+The Frida getter probe now performs one additional bounded read after the first observed `getThingTypes` return, without requiring an Item preview UI:
+
+- It reads the Item vector header at `manager + 0x60`.
+- It checks that slot 383 is inside the vector and that the slot pointer is readable/non-null.
+- It validates the pointed ThingType identity using category at `+0x1C` and ID at `+0x20`.
+- It reads at most 18 frame-reference records from the ThingType vector at `+0xB0/+0xB8`, preserving each KIDX/A/B tuple.
+- It emits one JSONL event named `item383_frame_reference_snapshot`, including vector count, pointer, identity validation, pattern dimensions, record count, and read errors.
+
+The event is deliberately separate from `kidx_image_resolver_context_result`: this change obtains the exact target object's frame-reference metadata but does not invoke the frame consumer or claim any image has been resolved. Existing resolver hooks and output formats remain in place. The script self-test now checks that the targeted Item 383 path is present.
+
+CI workflow run: [51729580512](https://github.com/SmiteBoost/pokesprdat/actions/runs/51729580512) (queued at the time of this report update; do not treat as passed until GitHub reports success).
+
+Once CI passes, the user can rerun the existing resolver-only command unchanged; the new Item 383 snapshot is emitted automatically on the first getter call. A normal client session that triggers any category getter is sufficient; no preview window is required.
