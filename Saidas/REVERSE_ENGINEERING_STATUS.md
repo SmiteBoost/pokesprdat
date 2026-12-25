@@ -1,3 +1,16 @@
+## Correction: loadKeys is a separate cache path, not skip-map population (2026-12-24)
+
+The successful expanded scan in workflow [51688665767](https://github.com/SmiteBoost/pokesprdat/actions/runs/51688665767), artifact `17810845794`, disassembled `0x2921B0`, `0x2924B0`, `0x287290`, and `0x292540`.
+
+- `0x2921B0` is reference-counted buffer/object cleanup and accounting.
+- `0x2924B0` replaces a record pointer and routes the released-size total to `0x287290`.
+- `0x287290` updates a separate manager cache rooted at `+0xF8` (including a generic insertion call to `0xD121B0` with `this = manager+0xF8`).
+- `0x292540` resolves/validates cached ThingType/category/id data and uses other manager fields; no write to `+0x208/+0x210` was identified.
+
+Therefore, `loadKeys` is not established as the writer of the 120-entry dynamic-attribute skip map. Do not infer skip values from its cache records. Next: enumerate callers of generic tree insertion helpers and inspect the effective manager-relative root passed at each call, especially `g_things+0x208`.
+
+---
+
 ## Correction: native attribute skip-map global xref target (2026-12-24)
 
 The first run of the new skip-map xref scanner reported zero references to RVA `0x1178997`. That negative result was invalid: the parser instruction at RVA `0x28EDD0` is `mov r9, qword ptr [rip + 0xee9bb9]`, whose RIP-relative target is `0x1178990`. The scanner's helper expects the instruction start address, but its initial self-test had supplied the next-instruction address and thereby encoded an off-by-seven error in the configured target.
