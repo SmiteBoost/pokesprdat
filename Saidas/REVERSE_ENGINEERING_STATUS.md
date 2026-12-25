@@ -4586,3 +4586,12 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - As capturas UIItem já commitadas ainda não contêm contexto validado categoria Item / ThingType 100; nenhuma resolve KIDX 1..16 em runtime. KIDX 2 continua sem observação e com offset decodificado 4 fora dos intervalos físicos.
 - Auditoria detalhada: `Saidas/pxg_thingtype_item100_identity_audit_20261225.md`. Próximo experimento é obter UIItem context real do ThingType 100 e, especialmente, reference_index=1/KIDX=2, registrando cache/fallback e resultado do resolver. Não gerar SPR/DAT por coincidência numérica.
 - Nenhum arquivo de produção SPR/DAT foi alterado.
+
+
+### 2026-12-25 — proveniencia da string Stones no Item ThingType 107
+
+- Releitura do binario original `Saidas/pxg_kdat_decrypted/things.kdat` (5.797.135 bytes; blob SHA `772c930607e18394032e98eec0dec4694e7e2de4`) localizou a string ASCII `Stones` no offset absoluto 946.
+- O crosswalk parser atribui a sequencia 8, categoria Item, ThingType ID 107 ao intervalo `[919, 1012)`; portanto os seis bytes ASCII de `Stones` estao dentro desse intervalo, e nao apenas em algum ponto indiferenciado do registro fisico.
+- Os bytes ao redor da string sao `11 00 90 00 1a 00 06 00 53 74 6f 6e 65 73 00`; o prefixo imediato `06 00` e compativel com comprimento 6, embora a semantica do campo ainda dependa da interpretacao do parser.
+- Isso refina a proveniencia da string anteriormente reportada no KDAT record ordinal 2: ela pertence ao intervalo parser do Item ThingType 107. Nao existe relacao demonstrada com low-KIDX object index 2. O offset KIDX 2 continua 4 e sem segmento resolvido.
+- Auditoria reproduzivel: `Saidas/pxg_item107_stones_string_provenance_20261225.md`. Nenhum arquivo de producao SPR/DAT foi alterado.
