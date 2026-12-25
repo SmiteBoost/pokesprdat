@@ -2151,6 +2151,45 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
             audit["methods"][0].get("target_rva", "")
             if audit.get("methods") else ""
         )
+    uiwidget_derived_constructor_reports = []
+    seen_derived_constructors: set[int] = set()
+    for initializer in uiwidget_derived_vtable_initializers:
+        constructor_rva = int(initializer["derived_constructor_start_rva"])
+        if constructor_rva in seen_derived_constructors:
+            continue
+        seen_derived_constructors.add(constructor_rva)
+        constructor_name = "uiwidget_derived_constructor_{:06x}".format(
+            constructor_rva
+        )
+        constructor_report = write_explicit_function_report(
+            image, output_dir, functions, constructor_rva,
+            constructor_name + ".json",
+        )
+        constructor_callers = find_direct_callers(
+            image, constructor_rva, functions
+        )
+        (output_dir / (constructor_name + "_callers.json")).write_text(
+            json.dumps(constructor_callers, indent=2) + "\\n",
+            encoding="utf-8",
+        )
+        uiwidget_derived_constructor_reports.append({
+            "constructor_rva": constructor_rva,
+            "constructor_end_rva": (
+                constructor_report.get("function_end_rva", "")
+                if constructor_report else ""
+            ),
+            "function_size": (
+                constructor_report.get("function_size", "")
+                if constructor_report else ""
+            ),
+            "vtable_rva": int(initializer["vtable_rva"]),
+            "class_name": initializer.get("demangled_name", ""),
+            "direct_caller_count": len(constructor_callers),
+        })
+    (output_dir / "uiwidget_derived_constructor_inventory.json").write_text(
+        json.dumps(uiwidget_derived_constructor_reports, indent=2) + "\\n",
+        encoding="utf-8",
+    )
     resolver_probe_targets = [
         0x28DC40, 0x29D2F0, 0x29C9F0, 0x0CBCE0, 0x8093B0,
     ]
