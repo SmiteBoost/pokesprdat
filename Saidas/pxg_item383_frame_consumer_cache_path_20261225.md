@@ -561,3 +561,17 @@ Isso confirma que o consumidor alternativo que chama `0x28DC40` com o literal `e
 Slots próximos na vtable: 72 `0x0C3F80`, 73 `0x0C4010`, 74 `0x0C5EB0), 75 `0x0C3ED0`, 76 `0x0C40B0`, 77 `0x0C3F00`, 78 `0x0CBCE0`, 79 `0x0C8F90`, 80 `0x0C5250`, 81–83 são thunks para funções compartilhadas.
 
 Artifact PE workflow `51804870708` / artifact `17857071544`; relatório RTTI saiu em `alternate_item_frame_consumer_vtables.json`. A busca ampliada, corrigida para nomes simples Itanium e para fixture PE64, validou o alvo. Isso não encerra a busca do renderer de Item; agora devemos concentrar a análise na classe `UIItem` e nos métodos que chegam ao parser/cache/blitter.
+
+
+## Resultado direto da enumeração completa de UIItem
+
+O artifact PE64 de run `51806528068` / artifact `17857092273` foi inspecionado:
+
+- RTTI/UIItem vtable em RVA `0x1218420`.
+- Foram solicitados 96 slots e recuperados 57 ponteiros consecutivos para funções executáveis; o próximo valor não satisfaz esse critério.
+- Os 57 métodos foram comparados com funções que chamam diretamente parser `0x28ECD0`, frame consumer `0x28DC40`, KIDX resolver `0x29D2F0`, fallback `0x29C9F0`, blitter `0x23E870`, decoder `0x809240) e wrapper `0x8093B0`.
+- Resultado: **zero métodos UIItem** aparecem como chamadores diretos desses endpoints.
+- No conjunto das classes derivadas de UIWidget, o único match direto ao conjunto investigado continua sendo UIHtml slot78 / `0x0CBCE0` → `0x28DC40`.
+- Construtor UIItem `0x26F7C0` tem zero chamadores CALL diretos PE64 enumerados; isso não exclui factory/dispatch indireto.
+
+Isso elimina a hipótese mais simples de UIItem chamar diretamente o renderer/cache. Ainda pode delegar para um helper intermediário ou usar outro endpoint não incluído; por isso a próxima saída `uiitem_method_call_graph.json` procura caminhos de um helper. Workflow/artefato direto: `51806528068` / `17857092273`. Não classificar UIItem como renderer de ThingType ainda.
