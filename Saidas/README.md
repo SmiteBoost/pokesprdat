@@ -43,6 +43,7 @@ This is the canonical location for PXG reverse-engineering evidence. The existin
 30. [KDAT record 2 and Item 109 boundary correction](pxg_kdat_record2_item100_108_layout_audit_20261225.md)
 31. [KIDX 2 nested KDAT group usage audit](pxg_kidx2_nested_group_usage_audit_20261225.md)
 32. [KIDX 2 runtime capture hook-collision audit](pxg_kidx2_capture_hook_collision_audit_20261225.md)
+33. [KIDX resolver capture preflight hardening](pxg_kidx2_capture_preflight_hardening_20261225.md)
 
 ## Rules for new files
 
