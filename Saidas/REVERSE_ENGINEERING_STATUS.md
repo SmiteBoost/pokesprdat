@@ -3998,3 +3998,6 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - This establishes a static candidate route `frame tuple -> 0x28DC40 -> 0x29D2F0 -> 0x29C9F0 on miss`, not runtime resolution of Item 383. The ten expected KIDX values still need to be observed with category 0 / ThingType 383 context.
 - Detailed report: `Saidas/pxg_item383_frame_consumer_cache_path_20261225.md`; capture audit updated in `Saidas/pxg_item383_resolver_capture_audit_20261225.md`.
 - Next: trace the two extra stack args and the `0x29C9F0` fallback inputs; then identify a normal game action that reaches Item 383 through one of the three caller functions. Do not synthesize native calls until argument/lifetime contracts are proven. No production DAT/SPR output changed.
+
+
+- Follow-up fallback disassembly: `0x29C9F0` calls native reader helpers `0x470070` (U16), `0x470130` (U32), and `0x46FCA0` (counted byte reads). It XORs the two U16 values with `0xFACE` and a U32 with `0xBABACA11`; transformed U32 is range-checked to `0xFFFFFF`. The exact mapping to physical SPR offsets is still unknown. Detailed update: `Saidas/pxg_item383_frame_consumer_cache_path_20261225.md`.
