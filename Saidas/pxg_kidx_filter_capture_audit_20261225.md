@@ -51,6 +51,21 @@ A verificacao independente de todos os eventos confirma que a captura 03 exercit
 - Distribuicao de reader index nos 144 fallbacks: index 30 (90), index 5 (20), index 28 (20), index 9 (9), index 27 (3), index 0 (1), index 1 (1).
 
 A captura e valida para demonstrar o caminho de resolucao de referencias SPR em UIItem/ThingType, mas nao toca o namespace low-KIDX/KDAT. O fato de haver contextos de categoria Item nao muda isso: os KIDX usados por esses Items continuam sendo high-KIDX. A ausencia de KIDX 2 e esperada para este conjunto de chamadas e nao fornece evidencia a favor ou contra a resolucao do alvo low-KIDX 2.
+## Bloqueio da tentativa runtime focalizada em Item 100
+
+O arquivo pxg_kidx2_item100_runtime_20261225.jsonl contem apenas dois eventos: warning e fatal. O probe nao chegou a instalar os hooks de resolver/consumer, portanto a analise associada NOT_OBSERVED nao e uma observacao de runtime sem chamadas; e uma captura abortada por validacao de assinatura.
+
+Os bytes nos entrypoints indicados diferem das assinaturas esperadas por JMPs relativos E9:
+- Resolver RVA 0x29D2F0: JMP para 0x7ff7b80f0c08 (fora do intervalo do modulo).
+- Fallback RVA 0x29C9F0: JMP para 0x7ff7b80f0808 (fora do intervalo do modulo).
+- Fallback seek RVA 0x46FEE0: JMP para 0x7ff7b80f0a08 (fora do intervalo do modulo).
+- UIItem callsite RVAs 0x293158 e 0x29364C: JMPs para 0x7ff7b80f0008 e 0x7ff7b80f0208, respectivamente, em vez dos CALLs esperados.
+- O prologo do consumer em 0x28DC40 e o do renderer em 0x292540 ainda correspondem as assinaturas esperadas.
+
+Os destinos calculados ficam abaixo da base do modulo e parecem stubs/trampolines de redirecionamento, mas o JSONL nao contem os bytes nesses destinos. Nao e possivel afirmar quem instalou os JMPs, nem se sao hooks de outra ferramenta, protecao do cliente ou outro mecanismo. Tambem nao se deve simplesmente ignorar a validacao: antes de reativar hooks, precisamos ler os destinos e confirmar que preservam as instrucoes/callsites esperados.
+
+Proximo passo de instrumentacao: adicionar diagnostico read-only que decodifique os JMPs relativos, leia os primeiros bytes dos destinos e valide as instrucoes originais/trampolines. So depois disso decidir se o probe pode anexar-se aos entrypoints redirecionados ou se deve usar os destinos validados. Nao modificar o cliente nem desativar protecoes.
+
 ## Limite das evidencias
 
 As duas capturas de snapshot com ThingType 100 sao parciais em nivel global: declaram 89.055 objetos selecionados e 696 lotes esperados, mas registram somente 54 lotes na primeira e 49 na segunda, sem evento `thingtype_frame_reference_snapshot_complete`. Isso nao invalida o registro individual do ThingType 100, cujo vetor de 16 referencias foi lido sem erro e sem truncamento; apenas impede tratar a varredura global como completa.
