@@ -39,6 +39,18 @@ O arquivo `Saidas/pxg_kidx_filter_attempt2_20261225.jsonl` tambem e uma captura 
 
 Portanto, os dois arquivos com nome `kidx_filter` nao sao a saida do scanner de referencias nativas esperada pelo analisador `pxg_analyze_kidx_filtered_thingtype_scan.py`. Nao devem ser usados para declarar que KIDX 2 esta ausente do vetor de ThingTypes.
 
+## Leitura aprofundada da captura 03
+
+A verificacao independente de todos os eventos confirma que a captura 03 exercitou exclusivamente o namespace high-KIDX (SPR):
+- Menor KIDX observado: 3.380; maior: 224.007.
+- Todos os 50 KIDX distintos sao >= 2.967, limite inferior do namespace high-KIDX.
+- Os 50 KIDX distintos possuem 50 offsets de reader distintos.
+- Os 144 eventos de fallback foram seguidos por 144 eventos de seek.
+- Os 63 eventos kidx_image_resolver_context_result sao todos context_valid=true e image_resolved=true (25 contextos Item e 38 Creature).
+- Os 50 KIDX distintos observados no fallback possuem contexto de resolver correspondente.
+- Distribuicao de reader index nos 144 fallbacks: index 30 (90), index 5 (20), index 28 (20), index 9 (9), index 27 (3), index 0 (1), index 1 (1).
+
+A captura e valida para demonstrar o caminho de resolucao de referencias SPR em UIItem/ThingType, mas nao toca o namespace low-KIDX/KDAT. O fato de haver contextos de categoria Item nao muda isso: os KIDX usados por esses Items continuam sendo high-KIDX. A ausencia de KIDX 2 e esperada para este conjunto de chamadas e nao fornece evidencia a favor ou contra a resolucao do alvo low-KIDX 2.
 ## Limite das evidencias
 
 As duas capturas de snapshot com ThingType 100 sao parciais em nivel global: declaram 89.055 objetos selecionados e 696 lotes esperados, mas registram somente 54 lotes na primeira e 49 na segunda, sem evento `thingtype_frame_reference_snapshot_complete`. Isso nao invalida o registro individual do ThingType 100, cujo vetor de 16 referencias foi lido sem erro e sem truncamento; apenas impede tratar a varredura global como completa.
