@@ -4641,3 +4641,13 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Em contraste, os registros fisicos cobrem os 4.687 intervalos integralmente: 4.810 fragmentos, 123 intervalos com multiplos fragmentos e zero bytes descobertos. Isso confirma que o gap export e um diagnostico de cobertura do manifesto KIDX, nao uma descoberta de buracos no arquivo KDAT.
 - A auditoria multi-segmento anterior identificou separadamente 15 intervalos com lacunas entre segmentos dentro dos 36 intervalos que intersectam dois ou mais segmentos; esses 15 casos somam 1.234 bytes. Nao confundir esse subconjunto com os 96.623 bytes totais nao cobertos pelo manifesto.
 - Nenhuma dessas classificacoes prova ownership logico dos bytes nem resolve KIDX 2. Nenhum arquivo de producao SPR/DAT foi alterado.
+
+### 2026-12-25 — auditoria dos alvos low-KIDX
+
+- Artifact do run `51823403324`: 9.167 referencias totais, 2.713 low-KIDX e 6.454 high-Spr-parent.
+- Entre as 2.713 referencias low-KIDX, 2.712 alvos resolvem para indices de objeto; existe exatamente um alvo nao resolvido: Item ThingType 100, sequence 1, group 0, reference_index 1, KIDX 2, A/B=0/0, target index 2.
+- As 1.622 referencias sem objeto-fonte mapeado nao sao 1.622 alvos desconhecidos: elas tem alvo resolvido, mas o source ThingType nao pode ser atribuido a um objeto por containment estrito. Apenas 1.091 referencias entram no grafo de arestas, formando 847 arestas distintas.
+- O subgrafo mapeado tem 832 componentes fortemente conexas, zero ciclos e zero self-edges. Isso nao prova aciclicidade do grafo completo, pois referencias sem origem mapeada ficam fora dele.
+- Grupos: 1.218 low-only, 1.840 high-only e 22 mixed. A/B varia em ambos namespaces; nao assumir A/B=0 nem atribuir semantica espacial sem evidencia.
+- Auditoria detalhada: `Saidas/pxg_low_kidx_target_resolution_audit_20261225.md`. KIDX 2 continua pendente: indice-alvo 2 existe na interpretacao do grupo, mas o ponteiro bruto previamente decodificado resulta em offset 4, dentro do cabecalho KDAT. O caminho runtime de lookup ainda precisa ser capturado.
+- Nenhum arquivo de producao SPR/DAT foi alterado.
