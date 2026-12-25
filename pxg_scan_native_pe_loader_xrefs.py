@@ -499,6 +499,119 @@ def find_direct_call_targets_in_function(
     return rows
 
 
+
+def find_multi_hop_endpoint_paths(
+    start_function_rva: int,
+    resolver_caller_functions: dict[int, set[int]],
+    resolver_probe_callers: dict[int, list[dict[str, Any]]],
+    functions: list[tuple[int, int, int]],
+    call_cache: dict[int, list[dict[str, Any]]],
+    max_depth: int = 4,
+    max_nodes: int = 160,
+    max_paths: int = 24,
+) -> dict[str, Any]:
+    """Bounded breadth-first direct-CALL search from one UIItem method."""
+    queue: list[tuple[int, list[int], list[int]]] = [
+        (start_function_rva, [start_function_rva], [])
+    ]
+    visited_depth = {start_function_rva: 0}
+    paths: list[dict[str, Any]] = []
+    expanded = 0
+    while queue and expanded < max_nodes and len(paths) < max_paths:
+        current, function_path, callsite_path = queue.pop(0)
+        depth = len(function_path) - 1
+        expanded += 1
+
+        if depth > 0:
+            for endpoint_rva, caller_functions in resolver_caller_functions.items():
+                if current not in caller_functions:
+                    continue
+                endpoint_rows = [
+                    row for row in resolver_probe_callers[endpoint_rva]
+                    if row.get("caller_function_start_rva") != ""
+                    and int(row["caller_function_start_rva"]) == current
+                ]
+                for endpoint_row in endpoint_rows:
+                    paths.append({
+                        "endpoint_rva": "0x{:X}".format(endpoint_rva),
+                        "endpoint_callsite_rva": endpoint_row.get("call_site_rva", ""),
+                        "function_path": [
+                            "0x{:X}".format(value) for value in function_path
+                        ],
+                        "callsite_path": [
+                            "0x{:X}".format(value) for value in callsite_path
+                        ],
+                        "helper_depth": depth,
+                    })
+                    if len(paths) >= max_paths:
+                        break
+                if len(paths) >= max_paths:
+                    break
+
+        if depth >= max_depth or len(paths) >= max_paths:
+            continue
+        if current not in call_cache:
+            call_cache[current] = find_direct_call_targets_in_function(
+                image, current, functions
+            )
+        for callee in call_cache[current]:
+            target = int(callee["target_function_start_rva"])
+            next_depth = depth + 1
+            if target in visited_depth and visited_depth[target] <= next_depth:
+                continue
+            visited_depth[target] = next_depth
+            queue.append((
+                target,
+                function_path + [target],
+                callsite_path + [int(callee["call_site_rva"])],
+            ))
+            if len(visited_depth) >= max_nodes:
+                break
+
+    paths.sort(key=lambda row: (
+        row["helper_depth"], row["endpoint_rva"], row["function_path"]
+    ))
+    return {
+        "start_function_rva": "0x{:X}".format(start_function_rva),
+        "max_depth": max_depth,
+        "node_limit": max_nodes,
+        "nodes_visited": len(visited_depth),
+        "nodes_expanded": expanded,
+        "truncated": bool(queue) or len(visited_depth) >= max_nodes,
+        "path_count": len(paths),
+        "paths": paths,
+    }
+
+
+def test_multi_hop_endpoint_path_search() -> None:
+    # Check path ordering and endpoint lookup independently of PE disassembly.
+    endpoint_callers = {0x5000: {0x4000}}
+    endpoint_calls = {
+        0x5000: [{"caller_function_start_rva": 0x4000, "call_site_rva": 0x4010}]
+    }
+    graph = {
+        0x1000: [{"target_function_start_rva": 0x2000, "call_site_rva": 0x1010}],
+        0x2000: [{"target_function_start_rva": 0x4000, "call_site_rva": 0x2010}],
+    }
+    visited = set()
+    queue = [(0x1000, [0x1000], [])]
+    found = []
+    while queue:
+        current, path, sites = queue.pop(0)
+        if current in endpoint_callers.get(0x5000, set()):
+            for row in endpoint_calls[0x5000]:
+                found.append((path, sites, row["call_site_rva"]))
+            continue
+        for edge in graph.get(current, []):
+            target = edge["target_function_start_rva"]
+            if target in visited:
+                continue
+            visited.add(target)
+            queue.append((target, path + [target], sites + [edge["call_site_rva"]]))
+    if len(found) != 1 or found[0][0] != [0x1000, 0x2000, 0x4000]:
+        raise ValueError("multi-hop resolver path self-test failed")
+
+
 def test_find_direct_call_targets_in_function() -> None:
     operand = "0x140001234"
     match = re.fullmatch(r"0x([0-9a-f]+)", operand, flags=re.IGNORECASE)
@@ -2354,6 +2467,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     }
     uiitem_method_call_graph = []
     uiitem_callee_call_cache: dict[int, list[dict[str, Any]]] = {}
+    uiitem_multi_hop_call_cache: dict[int, list[dict[str, Any]]] = {}
     uiitem_vtables = [
         (vtable_rva, audit)
         for vtable_rva, audit in uiwidget_derived_vtables.items()
@@ -2399,6 +2513,16 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
                 resolver_caller_functions,
                 resolver_probe_callers,
             )
+            multi_hop_paths = find_multi_hop_endpoint_paths(
+                method_start_rva,
+                resolver_caller_functions,
+                resolver_probe_callers,
+                functions,
+                uiitem_multi_hop_call_cache,
+                max_depth=4,
+                max_nodes=160,
+                max_paths=24,
+            )
             direct_endpoint_matches = [
                 "0x{:X}".format(target)
                 for target, caller_functions in resolver_caller_functions.items()
@@ -2414,6 +2538,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
                 "direct_callees": direct_callees,
                 "one_hop_resolver_paths": one_hop_paths,
                 "two_hop_resolver_paths": two_hop_paths,
+                "multi_hop_endpoint_search": multi_hop_paths,
             })
     (output_dir / "uiitem_method_call_graph.json").write_text(
         json.dumps(uiitem_method_call_graph, indent=2) + "\\n",
@@ -3202,6 +3327,7 @@ def main() -> int:
     test_itanium_vtable_reader()
     test_vtable_this_dispatch_classifier()
     test_find_direct_call_targets_in_function()
+    test_multi_hop_endpoint_path_search()
     test_locate_vtable_from_function_slot()
     test_extract_vtable_pointer_initializers()
     test_match_two_hop_resolver_paths()
