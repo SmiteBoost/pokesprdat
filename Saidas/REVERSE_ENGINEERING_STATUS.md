@@ -1,3 +1,13 @@
+## KDAT record 2 layout: consecutive Item ThingTypes 100–108 (2026-12-25)
+
+The 896-byte KDAT record ordinal 2 occupies [235,1131). Nine native parser intervals for Item ThingTypes 100–108 are contiguous inside it, with no gaps/overlaps: Item 100 [308,459), 101 [459,514), 102 [514,533), 103 [533,650), 104 [650,801), 105 [801,826), 106 [826,919), 107 [919,1012), and 108 [1012,1105). The 73-byte prefix and 26-byte suffix remain unclassified.
+
+Raw Item 100 bytes confirm the frame descriptor `01 01 01 04 04 01 01` and sixteen consecutive 8-byte KIDX entries with values 1–16. The entries start at absolute KDAT offsets 331, 339, ..., 451; KIDX 2 is the second entry at offset 339 (zero-based reference index 1). This independently matches the native snapshot's 1×1, 4-layer, pattern-X=4, single-phase vector and its ordered KIDX references. It identifies the serialized location of KIDX 2, but does not explain the runtime fallback/cache behavior.
+
+Keep KDAT record ordinal 2 distinct from KIDX object index 2 and native ThingType Item 100. The record's extracted string `Stones` is not proof of Item 100's name. Full evidence and byte layout: [KDAT record 2 Item 100–108 layout audit](pxg_kdat_record2_item100_108_layout_audit_20261225.md). No production SPR/DAT artifact was changed.
+
+---
+
 ## Item 100 parser bytes located inside KDAT record 2 (2026-12-25)
 
 A new cross-reference narrows the unresolved parser-to-segment join. Native Item ThingType 100 consumes KDAT byte interval [308,459): parser cursor 300..451 plus the verified stream base +8. Its 256-byte window is an exact unique match. The KDAT record dump independently places record ordinal 2 at [235,1131), so the entire Item 100 interval is physically inside that record. The segment manifest still reports `outside_known_segments`, because it has no validated segment row for KIDX object index 2.
