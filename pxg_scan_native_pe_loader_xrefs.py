@@ -38,6 +38,7 @@ KEYWORDS = (
     "SpriteManager", "ThingManager", "ItemType", "CreatureType",
     "EffectType", "MissileType", "getThingTypes",
     "OldClientIdToServerId", "NewClientIdToOldClientId",
+    "gameutil", "isDevServer", "devserver",
     "things.kdat", "things.kidx", "things.spr", "things0.spr",
     "KDAT", "KIDX", "zlib", "inflate", "deflate", "1.2.", "1.3.1",
 )
