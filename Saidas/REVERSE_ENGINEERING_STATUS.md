@@ -1,4 +1,6 @@
 ## KIDX 2 is absent from accepted nested KDAT group references (2026-12-25)
+If the generic image fallback seeks the KDAT reader to offset 4, the bytes there decode under the native XOR rules to dimensions 6847x26086 and payload size 616,437,736 bytes. The fallback's static size guard rejects payloads above 0xFFFFFF, so this conditional path cannot return a valid image. The reader selection for KIDX 2 remains unobserved; a cache hit or special-case path is still possible. Details: [KIDX 2 nested-group usage audit](pxg_kidx2_nested_group_usage_audit_20261225.md).
+
 
 All six committed parts of the flattened KDAT reference-usage export were checked: 113,646 accepted 8-byte tuples from the conservative FF FF group scanner, with zero occurrences of KIDX 2. This is limited to accepted groups in the physical object-segment export; opaque/unframed/unparsed data is not covered. The recursive low-KIDX graph independently leaves KIDX 2 as its only unresolved node, with no object segment and no accepted nested group.
 
