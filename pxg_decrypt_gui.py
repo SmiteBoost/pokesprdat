@@ -121,18 +121,17 @@ class PXGDecryptApp(tk.Tk):
             messagebox.showwarning("Pasta necessaria", "Selecione uma pasta valida do cliente PXG.")
             return
         output_text = self.output_var.get().strip()
-        args = [sys.executable, str(WORKER), source_text]
-        if output_text:
-            args.extend(["--output", output_text])
+        output_target = output_text or str(default_output_directory(Path(source_text).resolve()))
+        args = [sys.executable, str(WORKER), source_text, "--output", output_target]
         self.run_button.configure(state="disabled")
         self.open_button.configure(state="disabled")
         self.progress.start(10)
         self.status_var.set("Processando recursos...")
         self._log("\nIniciando processamento...")
-        self.worker = threading.Thread(target=self._run_process, args=(args,), daemon=True)
+        self.worker = threading.Thread(target=self._run_process, args=(args, output_target), daemon=True)
         self.worker.start()
 
-    def _run_process(self, args: list[str]) -> None:
+    def _run_process(self, args: list[str], output_target: str) -> None:
         try:
             flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
             process = subprocess.Popen(args, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -142,11 +141,7 @@ class PXGDecryptApp(tk.Tk):
                 self.events.put(("log", line.rstrip()))
             code = process.wait()
             if code == 0:
-                output_text = self.output_var.get().strip()
-                if not output_text:
-                    source = Path(self.source_var.get()).resolve()
-                    output_text = str(default_output_directory(source))
-                self.events.put(("done", output_text))
+                self.events.put(("done", output_target))
             else:
                 self.events.put(("error", f"O processador terminou com codigo {code}. Consulte o log acima."))
         except Exception as exc:
