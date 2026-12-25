@@ -2802,6 +2802,93 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         json.dumps(uiitem_candidate_renderer_summary, indent=2) + "\\n",
         encoding="utf-8",
     )
+    # Materialize the UIItem slot-4 candidate renderer path for review.
+    uiitem_candidate_renderer_rvas = {
+        "uiitem_slot4_method": 0x26F220,
+        "first_hop_helper": 0x294F90,
+        "second_hop_thingtype_renderer": 0x292540,
+    }
+    uiitem_candidate_renderer_reports = {}
+    for report_name, function_rva in uiitem_candidate_renderer_rvas.items():
+        report = write_explicit_function_report(
+            image, output_dir, functions, function_rva,
+            "uiitem_candidate_renderer_{}.json".format(report_name),
+        )
+        callers = find_direct_callers(image, function_rva, functions)
+        caller_file = "uiitem_candidate_renderer_{}_callers.json".format(
+            report_name
+        )
+        (output_dir / caller_file).write_text(
+            json.dumps(callers, indent=2) + "\\n",
+            encoding="utf-8",
+        )
+        uiitem_candidate_renderer_reports[report_name] = {
+            "function_rva": "0x{:X}".format(function_rva),
+            "function_start_rva": (
+                "0x{:X}".format(report["function_start_rva"])
+                if report.get("function_start_rva") is not None else ""
+            ),
+            "function_end_rva": (
+                "0x{:X}".format(report["function_end_rva"])
+                if report.get("function_end_rva") is not None else ""
+            ),
+            "function_size": report.get("function_size", 0),
+            "direct_calls": report.get("direct_calls", []),
+            "caller_count": len(callers),
+            "caller_file": caller_file,
+            "disassembly_file": "uiitem_candidate_renderer_{}.json".format(
+                report_name
+            ),
+        }
+
+    uiitem_renderer = uiitem_candidate_renderer_reports.get(
+        "second_hop_thingtype_renderer", {}
+    )
+    uiitem_renderer_calls = uiitem_renderer.get("direct_calls", [])
+    uiitem_resolver_calls = [
+        row for row in uiitem_renderer_calls
+        if int(row["target_rva"]) == 0x29D2F0
+    ]
+    uiitem_blitter_calls = [
+        row for row in uiitem_renderer_calls
+        if int(row["target_rva"]) == 0x23E870
+    ]
+    uiitem_candidate_renderer_summary = {
+        "class_name": "UIItem",
+        "vtable_rva": "0x1218420",
+        "slot_index": 4,
+        "method_function_rva": "0x26F220",
+        "method_to_first_helper_callsite_rva": "0x26F40A",
+        "first_helper_function_rva": "0x294F90",
+        "first_helper_to_second_helper_callsite_rva": "0x294FE2",
+        "second_helper_thingtype_renderer_rva": "0x292540",
+        "second_helper_resolver_call_sites": uiitem_resolver_calls,
+        "second_helper_blitter_call_sites": uiitem_blitter_calls,
+        "second_helper_direct_call_count": len(uiitem_renderer_calls),
+        "second_helper_reads_native_thingtype_layout_offsets": [
+            "0x1C", "0x20", "0x4C", "0x50", "0x70", "0x74", "0x78",
+            "0x7C", "0x80", "0xA0", "0xB0", "0xB8",
+        ],
+        "layout_interpretation": {
+            "0x1C": "ThingType category byte",
+            "0x20": "ThingType category-local ID",
+            "0x70_to_0x80": "ThingType layer/pattern/phase dimensions",
+            "0xB0_0xB8": "ThingType frame-reference vector bounds",
+        },
+        "functions": uiitem_candidate_renderer_reports,
+        "evidence_note": (
+            "Static direct-call chain from UIItem vtable slot 4 through two "
+            "helpers reaches a function that reads the native ThingType field "
+            "layout, calls the KIDX resolver and calls the native blitter. "
+            "This identifies an Item-widget rendering candidate, but a runtime "
+            "capture is still required to prove category=Item and ID=383."
+        ),
+        "runtime_item383_context_proven": False,
+    }
+    (output_dir / "uiitem_candidate_renderer_chain.json").write_text(
+        json.dumps(uiitem_candidate_renderer_summary, indent=2) + "\\n",
+        encoding="utf-8",
+    )
     uiwidget_method_call_matches = []
     for vtable_rva, audit in uiwidget_derived_vtables.items():
         class_name = audit.get("demangled_name", "")
