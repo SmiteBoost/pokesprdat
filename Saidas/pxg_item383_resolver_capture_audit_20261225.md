@@ -110,3 +110,52 @@ The event is deliberately separate from `kidx_image_resolver_context_result`: th
 CI workflow run: [51729580512](https://github.com/SmiteBoost/pokesprdat/actions/runs/51729580512) (queued at the time of this report update; do not treat as passed until GitHub reports success).
 
 Once CI passes, the user can rerun the existing resolver-only command unchanged; the new Item 383 snapshot is emitted automatically on the first getter call. A normal client session that triggers any category getter is sufficient; no preview window is required.
+
+## Sixth capture: direct Item 383 frame-reference snapshot succeeded (2026-12-25)
+
+Input: `Saidas/pxg_resolver_only_item383_direct_20261225.jsonl`.
+
+The new targeted event was emitted exactly once and parsed successfully:
+
+- JSONL: 660 lines, 660 valid JSON records, zero parse errors.
+- `item383_frame_reference_snapshot`: 1 event.
+- Item vector count: 70,401; slot 383 pointer: `0x2a8d4679db0`.
+- Object identity: category 0 / ID 383; `identity_valid=true`.
+- Frame vector: 18 records, no read error, and count matches the ThingType pattern product.
+- Dimensions: layers=3, patternX=3, patternY=1, patternZ=1, phases=2; product=18.
+
+Exact ordered frame-reference records (index, KIDX, A, B):
+
+| Index | KIDX | A | B |
+|---:|---:|---:|---:|
+| 0 | 171 | 0 | 0 |
+| 1 | 200950 | 0 | 1 |
+| 2 | 172 | 0 | 0 |
+| 3 | 200950 | 0 | 1 |
+| 4 | 173 | 0 | 0 |
+| 5 | 200950 | 0 | 1 |
+| 6 | 174 | 0 | 0 |
+| 7 | 200950 | 0 | 1 |
+| 8 | 175 | 0 | 0 |
+| 9 | 200950 | 0 | 1 |
+| 10 | 176 | 0 | 0 |
+| 11 | 200950 | 0 | 1 |
+| 12 | 177 | 0 | 0 |
+| 13 | 200950 | 0 | 1 |
+| 14 | 178 | 0 | 0 |
+| 15 | 200950 | 0 | 1 |
+| 16 | 179 | 0 | 0 |
+| 17 | 200950 | 0 | 1 |
+
+The alternating tuple structure predicted by the prior static inventory is now confirmed on the live Item 383 object. The 9 low KIDX values 171..179 use A=0/B=0; the high KIDX 200950 appears at every odd frame index with A=0/B=1.
+
+### Resolver status for this capture
+
+There were 650 `kidx_image_resolver_result` events, but none used any of the ten KIDX values in this Item 383 frame vector. The observed resolver calls were therefore unrelated resources, not proof of Item 383 image resolution. The six context result/update events still belonged to Creature ThingTypes 5687, 4999 and 6292. No Item 383 resolver context was observed.
+
+This cleanly separates the completed milestone from the remaining one:
+
+1. **Completed:** exact native Item 383 object identity and all 18 KIDX/A/B references recovered from live memory.
+2. **Pending:** exercise the native frame consumer RVA `0x28DC40` with this ThingType so its KIDX references reach resolver RVA `0x29D2F0`; then inspect low KIDX fallback/cache behavior and high KIDX 200950.
+
+Do not manually call the native consumer until its full argument/state contract and caller lifecycle are established. Next static work should enumerate callers of `0x28DC40`, identify the Item render path, and determine which normal game action causes Item 383 to be drawn. No DAT/SPR production artifact was changed.
