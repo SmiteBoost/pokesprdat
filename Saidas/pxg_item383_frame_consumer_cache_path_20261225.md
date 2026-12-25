@@ -290,3 +290,14 @@ Como o endereço de entrada `0x261070` pode ser chamado indiretamente ou referen
 - A varredura classifica CALL, JMP, referência de endereço e referências RIP-relative. Um resultado de referência não significa execução; cada ocorrência precisa ser avaliada no seu contexto.
 
 Os workflows para o scanner/allowlist ainda precisam terminar. A instrumentação continua somente estática e não altera DAT/SPR de produção.
+
+
+## Teste de RTTI: causa da falha sintética e correção (2026-12-25)
+
+Os workflows nativos que incluíram o novo teste (runs `51741488915`, `51741552343` e `51741767316/51741776652`) falharam no mesmo ponto: `test_itanium_vtable_reader()` encontrou o nome da fixture diferente do esperado. Os demais self-tests executados antes desse ponto passaram. O erro era da fixture, não de uma leitura do executável: a string de teste havia sido construída com os caracteres literais `\\` e `0` em vez de um byte NUL final.
+
+Correção commitada em `9955b42b42cf147cae5c51a66d09784c9dc78f0d`: a fixture agora produz o terminador sem escape textual, usando `b"..."+bytes((0,))`. O código da leitura continua procurando o byte NUL real e validando que o type_info contém ponteiros plausíveis para uma vtable de type_info e para a string de nome.
+
+Workflows de validação disparados pelo commit `9955b42b42cf147cae5c51a66d09784c9dc78f0d`: native PE `51741930533` e Python `51741930453`; ainda estavam em execução, sem resultado final/artifact no momento deste registro. Até um deles passar e o novo PE artifact ser inspecionado, o RTTI da classe de `0x25FD80` permanece desconhecido.
+
+Nenhuma saída DAT/SPR foi alterada.
