@@ -36,6 +36,7 @@ MAX_RECORDS = 2_000_000
 MAX_DIMENSION = 2048
 MAX_COMPRESSED_RECORD = 64 * 1024 * 1024
 MAX_DECOMPRESSED_RECORD = 32 * 1024 * 1024
+SPR_RECORD_COUNT_XOR = 0x707DDA4D
 SKIP_DIRS = {".git", "__pycache__", "node_modules", "saidas", "resultados", "results", "pxg_decrypted", "pxg_decrypted_output"}
 
 
@@ -188,7 +189,8 @@ def _read_u32le(handle) -> int:
     raw = handle.read(4)
     if len(raw) != 4:
         raise PXGDecryptError("Cabecalho SPR truncado: contador de registros ausente.")
-    return struct.unpack("<I", raw)[0]
+    stored_count = struct.unpack("<I", raw)[0]
+    return stored_count ^ SPR_RECORD_COUNT_XOR
 
 
 def _read_payload(handle, length: int) -> bytes:
@@ -292,8 +294,8 @@ def decrypt_sprite_shard(source: Path, destination: Path, report_path: Path) -> 
     try:
         with source.open("rb") as src, os.fdopen(fd, "wb") as dst:
             count_bytes = src.read(4)
-            if len(count_bytes) != 4 or struct.unpack("<I", count_bytes)[0] != count:
-                raise PXGDecryptError(f"{source.name}: contador alterado durante processamento.")
+            if len(count_bytes) != 4 or (struct.unpack("<I", count_bytes)[0] ^ SPR_RECORD_COUNT_XOR) != count:
+                raise PXGDecryptError(f"{source.name}: contador XOR do shard alterado durante processamento.")
             dst.write(count_bytes)
             input_hash.update(count_bytes)
             output_hash.update(count_bytes)
