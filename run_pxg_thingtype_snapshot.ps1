@@ -68,7 +68,19 @@ if ($ResolverOnly) {
     }
     Write-Host ""
     Write-Host "Resolver-only capture complete. Raw capture: $OutputPath"
-    Write-Host "Inspect kidx_image_resolver_context_result and kidx_fallback_seek rows for Item category 0 / ThingType 383. A cache hit may bypass fallback seek capture."
+    $kidxOffsetAnalysisDir = "Saidas\pxg_item383_kidx_offset_analysis_20261225"
+    Write-Host "Analyzing Item 383 KIDX reader/offset events..."
+    & py pxg_analyze_item383_kidx_offsets.py --input $OutputPath --output-dir $kidxOffsetAnalysisDir
+    if ($LASTEXITCODE -ne 0) {
+        throw "Item 383 KIDX offset analysis failed with exit code $LASTEXITCODE. The raw capture was preserved."
+    }
+    $kidxOffsetSummaryPath = Join-Path $kidxOffsetAnalysisDir "item383_kidx_reader_offsets_summary.json"
+    $kidxOffsetSummary = Get-Content -LiteralPath $kidxOffsetSummaryPath -Raw | ConvertFrom-Json
+    Write-Host "KIDX reader-offset status: $($kidxOffsetSummary.status)"
+    Write-Host "Observed KIDX: $($kidxOffsetSummary.observed_unique_count)/$($kidxOffsetSummary.expected_count)"
+    Write-Host "Missing KIDX: $($kidxOffsetSummary.missing_kidx -join ', ')"
+    Write-Host "Offset analysis: $kidxOffsetAnalysisDir"
+    Write-Host "Note: cache hits may bypass fallback seek events; INCOMPLETE is not evidence of an invalid KIDX."
     return
 }
 
