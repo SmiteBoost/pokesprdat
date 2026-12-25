@@ -7,7 +7,6 @@ physical sprite-reference CSVs.
 from __future__ import annotations
 
 import argparse
-import csv
 from collections import Counter
 from pathlib import Path
 
@@ -19,7 +18,13 @@ from pxg_route_mixed_kdat_group_refs import KDAT_OBJECT_KIDX_LIMIT
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "Saidas/pxg_mixed_kdat_export_20261225"
-TILE_SIZE = 32
+
+
+def classify_reference(kidx: int, parents: dict, object_indices: set[int]):
+    if 0 <= kidx < KDAT_OBJECT_KIDX_LIMIT:
+        return "low_kdat_object", None, kidx in object_indices
+    parent = parents.get(kidx)
+    return "high_sprite", parent, False
 
 
 def main() -> int:
@@ -27,7 +32,20 @@ def main() -> int:
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:
-        print("PASS: mixed KDAT export module imports and namespace boundary is explicit")
+        object_indices = {0, 1, 3}
+        parents = {2967: {"native_sprite_id": 10}}
+        routed = [
+            classify_reference(3, parents, object_indices),
+            classify_reference(2967, parents, object_indices),
+            classify_reference(2, parents, object_indices),
+        ]
+        assert [item[0] for item in routed] == [
+            "low_kdat_object", "high_sprite", "low_kdat_object"
+        ]
+        assert routed[0][2] is True and routed[2][2] is False
+        assert routed[1][1]["native_sprite_id"] == 10
+        assert classify_reference(2968, parents, object_indices)[1] is None
+        print("PASS: mixed KDAT routing, reference order, low-target presence and unresolved high-parent detection")
         return 0
 
     kdat = KDAT_PATH.read_bytes()
@@ -36,6 +54,7 @@ def main() -> int:
     prefix = read_native_id_prefix(SHARD_AUDIT_PATH)
     segments = read_segments(SEGMENTS_PATH)
     parents = read_sprite_parents(KIDX_PATH, prefix)
+    object_indices = {int(segment["object"]) for segment in segments}
 
     object_rows: list[dict[str, object]] = []
     sprite_rows: list[dict[str, object]] = []
@@ -43,6 +62,8 @@ def main() -> int:
     counts = Counter()
     group_id = total_refs = 0
     rejected_cardinality = rejected_bounds = rejected_high_parent = 0
+    unresolved_low_target_refs = 0
+    unresolved_low_target_indices: Counter[int] = Counter()
     for segment in segments:
         start, end = int(segment["start"]), int(segment["end"])
         if start < 0 or end > len(kdat) or end <= start:
@@ -81,11 +102,15 @@ def main() -> int:
                 kidx = int.from_bytes(kdat[pos:pos + 4], "little")
                 a = int.from_bytes(kdat[pos + 4:pos + 6], "little")
                 b = int.from_bytes(kdat[pos + 6:pos + 8], "little")
-                namespace = "low_kdat_object" if 0 <= kidx < KDAT_OBJECT_KIDX_LIMIT else "high_sprite"
-                parent = parents.get(kidx) if namespace == "high_sprite" else None
+                namespace, parent, target_present = classify_reference(
+                    kidx, parents, object_indices
+                )
                 if namespace == "high_sprite" and parent is None:
                     missing_high.append(kidx)
-                tuples.append((index, kidx, a, b, namespace, parent))
+                if namespace == "low_kdat_object" and not target_present:
+                    unresolved_low_target_refs += 1
+                    unresolved_low_target_indices[kidx] += 1
+                tuples.append((index, kidx, a, b, namespace, parent, target_present))
                 low_count += namespace == "low_kdat_object"
                 high_count += namespace == "high_sprite"
             if missing_high:
@@ -110,10 +135,15 @@ def main() -> int:
                 "reference_count": ref_count,
                 "low_kdat_object_ref_count": low_count,
                 "high_sprite_ref_count": high_count,
+                "unresolved_low_target_ref_count": unresolved_group_targets,
                 "namespace_class": group_kind,
                 "all_high_parents_resolved": 1,
             })
-            for index, kidx, a, b, namespace, parent in tuples:
+            unresolved_group_targets = sum(
+                1 for item in tuples
+                if item[4] == "low_kdat_object" and not item[6]
+            )
+            for index, kidx, a, b, namespace, parent, target_present in tuples:
                 common = {
                     "group_id": group_id,
                     "object_index": segment["object"],
@@ -129,6 +159,7 @@ def main() -> int:
                     object_rows.append({
                         **common,
                         "target_object_index": kidx,
+                        "target_segment_present": int(target_present),
                     })
                 else:
                     sprite_rows.append({
@@ -168,9 +199,11 @@ def main() -> int:
         "- Rejected cardinality candidates: {:,}".format(rejected_cardinality),
         "- Rejected truncated/bounds candidates: {:,}".format(rejected_bounds),
         "- Rejected groups with unresolved high SPR parents: {:,}".format(rejected_high_parent),
+        "- Low-KIDX references whose target has no KDAT object segment: {:,}".format(unresolved_low_target_refs),
+        "- Distinct unresolved low target indices: {}".format(dict(sorted(unresolved_low_target_indices.items()))),
         "- Reference conservation: {} + {} = {}".format(len(object_rows), len(sprite_rows), total_refs),
         "",
-        "The low-KIDX target is an object index candidate, not a final sprite ID. High-KIDX references retain their validated outer SPR parent. Original group IDs and reference_index values are shared across outputs.",
+        "The low-KIDX target is an object index candidate, not a final sprite ID. target_segment_present=0 means the index is absent from the KDAT object-segment table and must remain unresolved; it is not silently discarded. High-KIDX references retain their validated outer SPR parent. Original group IDs and reference_index values are shared across outputs.",
         "",
         "This is an analysis export only; it does not prove recursive low-object closure or build a final DAT/SPR pair.",
     ]
