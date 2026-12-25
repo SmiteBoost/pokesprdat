@@ -1,3 +1,15 @@
+## Item 100 UIItem resolver capture path prepared (2026-12-25)
+
+The existing Frida probe already hooks the two resolver callsites inside the native UIItem ThingType renderer: `0x293158` (frame record in RBP) and `0x29364C` (frame record in RDI). At each site it reads the ThingType pointer from RBX, KIDX from R8, the selected 12-byte frame record, and the ThingType ID/category passed on the stack. It validates record-KIDX and object-vs-argument identity before carrying the context into resolver/fallback events.
+
+This provides a normal-UI route to observe Item 100; no dedicated ThingType viewer is required. The previous resolver-only capture was exercised around Item 383 and therefore did not establish runtime behavior for Item 100/KIDX 1..16.
+
+A reproducible 120-second capture command, event filters, interpretation limits, and preservation instructions are documented in [Item 100 UIItem resolver capture procedure](pxg_uiitem_item100_resolver_capture_procedure_20261225.md). The capture has **not** yet been performed. The next evidence required is a valid UIItem context with category Item, ThingType ID 100, and its KIDX/reference_index, followed by the corresponding resolver result and any cache-miss fallback/seek details. A missing seek alone is not proof of an invalid KIDX because cache hits can bypass fallback.
+
+KIDX 2 remains unresolved. Its decoded KDAT offset 4 lies inside the container header, but this does not establish whether the native resolver serves it from cache, treats it specially, returns an empty image, or fails. No sprite was synthesized and no production DAT/SPR data was changed.
+
+---
+
 ## New U16-key insertion candidates: 0x21EC30 / 0x21ECF0 (2026-12-25)
 
 Workflow [51721203684](https://github.com/SmiteBoost/pokesprdat/actions/runs/51721203684) completed successfully; artifact `17823224697` contains full disassembly. Functions `0x21EC30–0x21ECE1` and `0x21ECF0–0x21EDA1` allocate `0x28)-byte nodes, store a U16 key at node `+0x20), zero the low byte at `+0x22), and call `0xEE1500` with the tree header at `this+8). They increment the container count at `this+0x28`.
