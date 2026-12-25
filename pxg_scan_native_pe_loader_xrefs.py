@@ -1416,6 +1416,25 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         json.dumps(thingtype_frame_consumer_callers, indent=2) + "\\n",
         encoding="utf-8",
     )
+    # Trace one level above the three known frame-consumer callers. Their
+    # disassembly and callers may reveal whether Item frames are requested
+    # by map rendering, inventory composition, or another normal path.
+    thingtype_frame_consumer_parent_functions = [0x0CBCE0, 0x25C9A0, 0x25E900]
+    thingtype_frame_consumer_parent_reports = {}
+    for parent_rva in thingtype_frame_consumer_parent_functions:
+        report_name = "thingtype_frame_consumer_parent_{:06x}.json".format(parent_rva)
+        thingtype_frame_consumer_parent_reports[hex(parent_rva)] = (
+            write_explicit_function_report(
+                image, output_dir, functions, parent_rva, report_name
+            )
+        )
+        parent_callers = find_direct_callers(image, parent_rva, functions)
+        (output_dir / (
+            "thingtype_frame_consumer_parent_callers_{:06x}.json".format(parent_rva)
+        )).write_text(
+            json.dumps(parent_callers, indent=2) + "\\n",
+            encoding="utf-8",
+        )
     sprite_stream_seek_callers = find_direct_callers(image, 0x46FEE0, functions)
     blit_mode_switch = write_blit_mode_switch_output(image, output_dir)
     frame_buffer_initializer = write_explicit_function_report(image, output_dir, functions, 0x240240, "thingtype_frame_buffer_initializer.json")
