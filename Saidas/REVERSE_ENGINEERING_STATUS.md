@@ -3942,3 +3942,14 @@ Next capture must use a new filename and explicitly open/reopen the native Item 
 powershell -ExecutionPolicy Bypass -File .\run_pxg_thingtype_snapshot.ps1 -ResolverOnly -DurationSeconds 120 -OutputPath "Saidas\pxg_resolver_only_item383_targeted_20261225.jsonl"
 ```
 Then run the analyzer with `--require-complete`. No DAT/SPR production output changed.
+
+
+### Third Item 383 resolver capture: category vector present, wrong consumer path (2026-12-25)
+
+The targeted capture and analyzer outputs were committed at `ed8dc246f200271e963d5264bdce1a832afb43f2`. JSONL has 730 valid records: 721 aggregate resolver results, three context results, and three delayed context updates. The analyzer reports `INCOMPLETE`, with 0/18 expected category 0 / ThingType 383 reference contexts. The three valid contexts are Creature category 1, ThingTypes 5687, 4999, and 6292, reference index 4.
+
+This capture's inventory snapshot shows the Item category vector contains 70,401 entries, while the observed getter return is category 1 / Creature. Therefore Item ThingTypes are present in the manager; this run simply did not execute the Item 383 image-resolution consumer path. It is not evidence that Item 383 is absent or that its KIDX references are invalid. Preserve this capture; do not repeat broad preview capture with the same setup.
+
+The delayed-context analyzer fix passed CI: [run 51728491776](https://github.com/SmiteBoost/pokesprdat/actions/runs/51728491776). Full audit: `Saidas/pxg_item383_resolver_capture_audit_20261225.md`. Audit/status commit: `1f005d971691d12e9ed4e6296f8bbc016f175ac3`.
+
+Next engineering task: identify which UI action/consumer path renders an Item-category ThingType preview, or statically instrument the Item preview consumer directly. Continue only after the hook can prove category 0 / ThingType 383. Acceptance remains all 18 exact KIDX/A/B contexts; no DAT/SPR production outputs changed.
