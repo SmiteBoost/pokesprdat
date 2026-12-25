@@ -32,6 +32,7 @@ jobs:
             pxg_audit_kdat_u32_run_field_order.py \
             pxg_audit_kdat_tagged_string_post_tag_field.py \
             pxg_export_corrected_kdat_sprite_refs.py \
+            pxg_route_mixed_kdat_group_refs.py \
             pxg_build_redemption_partial_spr.py \
             pxg_native_blit_geometry.py \
             pxg_crosswalk_native_thingtypes_to_kdat_groups.py \
@@ -178,6 +179,8 @@ jobs:
             Saidas/pxg_kdat_physical_refs_20261223.csv
             Saidas/pxg_kdat_physical_export_audit_20261223.md
           if-no-files-found: error
+      - name: Run mixed KDAT low/high reference routing self-test
+        run: python pxg_route_mixed_kdat_group_refs.py --self-test
       - name: Run Item 383 low-object sprite candidate self-test
         run: python pxg_audit_item383_low_object_sprite_candidates.py --self-test
       - name: Build Item 383 low-object sprite candidate audit
