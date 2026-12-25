@@ -125,10 +125,12 @@ def audit_object1217_phase_groups(
         or int(row["parent_shard"]) != 30
         or int(row["field_a"]) != 0
         or int(row["field_b"]) != 0
+        or row["pointer_range"] != "COMPRESSED_PAYLOAD"
+        or not 0 <= int(row["parent_delta"]) < int(row["parent_compressed_size"])
         for row in refs
     ):
         raise ValueError(
-            "Object 1217 references must map to shard-30 32x32 parents with A/B=0"
+            "Object 1217 references must map to shard-30 32x32 compressed parents with A/B=0"
         )
 
     group_summaries = []
@@ -167,11 +169,33 @@ def audit_object1217_phase_groups(
             "all_a_b_zero": True,
         })
 
-    unique_parents = {
-        int(row["native_sprite_parent_id"]) for row in refs
-    }
-    if len(unique_parents) != 78:
-        raise ValueError("Object 1217 must resolve to 78 unique native parent IDs")
+    parent_to_refs: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for row in refs:
+        parent_to_refs[int(row["native_sprite_parent_id"])].append(row)
+    unique_parents = set(parent_to_refs)
+    multiplicity_counts: dict[str, int] = {}
+    for parent_rows in parent_to_refs.values():
+        multiplicity = len(parent_rows)
+        key = str(multiplicity)
+        multiplicity_counts[key] = multiplicity_counts.get(key, 0) + 1
+    if len(unique_parents) != 78 or multiplicity_counts != {"1": 58, "2": 20}:
+        raise ValueError(
+            "Object 1217 parent mapping must contain 58 single-KIDX and 20 dual-KIDX parents"
+        )
+    duplicate_parent_offset_pairs = []
+    for parent_id, parent_rows in sorted(parent_to_refs.items()):
+        if len(parent_rows) != 2:
+            continue
+        ordered_rows = sorted(parent_rows, key=lambda row: int(row["parent_delta"]))
+        if int(ordered_rows[0]["parent_delta"]) == int(ordered_rows[1]["parent_delta"]):
+            raise ValueError("Two KIDX entries into one parent must have distinct payload deltas")
+        duplicate_parent_offset_pairs.append({
+            "native_sprite_parent_id": parent_id,
+            "kidx_values": [int(row["kidx"]) for row in ordered_rows],
+            "payload_deltas": [int(row["parent_delta"]) for row in ordered_rows],
+            "compressed_size": int(ordered_rows[0]["parent_compressed_size"]),
+            "parent_ordinal": int(ordered_rows[0]["parent_ordinal"]),
+        })
 
     return {
         "structural_pattern_valid": True,
@@ -191,6 +215,12 @@ def audit_object1217_phase_groups(
         "kidx_min": min(ordered_kidx),
         "kidx_max": max(ordered_kidx),
         "unique_native_parent_count": len(unique_parents),
+        "parent_kidx_multiplicity_histogram": multiplicity_counts,
+        "parents_with_two_kidx_entries": duplicate_parent_offset_pairs,
+        "parent_payload_delta_min": min(int(row["parent_delta"]) for row in refs),
+        "parent_payload_delta_max": max(int(row["parent_delta"]) for row in refs),
+        "all_payload_deltas_within_compressed_record": True,
+        "pointer_range": "COMPRESSED_PAYLOAD",
         "parent_shards": [30],
         "parent_dimensions": [32, 32],
         "all_a_b_zero": True,
@@ -230,6 +260,10 @@ def test_object1217_phase_groups() -> None:
                 "kidx": next_kidx, "field_a": 0, "field_b": 0,
                 "parent_map_found": True, "native_sprite_parent_id": parent_id,
                 "parent_width": 32, "parent_height": 32, "parent_shard": 30,
+                "parent_delta": 19 + len(sprites) * 25,
+                "parent_compressed_size": 2800,
+                "parent_ordinal": parent_id - 218255,
+                "pointer_range": "COMPRESSED_PAYLOAD",
             })
             next_kidx += 1
         next_parent += parent_counts[group_index]
@@ -240,6 +274,8 @@ def test_object1217_phase_groups() -> None:
         or result["total_high_reference_occurrences"] != 98
         or result["unique_kidx_count"] != 98
         or result["unique_native_parent_count"] != 78
+        or result["parent_kidx_multiplicity_histogram"] != {"1": 58, "2": 20}
+        or len(result["parents_with_two_kidx_entries"]) != 20
     ):
         raise ValueError("Object 1217 positive phase-group fixture failed")
 
