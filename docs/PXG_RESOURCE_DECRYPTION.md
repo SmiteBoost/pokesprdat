@@ -7,7 +7,7 @@ O processador recebe a pasta original do cliente PokeXGames e prepara uma copia 
 Ele trabalha com os formatos PXG ja investigados no projeto:
 
 - `things.kdat` e `things.kidx`: transformacao PXG Salsa20/8 por nome de recurso, seguida de validacao do envelope de tamanho e Adler-32.
-- `thingsN.spr`: o contador global de registros e armazenado como `stored_count XOR 0x707DDA4D`. Cada registro tem cabecalho `<HHI` em little-endian: `width = stored_width XOR 0xFACE`, `height = stored_height XOR 0xFACE` e `compressed_size = stored_size XOR 0xBABACA11`. O payload e transformado com Salsa20/8 usando a chave/nonce recuperada da captura nativa; a saida deve passar por ZLIB e produzir exatamente `width * height * 4` bytes RGBA.
+- `thingsN.spr`: o prefixo inicial de 4 bytes e preservado como campo opaco; os registros sao percorridos pelos tamanhos ate EOF. Cada registro tem cabecalho `<HHI` em little-endian: `width = stored_width XOR 0xFACE`, `height = stored_height XOR 0xFACE` e `compressed_size = stored_size XOR 0xBABACA11`. O payload e transformado com Salsa20/8 usando a chave/nonce recuperada da captura nativa; a saida deve passar por ZLIB e produzir exatamente `width * height * 4` bytes RGBA.
 
 O programa nao altera os arquivos originais. A saida e criada em uma pasta nova. Se um arquivo ja estiver descriptografado e passar na validacao, ele e preservado; caso contrario, a transformacao e aplicada e validada.
 
@@ -58,7 +58,7 @@ Cada execucao e autocontida e tem o layout que os scripts do repositorio esperam
 
 O manifesto registra hashes SHA-256, tamanhos, layout SPR identificado, contagem de registros e validacoes de cada arquivo. Os SPRs permanecem divididos em shards; cada relatorio CSV contem os offsets e as dimensoes de cada registro.
 
-O layout do cabecalho SPR e detectado entre formatos candidatos. O programa so aceita um layout quando ele e unico e quando todos os registros do shard passam pela validacao Salsa20/8 + ZLIB + tamanho RGBA. Nao usa apenas igualdade de tamanho para decidir.
+O parser preserva os quatro bytes iniciais do shard como prefixo opaco e percorre os registros a partir do offset `0x4` ate EOF. Nao presume que o prefixo seja um contador; a quantidade de registros e obtida pela cadeia de cabecalhos/tamanhos. Os campos de cada cabecalho sao decodificados com as mascaras XOR documentadas acima, e cada payload e validado por Salsa20/8, ZLIB e tamanho RGBA exato.
 
 ## Usar com os analisadores existentes
 
@@ -93,4 +93,4 @@ Depois da descriptografia, continuam necessarias as etapas ja existentes no repo
 
 A transformacao generica, a chave derivada do nome, o envelope tamanho/Adler-32 e a transformacao Salsa20/8 por sprite estao documentados em `pxg_salsa20_8.py` e nas auditorias de captura nativa ja presentes em `Saidas/`. Esta primeira integracao tem testes automatizados com arquivos sinteticos e validacao integral de cada registro no momento da execucao.
 
-Ainda e necessario executar a ferramenta numa instalacao real do cliente local para confirmar a deteccao do layout em todos os shards daquela distribuicao. O programa falha de forma explicita se o layout ou qualquer registro nao puder ser validado; nao escreve um manifesto de sucesso para uma execucao parcial.
+O CI do repositorio executa a ferramenta sobre os recursos originais versionados e compara os KDAT/KIDX e os 45 SPR resultantes byte a byte com as saidas de referencia ja preservadas. Uma instalacao local diferente ainda deve ser testada separadamente; qualquer registro invalido interrompe a execucao, sem publicar uma saida parcial.
