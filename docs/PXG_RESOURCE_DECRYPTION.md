@@ -96,3 +96,15 @@ Depois da descriptografia, continuam necessarias as etapas ja existentes no repo
 A transformacao generica, a chave derivada do nome, o envelope tamanho/Adler-32 e a transformacao Salsa20/8 por sprite estao documentados em `pxg_salsa20_8.py` e nas auditorias de captura nativa ja presentes em `Saidas/`. Esta primeira integracao tem testes automatizados com arquivos sinteticos e validacao integral de cada registro no momento da execucao.
 
 O CI do repositorio executa a ferramenta sobre os recursos originais versionados e compara os KDAT/KIDX e os 45 SPR resultantes byte a byte com as saidas de referencia ja preservadas. Uma instalacao local diferente ainda deve ser testada separadamente; qualquer registro invalido interrompe a execucao, sem publicar uma saida parcial.
+
+## Real-data validation
+
+GitHub Actions run [#51847010857](https://github.com/SmiteBoost/pokesprdat/actions/runs/51847010857) completed successfully against the committed PXG client resources:
+- 2 generic resources: `things.kdat` and `things.kidx`.
+- 45 SPR shards.
+- 294,858 sprite records transformed and validated.
+- All 47 outputs matched the repository's previously saved decrypted references byte-for-byte.
+
+The run's manifest and per-shard reports are available as the [CI artifact](https://github.com/SmiteBoost/pokesprdat/actions/runs/51847010857/artifacts/17872622034).
+
+This confirms the decryptor reproduces the existing PXG-native outputs. It does not convert the KDAT stream into a standard Tibia `things.dat` or merge the PXG SPR shards into the final Redemption `things.spr`; the project's native ThingType/KIDX reconstruction and builders still perform that next stage.
