@@ -380,3 +380,22 @@ A função 0x127E00, chamada pelo construtor UIOutfit 0x261070, grava uma segund
 - Arquivo esperado: uioutfit_base_vtable_methods.json.
 
 O cálculo do destino RIP-relative foi conferido a partir do endereço da instrução e do seu tamanho. A classe-base ainda não está identificada; a interpretação depende da validação de RTTI no próximo artifact.
+
+
+## Native pixel decompressor identified as zlib 1.3.1 (2026-12-25)
+
+Native PE run `51745546840`, artifact `17833129622`, resolves the codec used by the KIDX cache-miss path:
+
+- `0x802830` is the zlib `inflateInit_`-compatible initializer: checks version string prefix `1`, stream struct size `0x58`, initializes state and allocates the inflate state block.
+- `0x8029F0` is the 9,516-byte `inflate` state machine, called with flush argument 0 (`Z_NO_FLUSH`); its handled return values include `Z_OK`, `Z_STREAM_END`, `Z_NEED_DICT` and `Z_BUF_ERROR`.
+- `0x804F20` is the matching `inflateEnd` cleanup.
+- The version string at RVA `0x10E4000` is `1.3.1`; adjacent strings include `need dictionary` and `stream end`.
+- Wrapper `0x8093B0` adapts a scalar input length into the pointer expected by `0x809240`; the latter constructs the 0x58-byte zlib stream and invokes the three zlib entry points.
+
+In the KIDX fallback `0x29C9F0`, callsite `0x29CBF1` passes destination buffer in RCX, output-capacity pointer in RDX, compressed input pointer in R8, and input byte count in R9D. The capacity is explicitly `width * height * 4`. Thus the post-inflate pixel buffer is 32-bit per pixel, but channel order and alpha convention remain unknown.
+
+Wrapper `0x8093B0` has five caller functions in PE64: `0x29C9F0`, `0x2E3210`, `0x30C810`, `0x42A310` and `0x477040`. The extra callers provide independent decode-contract cross-checks.
+
+Dedicated report: `Saidas/pxg_native_sprite_inflate_zlib_20261225.md`, commit `52637d9e9649f23245a42f59b4e053801230bd80`. Scanner implementation commit `c6b80a97aeec2a9ad96035fe06755e8a8c38dfbe`, artifact allowlist commit `65e591f743a642e5db9f37ed7a2bcbadbe25f03d`.
+
+Next: identify channel order/alpha behavior and the native A/B compositor; do not translate the resulting native parent IDs directly into final Redemption sprite IDs.
