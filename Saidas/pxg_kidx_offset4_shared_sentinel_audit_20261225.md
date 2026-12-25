@@ -133,3 +133,14 @@ native_sprite_id = 1 + sum(records dos shards anteriores) + ordinal
 ```
 
 Assim, **KIDX 195849 -> shard 27 / ordinal 0 -> native sprite ID 195821**, dimensoes 32x32. Isso confirma novamente que KIDX nao deve ser confundido numericamente com native sprite ID. O resultado deriva de `Saidas/pxg_spr_full_validation_20261222.csv`, `all_shards_mapping.csv` e da formula implementada no script de mapa; nao e uma atribuicao de OldClientId/NewServerId ao ThingType 4285.
+
+
+## Reproducao em uma segunda captura nativa
+
+A segunda captura `Saidas/pxg_getthingtypes_frame_snapshot_20261224_attempt2.jsonl` foi analisada independentemente:
+- inicio declara 89.055 objetos selecionados e 696 batches;
+- arquivo contem batches 0..48 (49 batches, 6.272 objetos), portanto tambem e parcial;
+- encontrou novamente Item ThingType 100 / KIDX 2 / reference_index 1 / A/B=0/0;
+- encontrou novamente Item ThingType 4285 / KIDX 195849 / reference_index 10 / A/B=14/14.
+
+As duas execucoes independentes confirmam os mesmos dois casos no prefixo de inventario efetivamente gravado. Como ambas param antes do fim dos batches, nao usar a ausencia de outros indices como prova de que eles nao aparecem em outros ThingTypes.
