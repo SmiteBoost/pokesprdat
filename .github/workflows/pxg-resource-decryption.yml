@@ -17,6 +17,7 @@ on:
       - "pxg_decrypt_client_folder.py"
       - "pxg_decrypt_gui.py"
       - "pxg_salsa20_8.py"
+      - "pxg_salsa20_8_fast.py"
       - "tests/test_pxg_decrypt_client_folder.py"
       - ".github/workflows/pxg-resource-decryption.yml"
 
