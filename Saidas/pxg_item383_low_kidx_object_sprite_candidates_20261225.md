@@ -113,3 +113,9 @@ Five Item ThingTypes share the same nine low-object references, all with A/B = 0
 | 392 | 293 | 11766 | 171–179 |
 
 The shared object set is useful for comparing the same composition across related Items, but the native Item IDs still are not a verified `NewServerId` mapping.
+
+## CI audit result
+
+Workflow `51745215926` executed the self-test, built the audit and uploaded artifact `17832692267` (`pxg-item383-low-object-sprite-candidates`). All three Item 383 low-object steps completed successfully. The artifact summary is `PASS`: 17 objects resolved, graph acyclic, 178 accepted groups across the closure, 25 low-reference occurrences, 343 high-range candidate occurrences across root plus depth-1 child objects, and zero KIDX values without an all-shard parent-map entry.
+
+The run was still executing later unrelated workflow steps when inspected; the Item 383 audit itself had completed and its artifact was published.
