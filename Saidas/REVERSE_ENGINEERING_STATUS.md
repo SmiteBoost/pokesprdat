@@ -4234,3 +4234,23 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Runs `51804589712` e `51804601883` falharam no self-test sintético da nova busca RTTI porque `FixtureImage` não definia `is_64`; não chegaram a gerar resultado para o executável. Corrigido no commit `cfc8a9cfc4ee3e69d9ebe9eb1300dd5fda9968b5`. Nova validação deverá concluir antes de aceitar `alternate_item_frame_consumer_vtables.json`. Detalhe no relatório principal commit `e73f3dfcaed56514da6532a78f5e4bd1618f22f6`.
 
 - Contrato do cache-miss KIDX documentado: no callsite `0x29D676`, o valor comparado em `0x29CB79` (`r14w==4`) vem do U16 em `[node+8]`, colocado no oitavo argumento `[rsp+0x38]`. O valor relacionado à category é passado separadamente por `r11d` em `[rsp+0x28]`. Logo, o literal 4 não deve ser interpretado como `ThingCategory::Invalid`. Relatório `Saidas/pxg_kidx_cache_miss_argument_contract_20261225.md`, commit `ee519d0fbe28c696629446d75494aa38e7ba1004`; relatório principal commit `cfcd73efbdf18ded0dc194d9629308272325bb69`. Descriptor `[node+8]` segue sem nome semântico.
+
+
+### 2026-12-25 — seis modos do blitter nativo identificados
+
+- O blitter `0x23E870..0x23F33E` é uma única função de 2.766 bytes. O quarto argumento `R9D` é salvo em `R15D` e seleciona seis basic blocks pela jump table relativa em `0xFDAAA0`; não são seis funções separadas.
+- Mode 0 `0x23F2C9`: substituição direta do pixel 32-bit, sem filtrar a escrita por alpha.
+- Mode 1 `0x23EAA0`: substitui apenas quando o byte `+3` do pixel fonte é exatamente `0xFF`.
+- Modes 2 `0x23F110` e 3 `0x23ED70`: mistura os três canais inferiores por `Csrc*Asrc + Cdst*(1-Asrc)`; mode2 usa `Asrc² + Adst*(1-Asrc)` para alpha de saída, mode3 usa `Asrc + Adst*(1-Asrc)`.
+- Mode 4 `0x23EF00`: alpha combinado `Adst + Asrc - Adst*Asrc` e normalização do resultado de cor pelo alpha combinado.
+- Mode 5 `0x23EB40`: transformação de quatro canais com quatro escalares de modulação e operações float `min/max` antes do pack; sem nome semântico confirmado.
+- Byte alto do pixel 32-bit é alpha-like; ordem dos três canais inferiores ainda não atribuída. Referências escalares compartilhadas: `0xFDB260`, `0xFDB270`, `0xFDB19C`, `0xFDB264`; literais numéricos pendem leitura do PE bruto.
+- Report `Saidas/pxg_native_blitter_modes_20261225.md`, commit `92fbadeda39250af1571ad9a339aed5d74b8e7c6`; relatório principal commit `ad01a07c449fbb26f8bcde9534ce234bdec98d86`. Artifact de suporte `17855558861`, workflow `51804076453`.
+- Implicação: o builder diagnóstico `pxg_build_native_kdat_frame_sprites.py` copia pixels com alpha diferente de zero, mas isso não é regra universal do renderer. Capturar o modo real do blitter antes de reconstruir os frames finais. Item 383 ainda sem modo runtime correlacionado; nada de DAT/SPR de produção foi alterado.
+
+### 2026-12-25 — investigação adicional de UIItem
+
+- RTTI da hierarquia UIWidget mostrou uma classe derivada `UIItem`: vtable `0x1218420`, primeiro método virtual `0xBA5280`, constructor caller `0x26F7C0`. Isso é apenas evidência de uma classe UI chamada UIItem; não prova que ela consome native ThingType Item.
+- Scanner atualizado para listar até 96 slots por cada uma das 14 vtables derivadas de UIWidget e cruzar métodos com chamadores diretos de `0x28DC40`, `0x29D2F0`, `0x29C9F0`, `0x0CBCE0`, `0x8093B0`. Scanner commit `8aeac5ee6ba3f342930b63a9b81c330e3d151a9c`; allowlist commit `31a3917409408bb4ce62519e955d40a4622d1736`.
+- Artifacts/validação da enumeração expandida ainda pendentes nos runs `51805755976`, `51805755937` e `51805766999`. Arquivo esperado `uiwidget_derived_method_resolver_calls.json` e vtables ampliadas em `uiwidget_derived_class_vtables.json`.
+- Próximo passo: ler todos os métodos de UIItem, verificar referências/callsites a `0x28DC40` e `0x29D2F0`, e comparar com os argumentos Category/ThingType ID. Só então atribuir a trilha como renderer de Item.
