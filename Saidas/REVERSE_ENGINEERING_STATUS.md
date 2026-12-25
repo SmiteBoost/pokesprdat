@@ -4169,3 +4169,5 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Relatório de cadeia atualizado: commit 2ab1873ef3a65564e3bee2b5c2bf438ee22ace2f.
 
 - Scanner ampliado para desassemblar o decoder nativo chamado no cache-miss KIDX: 0x809240 e wrapper 0x8093B0, incluindo chamadores diretos. Scanner commit 317a75a49216f4fc1ca039931b7849fbd7757b66; artifact allowlist commit 485ec449f468b8f40af4821246ec55d5f87c1c4c; relatório detalhado commit a9f5c6abfab7e446ad5038c31a62d12c4975164d. Aguardar o novo PE artifact; codec ainda desconhecido.
+
+- RTTI adicional para a vtable-base instalada por 0x127E00: destino RIP-relative calculado em RVA 0x1219C30; scanner commit 7f8d4e94a5b0978bf208e2bf0215bbefe07b1c6c, allowlist 8d1a6f28f99432e45ec8123444dc48252660fb1f, relatório detalhado 84de32f2929b63a4a9f8f57e148db9a21c65455e. Aguardando artifact; tipo base não nomeado ainda.
