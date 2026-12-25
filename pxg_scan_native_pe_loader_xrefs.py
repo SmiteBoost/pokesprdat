@@ -1652,6 +1652,53 @@ def find_virtual_call_slot_candidates(
     return rows
 
 
+def find_code_references_to_function(
+    image: PEImage, target_rva: int, functions: list[tuple[int, int, int]]
+) -> list[dict[str, Any]]:
+    """Find code operands that refer to a function entry, including direct branches."""
+    if not image.is_64:
+        return []
+    target_va = image.image_base + target_rva
+    decoder = Cs(CS_ARCH_X86, CS_MODE_64)
+    decoder.detail = True
+    rows = []
+    for section in image.sections:
+        if not (section.characteristics & 0x20000000):
+            continue
+        base_va = image.image_base + section.virtual_address
+        for insn in decoder.disasm(image.raw_bytes_for_section(section), base_va):
+            matched_operands = []
+            for index, operand in enumerate(insn.operands):
+                if operand.type == X86_OP_IMM and int(operand.imm) == target_va:
+                    matched_operands.append(index)
+                elif operand.type == X86_OP_MEM and operand.mem.base == X86_REG_RIP:
+                    effective = insn.address + insn.size + operand.mem.disp
+                    if effective == target_va:
+                        matched_operands.append(index)
+            if not matched_operands:
+                continue
+            source_rva = insn.address - image.image_base
+            fn = locate_function(source_rva, functions)
+            if insn.mnemonic == "call":
+                kind = "direct_call" if insn.operands[0].type == X86_OP_IMM else "memory_reference"
+            elif insn.mnemonic == "jmp":
+                kind = "direct_jump" if insn.operands[0].type == X86_OP_IMM else "memory_reference"
+            else:
+                kind = "address_reference"
+            rows.append({
+                "source_rva": source_rva,
+                "function_start_rva": fn[0] if fn else "",
+                "function_end_rva": fn[1] if fn else "",
+                "target_rva": target_rva,
+                "reference_kind": kind,
+                "mnemonic": insn.mnemonic,
+                "operands": insn.op_str,
+                "instruction_bytes": insn.bytes.hex(),
+            })
+    return rows
+
+
+
 def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     image = PEImage.load(path)
     strings = list(iter_ascii_strings(image)) + list(iter_utf16_strings(image))
@@ -1688,6 +1735,13 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     ]
     thingtype_frame_consumer_function_pointer_slots = find_function_pointer_slots(
         image, thingtype_frame_consumer_parent_functions
+    )
+    thingtype_frame_consumer_constructor_code_refs = find_code_references_to_function(
+        image, 0x261070, functions
+    )
+    (output_dir / "thingtype_frame_consumer_constructor_code_refs.json").write_text(
+        json.dumps(thingtype_frame_consumer_constructor_code_refs, indent=2) + "\\n",
+        encoding="utf-8",
     )
     # The 0x261080 object initializer installs vtable 0x1219A20;
     # trace references to that vtable and indirect calls through slot +0x20.
