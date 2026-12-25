@@ -76,6 +76,7 @@ const SIGNATURE_RVA = ptr('0x28507a');
 const EXPECTED_SIGNATURE = '__EXPECTED_SIGNATURE__';
 let eventCount = 0;
 let inventoryCaptured = false;
+let item383Captured = false;
 let frameSnapshotScheduled = false;
 let resolverSummaryScheduled = false;
 let resolverHookInstalled = false;
@@ -489,6 +490,101 @@ function captureVector(manager, category) {
 }
 
 
+
+function captureTargetItem383(manager) {
+    if (item383Captured) return;
+    item383Captured = true;
+    const result = {
+        kind: 'item383_frame_reference_snapshot',
+        category: 0,
+        thingtype_id: 383,
+        manager_ptr: manager.toString(),
+        vector_header: null,
+        vector_count: null,
+        vector_slot: 383,
+        thingtype_pointer: null,
+        observed_category: null,
+        observed_thingtype_id: null,
+        identity_valid: false,
+        frame_ref_count: null,
+        frame_ref_records: [],
+        error: null
+    };
+    try {
+        const header = manager.add(0x60);
+        const begin = header.readPointer();
+        const end = header.add(Process.pointerSize).readPointer();
+        const capacity = header.add(Process.pointerSize * 2).readPointer();
+        result.vector_header = {
+            address: header.toString(),
+            begin: begin.toString(),
+            end: end.toString(),
+            capacity_end: capacity.toString()
+        };
+        if (begin.isNull() || end.isNull() || capacity.isNull() ||
+            end.compare(begin) < 0 || capacity.compare(end) < 0) {
+            result.error = 'invalid Item vector header';
+            send(result);
+            return;
+        }
+        const byteLength = end.sub(begin).toInt32();
+        if (byteLength % Process.pointerSize !== 0) {
+            result.error = 'Item vector byte length is not pointer-aligned';
+            send(result);
+            return;
+        }
+        const count = byteLength / Process.pointerSize;
+        result.vector_count = count;
+        if (count <= 383) {
+            result.error = 'Item vector does not contain slot 383';
+            send(result);
+            return;
+        }
+        const slotAddress = begin.add(383 * Process.pointerSize);
+        const range = Process.findRangeByAddress(slotAddress);
+        if (range === null || range.protection.indexOf('r') === -1 ||
+            range.base.add(range.size).compare(slotAddress.add(Process.pointerSize)) < 0) {
+            result.error = 'Item vector slot 383 is not readable';
+            send(result);
+            return;
+        }
+        const objectPointer = slotAddress.readPointer();
+        if (objectPointer.isNull()) {
+            result.error = 'Item vector slot 383 is null';
+            send(result);
+            return;
+        }
+        result.thingtype_pointer = objectPointer.toString();
+        result.observed_category = objectPointer.add(0x1c).readU8();
+        result.observed_thingtype_id = objectPointer.add(0x20).readU32();
+        result.identity_valid =
+            result.observed_category === 0 && result.observed_thingtype_id === 383;
+        const frameData = inspectFrameReferenceObject(
+            objectPointer,
+            [{ category: 0, category_name: 'Item', thingtype_id: 383 }],
+            18
+        );
+        result.frame_ref_count = frameData.frame_ref_count;
+        result.frame_ref_records = frameData.frame_ref_records;
+        result.frame_ref_vector_error = frameData.frame_ref_vector_error;
+        result.frame_ref_count_matches_pattern_product =
+            frameData.frame_ref_count_matches_pattern_product;
+        result.layers = frameData.layers;
+        result.pattern_x = frameData.pattern_x;
+        result.pattern_y = frameData.pattern_y;
+        result.pattern_z = frameData.pattern_z;
+        result.animation_phases = frameData.animation_phases;
+        result.object_memory_hex = frameData.object_memory_hex;
+        result.object_memory_error = frameData.object_memory_error;
+        if (!result.identity_valid)
+            result.error = 'slot 383 object identity does not match Item/383';
+        send(result);
+    } catch (e) {
+        result.error = e.message || String(e);
+        send(result);
+    }
+}
+
 function inspectResolverContext(thingTypePointer, recordPointer, kidx) {
     const result = {
         context_valid: false,
@@ -883,6 +979,7 @@ if (mod === null) {
                     inventoryCaptured = vectors.every(
                         vector => vector.error === null && vector.elements_hex !== null
                     );
+                    captureTargetItem383(this.manager);
                     if (inventoryCaptured && CAPTURE_FRAME_REFERENCES)
                         scheduleFrameReferenceSnapshot(this.manager, vectors);
                 }
@@ -970,6 +1067,10 @@ def main() -> int:
             raise SystemExit("capture agent template replacement self-test failed")
         if "scheduleFrameReferenceSnapshot" not in agent or "kidx_image_resolver_result" not in agent:
             raise SystemExit("frame/resolver agent template self-test failed")
+        if "captureTargetItem383" not in agent or "item383_frame_reference_snapshot" not in agent:
+            raise SystemExit("targeted Item 383 snapshot self-test failed")
+        if "manager.add(0x60)" not in agent or "thingtype_id: 383" not in agent:
+            raise SystemExit("targeted Item 383 vector lookup self-test failed")
         if "setTimeout(sendNextBatch, 0)" not in agent:
             raise SystemExit("frame snapshot batch scheduler self-test failed")
         resolver_only_agent = build_agent(
