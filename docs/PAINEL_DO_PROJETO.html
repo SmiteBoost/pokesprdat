@@ -3,105 +3,213 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PXG - Painel de progresso SPR/DAT</title>
+<meta name="theme-color" content="#0b1018">
+<title>PXG | Painel SPR / DAT</title>
 <style>
-:root{color-scheme:dark;--bg:#10151d;--panel:#192330;--line:#2b3a4d;--text:#e8eef6;--muted:#a9b7c8;--accent:#72b7ff;--ok:#6ed6a0;--warn:#e5bd69;--bad:#ed8b8b}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "Segoe UI",Arial,sans-serif}
-main{max-width:1180px;margin:0 auto;padding:34px 22px 60px}h1{font-size:30px;margin:0 0 5px}h2{font-size:19px;margin:0 0 12px}h3{font-size:15px;margin:18px 0 8px}.sub{color:var(--muted);margin:0 0 22px}
-.banner{border:1px solid #66532f;background:#211f1a;padding:13px 16px;border-radius:9px;margin:0 0 20px}.banner strong{color:var(--warn)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0}.card p,.muted{color:var(--muted);font-size:13px}
-ul.checks{list-style:none;margin:0;padding:0;display:grid;gap:9px}ul.checks li{display:flex;align-items:flex-start;gap:9px;font-size:14px}input[type=checkbox]{accent-color:var(--ok);width:17px;height:17px;margin:2px 0 0;flex:0 0 auto}input[type=checkbox]:disabled{opacity:1}li.pending input{accent-color:var(--warn)}li.blocked input{accent-color:var(--bad)}
-.tag{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:2px 9px;font-size:11px;color:var(--muted);margin-left:5px}.tag.ok{color:var(--ok);border-color:#35684d}.tag.warn{color:var(--warn);border-color:#66532f}.tag.bad{color:var(--bad);border-color:#713f42}
-.metric{font-size:25px;font-weight:700;line-height:1.2;margin:7px 0}.links{display:grid;gap:8px}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.mini{background:#131c27;border:1px solid var(--line);border-radius:9px;padding:12px}.mini strong{display:block;font-size:20px}
-.note{border-left:3px solid var(--warn);padding:9px 12px;background:#211f1a;color:#e9dcbf;font-size:13px;margin-top:13px}
-footer{color:var(--muted);font-size:12px;margin-top:24px}
+:root{
+  color-scheme:dark;
+  --bg:#0b1018;--surface:#111a27;--surface2:#162233;--surface3:#0d1520;
+  --line:#26364a;--line2:#344963;--text:#edf3fb;--muted:#9aabc0;
+  --blue:#79b8ff;--cyan:#72d6e5;--green:#71d7a5;--amber:#f0c477;--red:#f08d96;
+  --shadow:0 18px 50px rgba(0,0,0,.22);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at 15% -10%,rgba(54,105,164,.22),transparent 38%),var(--bg);color:var(--text);font:15px/1.6 "Segoe UI",Inter,Arial,sans-serif}
+a{color:var(--blue);text-decoration:none}
+a:hover{color:#b5d8ff;text-decoration:underline}
+code{font-family:Consolas,"Courier New",monospace;color:#c9e3ff;font-size:.94em}
+.shell{max-width:1320px;margin:auto;padding:34px 30px 64px}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:28px}
+.brand{display:flex;align-items:center;gap:12px;font-size:12px;font-weight:800;letter-spacing:.16em;color:#b8cbe1}
+.brand-mark{display:grid;place-items:center;width:38px;height:38px;border:1px solid #3d648a;border-radius:12px;background:linear-gradient(145deg,#1d3a59,#132235);color:#a9d5ff;font-size:17px}
+.top-link{font-size:13px;color:var(--muted)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,310px);gap:28px;align-items:end;margin-bottom:24px}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.18em;color:var(--cyan);font-weight:800;margin:0 0 10px}
+h1{font-size:clamp(30px,4vw,48px);line-height:1.08;letter-spacing:-.04em;margin:0;max-width:760px}
+.lead{color:var(--muted);font-size:16px;max-width:760px;margin:14px 0 0}
+.status-panel{border:1px solid #665331;background:linear-gradient(145deg,rgba(76,58,28,.34),rgba(27,28,29,.8));border-radius:16px;padding:17px 18px;box-shadow:var(--shadow)}
+.status-line{display:flex;align-items:center;gap:9px;font-weight:750;color:#f4d69e}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 5px rgba(240,196,119,.12)}
+.status-panel p{margin:8px 0 0;color:#c4b89f;font-size:12px;line-height:1.5}
+.notice{border:1px solid var(--line);background:rgba(17,26,39,.78);border-radius:13px;padding:13px 16px;color:#c4d2e2;font-size:13px;margin-bottom:24px}
+.notice strong{color:var(--text)}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:34px 0 14px}
+.section-head h2{font-size:19px;letter-spacing:-.02em;margin:0}
+.section-head p{margin:0;color:var(--muted);font-size:12px}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.metric{padding:17px 18px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(155deg,var(--surface2),var(--surface));min-width:0}
+.metric-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-weight:750}
+.metric-value{font-size:clamp(24px,3vw,32px);font-weight:800;letter-spacing:-.04em;line-height:1.25;margin:8px 0 3px;font-variant-numeric:tabular-nums}
+.metric-detail{font-size:12px;color:var(--muted)}
+.metric.blue .metric-value{color:var(--blue)}
+.metric.cyan .metric-value{color:var(--cyan)}
+.work-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.work-card{border:1px solid var(--line);border-radius:18px;background:linear-gradient(155deg,#152234,#101925 72%);padding:22px;box-shadow:var(--shadow);min-width:0}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:17px}
+.card-title{display:flex;align-items:center;gap:11px}
+.card-icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:850;font-size:13px;background:#1c3853;border:1px solid #315778;color:#a9d5ff}
+.dat .card-icon{background:#193b3d;border-color:#2d6562;color:#a1e5dc}
+.card-title h2{margin:0;font-size:20px;letter-spacing:-.025em}
+.card-title p{margin:2px 0 0;color:var(--muted);font-size:12px}
+.pill{border:1px solid #665331;background:rgba(95,71,34,.2);color:var(--amber);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800;white-space:nowrap}
+.card-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:20px}
+.stat{background:rgba(8,15,24,.55);border:1px solid #25364a;border-radius:11px;padding:12px}
+.stat b{display:block;font-size:21px;line-height:1.25;font-variant-numeric:tabular-nums}
+.stat span{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:#b7c9dd;margin:0 0 12px}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:11px}
+.checks li{display:grid;grid-template-columns:19px minmax(0,1fr);gap:10px;align-items:start;font-size:13px;color:#d5dfeb}
+.check{width:17px;height:17px;border-radius:5px;border:1px solid #52647a;background:#111b28;display:grid;place-items:center;font-size:11px;font-weight:900;line-height:1;margin-top:1px}
+.done .check{background:rgba(69,155,112,.16);border-color:#3b8c68;color:var(--green)}
+.pending .check{border-color:#53657a;color:#8497ad}
+.blocked .check{background:rgba(170,75,82,.12);border-color:#9d555d;color:var(--red)}
+.item-copy{min-width:0}
+.item-copy small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.callout{margin-top:18px;padding:12px 13px;border-radius:10px;border:1px solid #665331;background:rgba(74,56,29,.18);font-size:12px;color:#d7c69f}
+.callout.red{border-color:#693f48;background:rgba(83,39,48,.17);color:#e1b6bb}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.step-no{font-size:11px;font-weight:850;letter-spacing:.12em;color:var(--cyan)}
+.step h3{margin:7px 0 5px;color:var(--text);font-size:14px;letter-spacing:0;text-transform:none}
+.step p{font-size:12px;color:var(--muted);margin:0}
+.resource-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.resource{border:1px solid var(--line);border-radius:14px;padding:17px;background:var(--surface)}
+.resource h3{font-size:13px;letter-spacing:0;text-transform:none;color:var(--text);margin:0 0 11px}
+.resource a{display:block;font-size:12px;padding:6px 0;border-top:1px solid rgba(52,73,99,.45)}
+.resource a:first-of-type{border-top:0}
+.footer{border-top:1px solid var(--line);margin-top:34px;padding-top:17px;color:#7f91a7;font-size:11px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:900px){.hero{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.steps,.resource-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.shell{padding:22px 15px 42px}.topline{margin-bottom:22px}.top-link{display:none}.work-grid{grid-template-columns:1fr}.section-head{align-items:flex-start;flex-direction:column;gap:3px}.work-card{padding:18px}.steps,.resource-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:420px){.metrics{grid-template-columns:1fr 1fr;gap:8px}.metric{padding:13px}.metric-value{font-size:23px}.steps,.resource-grid{grid-template-columns:1fr}.card-head{flex-direction:column}}
 </style>
 </head>
-<body><main>
-<h1>PXG - Painel de progresso</h1>
-<p class="sub">Acompanhamento da recuperacao dos arquivos things.spr e things.dat para Redemption 10.98.</p>
-<div class="banner"><strong>Estado geral: em andamento.</strong> Ainda nao existe um par final completo de <code>things.spr</code> + <code>things.dat</code> validado no cliente. As caixas marcadas representam evidencias ou ferramentas concluidas; caixas vazias sao pendencias reais.</div>
+<body>
+<main class="shell">
+  <div class="topline">
+    <div class="brand"><span class="brand-mark">PXG</span><span>REVERSE ENGINEERING WORKSPACE</span></div>
+    <a class="top-link" href="https://github.com/SmiteBoost/pokesprdat">Abrir repositorio no GitHub ↗</a>
+  </div>
 
-<section class="grid">
-<article class="card">
-<h2>SPR - sprites</h2>
-<span class="tag warn">Parcial</span>
-<div class="two">
-<div class="mini"><strong>195.820</strong><span class="muted">registros SPR indexados nos shards 0-26</span></div>
-<div class="mini"><strong>195.821</strong><span class="muted">native sprite ID calculado para o primeiro registro do shard 27</span></div>
-</div>
-<h3>Checklist SPR</h3>
-<ul class="checks">
-<li><input type="checkbox" checked disabled><span>Shards 0-26 catalogados: 195.820 registros.</span></li>
-<li><input type="checkbox" checked disabled><span>Mapa KIDX para SPR validado para o primeiro registro do shard 27 (KIDX 195849).</span></li>
-<li><input type="checkbox" checked disabled><span>Extracao e auditorias de dimensoes/offsets existentes.</span></li>
-<li class="pending"><input type="checkbox" disabled><span>Concluir inventario nativo de todos os ThingTypes e suas referencias.</span></li>
-<li class="pending"><input type="checkbox" disabled><span>Resolver referencias especiais e confirmar todos os frames usados.</span></li>
-<li class="pending"><input type="checkbox" disabled><span>Montar um unico <code>things.spr</code> completo, com indice consistente.</span></li>
-<li class="pending"><input type="checkbox" disabled><span>Validar o SPR final abrindo no cliente Redemption 10.98.</span></li>
-</ul>
-<div class="note">As capturas nativas atuais sao parciais: uma delas cobriu 6.912 de 89.055 objetos selecionados. Nao considerar o catalogo completo.</div>
-</article>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Projeto de recuperacao de arquivos</p>
+      <h1>SPR / DAT<br>painel de progresso</h1>
+      <p class="lead">Acompanhe as evidencias, ferramentas e etapas que faltam para reconstruir os arquivos <code>things.spr</code> e <code>things.dat</code> compativeis com Redemption 10.98.</p>
+    </div>
+    <aside class="status-panel">
+      <div class="status-line"><span class="pulse"></span>Projeto em andamento</div>
+      <p>O par final ainda nao foi montado e validado integralmente no cliente. Os indicadores abaixo separam resultados comprovados de tarefas que continuam abertas.</p>
+    </aside>
+  </header>
 
-<article class="card">
-<h2>DAT - definicoes dos objetos</h2>
-<span class="tag warn">Parcial</span>
-<div class="two">
-<div class="mini"><strong>4.687</strong><span class="muted">intervalos do parser analisados</span></div>
-<div class="mini"><strong>2.967</strong><span class="muted">registros fisicos KDAT mapeados</span></div>
-</div>
-<h3>Checklist DAT</h3>
-<ul class="checks">
-<li><input type="checkbox" checked disabled><span>Intervalos do parser cruzados com os registros fisicos KDAT.</span></li>
-<li><input type="checkbox" checked disabled><span>Exportador de fragmentos e lacunas entre intervalos/segmentos implementado e testado.</span></li>
-<li><input type="checkbox" checked disabled><span>Layouts de ThingTypes e referencias KIDX parcialmente correlacionados.</span></li>
-<li><input type="checkbox" checked disabled><span>Writer para DAT Redemption 10.98 existente no repositorio.</span></li>
-<li class="blocked"><input type="checkbox" disabled><span>Resolver o caso KIDX 2 / Item ThingType 100 em runtime.</span></li>
-<li class="pending"><input type="checkbox" disabled><span>Completar o mapeamento de IDs de cliente/servidor e atributos de todos os objetos.</span></li>
-<li class="pending"><input type="checkbox" disabled><span>Recuperar e validar a tabela global de skip sizes/atributos.</span></li>
-<li class="pending"><input type="checkbox" disabled><span>Gerar um unico <code>things.dat</code> completo e consistente com o SPR.</span></li>
-<li class="pending"><input type="checkbox" disabled><span>Validar leitura e renderizacao no cliente Redemption 10.98.</span></li>
-</ul>
-<div class="note">O writer existente e uma ferramenta de construcao, nao prova que o DAT final esteja completo. KIDX 2 continua sem comportamento runtime confirmado.</div>
-</article>
-</section>
+  <div class="notice"><strong>Como ler este painel:</strong> marcacoes verdes indicam ferramentas ou analises concluidas; itens neutros sao pendencias; itens vermelhos indicam um bloqueio tecnico ainda sem explicacao confirmada. Nao usamos percentual global porque nao existe um denominador confiavel.</div>
 
-<section class="card" style="margin-top:16px">
-<h2>O que falta para concluir</h2>
-<div class="two">
-<div class="mini"><strong>1. Fechar as capturas</strong><span class="muted">Obter cobertura integral dos ThingTypes e referencias, sem truncamentos.</span></div>
-<div class="mini"><strong>2. Fechar os mapeamentos</strong><span class="muted">Correlacionar IDs, atributos, frames SPR e excecoes KIDX com evidencias.</span></div>
-<div class="mini"><strong>3. Construir os arquivos</strong><span class="muted">Gerar SPR e DAT finais com indices e referencias mutuamente consistentes.</span></div>
-<div class="mini"><strong>4. Testar no cliente</strong><span class="muted">Abrir, carregar e validar objetos, sprites, animacoes e efeitos no Redemption 10.98.</span></div>
-</div>
-<p class="muted">Nao exibimos percentual global porque ainda nao ha uma medida confiavel de tamanho total do trabalho. As contagens acima sao resultados observados, nao porcentagens de conclusao.</p>
-</section>
+  <div class="section-head">
+    <div><h2>Visao geral dos dados</h2><p>Contagens observadas nas analises ja registradas no repositorio.</p></div>
+  </div>
+  <section class="metrics" aria-label="Metricas do projeto">
+    <article class="metric blue"><div class="metric-label">Registros SPR</div><div class="metric-value">195.820</div><div class="metric-detail">Shards 0 a 26 catalogados</div></article>
+    <article class="metric blue"><div class="metric-label">Sprite ID nativo</div><div class="metric-value">195.821</div><div class="metric-detail">Primeiro registro do shard 27</div></article>
+    <article class="metric cyan"><div class="metric-label">Intervalos DAT</div><div class="metric-value">4.687</div><div class="metric-detail">Intervalos do parser analisados</div></article>
+    <article class="metric cyan"><div class="metric-label">Registros KDAT</div><div class="metric-value">2.967</div><div class="metric-detail">Registros fisicos mapeados</div></article>
+  </section>
 
-<section class="grid" style="margin-top:16px">
-<article class="card"><h2>Comece aqui</h2><div class="links">
-<a href="../Saidas/REVERSE_ENGINEERING_STATUS.md">Status tecnico e historico de descobertas</a>
-<a href="PROJECT_INDEX.md">Indice tecnico do projeto</a>
-<a href="REPOSITORY_STRUCTURE.md">Organizacao e estrutura</a>
-<a href="../README.md">README completo</a>
-</div></article>
-<article class="card"><h2>Capturas ThingType</h2><div class="links">
-<a href="../run_pxg_thingtype_snapshot.ps1">Runner de snapshot (PowerShell)</a>
-<a href="../pxg_capture_thingtypes_getter.py">Probe Frida</a>
-<a href="../pxg_analyze_kidx_filtered_thingtype_scan.py">Analisador KIDX filtrado</a>
-<a href="../Saidas/pxg_native_thingtype_frame_snapshot_tool_20261224.md">Guia de captura</a>
-</div></article>
-<article class="card"><h2>Construcao SPR / DAT</h2><div class="links">
-<a href="../pxg_build_native_kdat_frame_sprites.py">Builder SPR nativo parcial</a>
-<a href="../pxg_write_redemption_1098_dat.py">Writer DAT Redemption 10.98</a>
-<a href="../Saidas/FINAL_DAT_SPR_BLOCKERS_AND_EXECUTION_PLAN_20261223.md">Bloqueios e plano de execucao</a>
-<a href="../Saidas/ROADMAP_TO_FINAL_SPR_DAT_20261223.md">Roadmap SPR/DAT</a>
-</div></article>
-<article class="card"><h2>Evidencias e arquivos</h2><div class="links">
-<a href="../Saidas/README.md">Indice da pasta Saidas</a>
-<a href="../Saidas/">Pasta Saidas</a>
-<a href="https://github.com/SmiteBoost/pokesprdat">Repositorio no GitHub</a>
-<a href="https://github.com/SmiteBoost/pokesprdat/actions">GitHub Actions / CI</a>
-</div></article>
-</section>
-<footer>As caixas sao indicadores de status documentado, nao controles de edicao. Consulte o status tecnico para a evidencia mais recente. Abra ABRIR_PROJETO.bat na raiz do repositorio para acessar este painel pelo Windows.</footer>
-</main></body></html>
+  <div class="section-head">
+    <div><h2>Progresso por componente</h2><p>O que ja foi construido e o que ainda impede a geracao final.</p></div>
+  </div>
+  <section class="work-grid">
+    <article class="work-card spr">
+      <div class="card-head">
+        <div class="card-title"><span class="card-icon">SPR</span><div><h2>Sprites</h2><p>Indice, pixels, dimensoes e referencias</p></div></div>
+        <span class="pill">Parcial</span>
+      </div>
+      <div class="card-stats">
+        <div class="stat"><b>195.820</b><span>registros indexados nos shards 0-26</span></div>
+        <div class="stat"><b>6.912 / 89.055</b><span>objetos cobertos por uma das capturas nativas</span></div>
+      </div>
+      <h3>Checklist SPR</h3>
+      <ul class="checks">
+        <li class="done"><span class="check">✓</span><span class="item-copy">Shards 0-26 catalogados.<small>195.820 registros inventariados.</small></span></li>
+        <li class="done"><span class="check">✓</span><span class="item-copy">Mapa KIDX para SPR validado no primeiro registro do shard 27.<small>KIDX 195849; native sprite ID calculado: 195821.</small></span></li>
+        <li class="done"><span class="check">✓</span><span class="item-copy">Extracao e auditorias de dimensoes e offsets disponiveis.</span></li>
+        <li class="pending"><span class="check">•</span><span class="item-copy">Concluir inventario nativo de todos os ThingTypes e referencias.</span></li>
+        <li class="pending"><span class="check">•</span><span class="item-copy">Resolver referencias especiais e confirmar todos os frames utilizados.</span></li>
+        <li class="pending"><span class="check">•</span><span class="item-copy">Montar um unico <code>things.spr</code> completo, com indice consistente.</span></li>
+        <li class="pending"><span class="check">•</span><span class="item-copy">Abrir e validar o SPR final no cliente Redemption 10.98.</span></li>
+      </ul>
+      <div class="callout">A cobertura nativa ainda e parcial. A captura citada acima nao representa o inventario completo de objetos.</div>
+    </article>
+
+    <article class="work-card dat">
+      <div class="card-head">
+        <div class="card-title"><span class="card-icon">DAT</span><div><h2>Definicoes</h2><p>ThingTypes, atributos, IDs e KDAT</p></div></div>
+        <span class="pill">Parcial</span>
+      </div>
+      <div class="card-stats">
+        <div class="stat"><b>4.687</b><span>intervalos do parser cruzados</span></div>
+        <div class="stat"><b>2.967</b><span>registros fisicos KDAT mapeados</span></div>
+      </div>
+      <h3>Checklist DAT</h3>
+      <ul class="checks">
+        <li class="done"><span class="check">✓</span><span class="item-copy">Intervalos do parser cruzados com registros fisicos KDAT.</span></li>
+        <li class="done"><span class="check">✓</span><span class="item-copy">Exportador de fragmentos e lacunas implementado e testado.</span></li>
+        <li class="done"><span class="check">✓</span><span class="item-copy">Layouts de ThingTypes e referencias KIDX parcialmente correlacionados.</span></li>
+        <li class="done"><span class="check">✓</span><span class="item-copy">Writer para DAT Redemption 10.98 existente.<small>Ferramenta de construcao; nao comprova completude do arquivo final.</small></span></li>
+        <li class="blocked"><span class="check">!</span><span class="item-copy">Resolver KIDX 2 / Item ThingType 100 em runtime.<small>Comportamento ainda nao capturado nem confirmado.</small></span></li>
+        <li class="pending"><span class="check">•</span><span class="item-copy">Completar IDs de cliente/servidor e atributos de todos os objetos.</span></li>
+        <li class="pending"><span class="check">•</span><span class="item-copy">Recuperar e validar a tabela global de skip sizes e atributos.</span></li>
+        <li class="pending"><span class="check">•</span><span class="item-copy">Gerar um unico <code>things.dat</code> completo e consistente com o SPR.</span></li>
+        <li class="pending"><span class="check">•</span><span class="item-copy">Validar leitura e renderizacao no cliente Redemption 10.98.</span></li>
+      </ul>
+      <div class="callout red">KIDX 2 continua sendo um caso isolado sem resolucao runtime. Nao foi tratado como objeto vazio ou referencia nula.</div>
+    </article>
+  </section>
+
+  <div class="section-head">
+    <div><h2>Caminho ate a conclusao</h2><p>Sequencia de trabalho para chegar a um par SPR/DAT utilizavel.</p></div>
+  </div>
+  <section class="steps">
+    <article class="step"><div class="step-no">ETAPA 01</div><h3>Fechar as capturas</h3><p>Obter cobertura dos ThingTypes e referencias, identificando truncamentos e objetos ainda nao observados.</p></article>
+    <article class="step"><div class="step-no">ETAPA 02</div><h3>Fechar os mapeamentos</h3><p>Correlacionar IDs, atributos, frames SPR e excecoes KIDX com evidencias reproduziveis.</p></article>
+    <article class="step"><div class="step-no">ETAPA 03</div><h3>Construir os arquivos</h3><p>Gerar SPR e DAT finais com indices e referencias mutuamente consistentes.</p></article>
+    <article class="step"><div class="step-no">ETAPA 04</div><h3>Validar no cliente</h3><p>Carregar e testar objetos, sprites, animacoes e efeitos no Redemption 10.98.</p></article>
+  </section>
+
+  <div class="section-head">
+    <div><h2>Acesso rapido</h2><p>Documentacao, ferramentas e evidencias do repositorio.</p></div>
+  </div>
+  <section class="resource-grid">
+    <article class="resource"><h3>Documentacao</h3>
+      <a href="../Saidas/REVERSE_ENGINEERING_STATUS.md">Status tecnico e historico</a>
+      <a href="PROJECT_INDEX.md">Indice tecnico do projeto</a>
+      <a href="REPOSITORY_STRUCTURE.md">Estrutura do repositorio</a>
+      <a href="../README.md">README</a>
+    </article>
+    <article class="resource"><h3>Capturas ThingType</h3>
+      <a href="../run_pxg_thingtype_snapshot.ps1">Runner PowerShell</a>
+      <a href="../pxg_capture_thingtypes_getter.py">Probe Frida</a>
+      <a href="../pxg_analyze_kidx_filtered_thingtype_scan.py">Analisador KIDX filtrado</a>
+      <a href="../Saidas/pxg_native_thingtype_frame_snapshot_tool_20261224.md">Guia de captura</a>
+    </article>
+    <article class="resource"><h3>Construcao SPR / DAT</h3>
+      <a href="../pxg_build_native_kdat_frame_sprites.py">Builder SPR nativo parcial</a>
+      <a href="../pxg_write_redemption_1098_dat.py">Writer DAT Redemption 10.98</a>
+      <a href="../Saidas/FINAL_DAT_SPR_BLOCKERS_AND_EXECUTION_PLAN_20261223.md">Bloqueios e plano</a>
+      <a href="../Saidas/ROADMAP_TO_FINAL_SPR_DAT_20261223.md">Roadmap SPR/DAT</a>
+    </article>
+    <article class="resource"><h3>Repositorio e evidencias</h3>
+      <a href="../Saidas/README.md">Indice da pasta Saidas</a>
+      <a href="../Saidas/">Pasta Saidas</a>
+      <a href="https://github.com/SmiteBoost/pokesprdat">Repositorio GitHub</a>
+      <a href="https://github.com/SmiteBoost/pokesprdat/actions">Execucoes CI / Actions</a>
+    </article>
+  </section>
+
+  <footer class="footer">
+    <span>PXG Reverse Engineering · SPR / DAT · Redemption 10.98</span>
+    <span>Indicadores baseados nas evidencias registradas; consulte o status tecnico para detalhes.</span>
+  </footer>
+</main>
+</body>
+</html>
