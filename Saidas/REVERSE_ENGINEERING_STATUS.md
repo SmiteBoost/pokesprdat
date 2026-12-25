@@ -4357,3 +4357,13 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Essa estrutura sugere sequências indexadas por 14 phases, mas não prova expansão recursiva nativa, playback temporal convencional ou que todos os sete grupos sejam usados por Item383.
 - Evidência: `group_reference_order.csv`, `objects.csv` e `sprite_candidate_references.csv` do artifact CI `17857596564`; relatório detalhado atualizado em `Saidas/pxg_item383_low_kidx_object_sprite_candidates_20261225.md`, commit `de87679ed83520c36ad3f259f51cdcc583298683`.
 - Nenhum DAT/SPR de produção alterado.
+
+
+### 2026-12-25 — KIDX para parent SPR nativo é um mapeamento um-para-muitos em object1217
+
+- Nas 98 referências high únicas de object1217, todas resolvem a um native outer SPR parent, mas há apenas 78 pais únicos.
+- Multiplicidade: 58 pais têm um KIDX; 20 pais têm dois KIDXs distintos, cada um com `parent_delta` diferente dentro do mesmo `COMPRESSED_PAYLOAD`.
+- Os 98 deltas estão entre 19 e 2814 e dentro do `compressed_size` dos respetivos pais (tamanhos 2267..2843). Exemplo: parent218475 (size2691) contém KIDX218506/delta35 e KIDX218507/delta2456; parent218478 (size2843) contém 218509/delta33 e 218510/delta2814.
+- Portanto KIDX é um locator de payload interno, não uma chave intercambiável com o native outer parent ID. Copiar parent IDs para final Redemption SPR IDs seria incorreto sem entender/decodificar os offsets internos.
+- Script `pxg_audit_item383_low_object_sprite_candidates.py` ampliado para validar histograma 58/20, bounds de payload e offsets distintos para os pares; self-test sintético inclui parent compartilhado entre grupos. Scanner commits `85bdd0012f25653489586a23d6cb096e9284fc6c`, `b1ab94c5454cfdbb84052cc0bea404c46bde121d`; CI pendente.
+- Relatório detalhado atualizado em `Saidas/pxg_item383_low_kidx_object_sprite_candidates_20261225.md`, commit `5264473a3609aaa451a011693f847387390b33f4`. Nenhum arquivo SPR/DAT de produção alterado.
