@@ -1,3 +1,11 @@
+## Expanded disassembly correction for global manager candidate (2026-12-25)
+
+Correction to the earlier pending note: workflow [51717931235](https://github.com/SmiteBoost/pokesprdat/actions/runs/51717931235) completed successfully, but its artifact did not contain the intended helper disassembly. Inspection showed that the scanner focus list omitted candidate function `0x2B9F20`, and the workflow upload list only included the old `20261224` output directory. Therefore that run did not resolve the candidate.
+
+Commits `01d34f1` and `e06f31d` correct both issues: `0x2B9F20` is now in `FOCUS_RVAS`, and the workflow uploads `Saidas/pxg_gthings_tree_helpers_20261225/**`. The validation/re-analysis run is [51720990638](https://github.com/SmiteBoost/pokesprdat/actions/runs/51720990638); it was in progress when this note was written. Inspect its artifact before claiming that `0x2B9F20` writes into the global `g_things+0x208/+0x210` tree. No skip-size values have been recovered and no production DAT/SPR change is implied.
+
+---
+
 ## Generic insertion caller census and new manager candidate (2026-12-25)
 
 Workflow [51712680286](https://github.com/SmiteBoost/pokesprdat/actions/runs/51712680286), artifact `17819553409`, completed successfully. The new caller scanner found 101 direct calls to generic insertion helpers: one call to `0xD121B0` (the already-known `manager+0xF8` cache in `0x287290`) and 100 calls to `0xEE1500`.
