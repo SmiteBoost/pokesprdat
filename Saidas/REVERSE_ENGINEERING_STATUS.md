@@ -4213,3 +4213,16 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Os seis handlers da jump table de blit mode em `0x23E870` foram adicionados ao scanner: mode0 `0x23F2C9`, mode1 `0x23EAA0`, mode2 `0x23F110`, mode3 `0x23ED70`, mode4 `0x23EF00`, mode5 `0x23EB40`. A meta é descobrir ordem dos canais/alpha e regras de composição após zlib. Scanner commit `1090a8b6260432ac9cd7ec345eba4a7e32cf8b7e`; allowlist `781d459c36ef86e8aabd75fc507bd5a0bf452378`.
 - Workflows dos scanners: `51803956617`, `51803956717`, `51803968416`, `51804063690`, `51804063654`, `51804076453`; pendentes/in progress na última consulta. Relatório principal atualizado no commit `9a7826ca0387abcab972483b76f35c0e7da67c09`.
 - Esta é uma etapa de análise; ainda não rotular channel order, A/B ou os outros tipos de UI sem inspecionar os relatórios. Nenhum DAT/SPR de produção foi modificado.
+
+
+### 2026-12-25 — RTTI do consumidor alternativo 0x0CBCE0
+
+- O slot de ponteiro estático para `0x0CBCE0` é `.rdata` RVA `0x12182F0`, presente no artifact PE antigo `17833015789`. A função chama o consumidor `0x28DC40` no callsite `0x0CC3EC`, mas prepara argumentos a partir de outro objeto e cria o literal `emit`; a evidência aponta para método de UI/evento, ainda sem nome RTTI ou semântica de renderer confirmada.
+- Scanner agora procura o início da vtable Itanium a partir do slot de função e valida `vtable[-1] -> type_info -> mangled name`, enumerando os métodos adjacentes: commit `164da3d41414dd330f64a5a69bf7be488654ba57`; allowlist `202c972b75af0f503c064f5d479659d67fc0574f`. Saída prevista `alternate_item_frame_consumer_vtables.json`.
+- Relatório principal documenta o caminho sem classificá-lo como renderer de Item: commit `359a83fa668c188c61c8a9bf60f81d9b1a007b10`.
+
+### 2026-12-25 — novos scans de classes derivadas de UIWidget e handlers de blit
+
+- UIWidget RTTI inventory scanner: commit `8d5075b3c89f560358d6e9fb5ab0fbdb2a7465c3`; allowlist `b5f1690a1d57c7a59befcf05fc0aa4241afbc211`; saída `uiwidget_derived_class_vtables.json`.
+- Os 6 handlers do jump table do blitter `0x23E870` agora são exportados como disassemblies, callsites e summary: commit `1090a8b6260432ac9cd7ec345eba4a7e32cf8b7e`; allowlist `781d459c36ef86e8aabd75fc507bd5a0bf452378`. Alvos: mode0 `0x23F2C9`, mode1 `0x23EAA0`, mode2 `0x23F110`, mode3 `0x23ED70`, mode4 `0x23EF00`, mode5 `0x23EB40`.
+- Workflows desses scans `51803956717`, `51803968416`, `51804063654`, `51804076453` ainda estavam em execução na última checagem. O mais completo `51804076453` usa o allowlist novo e deve publicar os seis relatórios se concluir.
