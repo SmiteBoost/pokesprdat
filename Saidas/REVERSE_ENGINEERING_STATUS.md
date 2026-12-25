@@ -4828,3 +4828,15 @@ A resolver-only capture was committed at `Saidas/pxg_kidx2_uiitem_resolver_only_
 The 2,948-line JSONL confirms the resolver hook installed and recorded 800 fallback entries, 800 fallback seeks, 726 ThingType-context resolver results, and 618 general resolver results. UIItem renderer contexts were observed, proving the reduced capture mode is active without the expensive 89,055-object frame-reference scan.
 
 No event in this capture referenced KIDX 2, ThingType 100, or ThingType 12650. This is a non-observation only: it does not establish that the key or target ThingTypes are invalid. The next runtime attempt must deliberately render the actual item corresponding to ThingType 100 or 12650 while retaining resolver-only mode. Do not repeat the mass snapshot for this question.
+
+
+### 2026-12-25 — layout do cache KIDX por categoria
+
+- Nova leitura do disassembly PE64 de `0x29D2F0` confirma que o resolver calcula um slot por argumento 6 (campo relacionado a categoria no contrato de cache miss), com stride exato de `0x38` bytes: `this + category_index * 56`.
+- Dentro do slot, o par em `+0x60/+0x68` relativo ao objeto manager e usado como bucket-array pointer / bucket count. O resolver calcula `KIDX % bucket_count` e seleciona o bucket.
+- Os nos sao encadeados: proximo ponteiro em `+0`, chave KIDX U32 em `+8`; no cache hit, o vetor de recursos do no fica em `+0x10/+0x18` e o argumento 5 seleciona o elemento.
+- O slot tambem possui campos em `+0x70/+0x78` usados em um guard/ramo alternativo; os nomes/semantica exatos ainda nao foram estabelecidos.
+- Implicacao: KIDX 2 pode ser servido por cache hit sem seek para KDAT offset 4, caso exista um no para a categoria/slot correspondente. Ainda nao sabemos se esse no existe, qual categoria/selector e usado para Item ThingType 100, nem qual recurso o vetor retorna.
+- Os CSVs de call xrefs do artifact `17833129622` nao mostram chamada direta para RVA `0x29D2F0`; uma invocacao indireta/virtual e possivel, mas nao provada. O artifact nao contem o PE original nem uma disassembly completa de todos os writers, portanto nao foi localizado construtor, allocator ou rotina de insercao do cache.
+- Relatorio detalhado: `Saidas/pxg_kidx_resolver_cache_layout_audit_20261225.md`.
+- Nao confundir o hash cache category-indexed com a arvore ordered-tree de `g_things`. Nenhum arquivo de producao DAT/SPR foi alterado.
