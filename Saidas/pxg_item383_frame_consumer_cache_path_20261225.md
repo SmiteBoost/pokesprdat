@@ -609,3 +609,16 @@ To avoid stopping at the one-helper boundary, the scanner now traverses one addi
 - Python workflow `51809055799` and native PE workflows `51809055752`, `51809066772` must pass/finish before the two-hop result is accepted.
 
 Do not infer that a UIItem method is the Item 383 renderer based only on its RTTI name. A positive path still needs argument/object evidence showing category Item / ThingType 383, and a negative two-hop scan would still not exclude indirect dispatch or deeper delegation. No production DAT/SPR was modified.
+
+
+## UIItem bounded multi-hop and indirect dispatch investigation
+
+The completed one-helper graph found no UIItem method to direct helper to known parser/cache/blitter/decompressor caller path. I added a second bounded search to follow direct CALL edges up to four levels (maximum 160 visited functions per UIItem method, cached direct-call disassembly) and record endpoint paths. In parallel, the scanner now exports every indirect CALL/JMP instruction inside the 57 UIItem methods with up to 16 preceding and 6 following instructions, including a conservative vptr/this heuristic.
+
+New output: uiitem_virtual_call_sites.json.
+- Multi-hop search scanner commits: a0fed32171f8db9fd579d91afad988940afbcf1b and image-parameter fix 02c12254736221df33e6a2c4b5c96f82c577ddda.
+- Indirect-call scanner commit: 037e8d267c4c2a56e7758d17bd0d548ec234ef37.
+- Artifact allowlist commit: 8e886f288d5b37d50fc9d9e27bc493d850f3f75d.
+- Python/native workflows spawned by these commits must pass before using the new graph.
+
+Scope: the multi-hop pass only follows direct relative/absolute CALLs mapped to PE runtime functions. It does not resolve virtual calls, function pointers loaded from objects, jump-table dispatch or dynamically registered callbacks. Those are captured separately by the indirect-call report and constructor pointer-slot scan.
