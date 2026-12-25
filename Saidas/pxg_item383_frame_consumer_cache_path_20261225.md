@@ -369,3 +369,14 @@ Adicionei desassembly explícita e enumeração de chamadores para 0x809240 e 0x
 - Novos relatórios esperados: thingtype_native_sprite_decoder_0809240.json e thingtype_native_sprite_decoder_08093b0.json, com caller lists correspondentes.
 
 O objetivo é descobrir se a função é um codec conhecido ou wrapper de biblioteca e se existem outros chamadores com contratos semelhantes. Ainda não decodifica imagens nem altera os artefatos SPR.
+
+
+## RTTI do construtor compartilhado chamado por UIOutfit
+
+A função 0x127E00, chamada pelo construtor UIOutfit 0x261070, grava uma segunda vtable em [this]. O endereço RIP-relative da instrução em 0x127E36 resolve para RVA 0x1219C30. Adicionei leitura do type_info Itanium dessa vtable, com enumeração inicial de 57 slots, para identificar o nome da classe-base compartilhada.
+
+- Scanner commit: 7f8d4e94a5b0978bf208e2bf0215bbefe07b1c6c.
+- Artifact allowlist commit: 8d1a6f28f99432e45ec8123444dc48252660fb1f.
+- Arquivo esperado: uioutfit_base_vtable_methods.json.
+
+O cálculo do destino RIP-relative foi conferido a partir do endereço da instrução e do seu tamanho. A classe-base ainda não está identificada; a interpretação depende da validação de RTTI no próximo artifact.
