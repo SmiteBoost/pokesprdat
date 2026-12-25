@@ -1366,6 +1366,10 @@ def main() -> int:
             raise SystemExit("resolver callsite correlation self-test failed")
         if "uiitem_thingtype_renderer_callsite" not in resolver_only_agent or "0x293158" not in resolver_only_agent or "0x29364c" not in resolver_only_agent:
             raise SystemExit("UIItem ThingType renderer callsite capture self-test failed")
+        if "uiitem_renderer_resolver_context_events" not in s:
+            raise SystemExit("UIItem renderer event accounting self-test failed")
+        if "show an item in a UIItem widget/list" not in s:
+            raise SystemExit("UIItem capture instruction self-test failed")
         if "kidx_image_resolver_context_result" not in resolver_only_agent:
             raise SystemExit("per-ThingType resolver context capture self-test failed")
         if "thingtype_category" not in resolver_only_agent or "thingtype_id" not in resolver_only_agent:
@@ -1441,6 +1445,7 @@ def main() -> int:
         "kidx_fallback_lookup_enter": 0,
         "kidx_fallback_seek": 0,
         "kidx_fallback_lookup_without_seek": 0,
+        "uiitem_renderer_resolver_context_events": 0,
     }
     fatal_seen = False
     snapshot_complete = False
@@ -1455,6 +1460,11 @@ def main() -> int:
                 payload = message.get("payload", {})
                 kind = payload.get("kind", "event")
                 counts[kind] = counts.get(kind, 0) + 1
+                if (
+                    kind in ("kidx_image_resolver_result", "kidx_image_resolver_context_result")
+                    and payload.get("context_source") == "uiitem_thingtype_renderer_callsite"
+                ):
+                    counts["uiitem_renderer_resolver_context_events"] += 1
                 output_handle.write(json.dumps(payload, ensure_ascii=False) + "\n")
                 output_handle.flush()
                 if kind in ("ready", "fatal"):
@@ -1557,7 +1567,8 @@ def main() -> int:
                 print("Frame-reference snapshot is enabled; the probe will read each unique ThingType pointer after the getter returns.")
             if args.capture_kidx_resolver:
                 print("KIDX resolver capture is enabled; the probe records decoded image dimensions and pixel-vector validity.")
-                print("Resolver calls from ThingType consumer callsites are correlated with R14 (ThingType) and R15 (12-byte frame record).")
+                print("Legacy consumer contexts use R14/R15 at 0x28DC40. UIItem contexts use RBX plus RBP/RDI at 0x293158/0x29364C.")
+                print("Show the target item in a UIItem widget/list while capture is running; no animation/effect preview is required.")
             print("Capture window: {} seconds.".format(args.duration))
             print("Output: {}".format(args.output.resolve()))
             deadline = time.monotonic() + args.duration
@@ -1594,9 +1605,13 @@ def main() -> int:
     print("Log: {}".format(args.output.resolve()))
     if fatal_seen:
         return 5
-    if counts.get("getthingtypes_return", 0) == 0:
+    if (
+        counts.get("getthingtypes_return", 0) == 0
+        and counts.get("uiitem_renderer_resolver_context_events", 0) == 0
+    ):
         print(
-            "No getter calls were observed. Run again and open the animation/effect preview screen.",
+            "No getThingTypes getter or UIItem renderer resolver context was observed. "
+            "Keep PXG open, show an item in a UIItem widget/list, and run the capture again.",
             file=sys.stderr,
         )
         return 6
