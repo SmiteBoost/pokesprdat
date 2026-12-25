@@ -4725,63 +4725,13 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 
 - O workflow `.github/workflows/pxg-python-syntax.yml` executa o self-test do novo analisador e valida a sintaxe Node do agente Frida gerado com o filtro ativado, alem das variantes anteriores. O run `51829266826` terminou com `success`; os passos `Run filtered KIDX ThingType scan analyzer self-test` e `Validate Frida frame snapshot agent JavaScript syntax` passaram. Isso valida testes/sintaxe, nao uma captura real do processo PXG.
 
-### 2026-12-25 — 0x2851B0 e uma arvore U16 por ThingType, nao o writer global
+### 2026-12-25 — reconciliacao final da tabela global de skip sizes
 
-- O artifact do workflow `51722120335` inclui disassembly de `0x2851B0`, `loadDat` (`0x28A7B0`) e `loadDatExtra` (`0x287470`).
-- A rotina `0x2851B0` recebe o objeto em RCX, reinicializa a arvore em `object+0x208`, usa `object+0x210` como raiz/estado, sentinel em `+0x218/+0x220` e contagem em `+0x228`.
-- Le o numero de entradas e, em cada iteracao, dois valores U16 por meio de `0x470070`; grava chave em `node+0x20` e valor em `node+0x22` de nos de 0x28 bytes; insere pela arvore `0xEE1500`.
-- Dois callsites confirmam o contexto por objeto: `loadDat` chama em RVA `0x28ABA1` com RCX=R13 (objeto recebido no inicio do loader); `loadDatExtra` chama em `0x287754` com RCX apontando para o ThingType/objeto temporario que o caminho extra preparou.
-- Portanto, o layout semelhante ao candidato global nao basta para classificar a rotina como writer da tabela global de skip sizes. A hipotese fica rejeitada para estes callsites. A semantica dos pares U16 ainda nao foi identificada; nao assumir que sejam skip sizes.
-- Auditoria reproduzivel: `Saidas/pxg_native_thingtype_u16_attribute_tree_2851b0_audit_20261225.md`; workflow [51722120335](https://github.com/SmiteBoost/pokesprdat/actions/runs/51722120335), artifact `17823514371`.
-- Proximo passo: resolver os argumentos RCX/RDX dos chamadores de `0x21EC30` e `0x21ECF0` e continuar procurando o writer que recebe o header global real. Nenhum arquivo de producao SPR/DAT foi alterado.
-
-
----
-
-## 2026-12-25 — primeira cadeia explicita ThingType DAT -> KIDX -> SPR
-
-- Nova auditoria: `Saidas/pxg_thingtype4285_kidx195849_spr_chain_20261225.md`.
-- O parser crosswalk liga native Item ThingType 4285 (sequence 4186) ao intervalo KDAT [172780,173103), segmento/objeto 81 e record 81, com `unique_full_containment` e `crosswalk_verified=true`.
-- O snapshot nativo contem o vetor completo de 32 referencias do Item 4285. A referencia 10 e KIDX 195849, A=14/B=14; metadata do ThingType: frame 2x2, layers 2, pattern 2x1x8, phases 1.
-- KIDX 195849 pertence ao namespace high SPR e resolve para shard 27 / outer-record ordinal 0, registro 32x32 de 1.204 bytes. O ID nativo SPR e 195821, calculado pelo prefixo validado de 195.820 registros nos shards 0..26.
-- Portanto, a cadeia estrutural comprovada e ThingType Item 4285 -> referencia 10 (KIDX 195849, A/B 14/14) -> shard 27 / ordinal 0 -> native SPR ID 195821. KIDX nao e o native sprite ID.
-- Limite: ainda falta observar esse par exato em evento runtime do resolver e comparar o buffer de pixels nativo com o registro extraido. Isso nao atribui OldClientId/NewServerId nem conclui o DAT Redemption final.
-- Contraponto mantido: Item 100 usa KIDX low; KIDX 2 continua anomalo (offset 4 no cabecalho KDAT), e nao deve ser confundido com record ordinal 2. Low-KIDX nao pode ser achatado em IDs SPR.
-- Proximo passo: captura UIItem com ThingType 4285/KIDX 195849; em paralelo, capturar Item 100 para comparar KIDX 1/2/3. Nenhum arquivo de producao SPR/DAT foi alterado.
-
-### 2026-12-25 — correcao: 0x2851B0 atua no gerenciador DAT e e candidato a tabela global U16
-
-- **Correção da secao anterior:** a classificacao de `0x2851B0` como arvore por ThingType individual estava errada. A revisao do contexto dos dois loaders mostra que o receiver e o gerenciador DAT, nao um ThingType isolado.
-- Em `loadDat` (`0x28A7B0`), RCX original e preservado em R13; o loader inicializa campos do gerenciador, chama `0x2851B0` em `0x28ABA1` com RCX=R13 e depois percorre os arrays de categorias do mesmo receiver em `+0x60`, `+0xC0` e `+0x140`.
-- Em `loadDatExtra` (`0x287470`), o RCX original e salvo em `[RSP+0x410]` e reutilizado como receiver na chamada `0x287754`; o loader continua usando os campos e arrays do mesmo gerenciador.
-- A rotina reinicializa a arvore em `manager+0x208`, usa `+0x210` para o estado/raiz, sentinel em `+0x218/+0x220` e contagem em `+0x228`. Le uma quantidade U16 e, por entrada, dois U16; grava chave em `node+0x20` e valor em `node+0x22` de nos de 0x28 bytes, inseridos por `0xEE1500`.
-- Interpretacao: forte candidato ao parser da tabela global de atributos/skip sizes do DAT. Ainda nao esta provado qual U16 e o attribute ID e qual e o skip size, nem se o valor e consumido como comprimento. Nao alimentar o writer com valores inferidos.
-- Auditoria corrigida: `Saidas/pxg_native_thingtype_u16_attribute_tree_2851b0_audit_20261225.md`. Workflow [51722120335](https://github.com/SmiteBoost/pokesprdat/actions/runs/51722120335), artifact `17823514371`.
-- Proximo passo: capturar os bytes/pares efetivamente lidos em `loadDat` e `loadDatExtra`, identificar as chaves contra enums de atributos e localizar os leitores da arvore para provar o papel do valor U16. Nenhum arquivo de producao SPR/DAT foi alterado.
-
-### 2026-12-25 — probe runtime para a arvore U16 global de loadDat/loadDatExtra
-
-- Novo `pxg_capture_global_u16_attribute_tree.py`: probe Frida read-only para `0x2851B0` e helper leitor U16 `0x470070`. Valida assinaturas do binario e dos callsites antes de instalar hooks.
-- O probe registra origem (`loadDat` ou `loadDatExtra`), manager/reader pointers, quantidade U16, pares ordenados, cursor antes/depois, valor bruto quando legivel e contagem da arvore em `manager+0x228`.
-- O modo `--spawn-path` inicia o processo suspenso, instala hooks e retoma depois, para nao perder o carregamento inicial. Modo `--process pxgme.exe` anexa a um processo existente e so captura se o loader for chamado novamente durante a janela.
-- Procedimento e comandos: `Saidas/pxg_global_u16_attribute_tree_capture_procedure_20261225.md`.
-- Limite: pares ainda sao provisoriamente chamados key/value U16; nao esta provado que sejam (attribute ID, skip size). A captura runtime ainda nao foi executada pelo usuario. Self-test/CI do probe esta em validacao; nao declarar sucesso ate o workflow concluir.
-- Proximo passo: executar a captura desde a inicializacao e comparar as chaves/valores com enums de atributos e com os leitores da arvore. Nenhum arquivo de producao SPR/DAT foi alterado.
-
-### 2026-12-25 — confirmada a consulta da arvore U16 no parser de atributos estendidos
-
-- Disassembly de `0x28ECD0` mostra o parser lendo o attribute ID U16 em `0x28EDA3` por `0x470070`.
-- IDs ate `0xB8` (184) seguem uma jump table de handlers fixos. Para IDs acima de `0xB8`, o parser carrega o gerenciador global e procura a chave BP na arvore `manager+0x208/+0x210`.
-- Quando a chave existe, o caminho `0x29114F` le o U16 em `node+0x22` e chama `0x46FF70` em `0x291164` com RCX=reader e RDX=valor armazenado.
-- Isso confirma que a arvore montada por `0x2851B0` e consultada para tratar atributos estendidos fora do conjunto de handlers fixos. O segundo U16 e passado ao helper de leitura do fluxo; a disassembly do corpo de `0x46FF70` ainda e necessaria para afirmar se o argumento e exatamente o numero de bytes a pular.
-- Auditoria ampliada: `Saidas/pxg_native_thingtype_u16_attribute_tree_2851b0_audit_20261225.md`. Scanner atualizado para disassemblar `0x28ECD0` e `0x46FF70`; workflow correspondente em fila/em execucao.
-- Proximo passo: confirmar o comportamento de `0x46FF70`, depois executar a captura runtime dos pares U16 e validar os valores reais. Nenhum arquivo de producao SPR/DAT foi alterado.
-
-### 2026-12-25 — semantica do mapa global confirmada: attribute ID -> skip size em bytes
-
-- O parser `0x28ECD0` le o attribute ID U16. IDs ate `0xB8` (184) usam handlers fixos; IDs acima desse limite consultam a arvore global `manager+0x208/+0x210`.
-- No caminho de chave encontrada, `0x29114F` le o valor U16 em `node+0x22` e chama `0x46FF70` com RCX=reader e RDX=valor.
-- O corpo de `0x46FF70` confirma o papel: guarda RDX como quantidade de bytes, le o cursor do reader em `+0x48`, calcula cursor+quantidade e transfere para `0x46FEE0` para avancar o fluxo. O caminho alternativo usa `0x7DE8E4` e retorna ao mesmo fluxo de atualizacao.
-- **Conclusao estatica:** a arvore construida por `0x2851B0` mapeia attribute ID U16 para skip size U16 em bytes para atributos acima de 0xB8. Isso resolve a semantica da tabela; o inventario runtime dos pares e os valores concretos ainda precisam ser capturados.
-- Evidencias: artifact skip-map do workflow [51829011237](https://github.com/SmiteBoost/pokesprdat/actions/runs/51829011237), artifact `17865004254`, funcao `0x46FF70`; parser/loader no workflow [51722120335](https://github.com/SmiteBoost/pokesprdat/actions/runs/51722120335), artifact `17823514371`. Auditoria: `Saidas/pxg_native_thingtype_u16_attribute_tree_2851b0_audit_20261225.md`.
-- Proximo passo: executar o probe `pxg_capture_global_u16_attribute_tree.py` desde a inicializacao, capturar todos os pares e cruzar IDs/tamanhos com enums e bytes do DAT. Nenhum arquivo de producao SPR/DAT foi alterado.
+- A classificacao intermediaria de `0x2851B0` como arvore por ThingType e as notas subsequentes de que os pares ainda nao haviam sido capturados ficam **supersedidas** pelas evidencias runtime ja versionadas em `Saidas/pxg_global_skip_map_capture.jsonl`.
+- A rotina `0x2851B0` popula a arvore global do `g_things`. A captura confirma receiver igual ao ponteiro global, 67 pares U16, 67 nos apos a insercao, contagem declarada 67, sem truncamento/erro e correspondencia exata entre fluxo serializado e arvore. A tabela ocupa 270 bytes e comeca no cursor 14 do reader.
+- Semantica confirmada: cada chave e um attribute/case ID; o valor e skip size. Valores diferentes de `0xFFFF` pulam esse numero fixo de bytes; `0xFFFF` significa ler um U16 com o tamanho e pular o payload.
+- Cruzamento com os 120 casos que compartilham o handler generico: 22 tem regra explicita na tabela; 98 nao tem entrada e seguem o ramo de zero bytes de pre-skip. As outras 45 chaves da tabela encaminham para handlers de switch diferentes. Nao sintetizar entradas ausentes.
+- Artefatos canonicos: `Saidas/pxg_global_skip_map_entries_20261225.csv`, `Saidas/pxg_global_skip_map_generic_cases_20261225.csv`, `Saidas/pxg_global_skip_map_analysis_20261225.json`, `Saidas/pxg_global_skip_map_runtime_recovery_20261225.md` e `Saidas/pxg_global_skip_map_dispatch_crossref_20261225.md`.
+- Para novas capturas, usar o probe ja existente `pxg_capture_global_skip_map.py`; o probe duplicado criado nesta continuacao foi removido. Nao repetir captura de inicializacao comum: ela ja confirmou `loadDat`.
+- Proxima investigacao: `loadDatExtra` so e chamado pelo startup LuaJIT quando `gameutil.isDevServer()` retorna true. A segunda captura nao entrou nesse metodo; isso e consistente com uma sessao comum, mas o retorno do predicado nao foi observado diretamente. Investigar a chamada/predicado ou obter ambiente dev antes de pedir outra captura. Mesmo quando chamado, nao assumir que cria uma segunda tabela global.
+- A recuperacao dos 67 pares e especifica para o build/dados capturados. Ainda falta converter atributos PXG para o modelo Redemption 10.98 e validar o DAT final. Nenhum arquivo de producao SPR/DAT foi alterado.
