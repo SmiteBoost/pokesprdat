@@ -4539,3 +4539,14 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - A captura confirma que os hooks UIItem funcionam em renderização real e preservam identidade ThingType, reference index, KIDX, A/B e resultado do resolver. Amplia a evidência de uso nativo de low-KIDX em itens exibidos na UI, mas não observa KIDX 1..16 nem KIDX 2 e não resolve o comportamento do Item 100.
 - Próximo passo: identificar a superfície/UI que realmente renderiza o ThingType interno 100 e repetir a captura com essa superfície visível. Não presumir que o ID do item de jogo/servidor seja 100. Filtrar categoria 0, ThingType 100, reference_index e KIDX, mantendo fallback/seek, reader/offset, dimensões e validade do vetor de pixels.
 - Auditoria detalhada: `Saidas/pxg_uiitem_item100_resolver_capture_audit_20261225.md`. Nenhum SPR/DAT de produção foi alterado.
+
+
+### 2026-12-25 — identidade e vetor nativo do Item ThingType 100
+
+- Reexaminado o snapshot nativo completo do objeto Item ThingType 100 em `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl`. Ele é um objeto comum (não o placeholder compartilhado dos IDs 0–99), com frame width/height 1x1, layers=4, pattern_x=4, pattern_y=1, pattern_z=1, animation_phases=1 e vetor íntegro de 16 refs: KIDX 1..16, todos A/B=0/0.
+- Cruzamento do parser: sequência 1, categoria Item, ThingType ID 100, intervalo de entrada KDAT 308–459. A linha está marcada `outside_known_segments`; portanto não existe atribuição física verificada a um segmento KDAT conhecido.
+- Separado explicitamente o número 100 em três namespaces: (a) native ThingType ID 100; (b) KDAT object index 100, cuja linha candidata indica record index 99 e OldClientId candidato 100; (c) candidate crosswalk KDAT→native Item. A tabela verificada `clientid.klua` não contém OldClientId 100, então a linha do objeto KDAT 100 não produz New/Server ID e permanece `no_old_to_new_entry`, com categoria e identidade ThingType não provadas.
+- Logo, a igualdade numérica não demonstra que ThingType 100 = KDAT object 100 = server Item ID 100. A origem parser do ThingType 100 (offsets 308–459) também não coincide com o segmento físico candidato do KDAT object index 100.
+- As capturas UIItem já commitadas ainda não contêm contexto validado categoria Item / ThingType 100; nenhuma resolve KIDX 1..16 em runtime. KIDX 2 continua sem observação e com offset decodificado 4 fora dos intervalos físicos.
+- Auditoria detalhada: `Saidas/pxg_thingtype_item100_identity_audit_20261225.md`. Próximo experimento é obter UIItem context real do ThingType 100 e, especialmente, reference_index=1/KIDX=2, registrando cache/fallback e resultado do resolver. Não gerar SPR/DAT por coincidência numérica.
+- Nenhum arquivo de produção SPR/DAT foi alterado.
