@@ -1509,6 +1509,49 @@ def read_itanium_vtable_type(
     return result
 
 
+
+def test_itanium_vtable_reader() -> None:
+    class FixtureImage:
+        def __init__(self):
+            self.image_base = 0x140000000
+            self.data = bytearray(0x500)
+            self.sections = [
+                Section(".text", 0x100, 0x80, 0x100, 0x80, 0x20000000),
+                Section(".rdata", 0x200, 0x300, 0x200, 0x300, 0x40000000),
+            ]
+            self.vtable_rva = 0x220
+            self.typeinfo_rva = 0x280
+            self.name_rva = 0x2C0
+            struct.pack_into("<Q", self.data, self.vtable_rva - 8,
+                             self.image_base + self.typeinfo_rva)
+            struct.pack_into("<QQ", self.data, self.typeinfo_rva,
+                             self.image_base + 0x110,
+                             self.image_base + self.name_rva)
+            self.data[self.name_rva:self.name_rva + 29] = (
+                b"N6stdext3any6holderIbEE\\0"
+            )
+            for slot in range(3):
+                struct.pack_into("<Q", self.data, self.vtable_rva + slot * 8,
+                                 self.image_base + 0x110)
+
+        def rva_to_offset(self, rva: int) -> int | None:
+            if 0 <= rva < len(self.data):
+                return rva
+            return None
+
+        def section_for_rva(self, rva: int) -> Section | None:
+            return next((item for item in self.sections if item.contains_rva(rva)), None)
+
+    image = FixtureImage()
+    result = read_itanium_vtable_type(image, image.vtable_rva, 3, [])
+    if result["rtti_status"] != "PASS":
+        raise ValueError("Itanium vtable RTTI fixture did not resolve")
+    if result["mangled_name"] != "N6stdext3any6holderIbEE":
+        raise ValueError("Itanium vtable RTTI fixture name mismatch")
+    if len(result["methods"]) != 3 or result["method_count_code"] != 3:
+        raise ValueError("Itanium vtable method-slot fixture mismatch")
+
+
 def find_vtable_code_xrefs(
     image: PEImage, vtable_rva: int, functions: list[tuple[int, int, int]]
 ) -> list[dict[str, Any]]:
@@ -2157,6 +2200,7 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args()
     test_relative_switch_entries()
+    test_itanium_vtable_reader()
 
     paths = args.input or [path for path in DEFAULT_INPUTS if path.is_file()]
     if not paths:
