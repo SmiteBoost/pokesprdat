@@ -22,7 +22,7 @@ DEFAULT_PHYSICAL_REFS = ROOT / "Saidas/pxg_kdat_physical_refs_20261223.csv"
 DEFAULT_OUTPUT = ROOT / "Saidas/pxg_item383_low_object_sprite_candidates_20261225"
 ROOT_OBJECTS = tuple(range(171, 180))
 EXPECTED_HIGH_ROOT_REFS = 228
-EXPECTED_MAPPED_ROOT_REFS = 211
+EXPECTED_MAPPED_ROOT_REFS = 228
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
@@ -177,6 +177,26 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
     mapped_root_parent_ids = sorted({int(row["native_sprite_parent_id"]) for row in mapped_root_rows})
     unresolved_root_sprite_kidx = sorted({int(row["kidx"]) for row in root_sprite_rows if not row["parent_map_found"]})
     unresolved_child_sprite_kidx = sorted({int(row["kidx"]) for row in child_sprite_rows if not row["parent_map_found"]})
+    root_unique_kidx = sorted({int(row["kidx"]) for row in root_sprite_rows})
+    child_unique_kidx = sorted({int(row["kidx"]) for row in child_sprite_rows})
+    root_missing_physical_kidx = sorted(
+        kidx for kidx in root_unique_kidx if not physical_by_kidx.get(kidx)
+    )
+    child_missing_physical_kidx = sorted(
+        kidx for kidx in child_unique_kidx if not physical_by_kidx.get(kidx)
+    )
+    root_candidate_refs_without_physical_row = sum(
+        1 for row in root_sprite_rows if not physical_by_kidx.get(int(row["kidx"]))
+    )
+    child_candidate_refs_without_physical_row = sum(
+        1 for row in child_sprite_rows if not physical_by_kidx.get(int(row["kidx"]))
+    )
+    root_physical_export_rows_for_unique_kidx = sum(
+        len(physical_by_kidx[kidx]) for kidx in root_unique_kidx
+    )
+    child_physical_export_rows_for_unique_kidx = sum(
+        len(physical_by_kidx[kidx]) for kidx in child_unique_kidx
+    )
     closure_metrics = object_graph.graph_metrics(nodes, set(ROOT_OBJECTS), adjacency)
     summary = {
         "status": "PASS" if (
@@ -201,11 +221,17 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
         "root_object_high_candidate_unmapped_occurrences": len(root_sprite_rows) - len(mapped_root_rows),
         "root_object_high_candidate_unique_native_parent_ids": len(mapped_root_parent_ids),
         "root_object_high_candidate_unique_kidx_unmapped": unresolved_root_sprite_kidx,
+        "root_object_high_candidate_unique_kidx_absent_from_physical_export": root_missing_physical_kidx,
+        "root_object_candidate_reference_occurrences_absent_from_physical_export": root_candidate_refs_without_physical_row,
+        "root_object_physical_export_rows_for_unique_candidate_kidx": root_physical_export_rows_for_unique_kidx,
         "child_object_high_candidate_occurrences": len(child_sprite_rows),
         "child_object_high_candidate_mapped_occurrences": len(mapped_child_rows),
         "child_object_high_candidate_unique_native_parent_ids": len({int(row['native_sprite_parent_id']) for row in child_sprite_rows if row['parent_map_found']}),
         "child_object_high_candidate_unmapped_occurrences": len(child_sprite_rows) - len(mapped_child_rows),
         "child_object_high_candidate_unique_kidx_unmapped": unresolved_child_sprite_kidx,
+        "child_object_high_candidate_unique_kidx_absent_from_physical_export": child_missing_physical_kidx,
+        "child_object_candidate_reference_occurrences_absent_from_physical_export": child_candidate_refs_without_physical_row,
+        "child_object_physical_export_rows_for_unique_candidate_kidx": child_physical_export_rows_for_unique_kidx,
         "limitations": [
             "Only complete FF FF groups passing KIDX/A/B range checks are included; unframed preambles and opaque payloads are omitted.",
             "This is a structural candidate graph, not proof that the native client recursively expands low KDAT KIDX references.",
@@ -251,12 +277,18 @@ def write_outputs(output_dir: Path, summary: dict[str, Any], object_stats: list[
         "- Unmapped occurrences: {}.".format(summary["root_object_high_candidate_unmapped_occurrences"]),
         "- Unique native outer SPR parent IDs among mapped candidates: {}.".format(summary["root_object_high_candidate_unique_native_parent_ids"]),
         "- Unmapped candidate KIDX values: {}.".format(summary["root_object_high_candidate_unique_kidx_unmapped"]),
+        "- Candidate reference occurrences whose KIDX is absent from the corrected physical export: {}.".format(summary["root_object_candidate_reference_occurrences_absent_from_physical_export"]),
+        "- Distinct candidate KIDX values absent from the corrected physical export: {}.".format(summary["root_object_high_candidate_unique_kidx_absent_from_physical_export"]),
+        "- Physical export rows for the distinct candidate KIDX set: {}.".format(summary["root_object_physical_export_rows_for_unique_candidate_kidx"]),
         "",
         "## Child-object references",
         "",
         "- Additional depth-1 high-range candidate occurrences: {}.".format(summary["child_object_high_candidate_occurrences"]),
         "- Mapped occurrences: {}.".format(summary["child_object_high_candidate_mapped_occurrences"]),
         "- Unique mapped native parent IDs: {}.".format(summary["child_object_high_candidate_unique_native_parent_ids"]),
+        "- Candidate reference occurrences whose KIDX is absent from the corrected physical export: {}.".format(summary["child_object_candidate_reference_occurrences_absent_from_physical_export"]),
+        "- Distinct candidate KIDX values absent from the corrected physical export: {}.".format(summary["child_object_high_candidate_unique_kidx_absent_from_physical_export"]),
+        "- Physical export rows for the distinct candidate KIDX set: {}.".format(summary["child_object_physical_export_rows_for_unique_candidate_kidx"]),
         "",
         "## Interpretation",
         "",
