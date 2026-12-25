@@ -3063,6 +3063,24 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
             json.dumps(callee_callers, indent=2) + "\\n",
             encoding="utf-8",
         )
+
+    # UIHtml creates a nested frame-resource object immediately before
+    # calling its virtual getter and the shared KIDX frame consumer.
+    # Export these helpers and all direct callers to identify the object's
+    # concrete type and the fields forwarded as selector/category.
+    uihtml_nested_object_helpers = [0x33A270, 0x33F150]
+    for helper_rva in uihtml_nested_object_helpers:
+        helper_name = "uihtml_nested_object_helper_{:06x}".format(
+            helper_rva
+        )
+        write_explicit_function_report(
+            image, output_dir, functions, helper_rva, helper_name + ".json"
+        )
+        helper_callers = find_direct_callers(image, helper_rva, functions)
+        (output_dir / (helper_name + "_callers.json")).write_text(
+            json.dumps(helper_callers, indent=2) + "\\n",
+            encoding="utf-8",
+        )
     thingtype_frame_consumer_parent_reports = {}
     for parent_rva in thingtype_frame_consumer_parent_functions:
         report_name = "thingtype_frame_consumer_parent_{:06x}.json".format(parent_rva)
