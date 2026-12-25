@@ -35,6 +35,9 @@ This is the canonical location for PXG reverse-engineering evidence. The existin
 22. [Live getThingTypes Frida capture probe](../pxg_capture_thingtypes_getter.py)
 23. [ThingType frame snapshot candidate builder](../pxg_build_thingtype_frame_reference_candidates.py)
 24. [One-command live ThingType snapshot runner](../run_pxg_thingtype_snapshot.ps1)
+25. [Filtered KIDX ThingType scan analyzer](../pxg_analyze_kidx_filtered_thingtype_scan.py)
+26. [Shared KIDX offset-4 audit and namespace correction](pxg_kidx_offset4_shared_sentinel_audit_20261225.md)
+27. [Native ThingType filtered snapshot capture guide](pxg_native_thingtype_frame_snapshot_tool_20261224.md)
 
 ## Rules for new files
 
