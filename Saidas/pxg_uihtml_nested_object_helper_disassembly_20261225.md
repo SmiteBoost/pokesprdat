@@ -11,7 +11,7 @@ The emitted report covers RVA `0x33A270–0x33A684` (0x414 bytes). The function:
 - passes the returned pointer to `0x33A110`;
 - stores the resulting pointer through the caller-provided output slot;
 - invokes virtual slot `+0x28` with the original EDX value;
-- compares the object's vtable slot `+0x30` with the code address computed from its RIP-relative LEA (RVA `0xB57797`);
+- compares the object's vtable slot `+0x30` with the code address computed from its RIP-relative LEA (RVA `0xB57790`);
 - checks a DWORD at object offset `+0x61` and branches according to that state.
 
 The function contains a longer initialization path when the tested state is zero. This is consistent with object construction/configuration, but the exact C++ class and field semantics are not yet established.
@@ -28,10 +28,10 @@ Therefore the substantive second helper is `0x33F060`; `0x33F150` itself does no
 ## Distinguish two vtable checks
 
 There are two different checks on the same local object in the UIHtml path:
-- Inside `0x33A270`, vtable slot `+0x30` is compared with the address `0xB57797`.
+- Inside `0x33A270`, vtable slot `+0x30` is compared with the address `0xB57790`.
 - Back in UIHtml, vtable slot `+0xB8` (slot index 23) is compared with `0xB576C0`, then slot `+0xC0` is invoked.
 
-Do not conflate the two target addresses or infer the class from the UIHtml caller's RTTI. The existing CRT initializer candidate artifact contains a pointer-table run near `0x1217520` with a method pointer to `0xB576C0`, but this alone does not prove that it is the vtable used by the allocated object.
+Do not conflate the two target addresses or infer the class from the UIHtml caller's RTTI. A strong static candidate now exists in the CRT initializer artifact: the contiguous `.rdata` pointer run beginning at RVA `0x1217520` has slot 6 at `0x1217550` pointing to `0xB57790`, and slot 23 at `0x12175D8` pointing to `0xB576C0`. These are the exact two function pointers checked by the allocated object (`+0x30` and `+0xB8`). This dual-slot match strongly supports that `0x1217520` is the object's vtable address point, but RTTI/type-name confirmation is still pending.
 
 ## Direct caller evidence
 
@@ -54,7 +54,7 @@ Workflow runs `51867273856` and `51867281018` were queued when this report was p
 ## Limits and next steps
 
 1. Inspect `0x33A110` and `0x33F060` bodies and callers.
-2. Check whether a single RTTI vtable has both expected entries: `+0x30 == 0xB57797` and `+0xB8 == 0xB576C0`.
+2. Check whether a single RTTI vtable has both expected entries: `+0x30 == 0xB57790` and `+0xB8 == 0xB576C0`.
 3. Trace writes to object offsets `+0x2C`, `+0x65`, `+0x66`, and `+0x67` before assigning selector/category meaning.
 4. Keep KIDX 2 runtime/cache behavior unresolved until direct evidence is found.
 
