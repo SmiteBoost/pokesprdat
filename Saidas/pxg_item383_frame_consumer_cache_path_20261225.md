@@ -484,3 +484,21 @@ A chamada de `0x29D2F0` para `0x29C9F0` em `0x29D676` confirma que o U16 compara
 - `0x29C9F0` carrega esse oitavo argumento em `R14D` e executa `cmp r14w,4` em `0x29CB79`.
 
 Portanto, a condição `r14w==4` é um branch sobre descriptor/mode do nó de lookup, não evidência de `ThingCategory::Invalid`. Relatório dedicado: `Saidas/pxg_kidx_cache_miss_argument_contract_20261225.md`, commit `ee519d0fbe28c696629446d75494aa38e7ba1004`. Ainda falta atribuir um nome semântico a `[node+8]` e observar runtime da category separadamente.
+
+
+## Six native blitter modes resolved from the 0x23E870 dispatcher
+
+Workflow `51804076453`, artifact `17855558861`, shows that the six relative jump-table targets are basic blocks inside one 2,766-byte function `0x23E870..0x23F33E`, not six separate callable handlers. The function saves incoming `R9D` into `R15D` at `0x23E8E3`; it bounds that selector to 0..5 at `0x23EA7D`, then dispatches through a six-entry relative table based at `0xFDAAA0`.
+
+Recovered behaviors:
+- Mode 0 (`0x23F2C9`): copies the source 32-bit pixel to destination unconditionally; separately counts source pixels whose fourth byte passes the alpha threshold.
+- Mode 1 (`0x23EAA0`): copies only when source byte `+3` is exactly `0xFF`; non-opaque pixels leave destination untouched.
+- Modes 2 (`0x23F110`) and 3 (`0x23ED70`): blend the three lower byte channels using `Csrc*Asrc + Cdst*(1-Asrc)`. Mode 2 builds output alpha as `Asrc² + Adst*(1-Asrc)`; mode 3 uses `Asrc + Adst*(1-Asrc)`.
+- Mode 4 (`0x23EF00`): computes combined alpha `Adst + Asrc - Adst*Asrc`, then normalises the weighted channel result by that output alpha before packing.
+- Mode 5 (`0x23EB40`): uses four scalar modulation values and a floating-point transform with min/max clamps before repacking the pixel. The semantic name of that transform remains unassigned.
+
+The fourth byte of the 32-bit pixel is unambiguously the alpha-like component; the three lower component order is not yet known to be RGBA or BGRA. Shared data references used by the float paths are at `0xFDB260` (8-bit normalisation), `0xFDB270` (unit scalar), `0xFDB19C` (output scaling) and `0xFDB264` (alpha threshold); exact literal values should be read from the raw PE before publishing numeric constants.
+
+Dedicated report: `Saidas/pxg_native_blitter_modes_20261225.md`, commit `92fbadeda39250af1571ad9a339aed5d74b8e7c6`. This corrects an important assumption in the diagnostic `pxg_build_native_kdat_frame_sprites.py`: copy-if-alpha-nonzero is not a universal native blit rule. The native 4th argument mode must be captured per reference group/callsite before reproducing final frames.
+
+Item 383 still lacks a runtime-correlated mode value. No production DAT/SPR has been changed.
