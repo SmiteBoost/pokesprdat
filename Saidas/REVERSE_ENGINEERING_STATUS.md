@@ -3881,3 +3881,8 @@ Report and exact capture criteria: [Item 383 resolver capture refinement](pxg_it
 
 Static resource cross-check for Item 383: high KIDX 200950 maps to shard 27 / ordinal 5100, source dimensions 7x32, compressed record size 516, header offset 0xDA9BDE. Low KIDX 171–179 each resolve to KDAT object segments; 172/173 share physical record 172 as adjacent ranges, and 177/178 share physical record 177. These are resource-location facts only, not proof that low keys resolve through the image loader. Added to the Item 383 report.
 
+
+
+## Item 383 resolver capture attempt audited (2026-12-25)
+
+The newly committed `Saidas/pxg_resolver_only_item383_20261225.jsonl` is not a valid Item 383 runtime capture. It has 13 records: ten aggregate resolver rows (all high namespace, all without valid ThingType context), one getter inventory, and one getter return identifying category 1 (`Creature`). No `kidx_image_resolver_context_result` rows were recorded. The ten unrelated high-KIDX image vectors are valid, but they do not establish anything about Item 383 or KIDX 171–179/200950 in its frame vector. The raw capture was preserved unchanged and audited in `Saidas/pxg_item383_resolver_capture_audit_20261225.md`. Retry with a new filename, explicitly opening/reopening the Item 383 preview after Frida attachment and keeping it rendering. No DAT/SPR production output changed.
