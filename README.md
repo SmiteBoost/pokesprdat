@@ -7,7 +7,9 @@ This repository contains the evidence, tools, captures and intermediate assets u
 ## Start here
 
 - **Windows:** double-click [`ABRIR_PROJETO.bat`](ABRIR_PROJETO.bat) to open the project menu, folders and documentation.
+- **Windows decryption:** double-click [`ABRIR_PXG_DESCRIPTOGRAFAR.bat`](ABRIR_PXG_DESCRIPTOGRAFAR.bat) to decrypt a selected PXG client folder into validated KDAT/KIDX and SPR shards.
 - [Project dashboard](docs/PAINEL_DO_PROJETO.html) — browser-based navigation for the main tools and reports.
+- [PXG resource decryption guide](docs/PXG_RESOURCE_DECRYPTION.md) — folder-based Salsa20/8 decryption and validation.
 1. [Current status and blockers](Saidas/REVERSE_ENGINEERING_STATUS.md) — authoritative rolling status.
 2. [Continuation handoff](Saidas/CONTINUATION_HANDOFF_20261224.md) — coordination notes for parallel sessions.
 3. [Repository structure and safe organization policy](docs/REPOSITORY_STRUCTURE.md).
@@ -27,6 +29,17 @@ This repository contains the evidence, tools, captures and intermediate assets u
 - A native-geometry, exact-RGBA-deduplicated partial frame SPR was independently validated on 2026-12-24: 33,347 unique slots (33,346 nonblank, one blank) cover all 55,258 high-KIDX reference rows from 21,194 groups. The file is 74.7 MB, 39.61% smaller than the non-deduplicated build; 21,911 reference rows reuse an existing sprite ID. The full reference map and unique-sprite manifest are in the Actions artifact. It is not a final ThingType-mapped SPR.
 - The native frame consumer passes every selected KIDX through the same image resolver; the inspected 64-bit path has no low/high threshold branch. The low-KIDX structural graph therefore does not prove recursive rendering. Runtime resolver output for low and high values is still required.
 - Never describe partial output or a self-tested writer as a completed asset pair.
+
+## PXG resource decryption
+
+The repository now includes a folder-based PXG resource decryptor. It uses the native Salsa20/8 transform already recovered in `pxg_salsa20_8.py`:
+
+- `things.kdat` and `things.kidx` are transformed with their basename-derived K-resource key and accepted only when the size/Adler-32 envelope validates.
+- Each `thingsN.spr` payload is transformed with the captured sprite key/nonce and checked through ZLIB plus exact RGBA dimensions.
+- The Windows UI starts with `ABRIR_PXG_DESCRIPTOGRAFAR.bat`; the CLI is `py pxg_decrypt_client_folder.py "C:\\Games\\PokeXGames"`.
+- Results are written to a timestamped, Git-ignored directory under `Saidas/pxg_resource_decrypt_runs/`, with a manifest and one CSV report per SPR shard. The run folder is a compatible `--root` for SPR report auditing tools.
+
+Important: decrypted `things.kdat`/`things.kidx` are still PXG-native resources, not a standard Redemption `things.dat`. Decrypted SPR files remain separate PXG shards, not the final combined Redemption `things.spr`. The native ThingType/KIDX crosswalk and Redemption builders remain required. See [the detailed guide](docs/PXG_RESOURCE_DECRYPTION.md).
 
 ## Runtime capture: ThingType parser
 
