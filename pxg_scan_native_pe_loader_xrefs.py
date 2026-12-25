@@ -1600,14 +1600,21 @@ def find_vtable_code_xrefs(
 
 
 def classify_vtable_this_argument(
-    context: list[dict[str, Any]], call_base_register: str
+    context: list[dict[str, Any]], call_base_register: str,
+    call_site_rva: int | None = None,
 ) -> dict[str, Any]:
     """Recognize MOV vptr,[object] followed by CALL [vptr+slot] with this in RCX."""
-    call_positions = [
-        index for index, item in enumerate(context)
-        if item.get("mnemonic") == "call"
-    ]
-    call_index = call_positions[-1] if call_positions else len(context)
+    call_index = next(
+        (index for index, item in enumerate(context)
+         if call_site_rva is not None and int(item.get("rva", -1)) == call_site_rva),
+        None,
+    )
+    if call_index is None:
+        call_positions = [
+            index for index, item in enumerate(context)
+            if item.get("mnemonic") == "call"
+        ]
+        call_index = call_positions[-1] if call_positions else len(context)
     for index, item in enumerate(context[:call_index]):
         if item.get("mnemonic") != "mov":
             continue
@@ -1654,8 +1661,9 @@ def test_vtable_this_dispatch_classifier() -> None:
         {"rva": 0x1000, "mnemonic": "mov", "operands": "rax, qword ptr [rbx]"},
         {"rva": 0x1003, "mnemonic": "mov", "operands": "rcx, rbx"},
         {"rva": 0x1006, "mnemonic": "call", "operands": "qword ptr [rax + 0x20]"},
+        {"rva": 0x1009, "mnemonic": "call", "operands": "0x4000"},
     ]
-    result = classify_vtable_this_argument(positive, "rax")
+    result = classify_vtable_this_argument(positive, "rax", 0x1006)
     if not result["probable_vtable_this_dispatch"] or result["object_register"] != "rbx":
         raise ValueError("virtual this-dispatch positive self-test failed")
     negative = [
@@ -1709,7 +1717,7 @@ def find_virtual_call_slot_candidates(
                     context = decoded[max(0, call_index - 16):call_index + 5]
             base_register = insn.reg_name(mem.base)
             dispatch_classification = classify_vtable_this_argument(
-                context, base_register
+                context, base_register, source_rva
             )
             rows.append({
                 "call_site_rva": source_rva,
