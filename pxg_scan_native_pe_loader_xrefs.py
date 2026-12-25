@@ -1445,11 +1445,18 @@ def read_itanium_vtable_type(
             typeinfo_rva = typeinfo_va - image.image_base
             typeinfo_offset = image.rva_to_offset(typeinfo_rva)
             if typeinfo_offset is not None and typeinfo_offset + 16 <= len(image.data):
-                name_va = struct.unpack_from("<Q", image.data, typeinfo_offset + 8)[0]
-                if image.image_base <= name_va < image.image_base + 0x100000000:
+                typeinfo_vtable_va, name_va = struct.unpack_from(
+                    "<QQ", image.data, typeinfo_offset
+                )
+                typeinfo_vtable_rva = typeinfo_vtable_va - image.image_base
+                if (
+                    image.image_base <= typeinfo_vtable_va < image.image_base + 0x100000000
+                    and image.image_base <= name_va < image.image_base + 0x100000000
+                    and image.section_for_rva(typeinfo_vtable_rva) is not None
+                ):
                     name_rva = name_va - image.image_base
                     name_offset = image.rva_to_offset(name_rva)
-                    if name_offset is not None:
+                    if name_offset is not None and image.section_for_rva(name_rva) is not None:
                         end = image.data.find(b"\0", name_offset, min(len(image.data), name_offset + 512))
                         if end > name_offset:
                             mangled = image.data[name_offset:end].decode("ascii", "replace")
@@ -1470,6 +1477,8 @@ def read_itanium_vtable_type(
                             result.update({
                                 "rtti_status": "PASS",
                                 "typeinfo_rva": "0x{:X}".format(typeinfo_rva),
+                                "typeinfo_vtable_rva": "0x{:X}".format(typeinfo_vtable_rva),
+                                "mangled_name_rva": "0x{:X}".format(name_rva),
                                 "mangled_name": mangled,
                                 "demangled_name": demangled,
                                 "mangled_name_rva": "0x{:X}".format(name_rva),
@@ -1525,11 +1534,10 @@ def test_itanium_vtable_reader() -> None:
             struct.pack_into("<Q", self.data, self.vtable_rva - 8,
                              self.image_base + self.typeinfo_rva)
             struct.pack_into("<QQ", self.data, self.typeinfo_rva,
-                             self.image_base + 0x110,
+                             self.image_base + 0x210,
                              self.image_base + self.name_rva)
-            self.data[self.name_rva:self.name_rva + 29] = (
-                b"N6stdext3any6holderIbEE\\0"
-            )
+            encoded_name = b"N6stdext3any6holderIbEE\\0"
+            self.data[self.name_rva:self.name_rva + len(encoded_name)] = encoded_name
             for slot in range(3):
                 struct.pack_into("<Q", self.data, self.vtable_rva + slot * 8,
                                  self.image_base + 0x110)
