@@ -1,3 +1,13 @@
+## KDAT record 2 boundary correction: Item 109 begins in the final 26 bytes (2026-12-25)
+
+The earlier record-2 layout note called the 26 bytes after Item 108 unclassified. Rechecking the complete parser crosswalk corrects that wording: Item ThingType 109 occupies KDAT interval [1105,1200), so its first 26 bytes [1105,1131) are in physical record ordinal 2 and its remaining 69 bytes are in record ordinal 3 ([1131,1830)). The record-2 suffix is therefore the beginning of Item 109, not an unexplained trailer.
+
+This also independently locates the first cross-boundary reference: KIDX 73 occupies [1128,1136), with 3 bytes before the record boundary and 5 bytes after it. Item 109 then continues across the object-3 segment start at absolute offset 1156; KIDX 76 occupies [1152,1160), split 4/4 across that segment boundary. The existing partial_overlap status is a boundary-fragment classification, not evidence of malformed parser data.
+
+The 73-byte prefix [235,308) before Item 100 remains outside the currently captured parser intervals and is still unassigned. Do not infer that it belongs to Item 100 or assign semantics to the record's extracted string Stones. The corrected byte layout and reproduction sources are in [KDAT record 2 layout audit](pxg_kdat_record2_item100_108_layout_audit_20261225.md). No production DAT/SPR artifact was modified.
+
+---
+
 ## Parser intervals versus physical KDAT record boundaries (2026-12-25)
 
 A full interval join compared all 4,687 parser intervals with all 2,967 physical KDAT records and 2,966 current object-segment rows. The physical records are contiguous and non-overlapping from byte 235 through EOF (5,702,099); the initial 235 bytes are outside the record sequence. All 4,687 parser intervals overlap record coverage: 4,564 are fully contained in one record and 123 cross exactly one record boundary. All 123 crossing intervals are Item category; none crosses more than one record boundary. Item 109 is a concrete case and its 8-byte KIDX 73 entry itself straddles the boundary.
