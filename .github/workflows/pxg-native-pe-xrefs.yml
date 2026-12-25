@@ -119,6 +119,7 @@ jobs:
             Saidas/pxg_native_pe_loader_xrefs_20261223/**/thingtype_frame_consumer_constructor_callee_*.json
             Saidas/pxg_native_pe_loader_xrefs_20261223/**/uihtml_nested_object_helper_*.json
             Saidas/pxg_native_pe_loader_xrefs_20261223/**/uihtml_nested_object_slot6_vtables.json
+            Saidas/pxg_native_pe_loader_xrefs_20261223/**/uihtml_nested_object_vtable_dual_slot_matches.json
             Saidas/pxg_native_pe_loader_xrefs_20261223/**/thingtype_native_sprite_decoder_*.json
             Saidas/pxg_native_pe_loader_xrefs_20261223/**/thingtype_zlib_stream_helper_*.json
             Saidas/pxg_native_pe_loader_xrefs_20261223/**/thingtype_zlib_version_pointer_probe.json
