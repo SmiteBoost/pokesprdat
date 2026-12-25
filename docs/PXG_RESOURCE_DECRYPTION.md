@@ -58,7 +58,7 @@ Cada execucao e autocontida e tem o layout que os scripts do repositorio esperam
 
 O manifesto registra hashes SHA-256, tamanhos, layout SPR identificado, contagem de registros e validacoes de cada arquivo. Os SPRs permanecem divididos em shards; cada relatorio CSV contem os offsets e as dimensoes de cada registro.
 
-O layout do cabecalho SPR e detectado entre formatos candidatos. O programa so aceita um layout quando ele e unico e quando todos os registros do shard passam pela validacao Salsa20/8 + ZLIB + tamanho RGBA. Nao usa apenas igualdade de tamanho para decidir.
+O cabecalho SPR usa o layout nativo `<HHI` em little-endian no offset do registro: `width = stored_width XOR 0xFACE`, `height = stored_height XOR 0xFACE` e `compressed_size = stored_size XOR 0xBABACA11`. A ordem e as mascaras estao confirmadas pelo validador nativo `pxg_verify_native_spr_matches.py`, que compara os campos com capturas nativas e verifica o payload byte a byte. O processador valida todos os registros apos essa decodificacao.
 
 ## Usar com os analisadores existentes
 
