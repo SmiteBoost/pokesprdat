@@ -64,6 +64,187 @@ def self_test() -> None:
         raise ValueError("Item 383 high-KIDX self-test failed")
 
 
+
+OBJECT_1217_EXPECTED_GROUP_OFFSETS = (
+    2507266, 2507405, 2507544, 2507683, 2507816, 2507949, 2508082,
+)
+OBJECT_1217_EXPECTED_KIDX = tuple(range(218506, 218604))
+OBJECT_1217_EXPECTED_PARENT_COUNTS = (9, 10, 10, 14, 11, 13, 12)
+
+
+def audit_object1217_phase_groups(
+    group_rows: list[dict[str, Any]],
+    sprite_rows: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Validate the seven 14-phase sprite-only groups inside KDAT object 1217."""
+    groups = sorted(
+        (
+            row for row in group_rows
+            if int(row["object_index"]) == 1217
+        ),
+        key=lambda row: int(row["group_index"]),
+    )
+    refs = [
+        row for row in sprite_rows
+        if int(row["object_index"]) == 1217
+    ]
+    if len(groups) != 7:
+        raise ValueError("Object 1217 must contain exactly seven accepted groups")
+    if [int(row["group_index"]) for row in groups] != list(range(7)):
+        raise ValueError("Object 1217 group indexes must be 0..6")
+    if tuple(int(row["group_kdat_offset"]) for row in groups) != OBJECT_1217_EXPECTED_GROUP_OFFSETS:
+        raise ValueError("Object 1217 group offsets changed")
+    for row in groups:
+        if (
+            int(row["width"]) != 1
+            or int(row["height"]) != 1
+            or int(row["layers"]) != 1
+            or int(row["pattern_x"]) != 1
+            or int(row["pattern_y"]) != 1
+            or int(row["pattern_z"]) != 1
+            or int(row["phases"]) != 14
+            or int(row["reference_count"]) != 14
+            or int(row["low_reference_count"]) != 0
+            or int(row["high_candidate_count"]) != 14
+        ):
+            raise ValueError(
+                "Object 1217 group {} is not a 14-phase sprite-only group".format(
+                    row["group_index"]
+                )
+            )
+
+    if len(refs) != 98:
+        raise ValueError("Object 1217 must have exactly 98 high sprite references")
+    ordered_kidx = sorted(int(row["kidx"]) for row in refs)
+    if tuple(ordered_kidx) != OBJECT_1217_EXPECTED_KIDX:
+        raise ValueError("Object 1217 KIDX set must be the unique range 218506..218603")
+    if any(
+        not row["parent_map_found"]
+        or int(row["parent_width"]) != 32
+        or int(row["parent_height"]) != 32
+        or int(row["parent_shard"]) != 30
+        or int(row["field_a"]) != 0
+        or int(row["field_b"]) != 0
+        for row in refs
+    ):
+        raise ValueError(
+            "Object 1217 references must map to shard-30 32x32 parents with A/B=0"
+        )
+
+    group_summaries = []
+    for group in groups:
+        group_index = int(group["group_index"])
+        group_refs = [
+            row for row in refs
+            if int(row["group_index"]) == group_index
+        ]
+        group_kidx = sorted(int(row["kidx"]) for row in group_refs)
+        parent_ids = {int(row["native_sprite_parent_id"]) for row in group_refs}
+        if (
+            len(group_refs) != 14
+            or len(set(group_kidx)) != 14
+            or len(parent_ids) != OBJECT_1217_EXPECTED_PARENT_COUNTS[group_index]
+        ):
+            raise ValueError(
+                "Object 1217 group {} reference/parent cardinality changed".format(
+                    group_index
+                )
+            )
+        group_summaries.append({
+            "group_index": group_index,
+            "group_kdat_offset": int(group["group_kdat_offset"]),
+            "canvas": [1, 1],
+            "layers": 1,
+            "pattern": [1, 1, 1],
+            "phases": 14,
+            "reference_count": len(group_refs),
+            "first_kidx": min(group_kidx),
+            "last_kidx": max(group_kidx),
+            "unique_kidx_count": len(set(group_kidx)),
+            "unique_native_parent_count": len(parent_ids),
+            "parent_shard": 30,
+            "all_parents_32x32": True,
+            "all_a_b_zero": True,
+        })
+
+    unique_parents = {
+        int(row["native_sprite_parent_id"]) for row in refs
+    }
+    if len(unique_parents) != 78:
+        raise ValueError("Object 1217 must resolve to 78 unique native parent IDs")
+
+    return {
+        "structural_pattern_valid": True,
+        "object_index": 1217,
+        "segment_start": 2507162,
+        "segment_end": 2508312,
+        "segment_length": 1150,
+        "group_count": len(groups),
+        "group_offsets": list(OBJECT_1217_EXPECTED_GROUP_OFFSETS),
+        "canvas": [1, 1],
+        "layers": 1,
+        "pattern": [1, 1, 1],
+        "phases_per_group": 14,
+        "references_per_group": 14,
+        "total_high_reference_occurrences": len(refs),
+        "unique_kidx_count": len(set(ordered_kidx)),
+        "kidx_min": min(ordered_kidx),
+        "kidx_max": max(ordered_kidx),
+        "unique_native_parent_count": len(unique_parents),
+        "parent_shards": [30],
+        "parent_dimensions": [32, 32],
+        "all_a_b_zero": True,
+        "all_references_mapped": True,
+        "group_summaries": group_summaries,
+        "native_recursive_expansion_proven": False,
+        "native_phase_playback_proven": False,
+    }
+
+
+def test_object1217_phase_groups() -> None:
+    groups = []
+    sprites = []
+    parent_counts = OBJECT_1217_EXPECTED_PARENT_COUNTS
+    next_kidx = 218506
+    next_parent = 218475
+    for group_index, offset in enumerate(OBJECT_1217_EXPECTED_GROUP_OFFSETS):
+        groups.append({
+            "object_index": 1217, "group_index": group_index,
+            "group_kdat_offset": offset, "width": 1, "height": 1,
+            "layers": 1, "pattern_x": 1, "pattern_y": 1, "pattern_z": 1,
+            "phases": 14, "reference_count": 14, "low_reference_count": 0,
+            "high_candidate_count": 14,
+        })
+        group_parents = []
+        for parent_index in range(parent_counts[group_index]):
+            group_parents.append(next_parent + parent_index)
+        for _ in range(14):
+            parent_id = group_parents[len(group_parents) % len(group_parents)]
+            sprites.append({
+                "object_index": 1217, "group_index": group_index,
+                "kidx": next_kidx, "field_a": 0, "field_b": 0,
+                "parent_map_found": True, "native_sprite_parent_id": parent_id,
+                "parent_width": 32, "parent_height": 32, "parent_shard": 30,
+            })
+            next_kidx += 1
+        next_parent += parent_counts[group_index]
+
+    result = audit_object1217_phase_groups(groups, sprites)
+    if (
+        not result["structural_pattern_valid"]
+        or result["total_high_reference_occurrences"] != 98
+        or result["unique_kidx_count"] != 98
+        or result["unique_native_parent_count"] != 78
+    ):
+        raise ValueError("Object 1217 positive phase-group fixture failed")
+
+    try:
+        audit_object1217_phase_groups(groups, sprites[:-1])
+    except ValueError:
+        return
+    raise ValueError("Object 1217 incomplete reference fixture was not rejected")
+
+
 def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]]]:
     kdat = args.kdat.read_bytes()
     segments = read_csv(args.segments)
@@ -315,6 +496,9 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
             for row in repeated_pattern_sprites
         } == {(7916, 0, 0, 7915), (7917, 0, 0, 7916)}
     )
+    object1217_phase_summary = audit_object1217_phase_groups(
+        group_rows, sprite_rows
+    )
     closure_metrics = object_graph.graph_metrics(nodes, set(ROOT_OBJECTS), adjacency)
     summary = {
         "status": "PASS" if (
@@ -324,6 +508,7 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
             and len(root_sprite_rows) == EXPECTED_HIGH_ROOT_REFS
             and len(mapped_root_rows) == EXPECTED_MAPPED_ROOT_REFS
             and repeated_pattern_valid
+            and object1217_phase_summary["structural_pattern_valid"]
         ) else "REVIEW",
         "root_objects": list(ROOT_OBJECTS),
         "root_object_count": len(ROOT_OBJECTS),
@@ -331,6 +516,7 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
         "depth_counts": {str(d): sum(1 for value in depths.values() if value == d) for d in sorted(set(depths.values()))},
         "graph": closure_metrics,
         "root_object_group_shape_distribution": [],
+        "object_1217_phase_group_pattern": object1217_phase_summary,
         "object_177_repeated_composition_pattern": {
             "group_indices": list(range(53, 61)),
             "group_count": len(repeated_pattern_rows),
@@ -481,6 +667,25 @@ def write_outputs(
             and int(row["group_index"]) in range(53, 61)
         ],
         "",
+        "## Child object 1217: seven 14-phase groups",
+        "",
+        "- Physical segment: [2507162,2508312), 1,150 bytes.",
+        "- Seven groups, each with 1x1 canvas, one layer, pattern1x1x1, 14 phases and 14 high sprite references.",
+        "- 98 unique KIDX values: 218506..218603; all map to 32x32 native outer SPR parents in shard30.",
+        "- A/B is 0/0 for all references; the 98 KIDX values resolve to 78 distinct native outer parent IDs.",
+        "- This is a structural phase-group signature, not proof of recursive native expansion or playback.",
+        "",
+        "| Group | KDAT offset | KIDX range | Unique native parents |",
+        "|---:|---:|---:|---:|",
+        *[
+            "| {} | {} | {}–{} | {} |".format(
+                row["group_index"], row["group_kdat_offset"],
+                row["first_kidx"], row["last_kidx"],
+                row["unique_native_parent_count"],
+            )
+            for row in object1217_phase_summary["group_summaries"]
+        ],
+        "",
         "## Root-object high-range references",
         "",
         "- High-range candidates inside direct objects 171..179: {}.".format(summary["root_object_high_candidate_occurrences"]),
@@ -523,6 +728,7 @@ def main() -> int:
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     self_test()
+    test_object1217_phase_groups()
     if args.self_test:
         print("PASS: Item 383 low-object sprite candidate self-test")
         return 0
