@@ -158,8 +158,9 @@ h3{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:#b7c9dd;ma
         <li class="done"><span class="check">✓</span><span class="item-copy">Writer para DAT Redemption 10.98 existente.<small>Ferramenta de construcao; nao comprova completude do arquivo final.</small></span></li>
         <li class="blocked"><span class="check">!</span><span class="item-copy">Resolver KIDX 2 / Item ThingType 100 em runtime.<small>Comportamento ainda nao capturado nem confirmado.</small></span></li>
         <li class="pending"><span class="check">•</span><span class="item-copy">Completar IDs de cliente/servidor e atributos de todos os objetos.</span></li>
-        <li class="done"><span class="check">✓</span><span class="item-copy">Localizar rotina candidata da tabela global U16 no loader DAT.<small>0x2851B0 reconstrói a arvore manager+0x208 em loadDat/loadDatExtra.</small></span></li>
-        <li class="pending"><span class="check">•</span><span class="item-copy">Capturar os pares U16 e confirmar a semantica attribute ID / skip size.</span></li>
+        <li class="done"><span class="check">✓</span><span class="item-copy">Localizar a rotina global U16 carregada por loadDat/loadDatExtra.<small>0x2851B0 reconstrói a arvore manager+0x208.</small></span></li>
+        <li class="done"><span class="check">✓</span><span class="item-copy">Confirmar que o parser consulta a arvore para atributos acima de 0xB8.<small>0x28ECD0 usa node+0x22 como argumento do helper 0x46FF70.</small></span></li>
+        <li class="pending"><span class="check">•</span><span class="item-copy">Confirmar o comportamento exato de 0x46FF70 e capturar os pares U16 reais.</span></li>
         <li class="pending"><span class="check">•</span><span class="item-copy">Gerar um unico <code>things.dat</code> completo e consistente com o SPR.</span></li>
         <li class="pending"><span class="check">•</span><span class="item-copy">Validar leitura e renderizacao no cliente Redemption 10.98.</span></li>
       </ul>
