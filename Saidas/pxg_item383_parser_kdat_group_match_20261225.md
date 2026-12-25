@@ -116,3 +116,20 @@ Checks efetivamente executados:
 - A sobreposição de 20 bytes do objeto físico 18 dentro do grupo de 153 bytes foi medida; a condição de NO_EXACT_MATCH estrita continua justificada.
 
 Hashes SHA-256 das fontes foram gravados no summary.json do artifact para reprodução. A auditoria automatizada passou sem modificar DAT/SPR de produção.
+
+
+## Shared native Item family audit passed in CI
+
+The expanded audit also validates five complete native/parser Item matches, not only Item 383. Workflow `51809390182` completed successfully and published artifact `17858270491` (`pxg-item383-parser-kdat-group-audit`). Its `summary.json` has `status=PASS` and reports exact ordered tuple matching and exact transformed dimensions for all five Items:
+
+| Native Item ThingType | Parser sequence | Group offset | Refs | Shared low KIDX | High KIDX layer |
+|---:|---:|---:|---:|---|---|
+| 354 | 255 | 9,928 | 9 | 171–179 | none |
+| 355 | 256 | 10,021 | 9 | 171–179 | none |
+| 383 | 284 | 11,217 | 18 | 171–179 | 200950 |
+| 385 | 286 | 11,419 | 18 | 171–179 | 200950 |
+| 392 | 293 | 11,766 | 18 | 171–179 | 200950 |
+
+All five comparisons have the exact native/parser ordered KIDX/A/B sequence and identical dimensions after the validated native-to-DAT field permutation. Items354/355 have one layer, pattern3×3×1 and one phase; Items383/385/392 have two layers, pattern3×3×1 and one phase.
+
+This strengthens the interpretation that objects171..179 are a shared KDAT component family used by these five native Items. It still does not map any native ThingType ID to `NewServerId`, and it does not prove native recursive expansion or final pixel composition.
