@@ -87,3 +87,36 @@ The workflow also compiles the Python tools, runs the candidate-builder self-tes
 - One resolver row is retained per unique KIDX, with the first valid ThingType context; repeated calls are counted in the summary rather than stored as duplicate rows. If an early call returns no valid image but a later call resolves successfully, the stored row is upgraded to the successful image result.
 - A complete pointer/frame snapshot does not itself prove a KDAT group match. The ordered KIDX/A/B crosswalk must produce exact matches.
 - This is a data-capture and mapping step, not a final `things.spr`/`things.dat` generator.
+
+
+## Targeted scan for the 45 offset-4 KIDX keys (2026-12-25)
+
+The standard full snapshot emits every object and up to 2,000,000 frame records. For the offset-4 investigation, `pxg_capture_thingtypes_getter.py` now supports `--frame-reference-kidx-filter`. It still enumerates the four native category vectors and scans each selected object's complete frame-reference vector, but emits only objects containing one of the 45 audited KIDX keys. The filter is explicit and includes KIDX 2 plus the 44 high-KIDX shard-first-record keys.
+
+The capture completion event adds:
+- `kidx_filter_enabled`;
+- `matched_object_count`;
+- `filtered_object_count`.
+
+Each emitted batch includes `scanned_object_count` and `matched_object_count`. Batch indices retain their original scan positions; empty batches are intentionally not emitted. The final completion event is authoritative for whether all selected objects were scanned. If no completion event exists, treat the capture as incomplete, regardless of how many matches were already emitted.
+
+### One-command run
+
+Run from the repository root with PXG open. The normal preview-list getter must be triggered after attachment; no separate ThingType viewer is required.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\\run_pxg_thingtype_snapshot.ps1 -KidxFilterOnly -DurationSeconds 600 -OutputPath "Saidas\\pxg_offset4_kidx_filtered_scan_20261225.jsonl"
+```
+
+This mode:
+- reads up to 100,000 unique ThingType objects;
+- scans up to 4,096 references per object and a total budget of 5,000,000 records;
+- preserves each matched object's category/ThingType ID, object memory, full captured frame-reference vector, dimensions and pattern metadata;
+- keeps the native resolver hook enabled for the 20-second observation window;
+- does not run the strict full-snapshot candidate/crosswalk builder, because filtered output is intentionally incomplete by design.
+
+### Interpretation
+
+The primary target is KIDX 2. A hit must be checked for category, ThingType ID, reference index, A/B values, and complete vector metadata. High-KIDX hits must be cross-referenced against the SPR shard map; they are not missing KDAT objects. If the completion event reports nonzero omitted objects, vector errors or truncated records, investigate those limits before treating the scan as exhaustive.
+
+The scan is read-only. It does not patch client memory, alter KIDX entries, or modify production SPR/DAT files.
