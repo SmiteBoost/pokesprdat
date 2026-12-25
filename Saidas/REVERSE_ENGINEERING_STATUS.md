@@ -4679,3 +4679,15 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Auditoria reproduzivel: `Saidas/pxg_kidx_sentinel_runtime_coverage_audit_20261225.md`.
 - Proximo passo: obter uma renderizacao real de um ThingType que use uma das chaves (Item ThingType 100 para KIDX 2) e correlacionar contexto, resolver, fallback, reader/offset e buffer. Se a UI nao acionar esses recursos, investigar o caminho nativo de carregamento/registro. Nao alterar KIDX nem produzir sprites sinteticos.
 - Nenhum arquivo de producao SPR/DAT foi alterado.
+
+### 2026-12-25 — correcao critica: KIDX offset 4 depende do namespace
+
+- **A interpretacao anterior de 45 entradas como sentinel/offset KDAT invalido estava errada para 44 indices.** A varredura original decodificou corretamente 45 DWORDs para offset relativo 4, mas comparou todos com o manifesto KDAT sem separar a tabela low-KIDX da tabela high-KIDX/SPR.
+- O conjunto contem exatamente 1 low-KIDX (KIDX 2) e 44 high-KIDX. O cruzamento dos 44 high com `Saidas/pxg_kidx_all_shards_analysis/all_shards_mapping.csv` encontrou 44/44 `MATCH`: cada chave aponta para ordinal 0 de um shard SPR diferente (shards 1..44), com seek offset 0x4, offset fisico 0xEB, payload offset 0xC e delta 223. Sao referencias validas ao primeiro registro de cada shard, nao sentinels invalidos.
+- Os seis usos encontrados nos CSVs parser (cinco chaves distintas, KIDX 58042 repetido) sao todos high-KIDX validos. O KIDX 195849 pertence ao shard 27, ordinal 0, dimensoes 32x32 e registro externo de 1.204 bytes.
+- **KIDX 2 e o unico caso low-KIDX ainda anomalo neste conjunto:** offset relativo 4 no KDAT aponta para o campo Adler-32 do cabecalho externo, nao tem segmento KDAT e nao aparece no mapa SPR. Seu comportamento runtime continua sem captura.
+- Reanalise do snapshot `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl`: o arquivo contem apenas batches 0..53 de 696 previstos (6.912 objetos de 89.055 selecionados), portanto e parcial. Nesse prefixo, Item ThingType 100 referencia KIDX 2 (reference_index 1, A/B=0/0) e Item ThingType 4285 referencia KIDX 195849 (reference_index 10, A/B=14/14). O Item 4285 tem vetor completo de 32 referencias, dimensoes 2x2, layers 2, pattern 2x1x8 e phases 1.
+- O parser crosswalk confirma Item 4285 na sequencia 4186, intervalo KDAT [172780,173103), objeto/segmento 81, record 81, `unique_full_containment` e `crosswalk_verified=true`. Isso liga o ThingType nativo 4285 a um intervalo KDAT verificado, sem provar OldClientId/NewServerId.
+- Os cinco logs runtime auditados nao contem nenhum dos 45 KIDX. Isso continua sendo ausencia de amostragem, nao prova de falha. Para KIDX 2, priorizar Item ThingType 100; Item 4285/KIDX 195849 e alvo high SPR adicional para validar a captura.
+- Auditoria corrigida: `Saidas/pxg_kidx_offset4_shared_sentinel_audit_20261225.md`. Cobertura runtime corrigida: `Saidas/pxg_kidx_sentinel_runtime_coverage_audit_20261225.md`. A interpretacao anterior de 45 sentinels fica formalmente supersedida por esta secao.
+- Nenhum arquivo de producao SPR/DAT foi alterado.
