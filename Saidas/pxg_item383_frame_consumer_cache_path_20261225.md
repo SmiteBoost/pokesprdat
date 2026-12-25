@@ -111,3 +111,16 @@ A review of the consumer disassembly against the Frida callsite hook found a reg
 The hook now selects `R15` for `0x28DD61` and `R13` for `0x28DFB5`, and records the selected register name as `frame_register`. Changes: `0524115412d6463e0d8ad3f7cd2a9e5f61e397ff` and explicit Frida register selection refinement `6276b452fc109499f995e1e38aabd996babf31bd`.
 
 This is a correction to the runtime context instrumentation, not evidence that Item 383 has now resolved. The broad capture still contains zero target KIDX values. CI for the corrected capture script is running: Python syntax/self-tests `51733263067`; native PE checks `51733263109`. Re-capture after both report success, then re-run the Item 383 offset analyzer. No production DAT/SPR output changed.
+
+
+## Parent caller tracing added (2026-12-25)
+
+Because the corrected runtime capture still exercised 226 Item ThingTypes but not Item 383, the next static step is to move one level above the three known direct callers of `0x28DC40`:
+
+- `0x0CBCE0`
+- `0x25C9A0`
+- `0x25E900`
+
+The native PE scanner now exports disassembly for each parent function and enumerates its direct callers into separate JSON reports. This is intended to reveal the higher-level render/composition path and help identify an ordinary client action that can naturally request Item 383. Scanner change: `ef333ad88c843e0349caef7b90cae2431f8d1f00`.
+
+The native PE workflow is path-triggered by this scanner file; verify the new workflow run and inspect its artifacts before drawing conclusions. This is static caller tracing only. No claim is made yet about the exact C++ class/UI role of any caller, and no production DAT/SPR data changed.
