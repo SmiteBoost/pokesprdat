@@ -1419,7 +1419,9 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     # Trace one level above the three known frame-consumer callers. Their
     # disassembly and callers may reveal whether Item frames are requested
     # by map rendering, inventory composition, or another normal path.
-    thingtype_frame_consumer_parent_functions = [0x0CBCE0, 0x25C9A0, 0x25E900]
+    thingtype_frame_consumer_parent_functions = [
+        0x0CBCE0, 0x25C9A0, 0x25E900, 0x25FB50, 0x25FD80,
+    ]
     thingtype_frame_consumer_parent_reports = {}
     for parent_rva in thingtype_frame_consumer_parent_functions:
         report_name = "thingtype_frame_consumer_parent_{:06x}.json".format(parent_rva)
