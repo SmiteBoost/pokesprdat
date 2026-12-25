@@ -4346,3 +4346,14 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Roteador auxiliar de grupos KDAT mixed low/high `pxg_route_mixed_kdat_group_refs.py` teve self-test corrigido: KIDX7734 usa native parent7732 (shard0/ordinal7731), KIDX7916→parent7915 (ordinal7914), KIDX7917→parent7916 (ordinal7915). Fixture anterior usava erroneamente 7733 para KIDX7734; corrigido em commit `9c4dc8273ea05ae58b1d89628e84f20e70ecbb88`.
 - CI workflow `51809199514` passou; step `Run mixed KDAT low/high reference routing self-test` success. Valida original reference order, routing de low KIDX para KDAT object, high KIDX para native SPR parent via mapa validado e fail-closed sem mapeamento.
 - Relatório `Saidas/pxg_item383_low_kidx_object_sprite_candidates_20261225.md` atualizado no commit `6b5f04b8a95e28d64c3bac1a579ceb923b11d742`; ferramenta é primitiva auxiliar, não substitui exporter físico de produção.
+
+
+### 2026-12-25 — objeto KDAT 1217 tem sete sequências de 14 phases
+
+- O objeto filho 1217, alcançado por object177 groups53–60, ocupa o segmento físico `[2507162,2508312)` (1.150 bytes) e contém exatamente sete grupos `FF FF` aceitos.
+- Cada grupo tem canvas 1×1, uma layer, pattern1×1×1, 14 phases e 14 refs high. Os sete grupos cobrem 98 KIDXs distintos e consecutivos `218506..218603`; todos A/B=0/0; todos mapeiam para pais SPR nativos 32×32 no shard30.
+- Os 98 KIDXs apontam para 78 native outer SPR parent IDs únicos, pois várias refs distintas compartilham o mesmo registro comprimido externo. Parent IDs não são IDs finais Redemption.
+- Item383 atinge object1217 indiretamente por object177 groups53–60: cada grupo root contém duas refs low para 1217 (indexes0 e2, A/B4/4) intercaladas com high KIDX7916/7917 (indexes1/3, A/B0/0). Object1217 não tem low-object edges adicionais no scan estrutural.
+- Essa estrutura sugere sequências indexadas por 14 phases, mas não prova expansão recursiva nativa, playback temporal convencional ou que todos os sete grupos sejam usados por Item383.
+- Evidência: `group_reference_order.csv`, `objects.csv` e `sprite_candidate_references.csv` do artifact CI `17857596564`; relatório detalhado atualizado em `Saidas/pxg_item383_low_kidx_object_sprite_candidates_20261225.md`, commit `de87679ed83520c36ad3f259f51cdcc583298683`.
+- Nenhum DAT/SPR de produção alterado.
