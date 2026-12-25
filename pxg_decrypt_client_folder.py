@@ -54,11 +54,12 @@ class SpriteLayout:
     size_format: str
 
 
+# The PXG native reader stores obfuscated fields in this exact 8-byte order.
+# This is confirmed by pxg_verify_native_spr_matches.py:
+# width = stored_u16 ^ 0xFACE, height = stored_u16 ^ 0xFACE,
+# compressed_size = stored_u32 ^ 0xBABACA11.
 LAYOUTS = (
-    SpriteLayout("u16_width_u16_height_u32_size_le", 0, "<H", 2, "<H", 4, "<I"),
-    SpriteLayout("u32_size_u16_width_u16_height_le", 4, "<H", 6, "<H", 0, "<I"),
-    SpriteLayout("u16_width_u16_height_u32_size_be", 0, ">H", 2, ">H", 4, ">I"),
-    SpriteLayout("u32_size_u16_width_u16_height_be", 4, ">H", 6, ">H", 0, ">I"),
+    SpriteLayout("u16_xor_face_width_u16_xor_face_height_u32_xor_babaca11_size_le", 0, "<H", 2, "<H", 4, "<I"),
 )
 
 
@@ -218,9 +219,14 @@ def _decompress_exact(payload: bytes, expected_size: int) -> bytes | None:
 
 
 def _layout_fields(header: bytes, layout: SpriteLayout) -> tuple[int, int, int]:
-    width = struct.unpack_from(layout.width_format, header, layout.width_offset)[0]
-    height = struct.unpack_from(layout.height_format, header, layout.height_offset)[0]
-    size = struct.unpack_from(layout.size_format, header, layout.size_offset)[0]
+    stored_width = struct.unpack_from(layout.width_format, header, layout.width_offset)[0]
+    stored_height = struct.unpack_from(layout.height_format, header, layout.height_offset)[0]
+    stored_size = struct.unpack_from(layout.size_format, header, layout.size_offset)[0]
+    # Do not use stored header words as plain dimensions or lengths. PXG XORs
+    # each field independently before the per-payload Salsa20/8 transform.
+    width = stored_width ^ 0xFACE
+    height = stored_height ^ 0xFACE
+    size = stored_size ^ 0xBABACA11
     return int(width), int(height), int(size)
 
 
