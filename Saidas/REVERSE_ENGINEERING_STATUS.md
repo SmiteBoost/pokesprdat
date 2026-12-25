@@ -4132,3 +4132,6 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Scanner commit `2de79be3ca9bf2a3038dbd92d63adcd1d51bc995`: recupera RTTI Itanium em `vtable[-1]`, enumera 57 slots, inclui contexto para candidatos de slot `+0x20` e procura chamadores do construtor no início correto.
 - Workflows disparados por esse commit ainda precisam ser verificados antes de usar o novo artifact. Relatório detalhado atualizado em `Saidas/pxg_item383_frame_consumer_cache_path_20261225.md`, commit `2ab6bccbd91cfd829d202ce894103e8a3113799e`.
 - Não há resolução runtime de Item 383 nem mudança em DAT/SPR/crosswalk de produção.
+
+
+- Confirmação adicional: em `0x25FD80`, `mov rbx, rcx` preserva o ponteiro `this); no callsite `0x2601CE), `mov rdx, rbx` passa exatamente esse mesmo ponteiro ao helper `0x25FB50`. O helper lê os membros que o construtor `0x261070` inicializa. Relatório atualizado: commit `23d7787b3d7730f31be982fa4440b66299656bef`. Isso fecha a cadeia de identidade do objeto, mas não o nome RTTI nem o papel funcional em tela.
