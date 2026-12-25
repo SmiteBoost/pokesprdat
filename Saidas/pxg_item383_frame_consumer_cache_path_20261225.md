@@ -533,3 +533,13 @@ Corrigido no commit `c1c7cdbdcd80c3daa8f2a015e180b22e1ca15595`: o matcher agora 
 The UIWidget derived-method audit now cross-checks direct callers of eight native endpoints, not just the resolver: parser `0x28ECD0`, frame consumer `0x28DC40`, cache resolver `0x29D2F0`, fallback `0x29C9F0`, pixel blitter `0x23E870`, alternate consumer `0x0CBCE0`, and decompressor wrapper/core `0x809240` / `0x8093B0`.
 
 This should distinguish a UIItem vtable method that merely wraps UI data from one that directly enters the ThingType parser/cache/blit pipeline. Scanner commit `26f8a1482819c39375c3208724d03b716af1ac07`; validate its native workflow before treating an empty or non-empty match as evidence.
+
+
+## UIItem call graph extended through one helper layer
+
+The UIItem-specific report now also enumerates direct CALL targets from each virtual method and intersects those callees with functions that directly call the parser, frame consumer, KIDX lookup/fallback, native pixel blitter and zlib decoder. This provides a one-helper-level path when the virtual method delegates drawing to a utility instead of calling `0x28DC40` itself.
+
+New output: `uiitem_method_call_graph.json` (per slot: method function, direct callees, direct endpoint matches and one-hop resolver paths).
+- Scanner commit `92eec3b94912abb12b36a6e8e2c582c7aaf068c1`.
+- Artifact allowlist commit `3978cdafdd182c73a6f219ad3f349ce9f8d59598`.
+- These runs need to pass the Python self-tests and finish the PE scan before the graph can be interpreted.
