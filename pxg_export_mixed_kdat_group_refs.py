@@ -107,9 +107,6 @@ def main() -> int:
                 )
                 if namespace == "high_sprite" and parent is None:
                     missing_high.append(kidx)
-                if namespace == "low_kdat_object" and not target_present:
-                    unresolved_low_target_refs += 1
-                    unresolved_low_target_indices[kidx] += 1
                 tuples.append((index, kidx, a, b, namespace, parent, target_present))
                 low_count += namespace == "low_kdat_object"
                 high_count += namespace == "high_sprite"
@@ -143,6 +140,10 @@ def main() -> int:
                 1 for item in tuples
                 if item[4] == "low_kdat_object" and not item[6]
             )
+            unresolved_low_target_refs += unresolved_group_targets
+            for item in tuples:
+                if item[4] == "low_kdat_object" and not item[6]:
+                    unresolved_low_target_indices[item[1]] += 1
             for index, kidx, a, b, namespace, parent, target_present in tuples:
                 common = {
                     "group_id": group_id,
