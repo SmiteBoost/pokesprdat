@@ -1,3 +1,9 @@
+## KIDX 2 runtime capture blocked by pre-existing detours (2026-12-25)
+
+The committed attempt `pxg_kidx2_item100_runtime_20261225.jsonl` is not a runtime result: the analyzer correctly reports `NOT_OBSERVED`. Its preflight found the UIItem callsites at 0x293158/0x29364C replaced from CALL (`E8`) to relative JMP (`E9`), and the resolver/fallback/seek entries also begin with relative JMP + NOP trampolines. The UIItem renderer and native consumer prologues still match the expected bytes. The changed targets point to nearby executable memory below the module range, consistent with existing inline instrumentation (for example, a prior Frida attachment); the capture does not identify its owner. The probe refused to hook, as it should. Do not weaken signatures or attach to guessed trampolines. Fully exit all PXG processes, ensure old agents are detached, start a fresh process, and verify the initial probe records contain no signature warning/fatal before attempting Item 100 again. Full evidence and recovery procedure: [KIDX 2 capture hook-collision audit](pxg_kidx2_capture_hook_collision_audit_20261225.md). No production DAT/SPR data or capture code was changed.
+
+---
+
 ## KIDX 2 is absent from accepted nested KDAT group references (2026-12-25)
 If the generic image fallback seeks the KDAT reader to offset 4, the bytes there decode under the native XOR rules to dimensions 6847x26086 and payload size 616,437,736 bytes. The fallback's static size guard rejects payloads above 0xFFFFFF, so this conditional path cannot return a valid image. The reader selection for KIDX 2 remains unobserved; a cache hit or special-case path is still possible. Details: [KIDX 2 nested-group usage audit](pxg_kidx2_nested_group_usage_audit_20261225.md).
 
