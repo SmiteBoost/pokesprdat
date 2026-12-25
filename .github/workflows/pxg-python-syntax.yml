@@ -80,6 +80,7 @@ jobs:
             pxg_analyze_global_skip_map_capture.py \
             pxg_analyze_item383_resolver_capture.py \
             pxg_analyze_item383_kidx_offsets.py
+            pxg_audit_item383_parser_group_exact_match.py
       - name: Run Item 383 KIDX resolver capture analyzer self-test
         run: python pxg_analyze_item383_resolver_capture.py --self-test
       - name: Run Item 383 KIDX reader offset analyzer self-test
@@ -175,6 +176,16 @@ jobs:
             Saidas/pxg_kdat_physical_groups_20261223.csv
             Saidas/pxg_kdat_physical_refs_20261223.csv
             Saidas/pxg_kdat_physical_export_audit_20261223.md
+          if-no-files-found: error
+      - name: Run Item 383 parser KDAT exact-match self-test
+        run: python pxg_audit_item383_parser_group_exact_match.py --self-test
+      - name: Build Item 383 native/parser KDAT group audit
+        run: python pxg_audit_item383_parser_group_exact_match.py
+      - name: Upload Item 383 native/parser KDAT group audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-item383-parser-kdat-group-audit
+          path: Saidas/pxg_item383_parser_group_audit_20261225/
           if-no-files-found: error
       - name: Build low-KIDX candidate sprite reachability audit
         run: python pxg_audit_low_kidx_candidate_sprite_reachability.py
