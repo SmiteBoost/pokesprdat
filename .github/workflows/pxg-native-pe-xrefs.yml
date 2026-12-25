@@ -127,6 +127,7 @@ jobs:
             Saidas/pxg_native_pe_loader_xrefs_20261223/**/alternate_item_frame_consumer_vtables.json
             Saidas/pxg_native_pe_loader_xrefs_20261223/**/native_frame_blitter_mode_*.json
             Saidas/pxg_native_pe_loader_xrefs_20261223/**/native_frame_blitter_mode_summary.json
+            Saidas/pxg_native_pe_loader_xrefs_20261223/**/native_frame_blitter_constants.json
             Saidas/pxg_native_pe_loader_xrefs_20261223/**/thingtype_kidx_fallback_callees.json
             Saidas/pxg_native_pe_loader_xrefs_20261223/**/thingtype_attribute_container_helper_28b8b0.json
             Saidas/pxg_native_pe_loader_xrefs_20261223/**/thingtype_kidx_cache_lookup_29d2f0.json
