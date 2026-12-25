@@ -4464,3 +4464,13 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - CI do commit `bb29841d76e56208f79ac99220269be4e9c738ff` falhou no passo `Export parallel mixed KDAT namespace references`. Compilação e self-tests anteriores passaram; os passos de upload foram corretamente ignorados.
 - A revisão do código identificou erro de ordem: `unresolved_group_targets` era escrito no manifesto antes de ser calculado, causando falha durante a exportação real. A contagem e a acumulação de índices unresolved foram movidas para antes da criação da linha do manifesto, e permanecem restritas a grupos aceitos.
 - Correção commitada em `8d7aada0df6ff1c65ea9ce7ab96a23518f1ecab6`. A execução CI desse commit ainda está pendente. Nenhum artefato produzido pelo run com falha foi tratado como export válido.
+
+
+
+### 2026-12-25 — export mixed-KDAT confirmado após correção (CI 51815565493)
+
+- O workflow `51815565493`, executado no commit `8d7aada0df6ff1c65ea9ce7ab96a23518f1ecab6`, concluiu com `success`. O passo `Export parallel mixed KDAT namespace references` e o upload do artifact também concluíram com sucesso; a falha de ordem de inicialização descrita acima está corrigida para a execução real, não apenas para o self-test.
+- Artifact `pxg-mixed-kdat-namespace-export`, ID `17860066666`, SHA-256 `e7c50a8a6f3de9674675f4640caae5888db357d1f134ac4b85cdd281db15ffce`. Inspeção independente dos quatro arquivos do ZIP confirmou: 24.964 linhas de grupos no manifesto; 65.680 tuples totais; 6.089 arestas low-KIDX; 59.591 referências high-KIDX; classes: 21.194 high-only, 3.433 low-only e 337 mixed.
+- Conservação confirmada diretamente nos CSVs: 6.089 + 59.591 = 65.680; a soma de `reference_count` do manifesto também é 65.680. O manifesto soma exatamente duas referências low sem segmento-alvo; o CSV de arestas identifica ambas como target KIDX 2. Não há outro índice unresolved nesta exportação.
+- A execução reportou 9.690 candidatos rejeitados por cardinalidade, 10.969 por truncamento/limites e 2.280 grupos rejeitados por ausência de parent SPR em referência high. Esses contadores são categorias do scanner e não devem ser somados como grupos únicos sem verificar sobreposição/escopo.
+- Resultado: o export paralelo mixed-KDAT está validado no CI e no artifact pós-correção. Continua sendo uma exportação de evidência/roteamento, não uma resolução recursiva dos low objects nem um DAT/SPR final. O índice 2 permanece explicitamente unresolved. CSVs legados e arquivos de produção não foram modificados.
