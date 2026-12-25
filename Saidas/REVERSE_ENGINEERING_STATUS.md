@@ -3816,3 +3816,12 @@ Added `pxg_analyze_global_skip_map_capture.py` (commit `ada29d18b5468b96f0ba7869
 ### CI now analyzes the committed runtime capture
 
 The Python workflow now runs `pxg_analyze_global_skip_map_capture.py` against the committed `Saidas/pxg_global_skip_map_capture.jsonl` and uploads the generated map/crosswalk/JSON outputs as artifact `pxg-global-skip-map-runtime-analysis`. Workflow change commit: `d7456feef5e88d482cefe10a4e17478e8b33e235`. This turns the runtime evidence checks into a repeatable CI gate rather than relying on manual inspection alone.
+
+
+### Skip-map capture callsite attributed to loadDat (2026-12-25)
+
+The committed Frida log contains one complete call to `0x2851B0`. Its return address resolves from the recorded module base to RVA `0x28ABA6`, inside the known `loadDat` function range `0x28A7B0–0x28B444`. The receiver matches the live `g_things` pointer, and the serialized table and completed tree both contain 67 matching entries.
+
+No event from the known `loadDatExtra` callsite at RVA `0x287754` appears in this log. The log ended with `keyboard_interrupt`, so this is bounded evidence about the recorded session, not proof that `loadDatExtra` is never invoked. The existing hook already records caller addresses and will distinguish a future second invocation. Detailed attribution and exact next test: [callsite report](pxg_global_skip_map_callsite_attribution_20261225.md).
+
+No DAT/SPR or parser output was modified.
