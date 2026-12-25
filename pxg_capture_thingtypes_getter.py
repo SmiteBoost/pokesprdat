@@ -824,8 +824,10 @@ function attachKidxResolverHook(module) {
                     // The first resolver call uses R15 as the selected
                     // frame record; the second uses R13. Do not reuse R15
                     // for both call sites or Item contexts can be misattributed.
-                    const frameRegister = callsiteRva === 0x28dd61 ? 'r15' : 'r13';
-                    const framePointer = this.context[frameRegister];
+                    const firstResolverCall = callsiteRva === 0x28dd61;
+                    const frameRegister = firstResolverCall ? 'r15' : 'r13';
+                    const framePointer = firstResolverCall
+                        ? this.context.r15 : this.context.r13;
                     const contextData = inspectResolverContext(
                         this.context.r14, framePointer, kidx
                     );
