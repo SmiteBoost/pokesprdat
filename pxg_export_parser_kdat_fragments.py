@@ -158,12 +158,15 @@ def summarize(
         coverage = merged_coverage_length(parser["start"], parser["end"], rows)
         uncovered = parser["length"] - coverage
         uncovered_bytes += uncovered
-        unique_full = any(
-            row["fragment_start"] == parser["start"]
-            and row["fragment_end"] == parser["end"]
+        full_containments = sum(
+            1
             for row in rows
+            if (
+                row.get("record_start", row.get("segment_start")) <= parser["start"]
+                and parser["end"] <= row.get("record_end", row.get("segment_end"))
+            )
         )
-        if unique_full and len(rows) == 1:
+        if full_containments == 1:
             status = "unique_full_containment"
         elif coverage:
             status = "partial_overlap"
