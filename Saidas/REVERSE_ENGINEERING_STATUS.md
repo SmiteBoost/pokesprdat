@@ -4604,3 +4604,14 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Com os bytes corretos, `Stones` comeca no offset absoluto **931** (nao 946). Os oito bytes anteriores sao `11 00 90 00 1a 00 06 00`; o prefixo imediato de comprimento aparente e `06 00`, seguido de seis bytes ASCII e terminador zero.
 - O offset 931 permanece dentro do intervalo parser do Item ThingType 107 `[919, 1012)`. Portanto a atribuicao ao Item 107 permanece valida, mas o offset anterior e o contexto ASCII anterior foram corrigidos no relatorio.
 - Relatorio corrigido: `Saidas/pxg_item107_stones_string_provenance_20261225.md`. A primeira versao de leitura nao deve ser usada. Nenhum arquivo SPR/DAT de producao foi alterado.
+
+
+### 2026-12-25 — topologia dos intervalos parser sobre multiplos segmentos KIDX
+
+- Recalculada a intersecao dos 4.687 intervalos parser contra os 2.966 segmentos do manifesto, usando offsets absolutos e intervalos semiabertos.
+- Reproduzida a distribuicao: 2.336 `unique_full_containment`, 193 `partial_overlap`, 2.158 `outside_known_segments`.
+- Os 193 casos parciais se dividem em 157 intervalos que intersectam um unico segmento sem containment completo e 36 intervalos que intersectam multiplos segmentos. Todos os 36 sao Item.
+- Entre os 36 multi-segmento, 21 tem cobertura continua pela uniao dos fragmentos e 15 tem lacunas reais; essas lacunas somam 1.234 bytes. Nenhum dos 36 tem um segmento individual contendo o intervalo parser inteiro.
+- A lista exata dos 15 casos com lacunas, incluindo sequencia, ThingType ID, intervalo parser, KIDXs e offsets de lacuna, esta em `Saidas/pxg_parser_multi_segment_gap_audit_20261225.md`.
+- Interpretacao: intersecao com multiplos segmentos nao prova ownership nem concatenacao logica. Casos contiguos sao apenas candidatos a uma relacao por fragmentos; casos com lacunas exigem investigar bytes fora do manifesto de segmentos. Nenhum desses dados resolve KIDX 2 ou ID de servidor.
+- Nenhum arquivo de producao SPR/DAT foi alterado.
