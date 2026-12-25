@@ -4184,3 +4184,24 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Os mesmos objetos low 171..179 aparecem nos cinco Items nativos 354, 355, 383, 385 e 392, sempre A/B=0/0; offsets parser: 9928, 10021, 11217, 11419 e 11766, respectivamente. Pode ser família visual compartilhada, mas não atribuímos semântica/nome sem prova.
 - Relatório: `Saidas/pxg_item383_low_kidx_object_sprite_candidates_20261225.md`; criação `b5ff8a3`, detalhamento/correção e CI `f851579`, `ebd7d73`, `e301a7f`.
 - Limite: esta é análise estrutural de grupos aceitos, não prova de expansão recursiva pelo renderer; native outer parent IDs não são final Redemption SPR IDs. Nenhum DAT/SPR de produção foi modificado.
+
+
+### 2026-12-25 — família Item 354/355/383/385/392 validada automaticamente
+
+- Ferramenta `pxg_audit_item383_parser_group_exact_match.py` ampliada para validar também Items 354, 355, 385 e 392 junto com Item 383; commit `eafcc0831b973347c8043dacb41e29255c525920` e self-test reforçado `25be7898146e6abcc92779d8bbc2eec4a9c9ccd2`.
+- CI workflow `51745900354` passou, artifact `17833087627` (`pxg-item383-parser-kdat-group-audit`). Os cinco Items têm sequência nativa/parser exata, dimensões idênticas e compartilham low KIDX 171..179.
+- Items 354 e 355 têm 9 referências: uma camada, 3x3; sem high KIDX. Items 383, 385 e 392 têm 18 referências: duas layers, 3x3, alternando cada low KIDX com high KIDX 200950 (A/B=0/1). Parser seq/offset: 354→255/9928; 355→256/10021; 383→284/11217; 385→286/11419; 392→293/11766.
+- Isso demonstra uma família estrutural de cinco ThingTypes nativos, mas não lhes atribui nome semântico nem `NewServerId`. Nenhum DAT/SPR de produção foi alterado.
+- Relatório gerado no artifact e registro detalhado em `Saidas/pxg_item383_frame_consumer_cache_path_20261225.md`; validação CI foi concluída no run acima.
+
+### 2026-12-25 — decoder de pixels identificado como zlib 1.3.1
+
+- Native PE workflow `51745546840` passou; artifact `17833129622` contém os relatórios de decoder/zlib.
+- `0x802830`: `inflateInit_`-compatível; verifica versão iniciada por `1` e tamanho `0x58` da stream.
+- `0x8029F0`: núcleo `inflate` (9.516 bytes), invocado com `Z_NO_FLUSH` e tratando códigos compatíveis com `Z_OK`, `Z_STREAM_END`, `Z_NEED_DICT`, `Z_BUF_ERROR`.
+- `0x804F20`: cleanup `inflateEnd`-compatível.
+- RVA `0x10E4000` contém versão zlib `1.3.1`; strings vizinhas incluem `need dictionary` e `stream end`.
+- `0x8093B0` envolve `0x809240` e converte o tamanho de entrada escalar em ponteiro local. O fallback KIDX `0x29C9F0` chama wrapper em `0x29CBF1`; `RCX=destination`, `RDX=&output_capacity`, `R8=compressed_input`, `R9D=input_length`. A capacidade é `width*height*4`, confirmando saída descomprimida de quatro bytes por pixel; canal e alpha ainda não identificados.
+- Outros chamadores de `0x8093B0`: `0x2E3210`, `0x30C810`, `0x42A310`, `0x477040`. Contagem zlib PE64: 4 calls para init, 12 para inflate, 20 para end, incluindo usos não sprite.
+- Scanner commit `c6b80a97aeec2a9ad96035fe06755e8a8c38dfbe`; allowlist commit `65e591f743a642e5db9f37ed7a2bcbadbe25f03d`; relatório dedicado `Saidas/pxg_native_sprite_inflate_zlib_20261225.md` commit `52637d9e9649f23245a42f59b4e053801230bd80`; relatório da cadeia atualizado em `d419ecd8c7a2b52af65f8ec5022cba05da9dca94`.
+- Próximo passo: identificar ordem de canal/alpha e compositor A/B/blitter; native outer SPR parent IDs permanecem distintos de final Redemption SPR IDs.
