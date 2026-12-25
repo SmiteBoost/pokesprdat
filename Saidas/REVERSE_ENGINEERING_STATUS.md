@@ -4138,3 +4138,6 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 
 
 - Scanner adicional para referências ao entrypoint do construtor `0x261070): procura CALL/JMP diretos, referências de endereço e operandos RIP-relative. Commit `50f839b51ff324e1bc74e97bebae79e7eea27c18`; allowlist do artifact `b6405f533e2773e403f9d31155b081daa0a9d28a`. A saída será `thingtype_frame_consumer_constructor_code_refs.json`; workflows ainda pendentes. Relatório detalhado atualizado no commit `1d6051d04c1930910f6a489fb0a92dea98884f90`.
+
+
+- Correção do teste sintético Itanium RTTI: as execuções nativas `51741488915`, `51741552343` e `51741767316/51741776652` falharam no self-test porque a fixture continha os caracteres literais `\\0`, não byte NUL. Corrigido usando `bytes((0,))` no commit `9955b42b42cf147cae5c51a66d09784c9dc78f0d`. Workflows `51741930533` (native PE) e `51741930453` (Python) ainda pendentes no momento da atualização. O nome RTTI da classe não está confirmado. Relatório detalhado: commit `ee0d7cd9875639b9cde349256a142528722b3927`.
