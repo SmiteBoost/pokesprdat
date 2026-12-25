@@ -1,3 +1,11 @@
+## KIDX 2 is absent from accepted nested KDAT group references (2026-12-25)
+
+All six committed parts of the flattened KDAT reference-usage export were checked: 113,646 accepted 8-byte tuples from the conservative FF FF group scanner, with zero occurrences of KIDX 2. This is limited to accepted groups in the physical object-segment export; opaque/unframed/unparsed data is not covered. The recursive low-KIDX graph independently leaves KIDX 2 as its only unresolved node, with no object segment and no accepted nested group.
+
+By contrast, Item ThingType 100's parser-consumed group at [308,459) contains KIDX 1..16 in order, all A/B=0/0. KIDX 2 is reference_index 1 at bytes [339,347). Thus it is present in the top-level Item 100 vector but absent from the scanned nested-object group references. This is consistent with a reserved/empty/special reference, but does not prove what the native resolver returns. The pointer remains decoded offset 4 in the KDAT Adler-32 header field; do not rewrite it or synthesize a sprite. Full audit: [KIDX 2 nested-group usage audit](pxg_kidx2_nested_group_usage_audit_20261225.md). No production SPR/DAT artifact was modified.
+
+---
+
 ## KDAT record 2 boundary correction: Item 109 begins in the final 26 bytes (2026-12-25)
 
 The earlier record-2 layout note called the 26 bytes after Item 108 unclassified. Rechecking the complete parser crosswalk corrects that wording: Item ThingType 109 occupies KDAT interval [1105,1200), so its first 26 bytes [1105,1131) are in physical record ordinal 2 and its remaining 69 bytes are in record ordinal 3 ([1131,1830)). The record-2 suffix is therefore the beginning of Item 109, not an unexplained trailer.
