@@ -170,3 +170,27 @@ The low-object candidate tool was extended to publish:
 - `summary.json.object_177_repeated_composition_pattern`: explicit acceptance result for all eight matching groups.
 
 The structural motif is part of the CI PASS condition, rather than a manually copied observation. Scanner/audit update commit: `07694b4cacb684362aa2388b3d7fb086a377770d`; workflow result pending inspection.
+
+
+## Distribution of accepted group layouts in the nine direct objects
+
+The automated shape audit (workflow `51807558454`, artifact `17857006791`) counted 154 accepted groups in the nine direct objects. The 12 distinct structural signatures are:
+
+| Canvas | Layers | Pattern X×Y×Z | Phases | References | Low refs | High refs | Groups |
+|---|---:|---|---:|---:|---:|---:|---:|
+| 1×1 | 1 | 1×1×1 | 1 | 1 | 0 | 1 | 113 |
+| 1×1 | 1 | 1×1×1 | 1 | 1 | 1 | 0 | 8 |
+| 1×1 | 1 | 1×1×1 | 2 | 2 | 0 | 2 | 1 |
+| 1×1 | 1 | 1×1×1 | 4 | 4 | 0 | 4 | 8 |
+| 1×1 | 1 | 1×2×1 | 1 | 2 | 0 | 2 | 5 |
+| 1×1 | 1 | 1×2×1 | 4 | 8 | 0 | 8 | 2 |
+| 1×1 | 1 | 2×1×1 | 1 | 2 | 0 | 2 | 3 |
+| 1×1 | 1 | 2×1×1 | 4 | 8 | 0 | 8 | 2 |
+| 1×1 | 1 | 2×2×1 | 1 | 4 | 0 | 4 | 2 |
+| 1×1 | 1 | 4×2×1 | 1 | 8 | 0 | 8 | 1 |
+| 1×1 | 2 | 1×1×1 | 1 | 2 | 1 | 1 | 1 |
+| 1×1 | 2 | 1×1×1 | 2 | 4 | 2 | 2 | 8 |
+
+This distribution confirms that these KDAT segments contain more than a flat list of individual sprites: they mix singleton references, pattern grids, multi-phase groups and multi-layer/multi-phase groups. It still does not tell us which structural groups the native renderer traverses for a given Item.
+
+The new audit output includes `low_object_reference_edges.csv` and `root_group_shape_distribution.csv`. CI steps for the expanded audit completed with PASS in run `51807558454`; artifact `17857006791`. The original-reference-order extension is a separate follow-up and remains pending.
