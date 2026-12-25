@@ -124,3 +124,14 @@ Because the corrected runtime capture still exercised 226 Item ThingTypes but no
 The native PE scanner now exports disassembly for each parent function and enumerates its direct callers into separate JSON reports. This is intended to reveal the higher-level render/composition path and help identify an ordinary client action that can naturally request Item 383. Scanner change: `ef333ad88c843e0349caef7b90cae2431f8d1f00`.
 
 The native PE workflow is path-triggered by this scanner file; verify the new workflow run and inspect its artifacts before drawing conclusions. This is static caller tracing only. No claim is made yet about the exact C++ class/UI role of any caller, and no production DAT/SPR data changed.
+
+
+## Parent-caller scan artifact packaging correction (2026-12-25)
+
+The native PE scan run 51734488932 completed successfully and produced artifact 17829170993 (15,239,428 bytes). Inspection showed that the uploaded ZIP did not contain the three newly generated parent-function disassemblies or their caller lists. This was not a scanner failure: .github/workflows/pxg-native-pe-xrefs.yml uses an explicit upload-artifact allowlist, and the new filenames had not been added to it.
+
+The workflow allowlist has now been amended to include:
+- thingtype_frame_consumer_parent_*.json
+- thingtype_frame_consumer_parent_callers_*.json
+
+Workflow change commit: f2f1043e1291a227561695da0d367aca2dcfc748. The previous artifact therefore cannot answer the parent-caller question; re-run the native PE workflow and inspect the replacement artifact before drawing conclusions. No new Item 383 mapping or production DAT/SPR evidence was obtained from this scan. No production data changed.
