@@ -248,6 +248,7 @@ def main() -> int:
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--process", default=DEFAULT_PROCESS)
     parser.add_argument("--pid", type=int)
+    parser.add_argument("--spawn-path", type=Path, help="Start pxgme.exe suspended, install hooks, then resume it.")
     parser.add_argument("--duration", type=int, default=120)
     parser.add_argument("--max-captures", type=int, default=100)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
@@ -268,7 +269,17 @@ def main() -> int:
         return 2
 
     device = frida.get_local_device()
-    if args.pid is not None:
+    spawned = False
+    if args.spawn_path is not None:
+        executable = args.spawn_path.resolve()
+        if not executable.is_file():
+            print("Executable not found: {}".format(executable), file=sys.stderr)
+            return 2
+        if args.pid is not None:
+            parser.error("--pid and --spawn-path cannot be used together")
+        pid = device.spawn(str(executable), argv=[str(executable)], cwd=str(executable.parent))
+        spawned = True
+    elif args.pid is not None:
         pid = args.pid
     else:
         matches = [p for p in device.enumerate_processes() if p.name.casefold() == args.process.casefold()]
@@ -314,7 +325,11 @@ def main() -> int:
             script = session.create_script(build_agent(args.max_captures))
             script.on("message", on_message)
             script.load()
-            print("Attached to PID {} ({}).".format(pid, args.process))
+            if spawned:
+                device.resume(pid)
+                print("Spawned and resumed {} (PID {}).".format(args.spawn_path, pid))
+            else:
+                print("Attached to PID {} ({}).".format(pid, args.process))
             print("Leave PXG running while it loads/reloads its DAT resources.")
             print("Capture window: {} seconds.".format(args.duration))
             print("Output: {}".format(args.output.resolve()))
