@@ -4378,3 +4378,5 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Todos os cinco compartilham os nove low KIDXs171..179. IDs354/355 têm apenas uma camada e nenhum high KIDX; 383/385/392 têm duas camadas com KIDX200950 na camada high.
 - Isso confirma uma família estrutural compartilhada de cinco native Item ThingTypes, mas não prova ThingType ID -> NewServerId, expansão recursiva do renderer ou pixels finais.
 - Relatório atualizado em `Saidas/pxg_item383_parser_kdat_group_match_20261225.md`, commit `e4dd5534633894d666c6ddc07d5cb2c13f8e2307`.
+
+- CI do audit de object1217 passou no workflow Python `51810296617`; artifact `17857967533` (`pxg-item383-low-object-sprite-candidates`). Self-test, build e upload concluídos com success; `summary.json.status=PASS`. A saída valida 7 grupos de 14 refs, 98 KIDXs, 78 pais nativos, histograma 58 pais com 1 KIDX / 20 pais com 2 KIDXs, e os 20 pares com `parent_delta` distintos e dentro de `COMPRESSED_PAYLOAD`. Relatório detalhado atualizado no commit `d4a43493d1a81db53d89121034a096e44830a7f9`.
