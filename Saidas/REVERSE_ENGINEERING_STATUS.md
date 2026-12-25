@@ -4713,3 +4713,12 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Comando proposto para a proxima coleta: `powershell -ExecutionPolicy Bypass -File .\\run_pxg_thingtype_snapshot.ps1 -KidxFilterOnly -DurationSeconds 600 -OutputPath "Saidas\\pxg_offset4_kidx_filtered_scan_20261225.jsonl"`.
 - Documentacao atualizada em `Saidas/pxg_native_thingtype_frame_snapshot_tool_20261224.md`.
 - Limite: o filtro reduz fortemente o volume emitido, mas ainda examina os vetores de todos os objetos selecionados. Ele nao transforma um scan sem evento final em evidencia de ausencia. Nenhum arquivo de producao SPR/DAT foi alterado.
+
+### 2026-12-25 — analisador e runner para o scan filtrado
+
+- Novo `pxg_analyze_kidx_filtered_thingtype_scan.py`: lê o JSONL filtrado, extrai cada ocorrência por categoria/ThingType ID/reference_index/A/B, salva CSV de matches e eventos do resolver, e calcula as chaves ausentes.
+- O analisador so retorna `PASS` se houver evento final, filtro habilitado e cobertura integral sem objetos omitidos, erros, truncamentos ou referencias omitidas. Sem evento final, ou com qualquer limite excedido, retorna `INCOMPLETE`, preservando os hits parciais e sem declarar ausencias.
+- `run_pxg_thingtype_snapshot.ps1 -KidxFilterOnly` agora executa o self-test do analisador, coleta, analisa automaticamente e imprime PASS/INCOMPLETE, chaves ausentes e quantidade de matches. A pasta de analise usa o nome do JSONL mais o sufixo `_analysis`.
+- Documentacao ampliada em `Saidas/pxg_native_thingtype_frame_snapshot_tool_20261224.md`.
+- Self-test local reproduzivel: `py pxg_analyze_kidx_filtered_thingtype_scan.py --self-test`. A validacao CI dos commits recentes ainda esta pendente no GitHub Actions; os jobs observados permanecem em checkout, portanto nao declarar PASS ate conclusao.
+- Nenhum arquivo de producao SPR/DAT foi alterado.
