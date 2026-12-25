@@ -1481,7 +1481,6 @@ def read_itanium_vtable_type(
                                 "mangled_name_rva": "0x{:X}".format(name_rva),
                                 "mangled_name": mangled,
                                 "demangled_name": demangled,
-                                "mangled_name_rva": "0x{:X}".format(name_rva),
                             })
 
     for slot in range(method_count):
