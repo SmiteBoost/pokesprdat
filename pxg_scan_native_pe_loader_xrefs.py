@@ -1452,7 +1452,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     # disassembly and callers may reveal whether Item frames are requested
     # by map rendering, inventory composition, or another normal path.
     thingtype_frame_consumer_parent_functions = [
-        0x0CBCE0, 0x25C9A0, 0x25E900, 0x25FB50, 0x25FD80,
+        0x0CBCE0, 0x25C9A0, 0x25E900, 0x25FB50, 0x25FD80, 0x261080,
     ]
     thingtype_frame_consumer_function_pointer_slots = find_function_pointer_slots(
         image, thingtype_frame_consumer_parent_functions
