@@ -4851,3 +4851,14 @@ No event in this capture referenced KIDX 2, ThingType 100, or ThingType 12650. T
 - Continua sem identificacao comprovada o construtor, allocator ou inserter do hash cache consumido por `0x29D2F0`. Tambem nao ha xref de chamada direta exportada para `0x29D2F0`; dispatch indireto/virtual e apenas possibilidade.
 - Relatorio: `Saidas/pxg_kidx_cache_writer_false_lead_audit_20261225.md`.
 - Sem nova evidencia runtime de KIDX 2 e sem nova associacao ThingType->SPR. Nenhum arquivo de producao DAT/SPR ou crosswalk foi alterado.
+
+
+### 2026-12-25 — identificacao RTTI do caminho de frame consumer como UIOutfit
+
+- O artifact PE atual (workflow run `51849813885`, artifact `17873838862`) permite identificar o proprietario virtual de `0x25FD80`: vtable RVA `0x1219A20`, RTTI `PASS`, nome demangled `UIOutfit`.
+- O metodo esta no slot 4 da vtable e cobre `0x25FD80–0x261065` (4.837 bytes). A mesma vtable/slot aparece no relatorio de classes UIWidget e no candidato de inicializador CRT.
+- Isso identifica a cadeia `0x25FD80 -> 0x25FB50 / 0x25E900 -> 0x25C9A0 -> 0x28DC40 -> 0x29D2F0` como um consumidor de KIDX usado por UIOutfit/outfit composition. Os calls a `0x25E900` dentro do metodo ocorrem em `0x26082E` e `0x260FAF`.
+- Consequencia: nao usar esse caminho como prova de renderizacao de Item ThingType 100/KIDX 2. E uma trilha de outfit; precisamos identificar separadamente um consumidor da categoria Item ou provar os argumentos de categoria em um caminho compartilhado.
+- O scan PE64 nao encontrou caller direto para `0x25FD80`, o que e compativel com dispatch virtual via vtable, mas o ponto runtime de dispatch ainda nao foi identificado.
+- Relatorio: `Saidas/pxg_uioutfit_kidx_consumer_path_audit_20261225.md`.
+- Nenhum evento runtime novo de KIDX 2, nenhuma nova associacao ThingType->SPR e nenhuma alteracao em dados de producao.
