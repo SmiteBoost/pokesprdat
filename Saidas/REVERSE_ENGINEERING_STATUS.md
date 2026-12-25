@@ -1,3 +1,28 @@
+## KIDX 2 static resolver/cache path audit (2026-12-25)
+
+A focused reinspection of the committed PE64 disassembly artifact from workflow run 51722120335 (artifact 17823514371, `pxg_native_pe_loader_xrefs_20261223/pxgme/thingtype_kidx_cache_lookup_29d2f0.json` and `thingtype_kidx_fallback_callees.json`) clarifies the native decision path without requiring another client capture.
+
+- Resolver RVA `0x29D2F0` has an explicit early return for KIDX zero (`test r8d,r8d`); the audited function body contains no explicit compare/switch case for KIDX 2.
+- The cache lookup computes a bucket from the key using division by the bucket count (remainder selects the bucket), checks the stored key for exact equality, and follows a linked collision chain when necessary. A matching entry then selects an element from its resource vector. Thus a cache hit can satisfy a KIDX request without reading the KDAT pointer at all.
+- On the miss path, the resolver calls fallback RVA `0x29C9F0` at `0x29D676`. It passes the KIDX plus the row/reader context; the fallback is not called with a bare file offset alone.
+- The fallback's generic path reads two U16 values from the selected reader and XOR-decodes each with `0xFACE`; it then reads a U32 payload length and XOR-decodes with `0xBABACA11`. It rejects decoded lengths above `0xFFFFFF` before the decode/read helper at `0x8093B0`.
+- The fallback's only explicit early key guard is also KIDX zero. No KIDX-2-specific branch was identified in the audited resolver or fallback function bodies.
+
+### Consequence for KIDX 2
+
+The decoded KIDX table pointer value 4 remains suspicious because, if it is used as a raw seek into the full KDAT container, the generic fallback interprets the KDAT header's Adler-32 bytes as image metadata and obtains dimensions 6847 x 26086 plus payload length 616,437,736, which fails the native size guard. But the static call path does **not** prove that KIDX 2 reaches that fallback: a KIDX-keyed cache hit can bypass it, and the resolver supplies row/reader context to the fallback. The next static target is therefore the initialization/population of the resolver cache and the KIDX table row/reader mapping, not another mass ThingType snapshot.
+
+### Evidence boundaries
+
+- Proven from the disassembly: zero-key early guard; bucketed cache lookup with exact-key collision-chain search; cache resource-vector selection; fallback call on miss; fallback header reads and payload-size guard.
+- Not proven: whether KIDX 2 has a cache entry at runtime; which reader is selected for its table row; whether the row's offset 4 is used as an absolute seek; or what resource the cache/fallback returns for Item ThingType 100.
+- The PE disassembly artifact is static evidence and is not a substitute for runtime observation.
+- No production DAT/SPR bytes were changed. No game capture or mass snapshot was run for this audit.
+
+Full instruction-level notes: [KIDX 2 static resolver/cache path audit](pxg_kidx2_static_resolver_cache_audit_20261225.md).
+
+---
+
 ## KIDX resolver capture preflight hardened (2026-12-25)
 
 - The previous Item 100/KIDX 2 attempt remained `NOT_OBSERVED`: no valid target resolver context or fallback/seek event was captured.
