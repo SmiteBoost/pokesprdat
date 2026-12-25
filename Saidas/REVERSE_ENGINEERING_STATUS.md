@@ -4098,3 +4098,15 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 
 - New cross-audit lead: PE64 candidate function-pointer run in .rdata spans RVA 0x1219A20..0x1219BE8 with 57 entries; slot 0x1219A40 points to 0x25FD80, and function 0x261080 references the table start. This is only a heuristic startup/global-initialization table candidate, not proven CRT or vtable dispatch. Detailed report commit a1a0be4ea69bafa26141dac69d17d753e15fd7e8.
 - Scanner now explicitly exports 0x261080 for inspection in commit 4760b3f49ffe49d07502b5193fc269dc871bde96. Pending workflow runs 51738393036 and 51738392906 include the function-pointer-slot scan; do not infer the table's semantics until the dispatcher is disassembled. No runtime Item 383 observation or production DAT/SPR changes.
+
+
+### 2026-12-25 — corrigida a hipótese da tabela ligada a 0x25FD80
+
+- O PE64 workflow [51738559860](https://github.com/SmiteBoost/pokesprdat/actions/runs/51738559860) passou; artifact `17830552467` contém a disassembly de `0x261080` e a varredura de ponteiros.
+- A sequência `.rdata` em `0x1219A20` é fortemente identificada como **vtable**, não como dispatcher de inicializadores: `0x261080` calcula esse endereço e grava em `[RBX]`, após preservar o objeto recebido em `RCX`.
+- O slot `0x1219A40` (offset `+0x20`) aponta para `0x25FD80`. Um caminho de limpeza em `0x261080` também faz chamada virtual por `[vptr + 8]`, reforçando a interpretação de objeto C++.
+- Portanto, `0x25FD80` é provavelmente método virtual dessa classe. A hipótese anterior de que um walker percorre 57 inicializadores foi corrigida e não deve ser repetida.
+- O slot `0x12182F0` aponta para `0x0CBCE0`, mas não foi demonstrado que pertence à mesma vtable.
+- Nova pergunta: localizar dispatch virtual pelo slot `+0x20), referências à vtable `0x1219A20` e o caminho de criação/posse do objeto. Ainda não sabemos se a classe representa inventário, equipamento, renderização ou UI.
+- Relatório detalhado atualizado em `Saidas/pxg_item383_frame_consumer_cache_path_20261225.md`, commit `590e3e0d44f33f0767f284197e859e0c233114c9`.
+- Nenhum mapeamento runtime de Item 383 foi observado; nenhum DAT/SPR/crosswalk de produção foi alterado.
