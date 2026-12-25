@@ -7,7 +7,7 @@ This repository contains the evidence, tools, captures and intermediate assets u
 ## Start here
 
 - **Windows:** double-click [`ABRIR_PROJETO.bat`](ABRIR_PROJETO.bat) to open the project menu, folders and documentation.
-- **PXG resource decryption:** see [`docs/PXG_FOLDER_DECRYPTION.md`](docs/PXG_FOLDER_DECRYPTION.md) or double-click [`DECRYPTAR_CLIENTE_PXG.bat`](DECRYPTAR_CLIENTE_PXG.bat) for validated KDAT/KIDX and Lua-resource decryption.
+- **PXG resource decryption:** see [`docs/PXG_FOLDER_DECRYPTION.md`](docs/PXG_FOLDER_DECRYPTION.md) or double-click [`DECRYPTAR_CLIENTE_PXG.bat`](DECRYPTAR_CLIENTE_PXG.bat) for validated KDAT/KIDX/Lua resources and record-aware `thingsN.spr` shard decryption.
 - [Project dashboard](docs/PAINEL_DO_PROJETO.html) — browser-based navigation for the main tools and reports.
 1. [Current status and blockers](Saidas/REVERSE_ENGINEERING_STATUS.md) — authoritative rolling status.
 2. [Continuation handoff](Saidas/CONTINUATION_HANDOFF_20261224.md) — coordination notes for parallel sessions.
