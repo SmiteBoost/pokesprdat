@@ -1564,7 +1564,10 @@ def main() -> int:
             script.on("message", on_message)
             script.load()
             print("Attached to PID {} ({}).".format(pid, args.process))
-            print("Open the PXG screen that initializes the animation/effect preview lists.")
+            if args.capture_frame_references:
+                print("Open the PXG screen that initializes the animation/effect preview lists.")
+            elif args.capture_kidx_resolver:
+                print("Leave PXG running and show an item in a UIItem widget/list.")
             if args.capture_frame_references:
                 print("Frame-reference snapshot is enabled; the probe will read each unique ThingType pointer after the getter returns.")
             if args.capture_kidx_resolver:
