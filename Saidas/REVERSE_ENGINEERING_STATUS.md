@@ -4003,3 +4003,14 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Follow-up fallback disassembly: `0x29C9F0` calls native reader helpers `0x470070` (U16), `0x470130` (U32), and `0x46FCA0` (counted byte reads). It XORs the two U16 values with `0xFACE` and a U32 with `0xBABACA11`; transformed U32 is range-checked to `0xFFFFFF`. The exact mapping to physical SPR offsets is still unknown. Detailed update: `Saidas/pxg_item383_frame_consumer_cache_path_20261225.md`.
 
 - Additional static inference in `0x29C9F0`: stream fallback reads two U16 fields (XOR `0xFACE`), one U32 (XOR `0xBABACA11`), then reads the decoded U32 number of payload bytes and calls `0x8093B0` with expected output size `U16_A * U16_B * 4`. Likely dimensions + encoded payload length, but field labels/codec require runtime confirmation. The decoded U32 is a read length, not a proven SPR offset. KIDX-to-record/offset mapping remains unresolved. See `Saidas/pxg_item383_frame_consumer_cache_path_20261225.md`.
+
+
+### 2026-12-25 — KIDX to native SPR reader table mapping
+
+- Static fallback `0x29C9F0` indexes a vector using `KIDX - 1`; each 8-byte row contains a U32 reader index and U32 byte offset.
+- It selects a reader pointer from a second vector at cache-node offsets `+0x28/+0x30` and calls seek helper `0x46FEE0(reader, offset)`. First vector header is at cache-node `+0x10/+0x18`.
+- This establishes the static mapping route `KIDX -> (reader_index, byte_offset) -> reader -> seek`. Actual Item 383 row values and offset basis remain unverified.
+- The fallback then reads two U16 fields XOR `0xFACE`, one U32 XOR `0xBABACA11` (used as payload length), reads that payload, and passes it to `0x8093B0` with output size U16_A × U16_B × 4. Do not mistake payload length for seek offset.
+- Capture script now instruments `0x29C9F0` and `0x46FEE0`, with signature checks and match flags. Commits: implementation `358f3eaaf36efe8231cbac9b1b361ef5c65c4aec`; event correction `5ac8de47408f39d7c2aa3b2c3c63be192b8fe801`.
+- Detailed report: `Saidas/pxg_item383_kidx_table_mapping_20261225.md`. CI runs: Python `51732124314`, native PE `51732124359` (pending at update time).
+- Next: validate the Frida agent JS/self-tests, then capture Item 383 KIDX fallback rows in a fresh file. Cache hits may bypass the fallback. No production DAT/SPR changed.
