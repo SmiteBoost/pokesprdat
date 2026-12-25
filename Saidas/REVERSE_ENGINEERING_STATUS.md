@@ -3811,3 +3811,8 @@ The earlier note that said not to infer zero behavior was written before the loo
 ### Reproducible analyzer for the recovered skip map
 
 Added `pxg_analyze_global_skip_map_capture.py` (commit `ada29d18b5468b96f0ba7869ce41727ef877d27d`). It validates the runtime manager identity, writer-entry vs post-load manager pointer, U16 count, raw table bytes, duplicate keys, full tree traversal, declared node count, and exact equality between serialized input pairs and the completed tree. It then emits the 67-entry map, a 120-case generic-handler crosswalk, and machine-readable JSON. The synthetic self-test checks the generic case inventory and map-hit/miss behavior. The script and self-test were added to `.github/workflows/pxg-python-syntax.yml` in commit `c7e2e0aad305d0f73ec721bb01bd2b1f5ae4214b`. CI runs [51725197340](https://github.com/SmiteBoost/pokesprdat/actions/runs/51725197340) (analyzer commit) and [51725213484](https://github.com/SmiteBoost/pokesprdat/actions/runs/51725213484) (workflow update) were queued/in progress at report time.
+
+
+### CI now analyzes the committed runtime capture
+
+The Python workflow now runs `pxg_analyze_global_skip_map_capture.py` against the committed `Saidas/pxg_global_skip_map_capture.jsonl` and uploads the generated map/crosswalk/JSON outputs as artifact `pxg-global-skip-map-runtime-analysis`. Workflow change commit: `d7456feef5e88d482cefe10a4e17478e8b33e235`. This turns the runtime evidence checks into a repeatable CI gate rather than relying on manual inspection alone.
