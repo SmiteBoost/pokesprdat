@@ -79,7 +79,7 @@ jobs:
             pxg_validate_partial_thingtype_dat_spr_pair.py \
             pxg_analyze_global_skip_map_capture.py \
             pxg_analyze_item383_resolver_capture.py \
-            pxg_analyze_item383_kidx_offsets.py
+            pxg_analyze_item383_kidx_offsets.py \
             pxg_audit_item383_parser_group_exact_match.py
       - name: Run Item 383 KIDX resolver capture analyzer self-test
         run: python pxg_analyze_item383_resolver_capture.py --self-test
