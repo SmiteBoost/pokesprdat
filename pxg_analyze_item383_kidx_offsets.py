@@ -69,7 +69,7 @@ def analyze_events(events: list[dict[str, Any]], parse_errors: list[dict[str, An
     ]
     if mismatches:
         status = "MISMATCH"
-    elif not missing:
+    elif not missing and not parse_errors:
         status = "PASS"
     else:
         status = "INCOMPLETE"
