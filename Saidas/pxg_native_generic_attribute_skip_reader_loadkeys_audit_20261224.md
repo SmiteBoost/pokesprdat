@@ -120,3 +120,26 @@ The `loadKeys` lead is now classified as a separate cache/resource-management pa
 Trace all callers of generic tree insertion helper `0xD121B0` and other tree helpers, recording the effective `this` pointer passed at each call. Specifically search for call sites whose first argument is derived from the global manager base plus `0x208` (or whose root/header argument is `g_things+0x208`). A raw search for direct RIP-relative references is insufficient because the writer may pass an interior address to a generic helper. If no such call site exists, extend the search to indirect/vtable calls and constructor/helper callbacks.
 
 Artifact: [17810845794](https://github.com/SmiteBoost/pokesprdat/actions/runs/51688665767).
+
+
+## Follow-up: generic insertion caller census (2026-12-25)
+
+The new scanner `pxg_scan_generic_tree_insert_callers.py` ran successfully in native workflow [51712680286](https://github.com/SmiteBoost/pokesprdat/actions/runs/51712680286), artifact `17819553409`.
+
+### Results
+
+- 101 direct call sites were found across the two examined generic insertion helpers.
+- `0xD121B0` has one direct call site: `0x287410` in `0x287290`. Its `this` argument is `manager+0xF8`, confirming the separate cache already attributed to `loadKeys`.
+- `0xEE1500` has 100 direct call sites. Three occur inside the ThingType parser `0x28ECD0`; their argument setup belongs to the parser's ThingType attribute-container construction, not proof of a manager-global skip-map insertion.
+- Cross-correlating the 100 `0xEE1500` callers with functions that reference the global `g_things` pointer slot leaves three overlapping functions: `0x28ECD0`, `0x295430`, and `0x2B9F20`.
+- `0x28ECD0` and `0x295430` are already classified as parser / per-ThingType paths. `0x2B9F20` is a new candidate requiring full disassembly: it loads the global manager pointer at `0x2BA650` and calls `0xEE1500` at `0x2BA90A`, passing `r12` (the loaded manager pointer) as the third insertion argument.
+
+### Interpretation and limits
+
+The `0x2B9F20` call is the first new cross-reference candidate that combines a global manager pointer with the generic insertion helper. This is **not yet proof** that it inserts into `g_things+0x208`: the insertion helper's argument contract and the function's full dataflow must be resolved. In particular, the current callsite context does not establish which manager substructure the insertion operation owns.
+
+### Next action
+
+The native scanner has been extended to include complete `.pdata`-bounded disassembly for `0x2B9F20` and the helper bodies `0xEE1500` / `0xD121B0`. Workflow [51716796861](https://github.com/SmiteBoost/pokesprdat/actions/runs/51716796861) is running; its artifact will determine whether `0x2B9F20` is the missing writer or another unrelated manager cache.
+
+Artifact for the caller census: [17819553409](https://github.com/SmiteBoost/pokesprdat/actions/runs/51712680286).
