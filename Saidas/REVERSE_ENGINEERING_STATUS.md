@@ -1,3 +1,13 @@
+## New U16-key insertion candidates: 0x21EC30 / 0x21ECF0 (2026-12-25)
+
+Workflow [51721203684](https://github.com/SmiteBoost/pokesprdat/actions/runs/51721203684) completed successfully; artifact `17823224697` contains full disassembly. Functions `0x21EC30–0x21ECE1` and `0x21ECF0–0x21EDA1` allocate `0x28)-byte nodes, store a U16 key at node `+0x20), zero the low byte at `+0x22), and call `0xEE1500` with the tree header at `this+8). They increment the container count at `this+0x28`.
+
+This relative layout matches the known global skip-map offsets **if** the receiver is `this = g_things+0x200`: header `this+8 = g_things+0x208), count `this+0x28 = g_things+0x228). This is a strong lead, not yet proof. The current scan does not resolve the RCX argument at callers of these wrappers. We also do not know whether the upper byte at node `+0x23` is initialized by allocator `0xEEF700` or another helper; do not treat the low-byte store as a recovered U16 skip value.
+
+Function `0x21F4C0` uses a distinct `0x48)-byte node layout and helper `0x21E770`; it remains a separate container candidate. Full evidence and limitations: [candidate report](pxg_native_u16_tree_candidates_21EC30_21ECF0_20261225.md). No skip sizes or production DAT/SPR data were changed. Next: trace direct callers of `0x21EC30`/`0x21ECF0` and prove whether RCX equals `g_things+0x200`; inspect `0xEEF700), `0x21E890`, and all writes to node `+0x22/+0x23`.
+
+---
+
 ## DAT loader paths added to global skip-map writer investigation (2026-12-25)
 
 After disproving `0x2B9F20` as a global skip-map writer, the disassembly target list was expanded to include `loadDat` (`0x28A7B0`), `loadDatExtra` (`0x287470`), and the ordered-tree insertion helper `0x28CAD0`, alongside the existing tree/parser targets. This should expose the full callsites and callees around the manager reset and DAT/extra-DAT load paths, rather than relying only on global-pointer xref correlation.
