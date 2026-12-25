@@ -4144,3 +4144,26 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 
 
 - Expansão da análise do construtor `0x261070`: agora disassemble e enumera chamadores das funções `0x127E00), `0x2D22D0) e `0x450EE0), chamadas no início e na inicialização de membros. São apenas candidatos a construtores de base/membros. Scanner commit `5435280b6878658de993bf45d7d6e815ea6c9399`; allowlist `9205a14d3af08bacc6e3ee1d659e235dff5f8007`; relatório detalhado commit `2449b162977bf56aa249e7da1a5595a279eda8ca`. Aguardando artefato PE antes de atribuir semântica.
+
+
+### 2026-12-25 — Item 383 ligado ao grupo KDAT parser e SPR parent nativo
+
+- Nova auditoria independente: Saidas/pxg_item383_parser_kdat_group_match_20261225.md.
+- Ferramenta pxg_audit_item383_parser_group_exact_match.py: commit 54303453a8686624af51f7c607fe217f500f4db2; self-test reforçado em a3159a61c1b0dfb184a0af9138b359b837d74aa9.
+- Os 18 KIDX/A/B de Item 383 correspondem exatamente, na mesma ordem, ao grupo parser sequence 284 / group 0.
+- Intervalo parser [11199,11370); grupo [11217,11370), 153 bytes. Objeto físico 18 cobre somente [11267,11287), 20 bytes; logo o NO_EXACT_MATCH / partial_overlap do crosswalk estrito continua correto e não contradiz a correspondência no intervalo parser.
+- Dimensões após a permutação nativa->DAT validada: canvas 1x1, layers 2, pattern 3x3x1, phases 1.
+- Low KIDX 171..179 resolvem para segmentos KDAT. High KIDX 200950 resolve para native outer SPR parent 200921 (shard 27, ordinal 5100, 7x32, compressed size 516, delta 287; 10 ocorrências na exportação física concordam). 200921 não é um final Redemption SPR ID.
+- Workflow de audit foi integrado; primeiro run 51743558452 falhou por falta de barra de continuação no comando py_compile. Corrigido em c78f302a37bf3692b5747caeefc7ee75447a5aab. O follow-up deve ser validado na execução mais nova; ainda não marcar artefato como PASS.
+- Nenhum DAT/SPR de produção ou crosswalk de produção mudou.
+
+### 2026-12-25 — RTTI identifica a classe de renderização como UIOutfit
+
+- Native PE run 51742372830, artifact 17831288955: Itanium RTTI aponta nome 8UIOutfit, demangled UIOutfit; type_info RVA 0x117C9F0, vtable RVA 0x1219A20.
+- A vtable possui 57 entradas de código; slot índice 4 / deslocamento +0x20 aponta para 0x25FD80.
+- Construtor 0x261070 instala essa vtable no objeto. O método preserva this em RBX e passa o mesmo ponteiro a 0x25FB50, cujos offsets são inicializados pelo construtor.
+- 0x261070 chama helpers 0x127E00, 0x2D22D0 e 0x450EE0. 0x127E00 instala outro vptr e possui 15 chamadores diretos incluindo UIOutfit; classe base exata ainda não identificada.
+- 300 chamadas sintáticas call [reg+0x20], com 174 marcadas pela heurística vptr/RCX, não equivalem a 174 chamadas UIOutfit. Não usar essa contagem como atribuição de classe.
+- O frame-consumer chain investigado é UIOutfit, coerente com os contextos Creature anteriores. Não presumir que seja o caminho normal para Item 383; buscar consumidor separado da categoria Item e exigir contexto runtime Item/383.
+- Relatório: Saidas/pxg_uioutfit_frame_consumer_rtti_20261225.md, commit d100f73a7967824432c01ca4d3ac8b154a7e308e.
+- Relatório de cadeia atualizado: commit 2ab1873ef3a65564e3bee2b5c2bf438ee22ace2f.
