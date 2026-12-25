@@ -89,3 +89,34 @@ The `loadKeys` callback's record loop calls `0x2924B0`; that wrapper marks a per
 Scanner extension commit: `eab2fbd2ee756c688ba31fa5d593a6029d277e7b`; workflow run [51688665767](https://github.com/SmiteBoost/pokesprdat/actions/runs/51688665767) is the follow-up native scan. Its artifact is pending at report time.
 
 No global-tree key/value entries have been recovered in this follow-up. The 120 case IDs remain unresolved for their actual fixed byte counts or length-prefixed mode; do not infer values from the per-ThingType tree or from the unrelated `loadKeys` resource path.
+
+
+## Follow-up: classify loadKeys helpers (2026-12-24, artifact 17810845794)
+
+Workflow [51688665767](https://github.com/SmiteBoost/pokesprdat/actions/runs/51688665767) completed successfully. Its artifact includes complete disassembly for `0x2921B0`, `0x2924B0`, `0x287290`, and `0x292540`.
+
+### 1. `0x2921B0` is cleanup/accounting, not skip-map insertion
+
+The function walks reference-counted pointer arrays and nested allocations, clears entries, releases buffers/objects, and accumulates a byte-like total in `r12d`. It does not read or write the manager tree at `+0x208/+0x210`.
+
+### 2. `0x2924B0` is a record/cache update wrapper
+
+It sets byte `[rcx+0xA8]`, compares and replaces `[rcx+0xA0]`, calls `0x2921B0` for the previous value, then (when the returned amount is positive) calls `0x287290` with the global manager pointer loaded from the global slot. This is not a direct tree update.
+
+### 3. `0x287290` operates a different manager cache
+
+The helper traverses and updates structures rooted at manager offsets `+0xF8`, `+0x100`, `+0x108`, `+0x110`, and counters `+0x130..`. It inserts a 0x18-byte node through helper `0xD121B0` with `lea rcx,[rbx+0xF8]`. This establishes that the `loadKeys` path reaches a manager-owned cache at `+0xF8`, not the attribute skip tree at `+0x208/+0x210`.
+
+### 4. `0x292540` is not the missing writer
+
+It accesses manager globals/fields around `+0x2A0`, `+0x2A8`, `+0x2B8`, and `+0x2C8`, performs category/id and checksum-related validation, and resolves a cached object. No write to the skip tree fields was identified in this function.
+
+### Conclusion
+
+The `loadKeys` lead is now classified as a separate cache/resource-management path. It must not be cited as the source of the 120 dynamic-attribute skip values. The skip-map writer remains unresolved; the known reset in `loadDat` and reader in `0x28ECD0` still bracket an unlocated population path.
+
+### Next static-analysis target
+
+Trace all callers of generic tree insertion helper `0xD121B0` and other tree helpers, recording the effective `this` pointer passed at each call. Specifically search for call sites whose first argument is derived from the global manager base plus `0x208` (or whose root/header argument is `g_things+0x208`). A raw search for direct RIP-relative references is insufficient because the writer may pass an interior address to a generic helper. If no such call site exists, extend the search to indirect/vtable calls and constructor/helper callbacks.
+
+Artifact: [17810845794](https://github.com/SmiteBoost/pokesprdat/actions/runs/51688665767).
