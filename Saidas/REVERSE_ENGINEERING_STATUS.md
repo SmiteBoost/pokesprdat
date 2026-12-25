@@ -3953,3 +3953,12 @@ This capture's inventory snapshot shows the Item category vector contains 70,401
 The delayed-context analyzer fix passed CI: [run 51728491776](https://github.com/SmiteBoost/pokesprdat/actions/runs/51728491776). Full audit: `Saidas/pxg_item383_resolver_capture_audit_20261225.md`. Audit/status commit: `1f005d971691d12e9ed4e6296f8bbc016f175ac3`.
 
 Next engineering task: identify which UI action/consumer path renders an Item-category ThingType preview, or statically instrument the Item preview consumer directly. Continue only after the hook can prove category 0 / ThingType 383. Acceptance remains all 18 exact KIDX/A/B contexts; no DAT/SPR production outputs changed.
+
+### 2026-12-25 — Item 383 capture strategy correction
+
+- User confirmed no ThingType viewer/preview tool is being used; previous instruction to open an Item preview was not actionable.
+- The documented animation-management Lua code enumerates only Creature, Effect, and Missile categories; it does not request Item previews.
+- Item category vector is directly reachable from the native manager at `manager + 0x60`. Latest runtime inventory contains 70,401 Item vector slots.
+- Next step: targeted read-only inspection of Item vector slot 383; validate object category at `+0x1C`, ID at `+0x20`, and extract its 18 frame KIDX/A/B tuples from `+0xB0`.
+- This snapshot will not be misrepresented as image resolution. A separate native invocation/reachability path to frame consumer RVA `0x28DC40` and resolver RVA `0x29D2F0` remains necessary.
+- Audit: `Saidas/pxg_item383_resolver_capture_audit_20261225.md`. No production DAT/SPR artifacts changed.
