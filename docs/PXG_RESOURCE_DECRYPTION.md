@@ -1,0 +1,96 @@
+# Descriptografar recursos do cliente PXG
+
+## Para que serve
+
+O processador recebe a pasta original do cliente PokeXGames e prepara uma copia descriptografada dos recursos usados pelo fluxo de engenharia reversa do repositorio.
+
+Ele trabalha com os formatos PXG ja investigados no projeto:
+
+- `things.kdat` e `things.kidx`: transformacao PXG Salsa20/8 por nome de recurso, seguida de validacao do envelope de tamanho e Adler-32.
+- `thingsN.spr`: descriptografia Salsa20/8 de cada payload comprimido, usando a chave e a inicializacao de estado recuperadas da captura nativa. Cada payload deve passar por ZLIB e produzir exatamente `width * height * 4` bytes RGBA.
+
+O programa nao altera os arquivos originais. A saida e criada em uma pasta nova. Se um arquivo ja estiver descriptografado e passar na validacao, ele e preservado; caso contrario, a transformacao e aplicada e validada.
+
+## Como abrir no Windows
+
+1. Atualize/baixe o repositorio `SmiteBoost/pokesprdat`.
+2. Instale Python 3.10 ou superior. O Tkinter deve estar habilitado na instalacao.
+3. Dê dois cliques em `ABRIR_PXG_DESCRIPTOGRAFAR.bat`.
+4. Clique em **Selecionar pasta...** e escolha a raiz do cliente PXG ou diretamente a pasta `assets/things`.
+5. Confirme a pasta de saida e clique em **DESCRIPTOGRAFAR KDAT / KIDX / SPR**.
+
+O programa encontra a pasta que contem, no mesmo diretorio, `things.kdat`, `things.kidx` e pelo menos um arquivo `thingsN.spr`. Se encontrar mais de uma pasta candidata, pede para selecionar a pasta correta em vez de escolher silenciosamente.
+
+## Linha de comando
+
+Na raiz do repositorio:
+
+```powershell
+py pxg_decrypt_client_folder.py "C:\\Games\\PokeXGames"
+```
+
+Para definir uma pasta de saida especifica:
+
+```powershell
+py pxg_decrypt_client_folder.py "C:\\Games\\PokeXGames" --output "Saidas\\pxg_resource_decrypt_runs\\cliente_teste"
+```
+
+Sem `--output`, o programa cria uma pasta com timestamp em `Saidas/pxg_resource_decrypt_runs/`.
+
+## Estrutura de saida
+
+Cada execucao e autocontida e tem o layout que os scripts do repositorio esperam quando recebem a raiz da execucao com `--root`:
+
+```text
+<execucao>/
+  pxg_decryption_manifest.json
+  Saidas/
+    pxg_kdat_decrypted/
+      things.kdat
+      things.kidx
+    pxg_sprite_decrypted/
+      things0_decrypted.spr
+      things0_report.csv
+      things1_decrypted.spr
+      things1_report.csv
+      ...
+```
+
+O manifesto registra hashes SHA-256, tamanhos, layout SPR identificado, contagem de registros e validacoes de cada arquivo. Os SPRs permanecem divididos em shards; cada relatorio CSV contem os offsets e as dimensoes de cada registro.
+
+O layout do cabecalho SPR e detectado entre formatos candidatos. O programa so aceita um layout quando ele e unico e quando todos os registros do shard passam pela validacao Salsa20/8 + ZLIB + tamanho RGBA. Nao usa apenas igualdade de tamanho para decidir.
+
+## Usar com os analisadores existentes
+
+A pasta `<execucao>` pode ser usada como raiz para ferramentas que aceitam `--root`, por exemplo:
+
+```powershell
+py pxg_audit_spr_reports.py --root "Saidas\\pxg_resource_decrypt_runs\\cliente_teste"
+```
+
+Para analisadores de KDAT que aceitam `--kdat`, passe o caminho descriptografado explicitamente:
+
+```powershell
+py pxg_analyze_thingtype_parser_capture.py --kdat "Saidas\\pxg_resource_decrypt_runs\\cliente_teste\\Saidas\\pxg_kdat_decrypted\\things.kdat"
+```
+
+## Limite importante: KDAT nao e o DAT final do Tibia
+
+`things.kdat` e `things.kidx` descriptografados ainda sao recursos PXG. Eles nao sao automaticamente convertidos em um `things.dat` padrao do Tibia/Redemption. Da mesma forma, `thingsN_decrypted.spr` sao shards PXG descriptografados, nao o `things.spr` final combinado do Redemption 10.98.
+
+Depois da descriptografia, continuam necessarias as etapas ja existentes no repositorio: reconstruir ThingTypes/atributos, resolver KIDX e referencias de frames, construir o mapa contiguo de IDs SPR, e usar os builders/writers Redemption. O par final so deve ser declarado pronto depois de passar pelas validacoes e abrir no cliente-alvo.
+
+## Seguranca e integridade
+
+- Os arquivos originais nunca sao modificados.
+- A pasta de saida existente e nao vazia nunca e sobrescrita.
+- A execucao e gravada primeiro numa pasta temporaria e publicada como um conjunto apenas depois de todas as validacoes passarem.
+- O programa limita dimensoes, tamanhos de payload e tamanho descomprimido por registro.
+- Os arquivos de saida ficam em `Saidas/pxg_resource_decrypt_runs/`, ignorados pelo Git para evitar commits acidentais de milhares de arquivos ou gigabytes de dados locais.
+- Nenhuma chave/algoritmo PKMD AES-GCM ou OTP de outro cliente e aplicado ao PXG. O fluxo usa exclusivamente as rotinas PXG do `pxg_salsa20_8.py`.
+
+## Evidencia e escopo da validacao
+
+A transformacao generica, a chave derivada do nome, o envelope tamanho/Adler-32 e a transformacao Salsa20/8 por sprite estao documentados em `pxg_salsa20_8.py` e nas auditorias de captura nativa ja presentes em `Saidas/`. Esta primeira integracao tem testes automatizados com arquivos sinteticos e validacao integral de cada registro no momento da execucao.
+
+Ainda e necessario executar a ferramenta numa instalacao real do cliente local para confirmar a deteccao do layout em todos os shards daquela distribuicao. O programa falha de forma explicita se o layout ou qualquer registro nao puder ser validado; nao escreve um manifesto de sucesso para uma execucao parcial.
