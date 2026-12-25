@@ -1409,6 +1409,13 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
 
     thingtype_parser_callers = find_direct_callers(image, 0x28ECD0, functions)
     write_parser_caller_outputs(output_dir, thingtype_parser_callers)
+    thingtype_frame_consumer_callers = find_direct_callers(
+        image, 0x28DC40, functions
+    )
+    (output_dir / "thingtype_frame_consumer_callers.json").write_text(
+        json.dumps(thingtype_frame_consumer_callers, indent=2) + "\\n",
+        encoding="utf-8",
+    )
     sprite_stream_seek_callers = find_direct_callers(image, 0x46FEE0, functions)
     blit_mode_switch = write_blit_mode_switch_output(image, output_dir)
     frame_buffer_initializer = write_explicit_function_report(image, output_dir, functions, 0x240240, "thingtype_frame_buffer_initializer.json")
@@ -1651,6 +1658,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         "Runtime function entries: {:,}".format(len(functions)),
         "Candidate strings: {:,}".format(len(strings)),
         "ThingType vector field-offset candidate xrefs (+0xB0/+0xB8/+0xC0): {:,}".format(len(thingtype_vector_field_xrefs)),
+        "Direct callers of native ThingType frame consumer 0x28DC40: {:,}".format(len(thingtype_frame_consumer_callers)),
         "Direct code references: {:,}".format(len(direct_xrefs)),
         "Data pointer slots resolving to candidate strings/RTTI anchors: {:,}".format(len(pointer_slots)),
         "Code references to those pointer slots: {:,}".format(len(pointer_code_xrefs)),
