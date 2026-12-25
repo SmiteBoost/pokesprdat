@@ -4001,3 +4001,5 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 
 
 - Follow-up fallback disassembly: `0x29C9F0` calls native reader helpers `0x470070` (U16), `0x470130` (U32), and `0x46FCA0` (counted byte reads). It XORs the two U16 values with `0xFACE` and a U32 with `0xBABACA11`; transformed U32 is range-checked to `0xFFFFFF`. The exact mapping to physical SPR offsets is still unknown. Detailed update: `Saidas/pxg_item383_frame_consumer_cache_path_20261225.md`.
+
+- Additional static inference in `0x29C9F0`: stream fallback reads two U16 fields (XOR `0xFACE`), one U32 (XOR `0xBABACA11`), then reads the decoded U32 number of payload bytes and calls `0x8093B0` with expected output size `U16_A * U16_B * 4`. Likely dimensions + encoded payload length, but field labels/codec require runtime confirmation. The decoded U32 is a read length, not a proven SPR offset. KIDX-to-record/offset mapping remains unresolved. See `Saidas/pxg_item383_frame_consumer_cache_path_20261225.md`.
