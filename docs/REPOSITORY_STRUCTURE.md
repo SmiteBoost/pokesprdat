@@ -27,6 +27,8 @@ This first pass is intentionally additive: root README, project index, and this 
 | Path | Role | Policy |
 |---|---|---|
 | `README.md` | Repository entry point | Keep concise; link to live status and indexes |
+| `ABRIR_PROJETO.bat` | Windows launcher menu | Double-click to open the dashboard, repository/output folders or current status |
+| `docs/PAINEL_DO_PROJETO.html` | Browser-based project dashboard | Navigation to current status, ThingType capture tools, SPR/DAT builders and evidence |
 | `docs/` | Stable documentation and navigation | Add architecture, workflow and evidence indexes |
 | `Saidas/REVERSE_ENGINEERING_STATUS.md` | Rolling factual status | Authoritative current state; update with each meaningful discovery |
 | `Saidas/CONTINUATION_HANDOFF_20261223.md` | Parallel-session handoff | Coordination notes; append dated checkpoints |
