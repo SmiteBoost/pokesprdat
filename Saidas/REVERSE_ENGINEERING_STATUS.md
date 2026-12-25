@@ -1,3 +1,35 @@
+## PXG folder decryptor — real-data validation passed (2026-12-25)
+
+The folder-based PXG decryptor is implemented and has now been tested against the committed client resources in GitHub Actions run [#51847010857](https://github.com/SmiteBoost/pokesprdat/actions/runs/51847010857).
+
+Verified results:
+- `things.kdat` and `things.kidx` decrypted/validated with the filename-derived Salsa20/8 transform and size/Adler-32 envelope.
+- All 45 `thingsN.spr` shards were processed.
+- **294,858 sprite records** were parsed through EOF, transformed with the captured native Salsa20/8 sprite state, and validated as complete ZLIB streams with exact RGBA byte counts.
+- The 4-byte prefix of each SPR shard is preserved verbatim; native record headers use `<HHI` with width/height XOR `0xFACE` and compressed size XOR `0xBABACA11`.
+- The CI compared all **47 outputs** (2 generic K resources + 45 SPR shards) byte-for-byte against the existing decrypted evidence; all comparisons passed.
+- The 13-test suite passed, including byte-for-byte native C vs Python Salsa20/8 parity tests. The native accelerator is optional and falls back to the Python implementation when a C compiler is unavailable.
+
+The user entry point is `ABRIR_PXG_DESCRIPTOGRAFAR.bat`; CLI: `py pxg_decrypt_client_folder.py "<client folder>"`. Results are written to a timestamped directory under `Saidas/pxg_resource_decrypt_runs/`, with per-shard CSVs and a SHA-256 manifest. CI evidence artifact: [pxg-folder-decryption-validation](https://github.com/SmiteBoost/pokesprdat/actions/runs/51847010857/artifacts/17872622034).
+
+Scope boundary: output `things.kdat`/`things.kidx` remain PXG-native resources, and decrypted `thingsN.spr` remain separate PXG shards. This does not itself create the final contiguous Redemption 10.98 `things.dat`/`things.spr` pair; native ThingType/KIDX crosswalk and the existing builders remain required.
+
+---
+
+## PXG client resource decryption entry point (2026-12-25)
+
+A folder-based PXG decryptor is integrated at repository root: `pxg_decrypt_client_folder.py`, with the Tkinter UI in `pxg_decrypt_gui.py` and Windows launcher `ABRIR_PXG_DESCRIPTOGRAFAR.bat`. It consumes the recovered PXG-specific transform in `pxg_salsa20_8.py`; it does not use the unrelated Sykes PKMD AES-GCM or OTP rotation profiles.
+
+The decoder now has an optional native C Salsa20/8 accelerator, compiled and cached on first use. It is cross-checked byte-for-byte against the Python reference in unit tests; Python remains the fallback when no C compiler is available.
+
+For `things.kdat` and `things.kidx`, the decryptor applies the basename-derived Salsa20/8 transform and requires both the size and Adler-32 envelope checks to pass. For each `thingsN.spr`, it preserves the unknown 4-byte prefix, walks 8-byte `<HHI` record headers until EOF, decodes `width` and `height` with XOR `0xFACE` and `compressed_size` with XOR `0xBABACA11`, then decrypts each payload with the captured sprite key/nonce and checks ZLIB EOF and exact `width * height * 4` RGBA length. All source files are left untouched. A run writes an atomic, timestamped tree under `Saidas/pxg_resource_decrypt_runs/<run>/Saidas/`, plus a SHA-256 manifest and per-shard CSV reports. The run folder can be supplied as `--root` to tools that use the repository's existing Saidas-relative report layout.
+
+The new automated suite has 10 synthetic tests covering encrypted and already-decrypted K resources, sprite payloads, invalid inputs, layout selection, full folder processing, multiple candidate folders and no-overwrite behavior. A full run against a fresh retail PXG installation has **not yet been performed in this session**; the tool will only mark a run successful after validating all selected files. The decrypted `.kdat/.kidx` remain PXG-native streams and the decoded `.spr` files remain separate PXG shards. This does not produce the final Redemption 10.98 `things.dat/things.spr` pair; the existing native ThingType/KIDX reconstruction and builders are still required.
+
+Reproduction: `py -m unittest discover -s tests -v`, then `py pxg_decrypt_client_folder.py "<client folder>"`. Full instructions: [PXG resource decryption guide](../docs/PXG_RESOURCE_DECRYPTION.md).
+
+---
+
 ## KIDX 2 is absent from accepted nested KDAT group references (2026-12-25)
 If the generic image fallback seeks the KDAT reader to offset 4, the bytes there decode under the native XOR rules to dimensions 6847x26086 and payload size 616,437,736 bytes. The fallback's static size guard rejects payloads above 0xFFFFFF, so this conditional path cannot return a valid image. The reader selection for KIDX 2 remains unobserved; a cache hit or special-case path is still possible. Details: [KIDX 2 nested-group usage audit](pxg_kidx2_nested_group_usage_audit_20261225.md).
 

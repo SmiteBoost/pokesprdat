@@ -1,0 +1,73 @@
+name: PXG resource decryption tests
+
+on:
+  push:
+    paths:
+      - "pxg_decrypt_client_folder.py"
+      - "pxg_decrypt_gui.py"
+      - "pxg_salsa20_8.py"
+      - "pxg_salsa20_8_fast.py"
+      - "tests/test_pxg_decrypt_client_folder.py"
+      - "assets/things/**"
+      - "Saidas/pxg_kdat_decrypted/**"
+      - "Saidas/pxg_sprite_decrypted/**"
+      - ".github/workflows/pxg-resource-decryption.yml"
+  pull_request:
+    paths:
+      - "pxg_decrypt_client_folder.py"
+      - "pxg_decrypt_gui.py"
+      - "pxg_salsa20_8.py"
+      - "pxg_salsa20_8_fast.py"
+      - "tests/test_pxg_decrypt_client_folder.py"
+      - ".github/workflows/pxg-resource-decryption.yml"
+
+jobs:
+  test-resource-decryption:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile decryption tools
+        run: python -m py_compile pxg_decrypt_client_folder.py pxg_decrypt_gui.py pxg_salsa20_8.py pxg_salsa20_8_fast.py tests/test_pxg_decrypt_client_folder.py
+      - name: Run PXG resource decryption tests
+        run: python -m unittest discover -s tests -p 'test_pxg_decrypt_client_folder.py' -v
+      - name: Decrypt committed PXG client resources
+        run: python pxg_decrypt_client_folder.py assets/things --output "${{ runner.temp }}/pxg-decrypted"
+      - name: Compare decrypted resources byte-for-byte with saved evidence
+        env:
+          PXG_OUTPUT: ${{ runner.temp }}/pxg-decrypted
+        run: |
+          python - <<'PY'
+          import filecmp
+          import os
+          from pathlib import Path
+          root = Path(os.environ["PXG_OUTPUT"])
+          checks = [
+              (root / "Saidas/pxg_kdat_decrypted/things.kdat", Path("Saidas/pxg_kdat_decrypted/things.kdat")),
+              (root / "Saidas/pxg_kdat_decrypted/things.kidx", Path("Saidas/pxg_kdat_decrypted/things.kidx")),
+          ]
+          source_shards = sorted(Path("assets/things").glob("things[0-9]*.spr"), key=lambda p: int(p.stem[6:]))
+          output_shards = sorted((root / "Saidas/pxg_sprite_decrypted").glob("things*_decrypted.spr"), key=lambda p: int(p.name[6:p.name.index("_decrypted")]))
+          if len(source_shards) != len(output_shards) or not source_shards:
+              raise SystemExit(f"SPR shard count mismatch: source={len(source_shards)} output={len(output_shards)}")
+          for source in source_shards:
+              index = int(source.stem[6:])
+              checks.append((root / f"Saidas/pxg_sprite_decrypted/things{index}_decrypted.spr", Path(f"Saidas/pxg_sprite_decrypted/things{index}_decrypted.spr")))
+          failures = []
+          for actual, expected in checks:
+              if not actual.is_file() or not expected.is_file() or not filecmp.cmp(actual, expected, shallow=False):
+                  failures.append((str(actual), str(expected)))
+          if failures:
+              raise SystemExit("Output differs from saved decrypted evidence: " + repr(failures[:10]))
+          print(f"PASS: {len(checks)} decrypted resources match saved evidence byte-for-byte ({len(output_shards)} SPR shards).")
+          PY
+      - name: Upload PXG decryption manifest and reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-folder-decryption-validation
+          path: |
+            ${{ runner.temp }}/pxg-decrypted/pxg_decryption_manifest.json
+            ${{ runner.temp }}/pxg-decrypted/Saidas/pxg_sprite_decrypted/*_report.csv
+          if-no-files-found: error

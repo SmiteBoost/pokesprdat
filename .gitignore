@@ -2,3 +2,6 @@
 mydata/settings.otml
 mydata/minimap.otmm
 mydata/logs/
+
+# Local decrypted client runs; manifests and reports stay with the user's data.
+Saidas/pxg_resource_decrypt_runs/
