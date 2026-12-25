@@ -1,3 +1,13 @@
+## Generic insertion caller census and new manager candidate (2026-12-25)
+
+Workflow [51712680286](https://github.com/SmiteBoost/pokesprdat/actions/runs/51712680286), artifact `17819553409`, completed successfully. The new caller scanner found 101 direct calls to generic insertion helpers: one call to `0xD121B0` (the already-known `manager+0xF8` cache in `0x287290`) and 100 calls to `0xEE1500`.
+
+Cross-correlating `0xEE1500` callers with functions referencing the global `g_things` pointer leaves `0x28ECD0`, `0x295430`, and `0x2B9F20`. The first two are already associated with parser/per-ThingType paths. `0x2B9F20` is a new candidate: it loads the global manager pointer at `0x2BA650` and calls `0xEE1500` at `0x2BA90A`, passing that manager pointer as an insertion argument. This is not yet proof that the target is `g_things+0x208`.
+
+Workflow [51716796861](https://github.com/SmiteBoost/pokesprdat/actions/runs/51716796861) was started to emit full disassembly for `0x2B9F20`, `0xEE1500`, and `0xD121B0`. Its result is pending. No U16 skip-map values have been recovered.
+
+---
+
 ## Correction: loadKeys is a separate cache path, not skip-map population (2026-12-24)
 
 The successful expanded scan in workflow [51688665767](https://github.com/SmiteBoost/pokesprdat/actions/runs/51688665767), artifact `17810845794`, disassembled `0x2921B0`, `0x2924B0`, `0x287290`, and `0x292540`.
