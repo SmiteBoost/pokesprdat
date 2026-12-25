@@ -3,45 +3,105 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PXG - Painel do projeto</title>
+<title>PXG - Painel de progresso SPR/DAT</title>
 <style>
-:root{color-scheme:dark;--bg:#10151d;--panel:#192330;--line:#2b3a4d;--text:#e8eef6;--muted:#a9b7c8;--accent:#72b7ff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 "Segoe UI",Arial,sans-serif}
-main{max-width:1080px;margin:0 auto;padding:38px 24px 60px}h1{font-size:32px;margin:0 0 6px}h2{font-size:18px;margin:0 0 12px}.sub{color:var(--muted);margin:0 0 26px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}.card p{color:var(--muted);font-size:14px;margin:0 0 12px}
-a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}.links{display:grid;gap:8px}.status{border-left:3px solid #d7a84b;padding:10px 14px;background:#211f1a;border-radius:6px;margin:0 0 20px;color:#f0dfb9}
-footer{color:var(--muted);font-size:13px;margin-top:24px}
+:root{color-scheme:dark;--bg:#10151d;--panel:#192330;--line:#2b3a4d;--text:#e8eef6;--muted:#a9b7c8;--accent:#72b7ff;--ok:#6ed6a0;--warn:#e5bd69;--bad:#ed8b8b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "Segoe UI",Arial,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:34px 22px 60px}h1{font-size:30px;margin:0 0 5px}h2{font-size:19px;margin:0 0 12px}h3{font-size:15px;margin:18px 0 8px}.sub{color:var(--muted);margin:0 0 22px}
+.banner{border:1px solid #66532f;background:#211f1a;padding:13px 16px;border-radius:9px;margin:0 0 20px}.banner strong{color:var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0}.card p,.muted{color:var(--muted);font-size:13px}
+ul.checks{list-style:none;margin:0;padding:0;display:grid;gap:9px}ul.checks li{display:flex;align-items:flex-start;gap:9px;font-size:14px}input[type=checkbox]{accent-color:var(--ok);width:17px;height:17px;margin:2px 0 0;flex:0 0 auto}input[type=checkbox]:disabled{opacity:1}li.pending input{accent-color:var(--warn)}li.blocked input{accent-color:var(--bad)}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:2px 9px;font-size:11px;color:var(--muted);margin-left:5px}.tag.ok{color:var(--ok);border-color:#35684d}.tag.warn{color:var(--warn);border-color:#66532f}.tag.bad{color:var(--bad);border-color:#713f42}
+.metric{font-size:25px;font-weight:700;line-height:1.2;margin:7px 0}.links{display:grid;gap:8px}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.mini{background:#131c27;border:1px solid var(--line);border-radius:9px;padding:12px}.mini strong{display:block;font-size:20px}
+.note{border-left:3px solid var(--warn);padding:9px 12px;background:#211f1a;color:#e9dcbf;font-size:13px;margin-top:13px}
+footer{color:var(--muted);font-size:12px;margin-top:24px}
 </style>
 </head>
 <body><main>
-<h1>PXG - Painel do projeto</h1>
-<p class="sub">Atalhos para documentacao, ferramentas, evidencias e validacao SPR/DAT.</p>
-<div class="status"><strong>Estado:</strong> projeto em andamento. Ainda nao existe um par final completo e validado de things.spr + things.dat para Redemption 10.98.</div>
+<h1>PXG - Painel de progresso</h1>
+<p class="sub">Acompanhamento da recuperacao dos arquivos things.spr e things.dat para Redemption 10.98.</p>
+<div class="banner"><strong>Estado geral: em andamento.</strong> Ainda nao existe um par final completo de <code>things.spr</code> + <code>things.dat</code> validado no cliente. As caixas marcadas representam evidencias ou ferramentas concluidas; caixas vazias sao pendencias reais.</div>
+
 <section class="grid">
-<article class="card"><h2>Comece aqui</h2><p>Entenda o estado atual antes de executar ferramentas.</p><div class="links">
-<a href="../Saidas/REVERSE_ENGINEERING_STATUS.md">Status atual e pendencias</a>
+<article class="card">
+<h2>SPR - sprites</h2>
+<span class="tag warn">Parcial</span>
+<div class="two">
+<div class="mini"><strong>195.820</strong><span class="muted">registros SPR indexados nos shards 0-26</span></div>
+<div class="mini"><strong>195.821</strong><span class="muted">native sprite ID calculado para o primeiro registro do shard 27</span></div>
+</div>
+<h3>Checklist SPR</h3>
+<ul class="checks">
+<li><input type="checkbox" checked disabled><span>Shards 0-26 catalogados: 195.820 registros.</span></li>
+<li><input type="checkbox" checked disabled><span>Mapa KIDX para SPR validado para o primeiro registro do shard 27 (KIDX 195849).</span></li>
+<li><input type="checkbox" checked disabled><span>Extracao e auditorias de dimensoes/offsets existentes.</span></li>
+<li class="pending"><input type="checkbox" disabled><span>Concluir inventario nativo de todos os ThingTypes e suas referencias.</span></li>
+<li class="pending"><input type="checkbox" disabled><span>Resolver referencias especiais e confirmar todos os frames usados.</span></li>
+<li class="pending"><input type="checkbox" disabled><span>Montar um unico <code>things.spr</code> completo, com indice consistente.</span></li>
+<li class="pending"><input type="checkbox" disabled><span>Validar o SPR final abrindo no cliente Redemption 10.98.</span></li>
+</ul>
+<div class="note">As capturas nativas atuais sao parciais: uma delas cobriu 6.912 de 89.055 objetos selecionados. Nao considerar o catalogo completo.</div>
+</article>
+
+<article class="card">
+<h2>DAT - definicoes dos objetos</h2>
+<span class="tag warn">Parcial</span>
+<div class="two">
+<div class="mini"><strong>4.687</strong><span class="muted">intervalos do parser analisados</span></div>
+<div class="mini"><strong>2.967</strong><span class="muted">registros fisicos KDAT mapeados</span></div>
+</div>
+<h3>Checklist DAT</h3>
+<ul class="checks">
+<li><input type="checkbox" checked disabled><span>Intervalos do parser cruzados com os registros fisicos KDAT.</span></li>
+<li><input type="checkbox" checked disabled><span>Exportador de fragmentos e lacunas entre intervalos/segmentos implementado e testado.</span></li>
+<li><input type="checkbox" checked disabled><span>Layouts de ThingTypes e referencias KIDX parcialmente correlacionados.</span></li>
+<li><input type="checkbox" checked disabled><span>Writer para DAT Redemption 10.98 existente no repositorio.</span></li>
+<li class="blocked"><input type="checkbox" disabled><span>Resolver o caso KIDX 2 / Item ThingType 100 em runtime.</span></li>
+<li class="pending"><input type="checkbox" disabled><span>Completar o mapeamento de IDs de cliente/servidor e atributos de todos os objetos.</span></li>
+<li class="pending"><input type="checkbox" disabled><span>Recuperar e validar a tabela global de skip sizes/atributos.</span></li>
+<li class="pending"><input type="checkbox" disabled><span>Gerar um unico <code>things.dat</code> completo e consistente com o SPR.</span></li>
+<li class="pending"><input type="checkbox" disabled><span>Validar leitura e renderizacao no cliente Redemption 10.98.</span></li>
+</ul>
+<div class="note">O writer existente e uma ferramenta de construcao, nao prova que o DAT final esteja completo. KIDX 2 continua sem comportamento runtime confirmado.</div>
+</article>
+</section>
+
+<section class="card" style="margin-top:16px">
+<h2>O que falta para concluir</h2>
+<div class="two">
+<div class="mini"><strong>1. Fechar as capturas</strong><span class="muted">Obter cobertura integral dos ThingTypes e referencias, sem truncamentos.</span></div>
+<div class="mini"><strong>2. Fechar os mapeamentos</strong><span class="muted">Correlacionar IDs, atributos, frames SPR e excecoes KIDX com evidencias.</span></div>
+<div class="mini"><strong>3. Construir os arquivos</strong><span class="muted">Gerar SPR e DAT finais com indices e referencias mutuamente consistentes.</span></div>
+<div class="mini"><strong>4. Testar no cliente</strong><span class="muted">Abrir, carregar e validar objetos, sprites, animacoes e efeitos no Redemption 10.98.</span></div>
+</div>
+<p class="muted">Nao exibimos percentual global porque ainda nao ha uma medida confiavel de tamanho total do trabalho. As contagens acima sao resultados observados, nao porcentagens de conclusao.</p>
+</section>
+
+<section class="grid" style="margin-top:16px">
+<article class="card"><h2>Comece aqui</h2><div class="links">
+<a href="../Saidas/REVERSE_ENGINEERING_STATUS.md">Status tecnico e historico de descobertas</a>
 <a href="PROJECT_INDEX.md">Indice tecnico do projeto</a>
 <a href="REPOSITORY_STRUCTURE.md">Organizacao e estrutura</a>
 <a href="../README.md">README completo</a>
 </div></article>
-<article class="card"><h2>Capturas ThingType</h2><p>Ferramentas para inventariar ThingTypes e referencias KIDX.</p><div class="links">
+<article class="card"><h2>Capturas ThingType</h2><div class="links">
 <a href="../run_pxg_thingtype_snapshot.ps1">Runner de snapshot (PowerShell)</a>
 <a href="../pxg_capture_thingtypes_getter.py">Probe Frida</a>
 <a href="../pxg_analyze_kidx_filtered_thingtype_scan.py">Analisador KIDX filtrado</a>
 <a href="../Saidas/pxg_native_thingtype_frame_snapshot_tool_20261224.md">Guia de captura</a>
 </div></article>
-<article class="card"><h2>SPR / DAT</h2><p>Construcao parcial, validacao e bloqueios para o par final.</p><div class="links">
+<article class="card"><h2>Construcao SPR / DAT</h2><div class="links">
 <a href="../pxg_build_native_kdat_frame_sprites.py">Builder SPR nativo parcial</a>
 <a href="../pxg_write_redemption_1098_dat.py">Writer DAT Redemption 10.98</a>
 <a href="../Saidas/FINAL_DAT_SPR_BLOCKERS_AND_EXECUTION_PLAN_20261223.md">Bloqueios e plano de execucao</a>
 <a href="../Saidas/ROADMAP_TO_FINAL_SPR_DAT_20261223.md">Roadmap SPR/DAT</a>
 </div></article>
-<article class="card"><h2>Evidencias e arquivos</h2><p>Abra a pasta de resultados e consulte os indices de auditoria.</p><div class="links">
+<article class="card"><h2>Evidencias e arquivos</h2><div class="links">
 <a href="../Saidas/README.md">Indice da pasta Saidas</a>
-<a href="../Saidas/">Pasta Saidas (navegador)</a>
+<a href="../Saidas/">Pasta Saidas</a>
 <a href="https://github.com/SmiteBoost/pokesprdat">Repositorio no GitHub</a>
 <a href="https://github.com/SmiteBoost/pokesprdat/actions">GitHub Actions / CI</a>
 </div></article>
 </section>
-<footer>Abra ABRIR_PROJETO.bat na raiz do repositorio para acessar este painel e os atalhos pelo Windows.</footer>
+<footer>As caixas sao indicadores de status documentado, nao controles de edicao. Consulte o status tecnico para a evidencia mais recente. Abra ABRIR_PROJETO.bat na raiz do repositorio para acessar este painel pelo Windows.</footer>
 </main></body></html>
