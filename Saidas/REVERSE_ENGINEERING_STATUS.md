@@ -1,3 +1,14 @@
+## KIDX resolver capture preflight hardened (2026-12-25)
+
+- The previous Item 100/KIDX 2 attempt remained `NOT_OBSERVED`: no valid target resolver context or fallback/seek event was captured.
+- The probe's old ordering installed resolver-consumer callsite hooks before validating the native resolver/fallback/seek entry signatures. This could leave partial instrumentation in a process even when the later preflight refused the resolver hook.
+- `pxg_capture_thingtypes_getter.py` now checks consumer, resolver, fallback lookup and fallback seek signatures before installing any resolver-related hooks. On mismatch it emits a fatal event and returns without attaching UIItem callsite, consumer callsite, resolver, fallback or seek hooks.
+- The fatal event flags an initial `E9` near-JMP opcode as a likely pre-existing inline detour. This is diagnostic only: it does not identify the detour owner and does not follow the jump target.
+- The script self-test now checks preflight ordering and presence of the detour diagnostic. Run `py pxg_capture_thingtypes_getter.py --self-test`; CI/local success has not yet been claimed in this report.
+- Full rationale and limitations: `Saidas/pxg_kidx2_capture_preflight_hardening_20261225.md`.
+- Next: fully restart `pxgme.exe` with prior instrumentation detached, verify a clean preflight, then capture an actual render of native Item ThingType 100 / reference_index 1 / KIDX 2.
+- No production SPR/DAT data was modified.
+
 ## KIDX 2 runtime capture blocked by pre-existing detours (2026-12-25)
 
 The committed attempt `pxg_kidx2_item100_runtime_20261225.jsonl` is not a runtime result: the analyzer correctly reports `NOT_OBSERVED`. Its preflight found the UIItem callsites at 0x293158/0x29364C replaced from CALL (`E8`) to relative JMP (`E9`), and the resolver/fallback/seek entries also begin with relative JMP + NOP trampolines. The UIItem renderer and native consumer prologues still match the expected bytes. The changed targets point to nearby executable memory below the module range, consistent with existing inline instrumentation (for example, a prior Frida attachment); the capture does not identify its owner. The probe refused to hook, as it should. Do not weaken signatures or attach to guessed trampolines. Fully exit all PXG processes, ensure old agents are detached, start a fresh process, and verify the initial probe records contain no signature warning/fatal before attempting Item 100 again. Full evidence and recovery procedure: [KIDX 2 capture hook-collision audit](pxg_kidx2_capture_hook_collision_audit_20261225.md). No production DAT/SPR data or capture code was changed.
