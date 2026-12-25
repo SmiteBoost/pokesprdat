@@ -4776,3 +4776,12 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Isso confirma que a arvore montada por `0x2851B0` e consultada para tratar atributos estendidos fora do conjunto de handlers fixos. O segundo U16 e passado ao helper de leitura do fluxo; a disassembly do corpo de `0x46FF70` ainda e necessaria para afirmar se o argumento e exatamente o numero de bytes a pular.
 - Auditoria ampliada: `Saidas/pxg_native_thingtype_u16_attribute_tree_2851b0_audit_20261225.md`. Scanner atualizado para disassemblar `0x28ECD0` e `0x46FF70`; workflow correspondente em fila/em execucao.
 - Proximo passo: confirmar o comportamento de `0x46FF70`, depois executar a captura runtime dos pares U16 e validar os valores reais. Nenhum arquivo de producao SPR/DAT foi alterado.
+
+### 2026-12-25 — semantica do mapa global confirmada: attribute ID -> skip size em bytes
+
+- O parser `0x28ECD0` le o attribute ID U16. IDs ate `0xB8` (184) usam handlers fixos; IDs acima desse limite consultam a arvore global `manager+0x208/+0x210`.
+- No caminho de chave encontrada, `0x29114F` le o valor U16 em `node+0x22` e chama `0x46FF70` com RCX=reader e RDX=valor.
+- O corpo de `0x46FF70` confirma o papel: guarda RDX como quantidade de bytes, le o cursor do reader em `+0x48`, calcula cursor+quantidade e transfere para `0x46FEE0` para avancar o fluxo. O caminho alternativo usa `0x7DE8E4` e retorna ao mesmo fluxo de atualizacao.
+- **Conclusao estatica:** a arvore construida por `0x2851B0` mapeia attribute ID U16 para skip size U16 em bytes para atributos acima de 0xB8. Isso resolve a semantica da tabela; o inventario runtime dos pares e os valores concretos ainda precisam ser capturados.
+- Evidencias: artifact skip-map do workflow [51829011237](https://github.com/SmiteBoost/pokesprdat/actions/runs/51829011237), artifact `17865004254`, funcao `0x46FF70`; parser/loader no workflow [51722120335](https://github.com/SmiteBoost/pokesprdat/actions/runs/51722120335), artifact `17823514371`. Auditoria: `Saidas/pxg_native_thingtype_u16_attribute_tree_2851b0_audit_20261225.md`.
+- Proximo passo: executar o probe `pxg_capture_global_u16_attribute_tree.py` desde a inicializacao, capturar todos os pares e cruzar IDs/tamanhos com enums e bytes do DAT. Nenhum arquivo de producao SPR/DAT foi alterado.
