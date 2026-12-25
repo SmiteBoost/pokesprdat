@@ -1,0 +1,288 @@
+#!/usr/bin/env python3
+"""Audit conditional sprite candidates inside Item 383 low-KIDX KDAT objects."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+from collections import defaultdict, deque
+from pathlib import Path
+from typing import Any
+
+import pxg_audit_low_kidx_object_graph as object_graph
+import pxg_export_corrected_kdat_sprite_refs as sprite_export
+
+ROOT = Path(__file__).resolve().parent
+DEFAULT_KDAT = ROOT / "Saidas/pxg_kdat_decrypted/things.kdat"
+DEFAULT_SEGMENTS = ROOT / "Saidas/pxg_kdat_object_segments.csv"
+DEFAULT_ALL_SHARDS = ROOT / "Saidas/pxg_spr_full_validation_20261222.csv"
+DEFAULT_KIDX_MAP = ROOT / "Saidas/pxg_kidx_all_shards_analysis/all_shards_mapping.csv"
+DEFAULT_PHYSICAL_REFS = ROOT / "Saidas/pxg_kdat_physical_refs_20261223.csv"
+DEFAULT_OUTPUT = ROOT / "Saidas/pxg_item383_low_object_sprite_candidates_20261225"
+ROOT_OBJECTS = tuple(range(171, 180))
+EXPECTED_HIGH_ROOT_REFS = 228
+EXPECTED_MAPPED_ROOT_REFS = 211
+
+
+def read_csv(path: Path) -> list[dict[str, str]]:
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
+    if not rows:
+        path.write_text("", encoding="utf-8")
+        return
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def parse_object_groups(kdat: bytes, segment: dict[str, str]) -> tuple[list[dict[str, Any]], int, int]:
+    start = int(segment["kdat_record_offset"]) + int(segment["local_start"])
+    end = int(segment["kdat_record_offset"]) + int(segment["local_end"])
+    if start < 0 or end <= start or end > len(kdat):
+        raise ValueError("Invalid KDAT object segment {}".format(segment["kidx_object_index"]))
+    groups = object_graph.scan_groups(kdat[start:end])
+    return groups, start, end
+
+
+def self_test() -> None:
+    payload = (
+        b"\xff\xff" + bytes((1, 1, 1, 2, 1, 1, 1))
+        + (82).to_bytes(4, "little") + (0).to_bytes(2, "little") + (0).to_bytes(2, "little")
+        + (200950).to_bytes(4, "little") + (0).to_bytes(2, "little") + (1).to_bytes(2, "little")
+    )
+    groups = object_graph.scan_groups(payload)
+    if len(groups) != 1:
+        raise ValueError("Item 383 object group parser self-test failed")
+    if [row["kidx"] for row in groups[0]["low_refs"]] != [82]:
+        raise ValueError("Item 383 low-KIDX self-test failed")
+    if [row["kidx"] for row in groups[0]["high_refs"]] != [200950]:
+        raise ValueError("Item 383 high-KIDX self-test failed")
+
+
+def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]]]:
+    kdat = args.kdat.read_bytes()
+    segments = read_csv(args.segments)
+    segment_by_object = {int(row["kidx_object_index"]): row for row in segments}
+    physical_rows = read_csv(args.physical_refs)
+    physical_by_kidx: dict[int, list[dict[str, str]]] = defaultdict(list)
+    for row in physical_rows:
+        physical_by_kidx[int(row["kidx_index"])].append(row)
+    prefix = sprite_export.read_native_id_prefix(args.all_shards)
+    parents = sprite_export.read_sprite_parents(args.kidx_map, prefix)
+
+    missing_roots = sorted(set(ROOT_OBJECTS) - set(segment_by_object))
+    if missing_roots:
+        raise ValueError("Missing root KDAT object segments: {}".format(missing_roots))
+
+    nodes: set[int] = set()
+    depths = {object_index: 0 for object_index in ROOT_OBJECTS}
+    queue = deque(ROOT_OBJECTS)
+    adjacency: dict[int, set[int]] = {}
+    group_rows: list[dict[str, Any]] = []
+    sprite_rows: list[dict[str, Any]] = []
+    object_stats: list[dict[str, Any]] = []
+    unresolved_low_targets: set[int] = set()
+    total_low_refs = total_high_refs = 0
+
+    while queue:
+        object_index = queue.popleft()
+        if object_index in nodes:
+            continue
+        nodes.add(object_index)
+        segment = segment_by_object.get(object_index)
+        if segment is None:
+            unresolved_low_targets.add(object_index)
+            adjacency[object_index] = set()
+            object_stats.append({
+                "object_index": object_index, "depth": depths[object_index],
+                "resolved": False, "group_count": 0, "segment_length": 0,
+                "low_reference_count": 0, "high_candidate_count": 0,
+            })
+            continue
+
+        groups, segment_start, segment_end = parse_object_groups(kdat, segment)
+        low_count = high_count = 0
+        children: set[int] = set()
+        for group_index, group in enumerate(groups):
+            group_abs = segment_start + int(group["offset"])
+            group_rows.append({
+                "object_index": object_index, "depth": depths[object_index],
+                "group_index": group_index, "group_kdat_offset": group_abs,
+                "width": group["width"], "height": group["height"],
+                "layers": group["layers"], "pattern_x": group["pattern_x"],
+                "pattern_y": group["pattern_y"], "pattern_z": group["pattern_z"],
+                "phases": group["phases"], "reference_count": group["reference_count"],
+                "low_reference_count": len(group["low_refs"]),
+                "high_candidate_count": len(group["high_refs"]),
+            })
+            low_count += len(group["low_refs"])
+            total_low_refs += len(group["low_refs"])
+            for ref in group["low_refs"]:
+                target = int(ref["kidx"])
+                children.add(target)
+                if target not in depths:
+                    depths[target] = depths[object_index] + 1
+                    queue.append(target)
+                else:
+                    depths[target] = min(depths[target], depths[object_index] + 1)
+
+            high_count += len(group["high_refs"])
+            total_high_refs += len(group["high_refs"])
+            for reference_index, ref in enumerate(group["high_refs"]):
+                kidx = int(ref["kidx"])
+                parent = parents.get(kidx)
+                physical = physical_by_kidx.get(kidx, [])
+                physical_parent_ids = sorted({int(row["native_sprite_id"]) for row in physical})
+                if parent is not None and physical_parent_ids and physical_parent_ids != [int(parent["native_sprite_id"])]:
+                    raise ValueError("Physical export disagrees with all-shard parent map for KIDX {}".format(kidx))
+                sprite_rows.append({
+                    "object_index": object_index, "depth": depths[object_index],
+                    "group_index": group_index, "group_kdat_offset": group_abs,
+                    "reference_index_in_high_refs": reference_index,
+                    "kidx": kidx, "field_a": int(ref["a"]), "field_b": int(ref["b"]),
+                    "parent_map_found": parent is not None,
+                    "native_sprite_parent_id": int(parent["native_sprite_id"]) if parent else "",
+                    "parent_shard": int(parent["shard"]) if parent else "",
+                    "parent_ordinal": int(parent["ordinal"]) if parent else "",
+                    "parent_width": int(parent["width"]) if parent else "",
+                    "parent_height": int(parent["height"]) if parent else "",
+                    "parent_compressed_size": int(parent["compressed_size"]) if parent else "",
+                    "parent_delta": int(parent["delta"]) if parent else "",
+                    "pointer_range": parent["pointer_range"] if parent else "",
+                    "physical_export_occurrences": len(physical),
+                })
+
+        adjacency[object_index] = children
+        object_stats.append({
+            "object_index": object_index, "depth": depths[object_index],
+            "resolved": True, "record_index": segment["kdat_record_index"],
+            "segment_start": segment_start, "segment_end": segment_end,
+            "segment_length": segment_end - segment_start,
+            "group_count": len(groups), "low_reference_count": low_count,
+            "high_candidate_count": high_count,
+            "unique_high_kidx_count": len({int(ref["kidx"]) for group in groups for ref in group["high_refs"]}),
+            "label_sample": segment.get("strings", ""),
+        })
+
+    unresolved_sprite_kidx = sorted({int(row["kidx"]) for row in sprite_rows if not row["parent_map_found"]})
+    root_sprite_rows = [row for row in sprite_rows if int(row["depth"]) == 0]
+    child_sprite_rows = [row for row in sprite_rows if int(row["depth"]) > 0]
+    mapped_root_rows = [row for row in root_sprite_rows if row["parent_map_found"]]
+    mapped_root_unique_kidx = sorted({int(row["kidx"]) for row in mapped_root_rows})
+    mapped_root_parent_ids = sorted({int(row["native_sprite_parent_id"]) for row in mapped_root_rows})
+    closure_metrics = object_graph.graph_metrics(nodes, set(ROOT_OBJECTS), adjacency)
+    summary = {
+        "status": "PASS" if (
+            set(ROOT_OBJECTS).issubset(nodes)
+            and closure_metrics["acyclic"]
+            and all(row["resolved"] for row in object_stats)
+            and len(root_sprite_rows) == EXPECTED_HIGH_ROOT_REFS
+            and len(mapped_root_rows) == EXPECTED_MAPPED_ROOT_REFS
+        ) else "REVIEW",
+        "root_objects": list(ROOT_OBJECTS),
+        "root_object_count": len(ROOT_OBJECTS),
+        "closure_object_count": len(nodes),
+        "depth_counts": {str(d): sum(1 for value in depths.values() if value == d) for d in sorted(set(depths.values()))},
+        "graph": closure_metrics,
+        "unresolved_low_object_ids": sorted(unresolved_low_targets),
+        "accepted_groups_across_closure": len(group_rows),
+        "low_reference_occurrences_across_closure": total_low_refs,
+        "high_candidate_occurrences_across_closure": total_high_refs,
+        "root_object_high_candidate_occurrences": len(root_sprite_rows),
+        "root_object_high_candidate_unique_kidx": len({int(row['kidx']) for row in root_sprite_rows}),
+        "root_object_high_candidate_mapped_occurrences": len(mapped_root_rows),
+        "root_object_high_candidate_unmapped_occurrences": len(root_sprite_rows) - len(mapped_root_rows),
+        "root_object_high_candidate_unique_native_parent_ids": len(mapped_root_parent_ids),
+        "root_object_high_candidate_unique_kidx_unmapped": unresolved_sprite_kidx,
+        "child_object_high_candidate_occurrences": len(child_sprite_rows),
+        "child_object_high_candidate_mapped_occurrences": sum(1 for row in child_sprite_rows if row['parent_map_found']),
+        "child_object_high_candidate_unique_native_parent_ids": len({int(row['native_sprite_parent_id']) for row in child_sprite_rows if row['parent_map_found']}),
+        "limitations": [
+            "Only complete FF FF groups passing KIDX/A/B range checks are included; unframed preambles and opaque payloads are omitted.",
+            "This is a structural candidate graph, not proof that the native client recursively expands low KDAT KIDX references.",
+            "A parent map match identifies a native outer SPR parent, not final Redemption sprite output.",
+            "The nine low objects are direct references from Item 383; depth-1 child objects are conditional on recursive expansion semantics.",
+        ],
+    }
+    return summary, object_stats, group_rows, sprite_rows
+
+
+def write_outputs(output_dir: Path, summary: dict[str, Any], object_stats: list[dict[str, Any]], group_rows: list[dict[str, Any]], sprite_rows: list[dict[str, Any]]) -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    write_csv(output_dir / "objects.csv", object_stats)
+    write_csv(output_dir / "accepted_groups.csv", group_rows)
+    write_csv(output_dir / "sprite_candidate_references.csv", sprite_rows)
+    report = [
+        "# Item 383 low-KIDX object sprite candidates",
+        "",
+        "Status: {}".format(summary["status"]),
+        "",
+        "The Item 383 parser group directly references low KDAT objects 171..179. This report scans accepted FF FF groups inside those objects and any low-KIDX child objects. It does not claim that the native renderer recursively expands these objects.",
+        "",
+        "| Object | Depth | Bytes | Groups | Low refs | High candidates | Mapped high candidates | Unique mapped parents |",
+        "|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for row in sorted(object_stats, key=lambda value: (int(value["depth"]), int(value["object_index"]))):
+        object_rows = [item for item in sprite_rows if int(item["object_index"]) == int(row["object_index"])]
+        report.append("| {} | {} | {} | {} | {} | {} | {} | {} |".format(
+            row["object_index"], row["depth"], row.get("segment_length", 0),
+            row.get("group_count", 0), row.get("low_reference_count", 0),
+            row.get("high_candidate_count", 0),
+            sum(1 for item in object_rows if item["parent_map_found"]),
+            len({int(item["native_sprite_parent_id"]) for item in object_rows if item["parent_map_found"]}),
+        ))
+    report.extend([
+        "",
+        "## Root-object high-range references",
+        "",
+        "- High-range candidates inside direct objects 171..179: {}.".format(summary["root_object_high_candidate_occurrences"]),
+        "- Unique candidate KIDX values: {}.".format(summary["root_object_high_candidate_unique_kidx"]),
+        "- Mapped candidate occurrences: {}.".format(summary["root_object_high_candidate_mapped_occurrences"]),
+        "- Unmapped occurrences: {}.".format(summary["root_object_high_candidate_unmapped_occurrences"]),
+        "- Unique native outer SPR parent IDs among mapped candidates: {}.".format(summary["root_object_high_candidate_unique_native_parent_ids"]),
+        "- Unmapped candidate KIDX values: {}.".format(summary["root_object_high_candidate_unique_kidx_unmapped"]),
+        "",
+        "## Child-object references",
+        "",
+        "- Additional depth-1 high-range candidate occurrences: {}.".format(summary["child_object_high_candidate_occurrences"]),
+        "- Mapped occurrences: {}.".format(summary["child_object_high_candidate_mapped_occurrences"]),
+        "- Unique mapped native parent IDs: {}.".format(summary["child_object_high_candidate_unique_native_parent_ids"]),
+        "",
+        "## Interpretation",
+        "",
+        "The 171..179 references are direct from native Item 383's parser-matched group. Their internal groups expose a candidate set of native outer SPR parents, but the parser's structural format alone cannot prove how the client consumes these nested objects. The depth-1 child objects are an additional conditional layer.",
+        "",
+        "Native parent IDs are not final Redemption SPR IDs. Pixel decoding, A/B composition and blitter placement remain unresolved. This audit does not modify production DAT/SPR or production crosswalk files.",
+        "",
+    ])
+    (output_dir / "report.md").write_text("\n".join(report), encoding="utf-8")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--kdat", type=Path, default=DEFAULT_KDAT)
+    parser.add_argument("--segments", type=Path, default=DEFAULT_SEGMENTS)
+    parser.add_argument("--all-shards", type=Path, default=DEFAULT_ALL_SHARDS)
+    parser.add_argument("--kidx-map", type=Path, default=DEFAULT_KIDX_MAP)
+    parser.add_argument("--physical-refs", type=Path, default=DEFAULT_PHYSICAL_REFS)
+    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+    self_test()
+    if args.self_test:
+        print("PASS: Item 383 low-object sprite candidate self-test")
+        return 0
+    summary, objects, groups, sprites = build_audit(args)
+    write_outputs(args.output_dir, summary, objects, groups, sprites)
+    print(json.dumps(summary, indent=2))
+    return 0 if summary["status"] == "PASS" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
