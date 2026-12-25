@@ -3979,3 +3979,11 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - 650 resolver calls in this capture did not include any of these ten KIDX values; no Item 383 resolver context. Do not claim its images are resolved.
 - Next: statically enumerate callers of native frame consumer RVA `0x28DC40`, identify Item render path and a safe normal action that draws Item 383. Then capture its resolver calls at RVA `0x29D2F0`.
 - Audit: `Saidas/pxg_item383_resolver_capture_audit_20261225.md`. Production DAT/SPR unchanged.
+
+### 2026-12-25 — enumerate callers of native frame consumer
+
+- Live Item 383 snapshot is complete: 18 exact KIDX/A/B frame tuples recovered and recorded in the audit.
+- Added direct-caller scan for native consumer RVA `0x28DC40` to `pxg_scan_native_pe_loader_xrefs.py`; output `thingtype_frame_consumer_callers.json` preserves caller argument setup and is included in workflow artifacts.
+- Commits: scanner `be8ddbba8a1d4b53463dd4f54243d640f8920df5`; workflow `a7d6ea2b82b133a26901aabadc907b0b9049c985`.
+- CI: native PE scan run `51730230424` and Python syntax run `51730230252` queued at status update; verify before claiming pass.
+- Next: inspect the new direct caller list and determine the safe render/action path to drive Item 383 through the consumer. No manual native invocation and no production DAT/SPR change.
