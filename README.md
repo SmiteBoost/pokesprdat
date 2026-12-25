@@ -35,7 +35,7 @@ This repository contains the evidence, tools, captures and intermediate assets u
 The repository now includes a folder-based PXG resource decryptor. It uses the native Salsa20/8 transform already recovered in `pxg_salsa20_8.py`:
 
 - `things.kdat` and `things.kidx` are transformed with their basename-derived K-resource key and accepted only when the size/Adler-32 envelope validates.
-- Each `thingsN.spr` payload is transformed with the captured sprite key/nonce and checked through ZLIB plus exact RGBA dimensions.
+- Each `thingsN.spr` keeps its unknown 4-byte prefix intact, parses masked `<HHI` record headers (`width/height XOR 0xFACE`, `compressed_size XOR 0xBABACA11`) through EOF, then transforms each payload with the captured sprite Salsa20/8 key/nonce and validates ZLIB plus exact RGBA dimensions.
 - The Windows UI starts with `ABRIR_PXG_DESCRIPTOGRAFAR.bat`; the CLI is `py pxg_decrypt_client_folder.py "C:\\Games\\PokeXGames"`.
 - Results are written to a timestamped, Git-ignored directory under `Saidas/pxg_resource_decrypt_runs/`, with a manifest and one CSV report per SPR shard. The run folder is a compatible `--root` for SPR report auditing tools.
 
