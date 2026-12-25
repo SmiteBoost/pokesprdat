@@ -120,3 +120,16 @@ O crosswalk parser independente registra ThingType Item 4285 na sequencia 4186, 
 - `Saidas/pxg_kidx_sentinel_runtime_coverage_audit_20261225.md` (a cobertura runtime e valida, mas a terminologia/interpretacao foi atualizada por esta correcao)
 
 Nenhum arquivo de producao SPR/DAT foi alterado.
+
+
+## Native sprite ID de KIDX 195849
+
+O mapa global de SPR tambem permite resolver o ID nativo do primeiro registro do shard 27. A validacao de shards registra 195.820 registros nos shards 0..26; aplicando a formula do script `pxg_build_kidx_to_native_sprite_map.py`:
+
+```text
+native_sprite_id = 1 + sum(records dos shards anteriores) + ordinal
+                 = 1 + 195820 + 0
+                 = 195821
+```
+
+Assim, **KIDX 195849 -> shard 27 / ordinal 0 -> native sprite ID 195821**, dimensoes 32x32. Isso confirma novamente que KIDX nao deve ser confundido numericamente com native sprite ID. O resultado deriva de `Saidas/pxg_spr_full_validation_20261222.csv`, `all_shards_mapping.csv` e da formula implementada no script de mapa; nao e uma atribuicao de OldClientId/NewServerId ao ThingType 4285.
