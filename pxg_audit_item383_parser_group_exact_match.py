@@ -70,6 +70,133 @@ def self_test() -> None:
     raise ValueError("Item 383 mismatch self-test was not rejected")
 
 
+
+SHARED_LOW_OBJECT_FAMILY = (354, 355, 383, 385, 392)
+
+
+def build_shared_family_audit(
+    native_candidates: list[dict[str, Any]],
+    native_refs: list[dict[str, Any]],
+    parser_groups: list[dict[str, Any]],
+    parser_refs: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Cross-check the five native Items that share KDAT low-object IDs 171..179."""
+    family_summary: list[dict[str, Any]] = []
+    family_reference_rows: list[dict[str, Any]] = []
+    for thingtype_id in SHARED_LOW_OBJECT_FAMILY:
+        candidates = [
+            row for row in native_candidates
+            if row["category"] == "Item" and int(row["thingtype_id"]) == thingtype_id
+        ]
+        native_rows = [
+            row for row in native_refs
+            if row["category"] == "Item" and int(row["thingtype_id"]) == thingtype_id
+        ]
+        groups = [
+            row for row in parser_groups
+            if row["thingtype_category"] == "Item"
+            and int(row["thingtype_id"]) == thingtype_id
+        ]
+        parser_rows = [
+            row for row in parser_refs
+            if row["thingtype_category"] == "Item"
+            and int(row["thingtype_id"]) == thingtype_id
+        ]
+        if len(candidates) != 1 or len(groups) != 1:
+            raise ValueError(
+                "Expected one native candidate and one parser group for Item {}".format(
+                    thingtype_id
+                )
+            )
+        candidate = candidates[0]
+        group = groups[0]
+        if (
+            candidate["frame_ref_vector_truncated"] != "false"
+            or candidate["frame_ref_vector_error"]
+            or candidate["frame_ref_count_matches_pattern_product"] != "true"
+        ):
+            raise ValueError("Native Item {} vector is incomplete".format(thingtype_id))
+        expected_count = 9 if thingtype_id in (354, 355) else 18
+        if int(candidate["frame_ref_count"]) != expected_count:
+            raise ValueError("Unexpected native reference count for Item {}".format(thingtype_id))
+
+        native_sequence = tuples(native_rows)
+        parser_sequence = tuples(parser_rows)
+        assert_exact_tuple_sequence(native_sequence, parser_sequence)
+        if len(native_sequence) != expected_count:
+            raise ValueError("Unexpected parser reference count for Item {}".format(thingtype_id))
+
+        expected_sequence = (
+            [(kidx, 0, 0) for kidx in range(171, 180)]
+            if thingtype_id in (354, 355)
+            else [
+                entry
+                for kidx in range(171, 180)
+                for entry in ((kidx, 0, 0), (TARGET_HIGH_KIDX, 0, 1))
+            ]
+        )
+        assert_exact_tuple_sequence(native_sequence, expected_sequence)
+
+        low_values = sorted({k for k, _a, _b in native_sequence
+                             if k < namespace_audit.KDAT_OBJECT_KIDX_LIMIT})
+        high_values = sorted({k for k, _a, _b in native_sequence
+                              if k >= namespace_audit.KDAT_OBJECT_KIDX_LIMIT})
+        if low_values != list(range(171, 180)):
+            raise ValueError("Item {} does not share low KIDX 171..179".format(thingtype_id))
+        expected_high = [] if thingtype_id in (354, 355) else [TARGET_HIGH_KIDX]
+        if high_values != expected_high:
+            raise ValueError("Unexpected high-KIDX layer for Item {}".format(thingtype_id))
+
+        native_dimensions = {
+            "width": int(candidate["frame_width_u8"]),
+            "height": int(candidate["frame_height_u8"]),
+            "layers": int(candidate["dat_layers"]),
+            "pattern_x": int(candidate["dat_pattern_x"]),
+            "pattern_y": int(candidate["dat_pattern_y"]),
+            "pattern_z": int(candidate["dat_pattern_z"]),
+            "phases": int(candidate["dat_phases"]),
+        }
+        parser_dimensions = {
+            key: int(group[key])
+            for key in ("width", "height", "layers", "pattern_x", "pattern_y", "pattern_z", "phases")
+        }
+        if native_dimensions != parser_dimensions:
+            raise ValueError("Item {} native/parser dimensions differ".format(thingtype_id))
+        if int(group["group_index"]) != 0:
+            raise ValueError("Unexpected parser group index for Item {}".format(thingtype_id))
+
+        family_summary.append({
+            "native_thingtype_id": thingtype_id,
+            "parser_sequence": str(group["sequence"]),
+            "parser_group_index": int(group["group_index"]),
+            "parser_group_kdat_offset": int(group["group_kdat_offset"]),
+            "native_reference_count": len(native_sequence),
+            "parser_reference_count": len(parser_sequence),
+            "ordered_kidx_a_b_exact": True,
+            "native_reference_sha256": candidate.get("native_reference_sha256", ""),
+            "low_kidx_values": low_values,
+            "high_kidx_values": high_values,
+            "native_dimensions_after_permutation": native_dimensions,
+            "parser_dimensions": parser_dimensions,
+            "dimensions_exact": True,
+        })
+        for index, (kidx, field_a, field_b) in enumerate(native_sequence):
+            family_reference_rows.append({
+                "native_thingtype_id": thingtype_id,
+                "parser_sequence": str(group["sequence"]),
+                "reference_index": index,
+                "kidx": kidx,
+                "field_a": field_a,
+                "field_b": field_b,
+                "namespace": (
+                    "low_kdat_object"
+                    if kidx < namespace_audit.KDAT_OBJECT_KIDX_LIMIT
+                    else "high_spr_parent_candidate"
+                ),
+            })
+    return family_summary, family_reference_rows
+
+
 def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     inventory, snapshots, _complete, _resolver, _resolver_summary = (
         frame_builder.load_capture(args.snapshot, allow_partial=True)
@@ -77,6 +204,12 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
     inventory_rows, _ = id_inventory.build_rows(inventory)
     native_candidates, native_refs, _ = frame_builder.build_candidate_rows(
         inventory_rows, snapshots
+    )
+    parser_summary, all_parser_groups, all_parser_refs = namespace_audit.audit(
+        args.kdat, args.parser_crosswalk, args.segments
+    )
+    shared_family_summary, shared_family_reference_rows = build_shared_family_audit(
+        native_candidates, native_refs, all_parser_groups, all_parser_refs
     )
     native_candidate = [
         row for row in native_candidates
@@ -97,15 +230,12 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
     ):
         raise ValueError("Native Item 383 vector is not complete")
 
-    parser_summary, parser_groups, parser_refs = namespace_audit.audit(
-        args.kdat, args.parser_crosswalk, args.segments
-    )
-    parser_refs = [
-        row for row in parser_refs
+    parser_groups = [
+        row for row in all_parser_groups
         if row["thingtype_category"] == "Item" and int(row["thingtype_id"]) == TARGET_ID
     ]
-    parser_groups = [
-        row for row in parser_groups
+    parser_refs = [
+        row for row in all_parser_refs
         if row["thingtype_category"] == "Item" and int(row["thingtype_id"]) == TARGET_ID
     ]
     if len(parser_groups) != 1:
@@ -260,6 +390,12 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
             "physical_refs": file_sha256(args.physical_refs),
         },
         "parser_group_audit_status": parser_summary["status"],
+        "shared_low_object_family": {
+            "thingtype_ids": list(SHARED_LOW_OBJECT_FAMILY),
+            "all_exact_native_parser_matches": True,
+            "items": shared_family_summary,
+            "shared_low_kidx_values": list(range(171, 180)),
+        },
         "limitations": [
             "The match proves native Item 383 to parser KDAT interval/group structure, not NewServerId or final Redemption Item identity.",
             "Low KIDX values 171..179 resolve to KDAT object segments; recursive renderer expansion remains unproven.",
@@ -269,16 +405,34 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
             "The complete ThingType pointer snapshot remains partial; only Item 383's target vector is complete."
         ],
     }
-    return summary, rows
+    return summary, rows, shared_family_summary, shared_family_reference_rows
 
 
-def write_outputs(output_dir: Path, summary: dict[str, Any], rows: list[dict[str, Any]]) -> None:
+def write_outputs(
+    output_dir: Path,
+    summary: dict[str, Any],
+    rows: list[dict[str, Any]],
+    family_summary: list[dict[str, Any]],
+    family_reference_rows: list[dict[str, Any]],
+) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     with (output_dir / "item383_native_parser_reference_match.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
+    with (output_dir / "shared_item_family_matches.csv").open(
+        "w", encoding="utf-8", newline=""
+    ) as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(family_summary[0]))
+        writer.writeheader()
+        writer.writerows(family_summary)
+    with (output_dir / "shared_item_family_references.csv").open(
+        "w", encoding="utf-8", newline=""
+    ) as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(family_reference_rows[0]))
+        writer.writeheader()
+        writer.writerows(family_reference_rows)
     parent = summary["high_spr_parent_kidx"]
     report = [
         "# Item 383: exact native frame vector to parser KDAT group",
@@ -345,6 +499,22 @@ def write_outputs(output_dir: Path, summary: dict[str, Any], rows: list[dict[str
             summary["source_object_segment"]["length"],
         ),
         "",
+        "## Shared native Item family",
+        "",
+        "Native Item IDs 354, 355, 383, 385 and 392 share the same nine low KDAT object IDs 171..179. Each complete ordered native tuple sequence matches its parser group exactly, and the transformed dimensions match.",
+        "",
+        "| Item | Parser sequence | Group offset | References | Layers | High KIDX |",
+        "|---:|---:|---:|---:|---:|---|",
+        *[
+            "| {} | {} | {} | {} | {} | {} |".format(
+                item["native_thingtype_id"], item["parser_sequence"],
+                item["parser_group_kdat_offset"], item["native_reference_count"],
+                item["native_dimensions_after_permutation"]["layers"],
+                item["high_kidx_values"],
+            )
+            for item in family_summary
+        ],
+        "",
         "## Reproduction",
         "",
         "    py pxg_audit_item383_parser_group_exact_match.py --self-test",
@@ -379,8 +549,8 @@ def main() -> int:
         self_test()
         print("PASS: Item 383 parser KDAT exact-match self-test")
         return 0
-    summary, rows = build_audit(args)
-    write_outputs(args.output_dir, summary, rows)
+    summary, rows, family_summary, family_reference_rows = build_audit(args)
+    write_outputs(args.output_dir, summary, rows, family_summary, family_reference_rows)
     print(json.dumps({
         "status": summary["status"],
         "tuple_match": summary["ordered_kidx_a_b_sequence_exact"],
