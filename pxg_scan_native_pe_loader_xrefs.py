@@ -1614,10 +1614,12 @@ def classify_vtable_this_argument(
         parts = [part.strip() for part in item.get("operands", "").split(",", 1)]
         if len(parts) != 2 or parts[0] != call_base_register:
             continue
-        match = re.fullmatch(r"qword ptr \\[([a-z0-9]+)\\]", parts[1])
-        if not match:
+        source = parts[1]
+        if not (source.startswith("qword ptr [") and source.endswith("]")):
             continue
-        object_register = match.group(1)
+        object_register = source[len("qword ptr ["):-1]
+        if not re.fullmatch(r"[a-z0-9]+", object_register):
+            continue
         rcx_is_this = object_register == "rcx"
         this_source = "rcx" if rcx_is_this else ""
         for later in context[index + 1:call_index]:
