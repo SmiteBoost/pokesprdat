@@ -201,3 +201,8 @@ A follow-up disassembly of `0x29C9F0`'s helpers established that its cache-miss 
 - `0x8093B0` wraps `0x809240`; its exact decoding semantics are not yet established.
 
 Thus the miss path may consume encoded stream metadata, but the relationship between KIDX, the transformed U32, and physical SPR offsets remains unproven. See the detailed report `pxg_item383_frame_consumer_cache_path_20261225.md`. No runtime Item 383 resolution has been claimed.
+
+
+### Encoded sprite stream record fields inferred from fallback
+
+Further analysis of `0x29C9F0` indicates a likely record layout: two U16 values read by `0x470070` and XORed with `0xFACE`; one U32 read by `0x470130` and XORed with `0xBABACA11`; then a byte payload read using the decoded U32 as the read length. The two U16 values are multiplied and then multiplied by 4 to form the expected output byte count passed with the payload to `0x8093B0`. This is consistent with dimensions plus encoded payload length, but width/height labels and codec remain static inferences pending runtime matching. Crucially, the decoded U32 is a payload length in this path, not proven to be a SPR offset. The KIDX-to-record/offset relation remains open. Full analysis: `pxg_item383_frame_consumer_cache_path_20261225.md`.
