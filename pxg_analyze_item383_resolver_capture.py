@@ -34,6 +34,7 @@ EXPECTED = [
 EVENT_KINDS = {
     "kidx_image_resolver_context_result",
     "kidx_image_resolver_context_image_update",
+    "kidx_image_resolver_context_update",
 }
 
 
@@ -228,6 +229,17 @@ def self_test() -> None:
     incomplete = analyze(fixture[:-1])
     assert incomplete["status"] == "INCOMPLETE"
     assert incomplete["missing_reference_indices"] == [17]
+    # Context can become valid after the initial resolver result. Verify the update event is merged.
+    delayed = [dict(item) for item in fixture]
+    delayed[0]["context_valid"] = False
+    delayed[0]["kidx_argument_matches_record"] = False
+    delayed[0]["kind"] = "kidx_image_resolver_context_result"
+    update = dict(delayed[0])
+    update["kind"] = "kidx_image_resolver_context_update"
+    update["context_valid"] = True
+    update["kidx_argument_matches_record"] = True
+    merged = analyze([*delayed[1:], delayed[0], update])
+    assert merged["mapping_valid_reference_count"] == 18
     wrong = [dict(item) for item in fixture]
     wrong[0]["a"] = 9
     mismatch = analyze(wrong)
