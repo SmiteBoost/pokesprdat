@@ -3698,3 +3698,10 @@ The disassembly from workflow `51687670064` confirms the byte-skip contract. `0x
 The `loadKeys` callback record loop calls `0x2924B0`, which updates per-record object fields and delegates to `0x2921B0`; no direct global tree insertion is visible in the wrapper. Follow-up scanner commit `eab2fbd2ee756c688ba31fa5d593a6029d277e7b` adds `0x2921B0`, `0x292540`, `0x287290`, and `0x46F640`. Workflow [51688665767](https://github.com/SmiteBoost/pokesprdat/actions/runs/51688665767) is pending. Evidence and caveats: [generic skip reader/loadKeys audit](pxg_native_generic_attribute_skip_reader_loadkeys_audit_20261224.md), updated in commit `17c7b602ccd572f15feaeccf1b8dd75c01bc96ac`.
 
 The global tree's actual U16 key/value entries remain unrecovered. Do not confuse the per-ThingType tree with the manager-global tree, and do not assign guessed byte counts to the 120 generic cases.
+
+
+## Candidate 0x2B9F20 rejected as global skip-map writer (2026-12-25)
+
+Native workflow [51716796861](https://github.com/SmiteBoost/pokesprdat/actions/runs/51716796861) completed successfully and produced artifact `17822485054`. Full disassembly of `0x2B9F20–0x2BAF34` and insertion helper `0xEE1500–0xEE17DF` shows that the call at `0x2BA90A` inserts into a function-local red-black tree, not the manager-global attribute skip map. The header/sentinel is stack-local (`[rsp+0x40]` points to the local structure at `[rsp+0x148]`); inserted nodes are `0x28` bytes and use a 32-bit sort key at node `+0x20`. This differs from the target skip-map's manager-relative header/root at `g_things+0x208/+0x210` and U16 key/value pair at node `+0x20/+0x22`. The global pointer load at `0x2BA650` is a separate operation and does not establish that the local insertion call targets the skip map.
+
+Therefore `0x2B9F20` is rejected as the missing writer. The 120 dynamic cases and their U16 byte-skip/length-prefix values remain unresolved; no DAT/SPR output changed. Detailed evidence and next steps: [candidate 0x2B9F20 rejection report](pxg_native_candidate_2B9F20_rejected_global_skip_map_20261225.md). Artifact SHA-256: `9580d24ff2b3ddefdec14cef44b541c8ffcc29124a645f41c11704d96f83de44`.
