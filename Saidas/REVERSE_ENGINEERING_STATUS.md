@@ -4885,3 +4885,15 @@ No event in this capture referenced KIDX 2, ThingType 100, or ThingType 12650. T
 - Os helpers que criam/populam o objeto local sao chamados em `0x0CC36C` (RVA `0x33A270`) e `0x0CC37E` (RVA `0x33F150`), mas seus corpos nao estao presentes como relatorios de funcao independentes no artifact atual.
 - Relatorio: `Saidas/pxg_uihtml_kidx_consumer_rtti_audit_20261225.md`.
 - Isso confirma um consumidor KIDX usado por UIHtml, separado de UIOutfit; nao prova categoria Item, runtime KIDX 2, nem associacao ThingType->SPR. Nenhum arquivo de producao DAT/SPR foi alterado.
+
+
+### 2026-12-25 — contrato dos helpers do objeto interno de UIHtml
+
+- No metodo RTTI-confirmado de `UIHtml` (`0x0CBCE0–0x0CC8E5`), o objeto local em `[rsp+0xA0]` e preparado por duas chamadas consecutivas: `0x33A270` recebe RCX = endereco do slot local e EDX = DWORD de `[rsp+0x80]`; `0x33F150` recebe RCX = ponteiro do objeto e EDX = word de `[rsp+0x58]` (valor 1 no caminho observado).
+- Em seguida, o metodo consulta o vtable do objeto, compara slot 23 (`+0xB8`) com RVA `0xB576C0` e, se corresponder, chama slot 24 (`+0xC0`) com EDX=0. O retorno nao nulo e passado em RDX para `0x28DC40`.
+- No frame-consumer call, R8D vem do DWORD `[obj+0x2C]`; R9D do byte `[obj+0x65]`; argumento 5 do byte `[obj+0x66]`; argumento 6 do byte `[obj+0x67]`; argumento 7 e zero. O ultimo continua category-related, sem semantica/valor confirmado.
+- O scanner `pxg_scan_native_pe_loader_xrefs.py` foi ampliado para exportar disassembly e direct callers de `0x33A270` e `0x33F150` como `uihtml_nested_object_helper_*.json`. O workflow agora inclui esses arquivos no artifact.
+- Commits: scanner `a30f06e`; workflow `ebac8c0`; contrato/callsite `b2ffb41`.
+- Workflow run `51860971727` estava em andamento na verificacao; ainda nao declarar os novos relatorios disponiveis ou CI concluida.
+- Relatorio: `Saidas/pxg_uihtml_nested_object_helper_call_contract_20261225.md`.
+- Limite: o contrato no callsite nao nomeia o tipo do objeto nem a semantica dos campos. Nenhuma prova runtime de KIDX 2, Item 100 ou ThingType->SPR foi obtida; nenhum dado de producao foi alterado.
