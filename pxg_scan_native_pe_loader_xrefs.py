@@ -1866,6 +1866,43 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     ]
     # Trace the native sprite payload decoder called by the KIDX fallback.
     native_sprite_decoder_targets = [0x809240, 0x8093B0]
+    # The 0x809240 wrapper resembles zlib inflate. Inspect its three
+    # suspected stream lifecycle helpers and the version-string data pointer.
+    zlib_stream_helper_targets = [0x802830, 0x8029F0, 0x804F20]
+    for helper_rva in zlib_stream_helper_targets:
+        helper_name = "thingtype_zlib_stream_helper_{:06x}".format(helper_rva)
+        write_explicit_function_report(
+            image, output_dir, functions, helper_rva, helper_name + ".json"
+        )
+        helper_callers = find_direct_callers(image, helper_rva, functions)
+        (output_dir / (helper_name + "_callers.json")).write_text(
+            json.dumps(helper_callers, indent=2) + "\\n",
+            encoding="utf-8",
+        )
+    version_pointer_rva = 0x10E4000
+    version_pointer_offset = image.rva_to_offset(version_pointer_rva)
+    version_probe = {
+        "rva": "0x{:X}".format(version_pointer_rva),
+        "file_offset": version_pointer_offset if version_pointer_offset is not None else "",
+        "bytes_hex": "",
+        "ascii": "",
+        "u64_values": [],
+    }
+    if version_pointer_offset is not None:
+        version_raw = image.data[version_pointer_offset:version_pointer_offset + 64]
+        version_probe["bytes_hex"] = version_raw.hex()
+        version_probe["ascii"] = "".join(
+            chr(value) if 0x20 <= value < 0x7F else "."
+            for value in version_raw
+        )
+        version_probe["u64_values"] = [
+            "0x{:X}".format(struct.unpack_from("<Q", version_raw, offset)[0])
+            for offset in range(0, min(32, len(version_raw) - 7), 8)
+        ]
+    (output_dir / "thingtype_zlib_version_pointer_probe.json").write_text(
+        json.dumps(version_probe, indent=2) + "\\n",
+        encoding="utf-8",
+    )
     for decoder_rva in native_sprite_decoder_targets:
         decoder_name = "thingtype_native_sprite_decoder_{:06x}".format(
             decoder_rva
