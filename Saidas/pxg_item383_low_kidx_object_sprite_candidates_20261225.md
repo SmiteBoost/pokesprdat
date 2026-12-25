@@ -22,7 +22,7 @@ Important: the structural parser accepts only complete FF FF groups whose dimens
 | 178 | [310545,310782) | 237 | 6 | 3 | 3 | 3 | Pokemon |
 | 179 | [312413,312498) | 85 | 2 | 0 | 2 | 2 | — |
 
-Totals at depth 0: 155 accepted groups, 228 high-range candidate occurrences, 176 unique high KIDX values.
+Totals at depth 0: 154 accepted groups, 228 high-range candidate occurrences, 176 unique high KIDX values.
 
 ## Low-KIDX child references
 
