@@ -4794,3 +4794,12 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Resolver: 43 fallback entries, 43 seeks, 43 context-result events e 39 result events. Nenhum evento de resolver para KIDX 2 e nenhum contexto runtime para ThingType 100/12650. Portanto, a questao runtime de KIDX 2 continua aberta.
 - Auditoria detalhada: `Saidas/pxg_offset4_kidx_filtered_scan_retry_audit_20261225.md`.
 - Proximo passo prioritario: provocar renderizacao UI real do ThingType 100 ou 12650 com o probe ativo, para capturar o KIDX 2 no resolver. A varredura global so deve ser declarada completa com evento final e analyzer PASS.
+
+
+## 2026-12-25 — resolver-only UIItem capture (KIDX 2 follow-up)
+
+A resolver-only capture was committed at `Saidas/pxg_kidx2_uiitem_resolver_only_20261225.jsonl` and audited in `Saidas/pxg_kidx2_uiitem_resolver_only_audit_20261225.md`.
+
+The 2,948-line JSONL confirms the resolver hook installed and recorded 800 fallback entries, 800 fallback seeks, 726 ThingType-context resolver results, and 618 general resolver results. UIItem renderer contexts were observed, proving the reduced capture mode is active without the expensive 89,055-object frame-reference scan.
+
+No event in this capture referenced KIDX 2, ThingType 100, or ThingType 12650. This is a non-observation only: it does not establish that the key or target ThingTypes are invalid. The next runtime attempt must deliberately render the actual item corresponding to ThingType 100 or 12650 while retaining resolver-only mode. Do not repeat the mass snapshot for this question.
