@@ -1603,7 +1603,7 @@ def locate_vtable_from_function_slot(
                 if name_end <= name_offset:
                     continue
                 mangled = image.data[name_offset:name_end].decode("ascii", "replace")
-                if not mangled.startswith(("N", "St", "K", "Z")):
+                if not (mangled[:1].isdigit() or mangled.startswith(("N", "St", "K", "Z"))):
                     continue
                 method_rows = []
                 for method_index in range(min(max_method_slots, preceding + 24)):
@@ -1681,7 +1681,7 @@ def test_locate_vtable_from_function_slot() -> None:
             struct.pack_into("<QQ", self.data, self.typeinfo_rva,
                              self.image_base + 0x210,
                              self.image_base + self.name_rva)
-            name = b"N7Fixture3FooE" + bytes((0,))
+            name = b"7Fixture" + bytes((0,))
             self.data[self.name_rva:self.name_rva + len(name)] = name
             for i, rva in enumerate((0x110, 0x120, 0x130)):
                 struct.pack_into("<Q", self.data, self.vtable_rva + i * 8,
@@ -1698,7 +1698,7 @@ def test_locate_vtable_from_function_slot() -> None:
     found = locate_vtable_from_function_slot(fixture, 0x120, mock_functions)
     if len(found) != 1 or found[0]["vtable_rva"] != 0x240:
         raise ValueError("function-slot vtable RTTI self-test failed")
-    if found[0]["mangled_name"] != "N7Fixture3FooE":
+    if found[0]["mangled_name"] != "7Fixture":
         raise ValueError("function-slot vtable RTTI name self-test failed")
 
 
