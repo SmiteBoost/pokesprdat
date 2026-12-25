@@ -202,11 +202,47 @@ function inspectTree(manager) {
     }
 }
 
+function attachLoadMethod(rva, methodName) {
+    const target = moduleBase.add(ptr(rva));
+    Interceptor.attach(target, {
+        onEnter(args) {
+            this.methodName = methodName;
+            this.methodSequence = Date.now();
+            this.methodThis = args[0];
+            send({
+                kind: 'load_method_enter',
+                method: methodName,
+                method_rva: rva,
+                timestamp_ms: Date.now(),
+                thread_id: this.threadId,
+                return_address: ptrText(this.returnAddress),
+                this_pointer: ptrText(args[0]),
+                arg1: ptrText(args[1]),
+                arg2: ptrText(args[2]),
+                arg3: ptrText(args[3])
+            });
+        },
+        onLeave(retval) {
+            send({
+                kind: 'load_method_leave',
+                method: this.methodName,
+                method_rva: rva,
+                timestamp_ms: Date.now(),
+                thread_id: this.threadId,
+                this_pointer: ptrText(this.methodThis),
+                return_value: ptrText(retval)
+            });
+        }
+    });
+}
+
 const mod = Process.findModuleByName('pxgme.exe');
 if (mod === null) {
     send({ kind: 'fatal', error: 'Module pxgme.exe not found' });
 } else {
     moduleBase = mod.base;
+    attachLoadMethod('0x28a7b0', 'loadDat');
+    attachLoadMethod('0x287470', 'loadDatExtra');
     const target = mod.base.add(HOOK_RVA);
     const globalManager = safeReadPointer(mod.base, GLOBAL_THINGS_POINTER_SLOT_RVA.toInt32());
     send({
