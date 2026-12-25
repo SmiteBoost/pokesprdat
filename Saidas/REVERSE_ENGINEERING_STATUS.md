@@ -4414,3 +4414,17 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - A falha antiga das runs `51811169749/51811185894` foi causada pela regex desbalanceada no parser de chamadas indiretas UIItem. Corrigida pelo helper `extract_indirect_base_register()` e self-test em commit `9778e081de5fa440bba260af63b3d168314997da`.
 - A revisão da captura runtime está no commit `8117308b99c8cf7c18717db2e7cd2048d33da017`; os hooks UIItem verificam assinatura, categoria/ID e tuple KIDX/A/B, e o modo UIItem não depende de evento `getThingTypes` para retornar sucesso se um contexto válido for observado.
 - Ainda não solicitar captura do usuário até a análise PE confirmar os bytes dos callsites e a versão final da instrumentação. Nenhum arquivo `.dat`/`.spr` de produção foi modificado.
+
+
+
+### 2026-12-25 — captura runtime confirmou o vetor nativo do Item 383
+
+- Captura versionada em `Saidas/pxg_uiitem_runtime_capture_20261225.jsonl` (commit `68eb3f32b6b9`).
+- O evento `item383_frame_reference_snapshot` registra `category=0` (Item), `thingtype_id=383`, `vector_slot=383`, `identity_valid=true`, sem erros de leitura do objeto ou do vetor.
+- O vetor nativo contém exatamente 18 registros de frame; dimensões `layers=3`, `pattern_x=3`, `pattern_y=1`, `pattern_z=1`, `animation_phases=2`; o produto é 18 e `frame_ref_count_matches_pattern_product=true`.
+- Sequência ordenada capturada: `(171,0,0),(200950,0,1),(172,0,0),(200950,0,1),...,(179,0,0),(200950,0,1)`. Isso confirma em memória a alternância dos nove low KIDX 171..179 com high KIDX 200950, preservando A/B e ordem.
+- O log contém 4.032 linhas, 904 contextos UIItem do resolver validados no total (817 Item, 72 Creature, 15 Effect). Porém, **nenhum** contexto validado do resolver tem `thingtype_id=383`; os eventos de resolver Item registrados são de outros IDs. O snapshot direto do vetor Item383 não equivale a observar suas 18 chamadas de resolver/blitter.
+- A captura também registrou `getthingtypes_inventory` com vetor Item de 70.401 entradas; `vector_slot=383` está dentro do range e coincide com o ThingType cujo ID observado é 383.
+- Conclusão: a identidade e o frame-reference vector nativos de Item383 estão confirmados em runtime; o próximo passo é acionar especificamente o renderer UIItem com o Item383 selecionado/visível e capturar seus contextos de resolver, para provar a resolução das refs. Não inferir ainda NewServerId, composição final, pixels ou equivalência KIDX->sprite final.
+- O CI Python `51812059360` concluiu com success; artefatos dessa execução incluem `pxg-partial-thingtype-kdat-crosswalk` (`17859275188`) e `pxg-corrected-kdat-sprite-references` (`17858971088`). Os passos de snapshot completo foram skipped, portanto não interpretar o crosswalk parcial como um novo DAT/SPR completo.
+- Nenhum DAT/SPR de produção foi modificado.
