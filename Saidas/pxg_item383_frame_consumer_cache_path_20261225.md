@@ -135,3 +135,26 @@ The workflow allowlist has now been amended to include:
 - thingtype_frame_consumer_parent_callers_*.json
 
 Workflow change commit: f2f1043e1291a227561695da0d367aca2dcfc748. The previous artifact therefore cannot answer the parent-caller question; re-run the native PE workflow and inspect the replacement artifact before drawing conclusions. No new Item 383 mapping or production DAT/SPR evidence was obtained from this scan. No production data changed.
+
+
+## Parent-caller scan result (2026-12-25)
+
+The corrected native PE workflow completed successfully: [run 51735697934](https://github.com/SmiteBoost/pokesprdat/actions/runs/51735697934), artifact `17829009200` (15,345,249 bytes), head `f2f1043e1291a227561695da0d367aca2dcfc748`. The ZIP now contains all three parent-function disassemblies and all three caller-list reports; the earlier omission was fixed.
+
+### Direct callers one level above the consumer callers
+
+- Parent `0x0CBCE0`: zero direct callers found in the PE64 scan. This is only a direct-call result; indirect/vtable dispatch and callers outside scanner coverage remain possible.
+- Parent `0x25C9A0`: three call sites, all from the same function `0x25E900` (`0x25ED3F`, `0x25EE9C`, `0x25EF9F`). Thus the repeated consumer calls in `0x25C9A0` are nested under one higher-level routine, rather than three separate UI entry points.
+- Parent `0x25E900`: four call sites from two unique functions:
+  - `0x25FB50–0x25FD74`, calling at `0x25FC8D` and `0x25FCF3`;
+  - `0x25FD80–0x261065`, calling at `0x26082E` and `0x260FAF`.
+
+The second caller (`0x25FD80`) is substantially larger (4,837 bytes) and contains two calls to `0x25E900`, plus a call to `0x25FB50` at `0x2601CE`. This gives a concrete nested chain to inspect next: `0x25FD80 -> 0x25FB50 / 0x25E900 -> 0x25C9A0 -> 0x28DC40 -> 0x29D2F0`. This is a static call graph, not proof of the UI meaning or that Item 383 is passed through it.
+
+The PE32 parent-caller JSON reports are empty because the scanner's direct-caller pass does not currently analyze 32-bit images. Do not interpret them as evidence of no PE32 callers.
+
+### Interpretation and next step
+
+The strongest lead is now the `0x25FD80` / `0x25FB50` composition chain. Inspect the arguments and object fields flowing into `0x25E900`, `0x25C9A0`, and their callers; then trace direct/indirect callers above `0x25FD80` and `0x25FB50`. Prioritize identifying the object category/type selectors and any item/container/equipment data structures, but do not assign those semantics from offsets alone. The separate `0x0CBCE0` path remains unexplained and may be reached indirectly.
+
+No runtime Item 383 resolver event was produced by this static scan. No production DAT/SPR output or crosswalk was changed.
