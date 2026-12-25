@@ -1,0 +1,21 @@
+{
+  "status": "NOT_OBSERVED",
+  "target": {
+    "kidx": 2,
+    "thingtype_category": 0,
+    "thingtype_id": 100,
+    "expected_reference_index": 1
+  },
+  "event_counts": {},
+  "valid_uiitem_context_count": 0,
+  "context_result_count": 0,
+  "image_resolved_count": 0,
+  "fallback_lookup_count": 0,
+  "fallback_seek_count": 0,
+  "fallback_seek_table_match_count": 0,
+  "fallback_without_seek_count": 0,
+  "unrelated_kidx2_event_count": 0,
+  "contexts": [],
+  "fallback_events": [],
+  "unrelated_kidx2_events": []
+}
