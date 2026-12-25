@@ -98,3 +98,16 @@ The control/data flow inside `0x29C9F0` gives a more specific interpretation of 
 4. The code computes `U16_A * U16_B * 4` and passes that expected output size, the compressed/input buffer, and destination object to `0x8093B0`. Success is tested before the resulting object is returned to the cache lookup caller.
 
 This is strong evidence for a per-image stream record containing two obfuscated 16-bit dimensions, an obfuscated 32-bit encoded-payload length, and a payload consumed by a decoder/helper. The labels width/height and encoded payload length are still static interpretations, not yet matched against an observed record. The decoder's exact codec and the KIDX-to-record/offset mapping remain unknown. In particular, the decoded U32 is used as a read length in this path; it must not be mistaken for a physical SPR offset.
+
+
+## Runtime instrumentation correction: per-callsite frame register (2026-12-25)
+
+A review of the consumer disassembly against the Frida callsite hook found a register-selection bug in `pxg_capture_thingtypes_getter.py`:
+
+- At resolver callsite `0x28DD61`, the selected frame record pointer is in `R15` (`mov r15, [r8 + rax*4]` before the call).
+- At resolver callsite `0x28DFB5`, the selected frame record pointer is in `R13` (`lea r13, [rax + rdx*4]`; the KIDX is loaded from `[r13]`).
+- The old hook passed `R15` for both callsites to `inspectResolverContext`. That could make context attribution invalid or associate the wrong frame record for calls through the second path.
+
+The hook now selects `R15` for `0x28DD61` and `R13` for `0x28DFB5`, and records the selected register name as `frame_register`. Changes: `0524115412d6463e0d8ad3f7cd2a9e5f61e397ff` and explicit Frida register selection refinement `6276b452fc109499f995e1e38aabd996babf31bd`.
+
+This is a correction to the runtime context instrumentation, not evidence that Item 383 has now resolved. The broad capture still contains zero target KIDX values. CI for the corrected capture script is running: Python syntax/self-tests `51733263067`; native PE checks `51733263109`. Re-capture after both report success, then re-run the Item 383 offset analyzer. No production DAT/SPR output changed.
