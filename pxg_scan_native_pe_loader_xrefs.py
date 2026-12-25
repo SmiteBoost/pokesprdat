@@ -2542,6 +2542,37 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         }
         for target, callers in resolver_probe_callers.items()
     }
+    endpoint_caller_vtable_rows = []
+    endpoint_vtable_targets = [
+        0x28ECD0, 0x28DC40, 0x29D2F0, 0x29C9F0,
+        0x23E870, 0x809240, 0x8093B0,
+    ]
+    seen_endpoint_caller_vtables: set[tuple[int, int]] = set()
+    for endpoint_rva in endpoint_vtable_targets:
+        for caller_start in sorted(resolver_caller_functions.get(endpoint_rva, set())):
+            vtable_hits = locate_vtable_from_function_slot(
+                image, caller_start, functions,
+                max_preceding_slots=96, max_method_slots=128,
+            )
+            for vtable_hit in vtable_hits:
+                identity = (int(vtable_hit["vtable_rva"]), caller_start)
+                if identity in seen_endpoint_caller_vtables:
+                    continue
+                seen_endpoint_caller_vtables.add(identity)
+                endpoint_caller_vtable_rows.append({
+                    "endpoint_rva": "0x{:X}".format(endpoint_rva),
+                    "endpoint_call_sites": [
+                        row["call_site_rva"]
+                        for row in resolver_probe_callers[endpoint_rva]
+                        if row.get("caller_function_start_rva") != ""
+                        and int(row["caller_function_start_rva"]) == caller_start
+                    ],
+                    **vtable_hit,
+                })
+    (output_dir / "native_endpoint_caller_vtable_rtti.json").write_text(
+        json.dumps(endpoint_caller_vtable_rows, indent=2) + "\\n",
+        encoding="utf-8",
+    )
     uiitem_method_call_graph = []
     uiitem_callee_call_cache: dict[int, list[dict[str, Any]]] = {}
     uiitem_multi_hop_call_cache: dict[int, list[dict[str, Any]]] = {}
