@@ -31,7 +31,11 @@ def is_target(event: dict[str, Any]) -> bool:
         return False
     if event.get("thingtype_category") != TARGET_CATEGORY:
         return False
-    return event.get("thingtype_id") == TARGET_THINGTYPE_ID
+    if event.get("thingtype_id") != TARGET_THINGTYPE_ID:
+        return False
+    if event.get("kind") in CONTEXT_KINDS:
+        return event.get("reference_index") == 1
+    return True
 
 
 def analyze_events(events: Iterable[dict[str, Any]]) -> dict[str, Any]:
