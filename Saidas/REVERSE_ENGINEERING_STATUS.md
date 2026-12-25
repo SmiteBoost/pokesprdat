@@ -1,3 +1,11 @@
+## DAT loader paths added to global skip-map writer investigation (2026-12-25)
+
+After disproving `0x2B9F20` as a global skip-map writer, the disassembly target list was expanded to include `loadDat` (`0x28A7B0`), `loadDatExtra` (`0x287470`), and the ordered-tree insertion helper `0x28CAD0`, alongside the existing tree/parser targets. This should expose the full callsites and callees around the manager reset and DAT/extra-DAT load paths, rather than relying only on global-pointer xref correlation.
+
+Scanner change: commit `41e44a3`. Validation and disassembly runs: [PXG native PE loader xrefs 51722120335](https://github.com/SmiteBoost/pokesprdat/actions/runs/51722120335) and [Python syntax checks 51722120200](https://github.com/SmiteBoost/pokesprdat/actions/runs/51722120200). Results are pending inspection. No skip-map writer or dynamic U16 values are claimed yet.
+
+---
+
 ## Disassembly result: 0x2B9F20 is not the global skip-map writer (2026-12-25)
 
 Workflow [51720990638](https://github.com/SmiteBoost/pokesprdat/actions/runs/51720990638) completed successfully and published artifact `17823294014`. The expanded disassembly includes the complete function `0x2B9F20–0x2BAF34` and helper `0xEE1500–0xEE17DF`.
