@@ -3851,3 +3851,10 @@ This changes how the low-KIDX graph must be used: its 1,697 nodes / 1,696 resolv
 
 Validation: the latest Python syntax/self-test workflow [51725303550](https://github.com/SmiteBoost/pokesprdat/actions/runs/51725303550) completed successfully. No production DAT/SPR bytes were changed.
 
+
+
+### Second loader-boundary capture: loadDatExtra not entered (2026-12-25)
+
+The updated capture was committed as `0ea6243c526a10b26b46a25b4d5718036d120737`. It contains one paired `loadDat` entry/exit, one complete shared skip-map read, and no `loadDatExtra` entry/exit. The only map-reader caller resolves to RVA `0x28ABA6` inside `loadDat`; the receiver matches the live global `g_things` pointer. The 67 serialized key/value pairs match the 67-node completed tree with no traversal error. This repeats the normal-loader evidence and does not establish a second map.
+
+The log ended with `keyboard_interrupt`. The absence of `loadDatExtra` events means that method was not entered in this captured session; it does not prove that the method is unused. Do not request another identical startup-only capture. First identify the Lua/native call path or client feature that invokes registered `g_things.loadDatExtra`, then capture while exercising that path. Detailed audit: [second capture report](pxg_global_skip_map_second_capture_audit_20261225.md). No parser, DAT, or SPR output changed.
