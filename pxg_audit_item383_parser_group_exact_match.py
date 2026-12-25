@@ -51,7 +51,7 @@ def assert_exact_tuple_sequence(
     expected: list[tuple[int, int, int]],
 ) -> None:
     if len(actual) != len(expected) or actual != expected:
-        raise ValueError("Item 383 ordered KIDX/A/B sequence mismatch")
+        raise ValueError("Ordered native/parser KIDX/A/B sequence mismatch")
 
 
 def self_test() -> None:
@@ -61,6 +61,19 @@ def self_test() -> None:
         for i, (k, a, b) in enumerate(expected)
     ]
     assert_exact_tuple_sequence(tuples(rows), expected)
+
+    low_only = [(kidx, 0, 0) for kidx in range(171, 180)]
+    layered = [
+        entry
+        for kidx in range(171, 180)
+        for entry in ((kidx, 0, 0), (200950, 0, 1))
+    ]
+    if len(low_only) != 9 or len(layered) != 18:
+        raise ValueError("Shared Item family sequence cardinality self-test failed")
+    if layered[0::2] != low_only or any(
+        item != (200950, 0, 1) for item in layered[1::2]
+    ):
+        raise ValueError("Shared Item family layer-order self-test failed")
 
     mismatched = expected[:-1] + [(200951, 0, 1)]
     try:
@@ -197,7 +210,7 @@ def build_shared_family_audit(
     return family_summary, family_reference_rows
 
 
-def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     inventory, snapshots, _complete, _resolver, _resolver_summary = (
         frame_builder.load_capture(args.snapshot, allow_partial=True)
     )
