@@ -38,6 +38,8 @@ This is the canonical location for PXG reverse-engineering evidence. The existin
 25. [Filtered KIDX ThingType scan analyzer](../pxg_analyze_kidx_filtered_thingtype_scan.py)
 26. [Shared KIDX offset-4 audit and namespace correction](pxg_kidx_offset4_shared_sentinel_audit_20261225.md)
 27. [Native ThingType filtered snapshot capture guide](pxg_native_thingtype_frame_snapshot_tool_20261224.md)
+28. [Focused KIDX 2 runtime analyzer](pxg_kidx2_runtime_capture_analyzer_20261225.md)
+29. [KIDX 2 runtime analyzer source](../pxg_analyze_kidx2_runtime_capture.py)
 
 ## Rules for new files
 
