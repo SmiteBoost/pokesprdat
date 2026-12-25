@@ -4275,3 +4275,12 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Outros low edges diretos: object171/group11→1690 (A/B4/6); object172/group15→404 (0/0, grupo 2 refs com high KIDX7734→parent7732 A/B9/6); object177/groups47,50,51→1878 (8/9), group52→object0 (0/0); object178/group2→1480 (15/18), group3→1182 (0/0), group4→1695 (9/9).
 - A auditoria estrutural não prova que o renderer recursa nos low objects, nem a ordem das quatro refs no fluxo completo. Não usar esses dados para compor pixels sem runtime trace.
 - Script ampliado com export low_object_reference_edges.csv, distribuição de shapes e validação do padrão object177. Commit 07694b4cacb684362aa2388b3d7fb086a377770d; report commit 7718aad6d791ce275011ef203966f2797c9ed23c; CI 51807558454 pendente.
+
+
+### 2026-12-25 — distribuição de formas dos 154 grupos nos objetos KDAT 171..179
+
+- Audit estrutural ampliado passou no CI Python `51807558454`, artifact `17857006791`. O audit conta 154 grupos `FF FF` aceitos nos nove objetos diretos, em 12 assinaturas estruturais.
+- 121 grupos têm uma única referência (113 high-only e 8 low-only). Os demais cobrem patterns X/Y 2×1, 1×2, 2×2, 4×2; animações de 2/4 phases; e grupos multi-layer.
+- Oito grupos de object177 (53–60) têm 2 layers × 2 phases, 4 refs, 2 low refs para object1217 e 2 high candidates KIDX7916/7917. O scanner valida este padrão como condição PASS.
+- Relatório detalhado atualizado em `Saidas/pxg_item383_low_kidx_object_sprite_candidates_20261225.md`, commit `b96f13d0e02660de0429abf9ff02fa73e6e246b1`.
+- A ordem original das refs low/high dentro do grupo ainda estava sendo adicionada: parser agora preserva `reference_index`/`all_refs` em commit `c31ace42eeaa66044979810e9d54c36f218c09f2`; novo audit usa essa ordem em commit `3877fab173a99698a27715a86e480101e3ade939`. Workflows `51807828870` e `51807890893` pendentes na última consulta.
