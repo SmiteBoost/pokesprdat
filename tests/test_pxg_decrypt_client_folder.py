@@ -22,7 +22,7 @@ def generic_envelope(payload: bytes) -> bytes:
 
 
 def make_spr(records: list[tuple[int, int, bytes]], *, encrypt: bool = True) -> bytes:
-    output = bytearray(struct.pack("<I", len(records)))
+    output = bytearray(struct.pack("<I", len(records) ^ 0x707DDA4D))
     for width, height, rgba in records:
         compressed = zlib.compress(rgba, 6)
         payload = transform_sprite(compressed) if encrypt else compressed
