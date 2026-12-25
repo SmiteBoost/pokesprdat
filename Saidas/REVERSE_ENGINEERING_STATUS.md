@@ -4173,3 +4173,14 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - RTTI adicional para a vtable-base instalada por 0x127E00: destino RIP-relative calculado em RVA 0x1219C30; scanner commit 7f8d4e94a5b0978bf208e2bf0215bbefe07b1c6c, allowlist 8d1a6f28f99432e45ec8123444dc48252660fb1f, relatório detalhado 84de32f2929b63a4a9f8f57e148db9a21c65455e. Aguardando artifact; tipo base não nomeado ainda.
 
 - Auditoria Item 383 executada com PASS em workflow Python 51744351941; artifact 17832980330 (pxg-item383-parser-kdat-group-audit). Resumo confirma 18/18 tuples, dimensões idênticas, parser sequence284/group0, low KIDX171..179 resolvidos e KIDX200950 -> parent200921 (10 ocorrências físicas). SHA-256 de todas as fontes no summary.json. Report commit ae1fdb8918e2259907f1b27de1998af1112fac91. Nenhum DAT/SPR de produção alterado.
+
+
+### 2026-12-25 — objetos low-KIDX e candidatos sprite de Item 383
+
+- Ferramenta `pxg_audit_item383_low_object_sprite_candidates.py` e workflow passaram nos passos próprios: workflow `51745215926`, artifact `17832692267` (`pxg-item383-low-object-sprite-candidates`). Self-test, build e upload concluídos com sucesso; o job ainda executava etapas posteriores não relacionadas quando inspecionado.
+- A partir dos nove objetos diretos 171..179, fechamento estrutural tem 17 objetos (9 raízes + 8 filhos), 178 grupos `FF FF` aceitos, 25 referências low e 343 candidatas high no total. Grafo acíclico, profundidade máxima 1 para este conjunto, todos os 17 segmentos resolvidos.
+- Nas nove raízes: 154 grupos aceitos, 228 referências high, 176 KIDX únicos. Todas as 228 ocorrências resolvem no mapa all-shard para 140 native outer SPR parent IDs.
+- Exportação física filtrada aos segmentos 171..179 tem 211 linhas, 173 KIDX únicos e 139 parent IDs. Três KIDX não aparecem nesse export, em 17 ocorrências, mas todos resolvem no mapa all-shard: 7734 (1x, objeto172/grupo15, parent7732); 7916 (8x, objeto177/grupos53–60, parent7915); 7917 (8x, objeto177/grupos53–60, parent7916). Todos são entradas `COMPRESSED_PAYLOAD`, 32x32, shard0. Dados completos no relatório abaixo.
+- Os mesmos objetos low 171..179 aparecem nos cinco Items nativos 354, 355, 383, 385 e 392, sempre A/B=0/0; offsets parser: 9928, 10021, 11217, 11419 e 11766, respectivamente. Pode ser família visual compartilhada, mas não atribuímos semântica/nome sem prova.
+- Relatório: `Saidas/pxg_item383_low_kidx_object_sprite_candidates_20261225.md`; criação `b5ff8a3`, detalhamento/correção e CI `f851579`, `ebd7d73`, `e301a7f`.
+- Limite: esta é análise estrutural de grupos aceitos, não prova de expansão recursiva pelo renderer; native outer parent IDs não são final Redemption SPR IDs. Nenhum DAT/SPR de produção foi modificado.
