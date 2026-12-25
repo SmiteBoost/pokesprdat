@@ -28,7 +28,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-from pxg_salsa20_8 import transform_generic_resource, transform_sprite, validate_generic_envelope
+from pxg_salsa20_8 import validate_generic_envelope
+from pxg_salsa20_8_fast import (
+    transform_generic_resource_fast as transform_generic_resource,
+    transform_sprite_fast as transform_sprite,
+)
 
 SHARD_RE = re.compile(r"^things(?P<index>\d+)\.spr$", re.IGNORECASE)
 MAX_RESOURCE_BYTES = 2 * 1024 * 1024 * 1024
