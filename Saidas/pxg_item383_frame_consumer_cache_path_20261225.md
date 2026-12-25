@@ -519,3 +519,10 @@ Também passou a exportar a disassembly completa e os chamadores diretos de cada
 - Workflows `51805755937`, `51805766999`, `51806143844`, `51806160113` ainda em execução/queued no momento do registro.
 
 Até inspecionar os slots e os callsites, UIItem continua uma hipótese a testar, não o renderer Item 383 confirmado.
+
+
+## Correção de tipo no cruzamento dos métodos UIWidget
+
+O primeiro run com a enumeração ampliada `51805755937` terminou sem artifact porque o matcher tentou converter a string hexadecimal `"0xBA4CC0"` com `int(value)` (base decimal). O erro ocorreu ao cruzar endereços de método com as funções chamadoras de `0x28DC40` etc.; não é falha de leitura do PE.
+
+Corrigido no commit `c1c7cdbdcd80c3daa8f2a015e180b22e1ca15595`: o matcher agora usa base 0 para strings `0x...` e continua aceitando inteiros. A nova execução nativa/Python desse commit deve validar o cruzamento antes de interpretar os resultados.
