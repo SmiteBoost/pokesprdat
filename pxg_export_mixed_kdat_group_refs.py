@@ -119,6 +119,14 @@ def main() -> int:
             group_kind = "mixed" if low_count and high_count else ("low_only" if low_count else "high_only")
             counts[group_kind] += 1
             total_refs += ref_count
+            unresolved_group_targets = sum(
+                1 for item in tuples
+                if item[4] == "low_kdat_object" and not item[6]
+            )
+            unresolved_low_target_refs += unresolved_group_targets
+            for item in tuples:
+                if item[4] == "low_kdat_object" and not item[6]:
+                    unresolved_low_target_indices[item[1]] += 1
             manifest_rows.append({
                 "group_id": group_id,
                 "object_index": segment["object"],
@@ -136,14 +144,6 @@ def main() -> int:
                 "namespace_class": group_kind,
                 "all_high_parents_resolved": 1,
             })
-            unresolved_group_targets = sum(
-                1 for item in tuples
-                if item[4] == "low_kdat_object" and not item[6]
-            )
-            unresolved_low_target_refs += unresolved_group_targets
-            for item in tuples:
-                if item[4] == "low_kdat_object" and not item[6]:
-                    unresolved_low_target_indices[item[1]] += 1
             for index, kidx, a, b, namespace, parent, target_present in tuples:
                 common = {
                     "group_id": group_id,
