@@ -3962,3 +3962,11 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Next step: targeted read-only inspection of Item vector slot 383; validate object category at `+0x1C`, ID at `+0x20`, and extract its 18 frame KIDX/A/B tuples from `+0xB0`.
 - This snapshot will not be misrepresented as image resolution. A separate native invocation/reachability path to frame consumer RVA `0x28DC40` and resolver RVA `0x29D2F0` remains necessary.
 - Audit: `Saidas/pxg_item383_resolver_capture_audit_20261225.md`. No production DAT/SPR artifacts changed.
+
+### 2026-12-25 — targeted Item 383 frame snapshot implementation
+
+- Commit `2779baa06415f3033221a474b2d8bcc87d3ad952` updates `pxg_capture_thingtypes_getter.py` to read Item vector slot 383 after the first getter call, validate category 0 / ID 383, and capture up to 18 KIDX/A/B frame records.
+- New JSONL event: `item383_frame_reference_snapshot`. It does not claim image resolution; native consumer RVA `0x28DC40` still needs to be reached for resolver evidence.
+- No Item preview UI is required. The capture triggers on any observed category getter call.
+- CI run `51729580512` was queued at update time; verify final conclusion before claiming success.
+- Audit: `Saidas/pxg_item383_resolver_capture_audit_20261225.md`.
