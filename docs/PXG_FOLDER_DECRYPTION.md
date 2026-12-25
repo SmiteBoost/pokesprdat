@@ -30,3 +30,16 @@ py -3 pxg_decrypt_client_folder.py . --self-test
 The combined Windows launcher runs both generic-resource and sprite-shard stages into a sibling folder named `<client>_decrypted`. Each stage writes a JSON report. A failed record prevents that shard from being marked valid.
 
 The record layout is corroborated by the committed per-shard reports in `Saidas/pxg_sprite_decrypted/`; for example, the first record begins at offset 4 and the next header offset equals `4 + 8 + compressed_size`. The implementation also has a synthetic self-test for the sprite transform and ZLIB size validation.
+
+
+## RGBA catalog and KIDX crosswalk
+
+After decrypting the generic resources and each `thingsN.spr` record, run `pxg_build_sprite_catalog.py` against the decrypted folder. It writes one PNG per native shard ordinal and a SQLite database (`sprite_catalog.sqlite3`) with record dimensions, offsets, compressed/RGBA SHA-256 hashes, and a separate `kidx_references` table. If `Saidas/pxg_kidx_all_shards_analysis/all_shards_mapping.csv` is supplied, KIDX links are attached by exact `(shard, ordinal)` and only when width/height also match the decoded record. This is a version-sensitive crosswalk: unmatched or geometry-mismatched rows are deliberately not attached.
+
+Run manually:
+
+```powershell
+py -3 pxg_build_sprite_catalog.py "C:\PXG_decrypted" --kidx-map "Saidas\pxg_kidx_all_shards_analysis\all_shards_mapping.csv" -o "C:\PXG_sprite_catalog"
+```
+
+The database preserves separate identifiers. KIDX indices are not native ThingType IDs and are not final Redemption sprite IDs. The generated PNG catalog is a visual/asset index, not yet a reconstructed `things.spr`/`things.dat` pair.
