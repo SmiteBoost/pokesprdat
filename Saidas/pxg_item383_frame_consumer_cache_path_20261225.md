@@ -417,3 +417,19 @@ Em paralelo, os seis destinos do jump table de blit-mode em `0x23E870` foram adi
 - Workflows `51804063690`, `51804063654` e `51804076453` em andamento/queued na última consulta.
 
 Esta fase mira o próximo gargalo: converter o buffer zlib de quatro bytes por pixel em frames finais, com a ordem de canais e o blitter correto. Nada de DAT/SPR de produção foi alterado.
+
+
+## Investigação do consumidor alternativo 0x0CBCE0
+
+O scanner de ponteiros encontrou uma única entrada `.rdata` para `0x0CBCE0`: slot RVA `0x12182F0` (file offset `0x121?`, ver JSON exportado), em uma tabela de ponteiros estáticos. O corpo da função usa uma chamada `0x28DC40` em `0x0CC3EC`, mas o contexto é diferente do caminho UIOutfit. Ela também constrói o nome literal `emit` em um objeto local antes de chamar helpers de dispatch/evento. Isso sugere um método de interface/evento, não é ainda prova de um renderer de Item.
+
+A disassembly completa preservada no artifact anterior inclui:
+- `0x0CC3EC` — chamada a `0x28DC40` com valores de objeto lidos em offsets `+0x65`, `+0x66`, `+0x67` e `+0x2C`.
+- `0x0CBF?` — preparação de um campo literal `emit` (`0x74696D65`) em um contêiner local.
+- A função não tem chamadores diretos PE64 enumerados; a referência localizada é um ponteiro estático em `.rdata`.
+
+Para identificar sua classe, o scanner foi ampliado para começar pelo slot exato `0x12182F0`, procurar para trás o começo da vtable Itanium, validar o `type_info` e enumerar as entradas de método que incluem `0x0CBCE0`. Saída esperada: `alternate_item_frame_consumer_vtables.json`. Essa relação ainda está pendente de artifact; o nome 'alternate Item renderer' é apenas rótulo de investigação, não uma conclusão.
+
+- Scanner de RTTI por slot: commit `164da3d41414dd330f64a5a69bf7be488654ba57`.
+- Artifact allowlist: commit `202c972b75af0f503c064f5d479659d67fc0574f`.
+- Base do relatório: artifact antigo `17833015789`; o novo artifact deverá confirmar ou rejeitar a hipótese de método de UI/evento.
