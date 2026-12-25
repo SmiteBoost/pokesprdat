@@ -111,11 +111,18 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
     if len(parser_groups) != 1:
         raise ValueError("Expected one parser group for Item 383")
     group = parser_groups[0]
+    parser_source = parser_refs[0]
     native_tuples = tuples(native_refs)
     parser_tuples = tuples(parser_refs)
     assert_exact_tuple_sequence(native_tuples, parser_tuples)
     if str(group["sequence"]) != "284" or int(group["group_index"]) != 0:
         raise ValueError("Unexpected parser sequence/group identity for Item 383")
+    if any(
+        row["source_kdat_object_index"] != parser_source["source_kdat_object_index"]
+        or row["source_kdat_record_index"] != parser_source["source_kdat_record_index"]
+        for row in parser_refs
+    ):
+        raise ValueError("Parser references disagree on their source object/record")
 
     native_dims = {
         "width": int(candidate["frame_width_u8"]),
@@ -133,7 +140,7 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
     if native_dims != parser_dims:
         raise ValueError("Item 383 native DAT dimensions differ from parser group")
 
-    object_index = int(group["source_kdat_object_index"])
+    object_index = int(parser_source["source_kdat_object_index"])
     group_start = int(group["group_kdat_offset"])
     descriptor_length = 8 if native_dims["width"] > 1 or native_dims["height"] > 1 else 7
     group_end = group_start + 2 + descriptor_length + 18 * 8
@@ -210,7 +217,7 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
             "sequence": str(group["sequence"]),
             "segment_mapping_status": group["segment_mapping_status"],
             "source_object_index": object_index,
-            "source_record_index": int(group["source_kdat_record_index"]),
+            "source_record_index": int(parser_source["source_kdat_record_index"]),
             "interval_start": int(group["parser_kdat_start"]),
             "interval_end": int(group["parser_kdat_end"]),
             "group_start": group_start,
