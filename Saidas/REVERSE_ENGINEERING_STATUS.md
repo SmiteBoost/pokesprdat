@@ -3776,3 +3776,18 @@ Normalized exact mapping: [`pxg_global_skip_map_entries_20261225.csv`](pxg_globa
 This validates one runtime `loadDat` map. It does not yet prove full coverage of all 120 shared dynamic parser cases or explain the relationship of the `loadDatExtra` call to an auxiliary/second map. Cross-reference the 67 captured keys against all 185 native attribute dispatch cases and the 120 shared dynamic arms, then investigate `loadDatExtra`. No final DAT/SPR output has been modified.
 
 Commits: `0d5fe26274c1c3de88f77912e192d1d38a2966ec` (normalized CSV), `a9bc10f16a9030aaca13a30fe136c73cf0820d6c` (capture report).
+
+
+## Runtime global skip-map table recovered (2026-12-25)
+
+The committed runtime capture `Saidas/pxg_global_skip_map_capture.jsonl` (commit `d558646697e7301f381f89bac384b700542c3248`) confirms the `0x2851B0` receiver is the live `g_things` global pointer (`manager_matches_global_things=true`). The function reads 67 U16 key/value entries. After return, an independent traversal of the manager tree finds exactly 67 nodes, declared count 67, no traversal error/truncation, and the entries match the input table exactly. The raw table begins at reader cursor 14 in a 5,702,091-byte buffered stream.
+
+Cross-reference against the previously verified 120 cases targeting generic handler `0x28EDD0` finds 22 IDs with explicit map entries and 98 absent IDs. The handler's map-miss branch was already verified to skip zero payload bytes and store boolean true. Therefore the captured build's generic cases divide into 22 explicit skip rules and 98 zero-byte skips. For present entries, values other than `0xFFFF` are fixed byte counts; `0xFFFF` means read a U16 length and skip that payload. This resolves the actual skip rule for all 120 generic cases in this captured build.
+
+Artifacts:
+- Full 67-entry table: `Saidas/pxg_global_skip_map_entries_20261225.csv` (already committed by concurrent work; verified against the capture).
+- 120-case crosswalk: `Saidas/pxg_global_skip_map_generic_cases_20261225.csv`.
+- Structured capture and intersection: `Saidas/pxg_global_skip_map_analysis_20261225.json`.
+- Detailed report: `Saidas/pxg_global_skip_map_runtime_recovery_20261225.md`.
+
+Commits from this update: `eb65f21531fb49659500d1a5c4e1757fb3363184`, `e9c6f3cd9642d65c3ad67aabb0fab37ed72b2068`, `69387afd33330ecffa65932c5af29adde0198733`. This is client-build-specific runtime evidence. It does not yet decode the semantic payloads or prove their conversion into Redemption 10.98 attributes. No partial DAT/SPR was modified.
