@@ -9,6 +9,8 @@ Ele trabalha com os formatos PXG ja investigados no projeto:
 - `things.kdat` e `things.kidx`: transformacao PXG Salsa20/8 por nome de recurso, seguida de validacao do envelope de tamanho e Adler-32.
 - `thingsN.spr`: o prefixo inicial de 4 bytes e preservado como campo opaco; os registros sao percorridos pelos tamanhos ate EOF. Cada registro tem cabecalho `<HHI` em little-endian: `width = stored_width XOR 0xFACE`, `height = stored_height XOR 0xFACE` e `compressed_size = stored_size XOR 0xBABACA11`. O payload e transformado com Salsa20/8 usando a chave/nonce recuperada da captura nativa; a saida deve passar por ZLIB e produzir exatamente `width * height * 4` bytes RGBA.
 
+O transformador Salsa20/8 usa um acelerador C opcional (`pxg_salsa20_8_fast.py`). Na primeira execucao, ele tenta compilar o helper nativo e guarda a biblioteca no diretorio temporario do sistema. No Windows, procura o Visual Studio C++ Build Tools por `vswhere`; em Linux/macOS, procura `cc`, `gcc` ou `clang`. Se nao houver compilador ou a compilacao falhar, usa automaticamente a implementacao Python original, sem mudar o resultado. A variavel `PXG_DISABLE_NATIVE_SALSA=1` força o fallback Python.
+
 O programa nao altera os arquivos originais. A saida e criada em uma pasta nova. Se um arquivo ja estiver descriptografado e passar na validacao, ele e preservado; caso contrario, a transformacao e aplicada e validada.
 
 ## Como abrir no Windows
