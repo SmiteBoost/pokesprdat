@@ -22,6 +22,6 @@ jobs:
         with:
           python-version: '3.12'
       - name: Compile
-        run: python -m py_compile pxg_salsa20_8.py pxg_decrypt_client_folder.py
+        run: python -m py_compile pxg_salsa20_8.py pxg_decrypt_client_folder.py pxg_decrypt_sprite_shards.py
       - name: Verify reversible transform and envelope validation
         run: python pxg_decrypt_client_folder.py . --self-test
