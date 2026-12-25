@@ -11,6 +11,7 @@ on:
       - "pxg_scan_generic_tree_insert_callers.py"
       - "pxg_scan_gthings_tree_accesses.py"
       - "pxg_disassemble_gthings_tree_helpers.py"
+      - "pxg_capture_global_u16_attribute_tree.py"
       - "pxg_scan_gthings_crt_initializers.py"
       - "pxg_audit_native_pe_startup.py"
       - "pxgme.exe"
@@ -46,6 +47,7 @@ jobs:
           python -m py_compile pxg_scan_generic_tree_insert_callers.py
           python -m py_compile pxg_scan_gthings_tree_accesses.py
           python -m py_compile pxg_disassemble_gthings_tree_helpers.py
+          python -m py_compile pxg_capture_global_u16_attribute_tree.py
           python -m py_compile pxg_scan_gthings_crt_initializers.py
           python -m py_compile pxg_audit_native_pe_startup.py
       - name: Run parser vtable RTTI self-test
@@ -62,6 +64,8 @@ jobs:
         run: python pxg_scan_gthings_tree_accesses.py --self-test
       - name: Run g_things tree helper disassembler self-test
         run: python pxg_disassemble_gthings_tree_helpers.py --self-test
+      - name: Run global U16 attribute tree capture self-test
+        run: python pxg_capture_global_u16_attribute_tree.py --self-test
       - name: Run CRT initializer candidate scanner self-test
         run: python pxg_scan_gthings_crt_initializers.py --self-test
       - name: Run native PE startup audit self-test
