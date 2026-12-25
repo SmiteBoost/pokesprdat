@@ -506,6 +506,64 @@ def test_find_direct_call_targets_in_function() -> None:
         raise ValueError("direct call target operand self-test failed")
 
 
+
+def match_two_hop_resolver_paths(
+    direct_callees: list[dict[str, Any]],
+    nested_callees_by_function: dict[int, list[dict[str, Any]]],
+    resolver_caller_functions: dict[int, set[int]],
+    resolver_probe_callers: dict[int, list[dict[str, Any]]],
+) -> list[dict[str, Any]]:
+    """Match UIItem -> direct helper -> second helper -> known resolver endpoint."""
+    paths = []
+    seen = set()
+    for first_hop in direct_callees:
+        first_start = int(first_hop["target_function_start_rva"])
+        for second_hop in nested_callees_by_function.get(first_start, []):
+            second_start = int(second_hop["target_function_start_rva"])
+            for endpoint_rva, caller_functions in resolver_caller_functions.items():
+                if second_start not in caller_functions:
+                    continue
+                endpoint_calls = [
+                    row for row in resolver_probe_callers[endpoint_rva]
+                    if row.get("caller_function_start_rva") != ""
+                    and int(row["caller_function_start_rva"]) == second_start
+                ]
+                key = (
+                    first_start, int(first_hop["call_site_rva"]),
+                    second_start, int(second_hop["call_site_rva"]), endpoint_rva,
+                )
+                if key in seen:
+                    continue
+                seen.add(key)
+                paths.append({
+                    "endpoint_rva": "0x{:X}".format(endpoint_rva),
+                    "first_hop_helper_function_start_rva": first_start,
+                    "first_hop_call_site_rva": int(first_hop["call_site_rva"]),
+                    "second_hop_helper_function_start_rva": second_start,
+                    "second_hop_call_site_rva": int(second_hop["call_site_rva"]),
+                    "endpoint_call_sites": endpoint_calls,
+                })
+    return paths
+
+
+def test_match_two_hop_resolver_paths() -> None:
+    direct = [{"target_function_start_rva": 0x2000, "call_site_rva": 0x1010}]
+    nested = {
+        0x2000: [{"target_function_start_rva": 0x3000, "call_site_rva": 0x2010}]
+    }
+    callers = {0x28DC40: {0x3000}}
+    endpoint_rows = {
+        0x28DC40: [{"caller_function_start_rva": 0x3000, "call_site_rva": 0x3010}]
+    }
+    result = match_two_hop_resolver_paths(direct, nested, callers, endpoint_rows)
+    if len(result) != 1 or result[0]["endpoint_rva"] != "0x28DC40":
+        raise ValueError("two-hop resolver-path self-test failed")
+    if result[0]["first_hop_helper_function_start_rva"] != 0x2000:
+        raise ValueError("two-hop first helper self-test failed")
+    if result[0]["second_hop_helper_function_start_rva"] != 0x3000:
+        raise ValueError("two-hop second helper self-test failed")
+
+
 def find_direct_callers(image: PEImage, target_rva: int, functions: list[tuple[int, int, int]]) -> list[dict[str, Any]]:
     """Find direct CALL instructions to one RVA and preserve caller argument setup."""
     if not image.is_64:
@@ -2295,6 +2353,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         for target, callers in resolver_probe_callers.items()
     }
     uiitem_method_call_graph = []
+    uiitem_callee_call_cache: dict[int, list[dict[str, Any]]] = {}
     uiitem_vtables = [
         (vtable_rva, audit)
         for vtable_rva, audit in uiwidget_derived_vtables.items()
@@ -2328,6 +2387,18 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
                             "helper_function_start_rva": callee_start,
                             "helper_call_sites": matching_calls,
                         })
+                if callee_start not in uiitem_callee_call_cache:
+                    uiitem_callee_call_cache[callee_start] = (
+                        find_direct_call_targets_in_function(
+                            image, callee_start, functions
+                        )
+                    )
+            two_hop_paths = match_two_hop_resolver_paths(
+                direct_callees,
+                uiitem_callee_call_cache,
+                resolver_caller_functions,
+                resolver_probe_callers,
+            )
             direct_endpoint_matches = [
                 "0x{:X}".format(target)
                 for target, caller_functions in resolver_caller_functions.items()
@@ -2335,16 +2406,66 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
             ]
             uiitem_method_call_graph.append({
                 "vtable_rva": vtable_rva,
-                "slot_index": method.get("slot_index", ""),
+                "slot_index": method.get("slot", method.get("slot_index", "")),
                 "method_target_rva": method.get("target_rva", ""),
                 "method_function_start_rva": function_start,
                 "direct_endpoint_matches": direct_endpoint_matches,
                 "direct_callee_count": len(direct_callees),
                 "direct_callees": direct_callees,
                 "one_hop_resolver_paths": one_hop_paths,
+                "two_hop_resolver_paths": two_hop_paths,
             })
     (output_dir / "uiitem_method_call_graph.json").write_text(
         json.dumps(uiitem_method_call_graph, indent=2) + "\\n",
+        encoding="utf-8",
+    )
+    uiitem_two_hop_paths = [
+        path
+        for method in uiitem_method_call_graph
+        for path in method["two_hop_resolver_paths"]
+    ]
+    (output_dir / "uiitem_method_call_graph_summary.json").write_text(
+        json.dumps({
+            "class_name": "UIItem",
+            "vtable_count": len(uiitem_vtables),
+            "method_count": len(uiitem_method_call_graph),
+            "direct_endpoint_method_count": sum(
+                bool(method["direct_endpoint_matches"])
+                for method in uiitem_method_call_graph
+            ),
+            "one_hop_endpoint_method_count": sum(
+                bool(method["one_hop_resolver_paths"])
+                for method in uiitem_method_call_graph
+            ),
+            "two_hop_endpoint_method_count": sum(
+                bool(method["two_hop_resolver_paths"])
+                for method in uiitem_method_call_graph
+            ),
+            "unique_second_hop_helper_count": len({
+                int(path["second_hop_helper_function_start_rva"])
+                for path in uiitem_two_hop_paths
+            }),
+            "two_hop_path_count": len(uiitem_two_hop_paths),
+            "two_hop_endpoint_distribution": {
+                endpoint: sum(
+                    1 for path in uiitem_two_hop_paths
+                    if path["endpoint_rva"] == endpoint
+                )
+                for endpoint in sorted({
+                    path["endpoint_rva"] for path in uiitem_two_hop_paths
+                })
+            },
+            "resolver_probe_targets": [
+                "0x{:X}".format(target) for target in resolver_probe_targets
+            ],
+            "method_graph_file": "uiitem_method_call_graph.json",
+            "scope_note": (
+                "Two-hop paths represent UIItem virtual method -> one direct "
+                "callee -> a second helper that directly calls a known resolver "
+                "endpoint. They do not prove runtime invocation or Item ThingType "
+                "arguments."
+            ),
+        }, indent=2) + "\\n",
         encoding="utf-8",
     )
     uiwidget_method_call_matches = []
@@ -3083,6 +3204,7 @@ def main() -> int:
     test_find_direct_call_targets_in_function()
     test_locate_vtable_from_function_slot()
     test_extract_vtable_pointer_initializers()
+    test_match_two_hop_resolver_paths()
 
     paths = args.input or [path for path in DEFAULT_INPUTS if path.is_file()]
     if not paths:
