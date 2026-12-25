@@ -247,3 +247,13 @@ For object177 groups53–60, the exact original tuple order is already independe
 - Add a regression fixture for a mixed group such as `[(404,0,0), (7734,9,6)]` and the four-reference object177 pattern before changing production export behavior.
 
 This is a static explanation from the exporter's control flow plus the already validated parser tuples and all-shard parent map. It does not establish native runtime traversal or final pixel composition.
+
+
+## Mixed low/high KDAT group router test corrected and passing
+
+The first CI run of the new ordered low/high router, workflow `51808747945`, failed its self-test because the synthetic parent fixture for KIDX 7734 used native parent ID 7733. The committed all-shard map shows KIDX7734 at shard0/ordinal7731; with the validated shard prefix this resolves to native parent7732. The other fixtures are KIDX7916→parent7915 (shard0/ordinal7914) and KIDX7917→parent7916 (shard0/ordinal7915).
+
+Corrected fixture commit: `9c4dc8273ea05ae58b1d89628e84f20e70ecbb88`.
+CI: workflow `51809199514`; the exact step `Run mixed KDAT low/high reference routing self-test` completed with PASS.
+
+The router preserves original tuple order, dispatches low KIDX below 2967 to KDAT object edges, requires high KIDX to resolve through the validated all-shard parent map, and fails closed for an unmapped high KIDX. This is a helper/test primitive; the production physical-reference exporter was not replaced.
