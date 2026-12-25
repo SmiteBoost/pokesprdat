@@ -36,11 +36,11 @@ Write-Host "PXG process: $($pxgProcesses[0].Id) ($ProcessName)"
 Write-Host "Capture output: $OutputPath"
 Write-Host "Analysis directory: $AnalysisDir"
 Write-Host ""
-Write-Host "The probe will attach now. After it attaches, open or reopen a preview that renders the target ThingType."
+Write-Host "The probe will attach now. After it attaches, use a normal client action that causes the target Item ThingType to render; no dedicated ThingType preview window is required."
 if ($ResolverOnly) {
-    Write-Host "Resolver-only mode records the four category vectors and correlates KIDX resolver calls at the two ThingType frame-consumer callsites."
+    Write-Host "Resolver-only mode records the four category vectors, correlates KIDX resolver calls, and captures KIDX table rows plus native reader seek offsets on cache misses."
     Write-Host "It does not read all 89,055 ThingType frame-reference vectors."
-    Write-Host "Keep the target preview rendering during the capture window."
+    Write-Host "Keep the normal game action that renders the target Item active during the capture window."
 } else {
     Write-Host "The first getThingTypes call snapshots all four category vectors, each unique ThingType frame-reference vector, and the first 0xC8 bytes of every ThingType object."
     Write-Host "The native KIDX resolver hook also records image dimensions and pixel-vector validity for keys used by the frame consumer."
@@ -68,7 +68,7 @@ if ($ResolverOnly) {
     }
     Write-Host ""
     Write-Host "Resolver-only capture complete. Raw capture: $OutputPath"
-    Write-Host "Inspect kidx_image_resolver_context_result rows for Item category 0 / ThingType 383. Analyze with: py .\pxg_analyze_item383_resolver_capture.py --input $OutputPath --output-dir Saidas\pxg_item383_resolver_analysis_20261225"
+    Write-Host "Inspect kidx_image_resolver_context_result and kidx_fallback_seek rows for Item category 0 / ThingType 383. A cache hit may bypass fallback seek capture."
     return
 }
 
