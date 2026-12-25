@@ -1,3 +1,11 @@
+## Parser intervals versus physical KDAT record boundaries (2026-12-25)
+
+A full interval join compared all 4,687 parser intervals with all 2,967 physical KDAT records and 2,966 current object-segment rows. The physical records are contiguous and non-overlapping from byte 235 through EOF (5,702,099); the initial 235 bytes are outside the record sequence. All 4,687 parser intervals overlap record coverage: 4,564 are fully contained in one record and 123 cross exactly one record boundary. All 123 crossing intervals are Item category; none crosses more than one record boundary. Item 109 is a concrete case and its 8-byte KIDX 73 entry itself straddles the boundary.
+
+The object-segment status counts reproduce exactly: 2,336 `unique_full_containment`, 193 `partial_overlap`, and 2,158 `outside_known_segments`. Thus `outside_known_segments` means not covered by the current segment manifest, not absent from the KDAT file. The physical record, parser and object-segment boundaries are independent. A fragment-aware byte-range join is required; one parser interval need not equal one record or segment. Full audit: [Parser/KDAT record boundary audit](pxg_parser_kdat_record_boundary_audit_20261225.md). No production SPR/DAT files changed.
+
+---
+
 ## Item 109 crosses KDAT record and segment boundaries (2026-12-25)
 
 Parser sequence 10 is native Item ThingType 109, KDAT interval [1105,1200), 95 bytes. It crosses record ordinal 2's end / record ordinal 3's start at 1131, and it also crosses KIDX object 3's current segment start at 1156. Its 23-byte prefix is followed by nine 8-byte references KIDX 73–81. KIDX 73 spans [1128,1136), so its first 3 bytes are in record 2 and last 5 in record 3. KIDX 76 spans [1152,1160), so its first 4 bytes are before the object-3 segment and last 4 are inside it. This proves record and segment boundaries are not guaranteed to align with ThingType parser entries or individual reference entries.
