@@ -52,6 +52,20 @@ function relTarget(address, opcode) {
     }
 }
 
+function expectedRelTarget(address, hex, opcode) {
+    try {
+        const raw = [];
+        for (let i = 0; i < hex.length; i += 2)
+            raw.push(parseInt(hex.slice(i, i + 2), 16));
+        if (raw[0] !== opcode || raw.length < 5) return null;
+        let value = raw[1] | (raw[2] << 8) | (raw[3] << 16) | (raw[4] << 24);
+        if (value & 0x80000000) value -= 0x100000000;
+        return address.add(5).add(value);
+    } catch (e) {
+        return null;
+    }
+}
+
 function inspect(module, item) {
     const address = module.base.add(item.rva);
     const actual = bytesAt(address, item.expected.length / 2);
@@ -75,12 +89,12 @@ function inspect(module, item) {
         result.redirect_target_bytes = targetBytes;
         if (item.kind === 'callsite') {
             const callTarget = relTarget(jmpTarget, 0xE8);
-            const originalCallTarget = relTarget(address, 0xE8);
+            const expectedCallTarget = expectedRelTarget(address, item.expected, 0xE8);
             result.trampoline_starts_with_call = callTarget !== null;
-            result.original_call_target = originalCallTarget === null ? null : originalCallTarget.toString();
+            result.expected_call_target = expectedCallTarget === null ? null : expectedCallTarget.toString();
             result.trampoline_call_target = callTarget === null ? null : callTarget.toString();
             result.call_target_preserved = callTarget !== null &&
-                originalCallTarget !== null && callTarget.equals(originalCallTarget);
+                expectedCallTarget !== null && callTarget.equals(expectedCallTarget);
         } else {
             result.redirect_target_matches_expected = targetBytes !== null &&
                 targetBytes.slice(0, item.expected.length) === item.expected;
