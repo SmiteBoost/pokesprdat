@@ -5,7 +5,8 @@ param(
     [string]$OutputPath = "Saidas\pxg_getthingtypes_frame_snapshot_20261224.jsonl",
     [string]$AnalysisDir = "Saidas\pxg_thingtype_frame_reference_snapshot_analysis_20261224",
     [switch]$SkipCrosswalk,
-    [switch]$ResolverOnly
+    [switch]$ResolverOnly,
+    [switch]$KidxFilterOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -58,6 +59,21 @@ Write-Host "Running frame candidate builder self-test..."
 & py pxg_build_thingtype_frame_reference_candidates.py --self-test
 if ($LASTEXITCODE -ne 0) {
     throw "Frame candidate builder self-test failed with exit code $LASTEXITCODE."
+}
+
+if ($KidxFilterOnly) {
+    Write-Host "Starting targeted KIDX-reference scan across all native ThingType vectors..."
+    Write-Host "Only objects containing one of the 45 offset-4 KIDX keys will be emitted."
+    Write-Host "This is a discovery capture, not a complete snapshot for the strict crosswalk builder."
+    & py pxg_capture_thingtypes_getter.py --process $ProcessName --duration $DurationSeconds --capture-frame-references --max-frame-reference-objects 100000 --frame-batch-size 128 --max-frame-references-per-object 4096 --max-frame-reference-records 5000000 --frame-reference-kidx-filter --capture-kidx-resolver --resolver-observation-seconds 20 --max-resolver-contexts 50000 --output $OutputPath
+    if ($LASTEXITCODE -ne 0) {
+        throw "Filtered KIDX capture failed with exit code $LASTEXITCODE. The raw JSONL was preserved."
+    }
+    Write-Host ""
+    Write-Host "Filtered KIDX capture complete: $OutputPath"
+    Write-Host "Check thingtype_frame_reference_snapshot_complete for scanned_object_count, matched_object_count and filtered_object_count."
+    Write-Host "Do not pass this filtered capture to the strict full-snapshot crosswalk builder."
+    return
 }
 
 if ($ResolverOnly) {
