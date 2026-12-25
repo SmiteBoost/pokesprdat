@@ -31,25 +31,6 @@ jobs:
         run: python -m py_compile pxg_decrypt_client_folder.py pxg_decrypt_gui.py pxg_salsa20_8.py tests/test_pxg_decrypt_client_folder.py
       - name: Run PXG resource decryption tests
         run: python -m unittest discover -s tests -p 'test_pxg_decrypt_client_folder.py' -v
-      - name: Inspect all real SPR outer headers
-        run: |
-          python - <<'PY'
-          import csv
-          import struct
-          from pathlib import Path
-          for shard in range(45):
-              source = Path(f"assets/things/things{shard}.spr")
-              report = Path(f"Saidas/pxg_sprite_decrypted/things{shard}_report.csv")
-              expected = sum(1 for _ in csv.DictReader(report.open(encoding="utf-8-sig", newline="")))
-              with source.open("rb") as handle:
-                  stored = struct.unpack("<I", handle.read(4))[0]
-              decrypted = Path(f"Saidas/pxg_sprite_decrypted/things{shard}_decrypted.spr")
-              out_word = None
-              if decrypted.is_file():
-                  with decrypted.open("rb") as handle:
-                      out_word = struct.unpack("<I", handle.read(4))[0]
-              print(f"SHARD {shard:02d} stored=0x{stored:08X} rows={expected} xor=0x{stored ^ expected:08X} old_output={('0x%08X' % out_word) if out_word is not None else 'missing'}")
-          PY
       - name: Decrypt committed PXG client resources
         run: python pxg_decrypt_client_folder.py assets/things --output "${{ runner.temp }}/pxg-decrypted"
       - name: Compare decrypted resources byte-for-byte with saved evidence
