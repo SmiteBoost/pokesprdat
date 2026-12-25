@@ -3886,3 +3886,25 @@ Static resource cross-check for Item 383: high KIDX 200950 maps to shard 27 / or
 ## Item 383 resolver capture attempt audited (2026-12-25)
 
 The newly committed `Saidas/pxg_resolver_only_item383_20261225.jsonl` is not a valid Item 383 runtime capture. It has 13 records: ten aggregate resolver rows (all high namespace, all without valid ThingType context), one getter inventory, and one getter return identifying category 1 (`Creature`). No `kidx_image_resolver_context_result` rows were recorded. The ten unrelated high-KIDX image vectors are valid, but they do not establish anything about Item 383 or KIDX 171–179/200950 in its frame vector. The raw capture was preserved unchanged and audited in `Saidas/pxg_item383_resolver_capture_audit_20261225.md`. Retry with a new filename, explicitly opening/reopening the Item 383 preview after Frida attachment and keeping it rendering. No DAT/SPR production output changed.
+
+
+### Item 383 per-reference resolver analyzer added (2026-12-25)
+
+Added `pxg_analyze_item383_resolver_capture.py` to validate the exact 18-reference native frame vector for Item ThingType 383. It checks category/ThingType ID, reference index, KIDX, A/B, `context_valid`, and `kidx_argument_matches_record`; it merges later per-reference image-update events and reports decoded-image validity separately from tuple identity. Outputs are CSV, JSON, and Markdown. Its self-test covers all 18 expected references, a missing reference, and an A/B mismatch.
+
+The PowerShell resolver-only runner now points to the new `kidx_image_resolver_context_result` event type and prints the analyzer command. The old file `Saidas/pxg_resolver_only_item383_20261225.jsonl` currently contains only 13 events from an earlier capture and has zero Item 383 context-result rows; it must not be mistaken for the new targeted capture.
+
+Commits:
+- `b29ee75` — analyzer.
+- `f2fae8d` — runner instructions.
+- `70f9d09` — CI compile/self-test integration.
+
+Next runtime command, from repository root while PXG is open:
+```powershell
+powershell -ExecutionPolicy Bypass -File .\\run_pxg_thingtype_snapshot.ps1 -ResolverOnly -DurationSeconds 120 -OutputPath "Saidas\\pxg_resolver_only_item383_20261225.jsonl"
+```
+After attachment, open/reopen the preview that renders native Item 383 and keep it visible/rendering through the observation window. Analyze the resulting file:
+```powershell
+py .\\pxg_analyze_item383_resolver_capture.py --input "Saidas\\pxg_resolver_only_item383_20261225.jsonl" --output-dir "Saidas\\pxg_item383_resolver_analysis_20261225"
+```
+A complete capture should contain 18 valid per-reference context rows. The report distinguishes complete context mapping from successful image decoding. No DAT/SPR builder or production output was changed.
