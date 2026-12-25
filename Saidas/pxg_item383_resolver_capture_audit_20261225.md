@@ -223,3 +223,23 @@ Thus the static mapping is `KIDX -> (reader_index, byte_offset) -> reader pointe
 Runtime instrumentation was added to `pxg_capture_thingtypes_getter.py` (commit `358f3eaaf36efe8231cbac9b1b361ef5c65c4aec`) to inspect the bounded table row at fallback entry and hook `0x46FEE0` only when called from fallback return site `0x29CF93`. It emits `kidx_fallback_seek` with KIDX, ThingType category/ID, row values, actual reader/offset, and match flags. Hook signatures are verified before installation. A follow-up event kind correction is commit `5ac8de47408f39d7c2aa3b2c3c63be192b8fe801`.
 
 Detailed report: `pxg_item383_kidx_table_mapping_20261225.md`. CI runs for the final capture script revision are in progress: Python syntax `51732124314`; native PE checks `51732124359`. No runtime Item 383 offset rows have been captured yet. Cache hits can bypass the fallback, so missing fallback events are not proof of invalid KIDX values. No production DAT/SPR outputs changed.
+
+
+## Tenth step: automated KIDX offset capture analysis added (2026-12-25)
+
+The resolver-only runner now describes a normal in-client action rather than a nonexistent dedicated ThingType preview UI. It automatically enables the new fallback/seek hooks and, after capture, runs `pxg_analyze_item383_kidx_offsets.py`.
+
+The analyzer checks the ten expected Item 383 KIDX values (171–179 and 200950), filters category 0 / ThingType 383 events, exports the observed reader indexes and seek offsets to CSV, writes a JSON summary and Markdown report, and distinguishes:
+
+- `PASS`: all ten KIDX values observed through fallback seek, with actual reader pointer and seek offset matching the computed table row and no JSONL parse errors.
+- `INCOMPLETE`: one or more values not observed, or malformed JSONL. Cache hits may bypass fallback, so this does not imply invalid KIDX values.
+- `MISMATCH`: a runtime reader pointer or seek offset differs from the computed table row.
+
+Files/commits:
+- Analyzer: `pxg_analyze_item383_kidx_offsets.py`, commit `fb19d0f8304709038047d35d0caa889ee023ae38` (strict-parse/self-test refinements: `0720f8f5bc589ef322604032e5fd357f5d0e3c83` and `665597b3f055382b0605f8bdb53d5de4a2fc8f37`).
+- CI integration: `adf761ccaac866699633f9e7181bada929dbb162`.
+- Resolver-only runner integration: `9700bfecc09d8999d925f7b938bbe0db6532df80`.
+
+Latest Python CI run: `51732359935` (head `665597b3f055382b0605f8bdb53d5de4a2fc8f37`); it was queued/in progress when this audit was updated. Native PE workflow runs `51732124359` and `51732072259` are also pending. Do not claim these checks passed until GitHub reports success.
+
+After CI passes, run the existing resolver-only PowerShell command with a NEW output path. The runner will automatically create `Saidas/pxg_item383_kidx_offset_analysis_20261225` and report PASS/INCOMPLETE/MISMATCH. No production DAT/SPR artifacts changed.
