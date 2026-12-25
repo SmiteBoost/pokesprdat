@@ -42,3 +42,21 @@ A successful non-null image vector with consistent dimensions/pixel count is pos
 ## Reproducibility and scope
 
 The capture file remains committed unchanged. This audit changes no parser, DAT writer, SPR builder, or production output. The earlier Item 383 frame-reference inventory and static KIDX-to-resource mappings remain valid; only the attempted runtime resolver observation failed to target the intended ThingType.
+
+
+## Second capture audit: valid contexts, wrong preview targets
+
+A later update to the same JSONL path was committed at `ecf8a74242b2cb8661a0fdab9a2e087aca8f058c`. This version contains 778 valid JSONL records: 1 ready, 771 aggregate resolver results, 3 per-reference context results, and 3 context updates.
+
+All three context results are valid but belong to Creature category 1, ThingTypes 4999, 6292, and 5687 (all reference index 4). Their image vectors are internally valid. There are zero context events for Item category 0 / ThingType 383 and zero observed expected KIDX values 171–179 or 200950 in a ThingType context. This validates the consumer-callsite correlation for those Creature renders, not the Item 383 mapping.
+
+The analyzer was also corrected in commit `232169c9571c4b43b882f9472c9d0b4a08f2b30d` to merge `kidx_image_resolver_context_update` events when context becomes valid after the initial resolver event. A regression self-test covers this delayed-context case.
+
+For the next attempt, preserve this capture and use a new path:
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run_pxg_thingtype_snapshot.ps1 -ResolverOnly -DurationSeconds 120 -OutputPath "Saidas\pxg_resolver_only_item383_targeted_20261225.jsonl"
+```
+After the probe attaches, explicitly open/reopen the native Item preview that renders category 0 / ThingType 383 and keep it actively rendering. Do not use a Creature preview. Analyze with:
+```powershell
+py .\pxg_analyze_item383_resolver_capture.py --input "Saidas\pxg_resolver_only_item383_targeted_20261225.jsonl" --output-dir "Saidas\pxg_item383_targeted_analysis_20261225" --require-complete
+```
