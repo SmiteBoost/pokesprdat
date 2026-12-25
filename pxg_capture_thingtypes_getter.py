@@ -908,7 +908,7 @@ function attachKidxResolverHook(module) {
             const info = this.captureInfo;
             if (info === undefined) return;
             info.fallback_return_pointer = retval.toString();
-            if (!info.seek_observed) send({kind: 'kidx_fallback_lookup_without_seek', ...info});
+            if (!info.seek_observed) send({...info, kind: 'kidx_fallback_lookup_without_seek'});
             const threadId = Process.getCurrentThreadId();
             if (pendingKidxFallbackByThread[threadId] === info)
                 delete pendingKidxFallbackByThread[threadId];
