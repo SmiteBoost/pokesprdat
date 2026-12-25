@@ -41,6 +41,7 @@ This is the canonical location for PXG reverse-engineering evidence. The existin
 28. [Focused KIDX 2 runtime analyzer](pxg_kidx2_runtime_capture_analyzer_20261225.md)
 29. [KIDX 2 runtime analyzer source](../pxg_analyze_kidx2_runtime_capture.py)
 30. [KDAT record 2 and Item 109 boundary correction](pxg_kdat_record2_item100_108_layout_audit_20261225.md)
+31. [KIDX 2 nested KDAT group usage audit](pxg_kidx2_nested_group_usage_audit_20261225.md)
 
 ## Rules for new files
 
