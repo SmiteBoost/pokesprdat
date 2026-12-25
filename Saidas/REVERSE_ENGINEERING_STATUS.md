@@ -3825,3 +3825,20 @@ The committed Frida log contains one complete call to `0x2851B0`. Its return add
 No event from the known `loadDatExtra` callsite at RVA `0x287754` appears in this log. The log ended with `keyboard_interrupt`, so this is bounded evidence about the recorded session, not proof that `loadDatExtra` is never invoked. The existing hook already records caller addresses and will distinguish a future second invocation. Detailed attribution and exact next test: [callsite report](pxg_global_skip_map_callsite_attribution_20261225.md).
 
 No DAT/SPR or parser output was modified.
+
+
+### loadDatExtra invocation tracing added to Frida capture (2026-12-25)
+
+The skip-map capture agent now hooks both native loader entry points in addition to the shared map-reader helper:
+- `loadDat`: RVA `0x28A7B0`.
+- `loadDatExtra`: RVA `0x287470`.
+
+It emits paired `load_method_enter` / `load_method_leave` events with method name, RVA, thread ID, return address, `this` pointer, first three remaining argument registers, and return value. This allows a capture to distinguish “extra loader was not invoked” from “extra loader ran but did not reach the shared skip-map reader.” Existing skip-map event format and read-only behavior are preserved.
+
+Script commit: `15021991b3c4ed27dbf3c788436236e609786456`. CI run: [51726545081](https://github.com/SmiteBoost/pokesprdat/actions/runs/51726545081) (queued at report time).
+
+Next capture command remains:
+```powershell
+py .\pxg_capture_global_skip_map.py --spawn --duration 180 --max-events 8
+```
+After startup, exercise the client action that loads extra/custom things data if one is available. Inspect `load_method_enter` for `loadDatExtra`, then correlate its thread and time with any `global_skip_map_enter` event. No new user capture has been made yet; no second map is claimed.
