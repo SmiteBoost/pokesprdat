@@ -167,3 +167,19 @@ The first parent-caller scan identified two unique callers of `0x25E900`: `0x25F
 This expansion follows the evidence-backed chain rather than guessing UI labels: `0x25FD80` calls `0x25FB50` and calls `0x25E900` twice; `0x25FB50` calls `0x25E900` twice; `0x25E900` calls `0x25C9A0` three times; `0x25C9A0` calls the frame consumer twice. The direct callers of `0x25FD80` and `0x25FB50` are the next unknown layer.
 
 No Item 383 runtime resolution is claimed. No production DAT/SPR output or crosswalk changed.
+
+
+## Second-level caller results and indirect-dispatch follow-up (2026-12-25)
+
+The expanded scan completed successfully in run `51737049486`, artifact `17829921249` (15,380,241 bytes), scanner head `65cb3182626a5071dbfc0933b2db1d9baa47cd22`.
+
+- `0x25FB50` has exactly one direct caller in the PE64 scan: `0x25FD80`, callsite `0x2601CE`.
+- `0x25FD80` has zero direct callers in the PE64 scan.
+- The `0x25FB50` body is 548 bytes and calls `0x25E900` twice (callsites `0x25FC8D`, `0x25FCF3`). It checks object flags at `[rdx+0xA58]`, reads pointer/range fields at `+0x870/+0x878`, and accesses additional arrays at `+0x858/+0x888/+0x890`. These offsets are raw observations only; no class/member semantics are assigned.
+- The `0x25FD80` body is 4,837 bytes and calls `0x25FB50` once and `0x25E900` twice. It also calls many unrelated helpers and checks several object flags/fields. Its zero direct callers, paired with its being called from the known composition chain, makes indirect dispatch/callback registration a plausible next hypothesis, not a proven explanation.
+
+### Next probe
+
+Scanner commit `8e0d56740e5cbd955dec891a4f444c39354ade84` adds an exact static-data scan for absolute function pointers to the five frame-chain routines (`0x0CBCE0`, `0x25C9A0`, `0x25E900`, `0x25FB50`, `0x25FD80`). Workflow allowlist commit `8db3aabef43dc93c7e44390fb6b0fa4c81b570eb` ensures the resulting JSON is uploaded. The scan is intended to detect vtable entries or callback tables; absence of a pointer slot would not rule out dynamically constructed/relocated/encoded pointers or indirect calls through another thunk.
+
+Do not infer that these routines are inventory/UI code yet. No Item 383 resolver event was observed, and no production DAT/SPR or crosswalk changed.
