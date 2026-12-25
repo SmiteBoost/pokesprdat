@@ -1415,6 +1415,12 @@ def main() -> int:
             raise SystemExit("KIDX fallback mapping validation self-test failed")
         if "0x28dd61" not in resolver_only_agent or "0x28dfb5" not in resolver_only_agent:
             raise SystemExit("resolver callsite RVA self-test failed")
+        preflight_index = resolver_only_agent.find("Preflight every native resolver")
+        consumer_hook_index = resolver_only_agent.find("Interceptor.attach(module.base.add(callsiteRva)")
+        if preflight_index < 0 or consumer_hook_index < 0 or preflight_index >= consumer_hook_index:
+            raise SystemExit("resolver signature preflight ordering self-test failed")
+        if "likely_preexisting_inline_detour" not in resolver_only_agent or "startsWithNearJump" not in resolver_only_agent:
+            raise SystemExit("resolver inline-detour diagnostic self-test failed")
         with tempfile.TemporaryDirectory() as temporary_dir:
             gzip_path = Path(temporary_dir) / "capture.jsonl.gz"
             with open_capture_output(gzip_path) as handle:
