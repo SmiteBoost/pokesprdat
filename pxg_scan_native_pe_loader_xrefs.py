@@ -2275,6 +2275,82 @@ def find_code_references_to_function(
 
 
 
+
+def collect_uiitem_indirect_dispatch_candidates(
+    image: PEImage,
+    uiitem_audit: dict[str, Any] | None,
+    functions: list[tuple[int, int, int]],
+) -> list[dict[str, Any]]:
+    """Export indirect CALL/JMP sites from UIItem virtual methods with context."""
+    if not uiitem_audit:
+        return []
+    rows = []
+    seen_methods: set[int] = set()
+    for method in uiitem_audit.get("methods", []):
+        raw_start = method.get("function_start_rva", "")
+        if raw_start == "":
+            continue
+        function_start = (
+            int(raw_start, 0) if isinstance(raw_start, str) else int(raw_start)
+        )
+        if function_start in seen_methods:
+            continue
+        seen_methods.add(function_start)
+        fn = locate_function(function_start, functions)
+        if fn is None:
+            continue
+        instructions = disassemble_function(
+            image, fn[0], fn[1], max_bytes=0x10000
+        )
+        for index, instruction in enumerate(instructions):
+            if instruction.get("mnemonic") not in ("call", "jmp"):
+                continue
+            operand = str(instruction.get("operands", "")).strip()
+            if not operand or re.fullmatch(
+                r"0x[0-9a-f]+", operand, flags=re.IGNORECASE
+            ):
+                continue
+            context = instructions[max(0, index - 16):min(len(instructions), index + 7)]
+            memory_match = re.search(
+                r"(?:qword|dword) ptr \\[([a-z0-9]+)",
+                operand,
+                flags=re.IGNORECASE,
+            )
+            base_register = memory_match.group(1) if memory_match else ""
+            dispatch_guess = (
+                classify_vtable_this_argument(
+                    context, base_register, int(instruction["rva"])
+                )
+                if instruction.get("mnemonic") == "call" and base_register
+                else {
+                    "probable_vtable_this_dispatch": False,
+                    "vptr_load_rva": "",
+                    "object_register": "",
+                    "this_argument_register": "",
+                    "this_argument_source": "",
+                }
+            )
+            rows.append({
+                "vtable_rva": uiitem_audit.get("vtable_rva", ""),
+                "class_name": uiitem_audit.get("demangled_name", "UIItem"),
+                "slot_index": method.get("slot", method.get("slot_index", "")),
+                "method_target_rva": method.get("target_rva", ""),
+                "method_function_start_rva": function_start,
+                "method_function_end_rva": fn[1],
+                "call_site_rva": int(instruction["rva"]),
+                "mnemonic": instruction["mnemonic"],
+                "operands": operand,
+                "indirect_base_register": base_register,
+                **dispatch_guess,
+                "instruction_context": context,
+            })
+    rows.sort(key=lambda row: (
+        int(row["method_function_start_rva"]),
+        int(row["call_site_rva"]),
+    ))
+    return rows
+
+
 def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     image = PEImage.load(path)
     strings = list(iter_ascii_strings(image)) + list(iter_utf16_strings(image))
@@ -2544,6 +2620,19 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
             })
     (output_dir / "uiitem_method_call_graph.json").write_text(
         json.dumps(uiitem_method_call_graph, indent=2) + "\\n",
+        encoding="utf-8",
+    )
+    uiitem_rtti_audit = next(
+        (audit for _vtable_rva, audit in uiitem_vtables),
+        None,
+    )
+    uiitem_indirect_dispatch_candidates = (
+        collect_uiitem_indirect_dispatch_candidates(
+            image, uiitem_rtti_audit, functions
+        )
+    )
+    (output_dir / "uiitem_virtual_call_sites.json").write_text(
+        json.dumps(uiitem_indirect_dispatch_candidates, indent=2) + "\\n",
         encoding="utf-8",
     )
     uiitem_two_hop_paths = [
