@@ -4328,3 +4328,13 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - UIItem (`0x1218420`, 57 métodos) não chama diretamente nenhum dos endpoints parser/cache/blitter/zlib inspecionados; o único método derivado UIWidget com chamada direta a `0x28DC40` segue sendo UIHtml slot78. Artifact direto `17857092273`, workflow `51806528068`.
 - Como o construtor UIItem `0x26F7C0` não tem callers CALL diretos enumerados, scanner ampliado para procurar slots estáticos de ponteiros de função para os 14 construtores derivados de UIWidget e xrefs de código a esses slots. Saída `uiwidget_derived_constructor_pointer_xrefs.json`; scanner commit `ad1d8f97d8646397162097d31782d95e8ceb3a8b`, allowlist `db615179eb2b5c107db7d7e00f4e8eda9953eef3`. Isso pode identificar registro/factory estático; ausência não elimina registro dinâmico/encoded.
 - Relatório principal atualizado no commit `f0bc2a9bb52812d83c2d3d2c3758cb8ca14a994f`; one-hop graph `uiitem_method_call_graph.json` ainda aguardando o artifact de run `51806699723`.
+
+
+### 2026-12-25 — RTTI completo da hierarquia UIWidget e auditoria UIItem
+
+- PE64 RTTI identificou 14 classes derivadas de UIWidget, com 57–84 métodos executáveis por vtable: UIHtml, UIDebugBox, UITextEdit, UIPlot, UIPaintCanvas, UIGraph, UIJoystick, UIColor, UIBigImageView, UIProgressRect, UIOutfit, UIMinimap, UIMap e UIItem. Relatório `Saidas/pxg_uiwidget_derived_vtable_inventory_20261225.md`, commit `87fc5b9a5ecc5b9e3ec590fa48e70ec69cc138ff`.
+- UIItem vtable `0x1218420` contém 57 métodos. Artifact PE64 run `51806699723`, artifact `17858050773`: zero métodos UIItem com chamadas diretas aos endpoints parser/cache/fallback/blitter/zlib e zero caminhos via um helper direto.
+- Apenas UIHtml slot78 / `0x0CBCE0` tem match direto a `0x28DC40` no conjunto de classes derivadas; UIOutfit segue separado no caminho `0x25FD80`.
+- Scanner ampliado para dois níveis de helpers: UIItem method -> direct callee -> second helper -> endpoint. Saídas `uiitem_method_call_graph.json` e `uiitem_method_call_graph_summary.json`, self-test sintético. Scanner commit `c024adb8b5251e1fcd4ea46ac32951cb5ee9cffd`; allowlist `4e4d11ae6fdfce529108eb62381a649f4ee6ecc5`; workflows `51809055799` (Python), `51809055752` e `51809066772` (PE) ainda precisam validar a nova versão.
+- Um eventual caminho positivo ainda exige demonstrar argumentos/objeto de categoria Item e ID 383; resultado negativo de dois hops não exclui chamadas virtuais indiretas, factories/callbacks ou helpers mais profundos. Não houve modificação de DAT/SPR de produção.
+- Relatório principal atualizado no commit `c3c62f3edb461e27966d0bcb066376ad85bd565d`.
