@@ -1840,6 +1840,14 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     thingtype_frame_consumer_vtable_audit = read_itanium_vtable_type(
         image, 0x1219A20, 57, functions
     )
+    # Base constructor 0x127E00 installs the vtable at RVA 0x1219C30.
+    uioutfit_base_vtable_audit = read_itanium_vtable_type(
+        image, 0x1219C30, 57, functions
+    )
+    (output_dir / "uioutfit_base_vtable_methods.json").write_text(
+        json.dumps(uioutfit_base_vtable_audit, indent=2) + "\\n",
+        encoding="utf-8",
+    )
     (output_dir / "thingtype_frame_consumer_vtable_methods.json").write_text(
         json.dumps(thingtype_frame_consumer_vtable_audit, indent=2) + "\\n",
         encoding="utf-8",
