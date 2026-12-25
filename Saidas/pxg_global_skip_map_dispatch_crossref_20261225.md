@@ -38,3 +38,10 @@ The full parser disassembly in artifact `17823917707` resolves an important part
 - If a key is found, the parser reads node U16 value at `+0x22`; a normal value invokes `0x46FF70` to advance the fixed byte count, while `0xFFFF` reads a U16 length and advances by that payload length. It then continues to the same common handler.
 
 Therefore an absent map key is not treated as a zero-valued entry and does not immediately error; it bypasses the metadata-driven pre-skip and continues through the common handler. This is consistent with the map being an optional pre-skip metadata table for selected attributes, rather than a requirement to contain every switch case. It does not by itself prove that all 98 absent dynamic cases are safe for every file/version; the common handler's per-attribute behavior and target data build still need validation.
+
+
+## Final resolution for the captured build
+
+The lookup-miss branch has now been inspected in the full parser body. For this captured build, the 98 absent dynamic case IDs explicitly take the no-match path and perform **zero metadata-driven payload bytes of pre-skip**, then continue to the common attribute handler. Thus the captured build's 120 generic cases are completely classified: 22 use explicit table entries (fixed-byte or U16-length-prefixed), and 98 perform no pre-skip. This is not a guess that missing map values equal numeric zero; it is the observed branch behavior. The detailed 120-case machine-readable crosswalk is `Saidas/pxg_global_skip_map_generic_cases_20261225.csv`, and the complete runtime recovery is documented in `Saidas/pxg_global_skip_map_runtime_recovery_20261225.md`.
+
+The earlier caution above should be read as applying before the lookup-miss disassembly was inspected. These rules remain specific to the captured executable/data build and do not decode the payload semantics or establish Redemption 10.98 conversion.
