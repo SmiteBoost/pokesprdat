@@ -3084,14 +3084,39 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
             encoding="utf-8",
         )
 
-    # The UIHtml object initializer checks vtable slot 6 against 0xB576C0.
-    # Recover RTTI-backed vtables containing that method to identify the
-    # concrete nested object's class without guessing from the caller class.
+    # UIHtml checks slot 23 against 0xB576C0. The object initializer in
+    # 0x33A270 separately checks slot 6 against 0xB57790. Recover RTTI-backed
+    # vtables and explicitly test the dual-slot signature.
     uihtml_nested_object_slot6_vtables = locate_vtable_from_function_slot(
         image, 0xB576C0, functions
     )
     (output_dir / "uihtml_nested_object_slot6_vtables.json").write_text(
         json.dumps(uihtml_nested_object_slot6_vtables, indent=2) + "\\n",
+        encoding="utf-8",
+    )
+    uihtml_nested_object_dual_slot_matches = []
+    for vtable in uihtml_nested_object_slot6_vtables:
+        methods = {
+            int(method["slot_index"]): int(method["target_rva"])
+            for method in vtable.get("methods", [])
+        }
+        if (
+            methods.get(6) == 0xB57790
+            and methods.get(23) == 0xB576C0
+        ):
+            uihtml_nested_object_dual_slot_matches.append({
+                "vtable_rva": int(vtable["vtable_rva"]),
+                "typeinfo_rva": int(vtable["typeinfo_rva"]),
+                "mangled_name": vtable.get("mangled_name", ""),
+                "demangled_name": vtable.get("demangled_name", ""),
+                "slot6_target_rva": methods[6],
+                "slot23_target_rva": methods[23],
+                "contiguous_code_method_count": vtable.get(
+                    "contiguous_code_method_count", 0
+                ),
+            })
+    (output_dir / "uihtml_nested_object_vtable_dual_slot_matches.json").write_text(
+        json.dumps(uihtml_nested_object_dual_slot_matches, indent=2) + "\\n",
         encoding="utf-8",
     )
     thingtype_frame_consumer_parent_reports = {}
