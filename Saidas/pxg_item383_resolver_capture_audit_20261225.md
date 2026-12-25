@@ -159,3 +159,13 @@ This cleanly separates the completed milestone from the remaining one:
 2. **Pending:** exercise the native frame consumer RVA `0x28DC40` with this ThingType so its KIDX references reach resolver RVA `0x29D2F0`; then inspect low KIDX fallback/cache behavior and high KIDX 200950.
 
 Do not manually call the native consumer until its full argument/state contract and caller lifecycle are established. Next static work should enumerate callers of `0x28DC40`, identify the Item render path, and determine which normal game action causes Item 383 to be drawn. No DAT/SPR production artifact was changed.
+
+## Seventh step: static caller enumeration added (2026-12-25)
+
+The native PE scanner now enumerates every direct CALL instruction targeting frame consumer RVA `0x28DC40`, preserving the caller function range and the 24 instructions before/after each call (same format used for parser caller analysis). New output: `thingtype_frame_consumer_callers.json`, uploaded by the native PE workflow. This should identify the higher-level render/compose entry points that make Item 383 reach the consumer.
+
+Commits:
+- Scanner: `be8ddbba8a1d4b53463dd4f54243d640f8920df5`.
+- Workflow artifact inclusion: `a7d6ea2b82b133a26901aabadc907b0b9049c985`.
+
+CI runs were queued at audit time: native PE loader xrefs `51730230424` and Python syntax checks `51730230252`. The previous capture-probe syntax workflow `51729580512` completed successfully. Wait for the new scanner workflow before interpreting caller count or using its output.
