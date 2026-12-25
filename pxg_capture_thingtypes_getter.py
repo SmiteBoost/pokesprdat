@@ -821,13 +821,19 @@ function attachKidxResolverHook(module) {
             onEnter(args) {
                 try {
                     const kidx = this.context.r8.toUInt32();
+                    // The first resolver call uses R15 as the selected
+                    // frame record; the second uses R13. Do not reuse R15
+                    // for both call sites or Item contexts can be misattributed.
+                    const frameRegister = callsiteRva === 0x28dd61 ? 'r15' : 'r13';
+                    const framePointer = this.context[frameRegister];
                     const contextData = inspectResolverContext(
-                        this.context.r14, this.context.r15, kidx
+                        this.context.r14, framePointer, kidx
                     );
                     pendingConsumerContextByThread[Process.getCurrentThreadId()] = {
                         ...contextData,
                         context_source: 'consumer_callsite',
                         callsite_rva: '0x' + callsiteRva.toString(16).toUpperCase(),
+                        frame_register: frameRegister,
                         callsite_kidx: kidx
                     };
                 } catch (e) {
