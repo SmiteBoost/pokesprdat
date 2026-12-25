@@ -85,6 +85,7 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
     adjacency: dict[int, set[int]] = {}
     group_rows: list[dict[str, Any]] = []
     sprite_rows: list[dict[str, Any]] = []
+    low_edge_rows: list[dict[str, Any]] = []
     object_stats: list[dict[str, Any]] = []
     unresolved_low_targets: set[int] = set()
     total_low_refs = total_high_refs = 0
@@ -122,8 +123,28 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
             })
             low_count += len(group["low_refs"])
             total_low_refs += len(group["low_refs"])
-            for ref in group["low_refs"]:
+            for low_reference_index, ref in enumerate(group["low_refs"]):
                 target = int(ref["kidx"])
+                low_edge_rows.append({
+                    "source_object_index": object_index,
+                    "source_depth": depths[object_index],
+                    "group_index": group_index,
+                    "group_kdat_offset": group_abs,
+                    "low_reference_index": low_reference_index,
+                    "target_kdat_object_index": target,
+                    "field_a": int(ref["a"]),
+                    "field_b": int(ref["b"]),
+                    "group_reference_count": int(group["reference_count"]),
+                    "group_low_reference_count": len(group["low_refs"]),
+                    "group_high_candidate_count": len(group["high_refs"]),
+                    "width": int(group["width"]),
+                    "height": int(group["height"]),
+                    "layers": int(group["layers"]),
+                    "pattern_x": int(group["pattern_x"]),
+                    "pattern_y": int(group["pattern_y"]),
+                    "pattern_z": int(group["pattern_z"]),
+                    "phases": int(group["phases"]),
+                })
                 children.add(target)
                 if target not in depths:
                     depths[target] = depths[object_index] + 1
@@ -197,6 +218,50 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
     child_physical_export_rows_for_unique_kidx = sum(
         len(physical_by_kidx[kidx]) for kidx in child_unique_kidx
     )
+    repeated_pattern_rows = [
+        row for row in group_rows
+        if int(row["object_index"]) == 177
+        and int(row["group_index"]) in range(53, 61)
+    ]
+    repeated_pattern_edges = [
+        row for row in low_edge_rows
+        if int(row["source_object_index"]) == 177
+        and int(row["group_index"]) in range(53, 61)
+    ]
+    repeated_pattern_sprites = [
+        row for row in sprite_rows
+        if int(row["object_index"]) == 177
+        and int(row["group_index"]) in range(53, 61)
+    ]
+    repeated_pattern_valid = (
+        len(repeated_pattern_rows) == 8
+        and all(
+            int(row["width"]) == 1
+            and int(row["height"]) == 1
+            and int(row["layers"]) == 2
+            and int(row["pattern_x"]) == 1
+            and int(row["pattern_y"]) == 1
+            and int(row["pattern_z"]) == 1
+            and int(row["phases"]) == 2
+            and int(row["reference_count"]) == 4
+            and int(row["low_reference_count"]) == 2
+            and int(row["high_candidate_count"]) == 2
+            for row in repeated_pattern_rows
+        )
+        and len(repeated_pattern_edges) == 16
+        and all(
+            int(row["target_kdat_object_index"]) == 1217
+            and int(row["field_a"]) == 4
+            and int(row["field_b"]) == 4
+            for row in repeated_pattern_edges
+        )
+        and len(repeated_pattern_sprites) == 16
+        and {
+            (int(row["kidx"]), int(row["field_a"]), int(row["field_b"]),
+             int(row["native_sprite_parent_id"]))
+            for row in repeated_pattern_sprites
+        } == {(7916, 0, 0, 7915), (7917, 0, 0, 7916)}
+    )
     closure_metrics = object_graph.graph_metrics(nodes, set(ROOT_OBJECTS), adjacency)
     summary = {
         "status": "PASS" if (
@@ -205,12 +270,32 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
             and all(row["resolved"] for row in object_stats)
             and len(root_sprite_rows) == EXPECTED_HIGH_ROOT_REFS
             and len(mapped_root_rows) == EXPECTED_MAPPED_ROOT_REFS
+            and repeated_pattern_valid
         ) else "REVIEW",
         "root_objects": list(ROOT_OBJECTS),
         "root_object_count": len(ROOT_OBJECTS),
         "closure_object_count": len(nodes),
         "depth_counts": {str(d): sum(1 for value in depths.values() if value == d) for d in sorted(set(depths.values()))},
         "graph": closure_metrics,
+        "root_object_group_shape_distribution": [],
+        "object_177_repeated_composition_pattern": {
+            "group_indices": list(range(53, 61)),
+            "group_count": len(repeated_pattern_rows),
+            "dimensions": {
+                "width": 1, "height": 1, "layers": 2,
+                "pattern_x": 1, "pattern_y": 1, "pattern_z": 1, "phases": 2,
+            },
+            "references_per_group": 4,
+            "low_object_references_per_group": 2,
+            "high_sprite_references_per_group": 2,
+            "low_object_target": 1217,
+            "low_reference_occurrences": len(repeated_pattern_edges),
+            "low_reference_a_b": [4, 4],
+            "high_kidx_parent_pairs": [[7916, 7915], [7917, 7916]],
+            "high_reference_occurrences": len(repeated_pattern_sprites),
+            "all_eight_group_signatures_match": repeated_pattern_valid,
+            "native_recursive_expansion_proven": False,
+        },
         "unresolved_low_object_ids": sorted(unresolved_low_targets),
         "accepted_groups_across_closure": len(group_rows),
         "low_reference_occurrences_across_closure": total_low_refs,
@@ -239,15 +324,46 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
             "The nine low objects are direct references from Item 383; depth-1 child objects are conditional on recursive expansion semantics.",
         ],
     }
-    return summary, object_stats, group_rows, sprite_rows
+    shape_counts: dict[tuple[Any, ...], int] = defaultdict(int)
+    for row in group_rows:
+        if int(row["depth"]) == 0:
+            key = tuple(int(row[field]) for field in (
+                "width", "height", "layers", "pattern_x", "pattern_y",
+                "pattern_z", "phases", "reference_count",
+                "low_reference_count", "high_candidate_count",
+            ))
+            shape_counts[key] += 1
+    summary["root_object_group_shape_distribution"] = [
+        {
+            "width": key[0], "height": key[1], "layers": key[2],
+            "pattern_x": key[3], "pattern_y": key[4], "pattern_z": key[5],
+            "phases": key[6], "reference_count": key[7],
+            "low_reference_count": key[8], "high_candidate_count": key[9],
+            "group_count": count,
+        }
+        for key, count in sorted(shape_counts.items())
+    ]
+    return summary, object_stats, group_rows, sprite_rows, low_edge_rows
 
 
-def write_outputs(output_dir: Path, summary: dict[str, Any], object_stats: list[dict[str, Any]], group_rows: list[dict[str, Any]], sprite_rows: list[dict[str, Any]]) -> None:
+def write_outputs(
+    output_dir: Path,
+    summary: dict[str, Any],
+    object_stats: list[dict[str, Any]],
+    group_rows: list[dict[str, Any]],
+    sprite_rows: list[dict[str, Any]],
+    low_edge_rows: list[dict[str, Any]],
+) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     write_csv(output_dir / "objects.csv", object_stats)
     write_csv(output_dir / "accepted_groups.csv", group_rows)
     write_csv(output_dir / "sprite_candidate_references.csv", sprite_rows)
+    write_csv(output_dir / "low_object_reference_edges.csv", low_edge_rows)
+    write_csv(
+        output_dir / "root_group_shape_distribution.csv",
+        summary["root_object_group_shape_distribution"],
+    )
     report = [
         "# Item 383 low-KIDX object sprite candidates",
         "",
@@ -268,6 +384,43 @@ def write_outputs(output_dir: Path, summary: dict[str, Any], object_stats: list[
             len({int(item["native_sprite_parent_id"]) for item in object_rows if item["parent_map_found"]}),
         ))
     report.extend([
+        "",
+        "## Root group structural shapes",
+        "",
+        "| Canvas | Layers | Pattern | Phases | Refs | Low refs | High refs | Groups |",
+        "|---|---:|---|---:|---:|---:|---:|---:|",
+        *[
+            "| {}x{} | {} | {}x{}x{} | {} | {} | {} | {} | {} |".format(
+                row["width"], row["height"], row["layers"],
+                row["pattern_x"], row["pattern_y"], row["pattern_z"],
+                row["phases"], row["reference_count"],
+                row["low_reference_count"], row["high_candidate_count"],
+                row["group_count"],
+            )
+            for row in summary["root_object_group_shape_distribution"]
+        ],
+        "",
+        "## Repeated object 177 composition candidate",
+        "",
+        "- Groups 53..60: {} groups with 1x1 canvas, 2 layers and 2 phases.".format(
+            summary["object_177_repeated_composition_pattern"]["group_count"]
+        ),
+        "- Each group: 4 refs (2 low object refs + 2 high sprite-parent refs).",
+        "- All 16 low refs point to KDAT object 1217 with A/B=4/4.",
+        "- The 16 high refs are KIDX 7916 -> native parent 7915 and KIDX 7917 -> native parent 7916; A/B=0/0.",
+        "- This is a repeated structural motif; native recursive expansion is not proven.",
+        "",
+        "| Source group | KDAT offset | Low child | A | B |",
+        "|---:|---:|---:|---:|---:|",
+        *[
+            "| {} | {} | {} | {} | {} |".format(
+                row["group_index"], row["group_kdat_offset"],
+                row["target_kdat_object_index"], row["field_a"], row["field_b"]
+            )
+            for row in low_edge_rows
+            if int(row["source_object_index"]) == 177
+            and int(row["group_index"]) in range(53, 61)
+        ],
         "",
         "## Root-object high-range references",
         "",
@@ -314,8 +467,8 @@ def main() -> int:
     if args.self_test:
         print("PASS: Item 383 low-object sprite candidate self-test")
         return 0
-    summary, objects, groups, sprites = build_audit(args)
-    write_outputs(args.output_dir, summary, objects, groups, sprites)
+    summary, objects, groups, sprites, low_edges = build_audit(args)
+    write_outputs(args.output_dir, summary, objects, groups, sprites, low_edges)
     print(json.dumps(summary, indent=2))
     return 0 if summary["status"] == "PASS" else 1
 
