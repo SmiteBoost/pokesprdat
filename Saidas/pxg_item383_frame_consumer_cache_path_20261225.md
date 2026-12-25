@@ -278,3 +278,15 @@ A disassembly inicial de `0x25FD80` confirma que `RCX` é preservado como `this`
 `constructor 0x261070 initializes this -> vtable slot +0x20 dispatches 0x25FD80(this) -> 0x25FD80 passes the same this to helper 0x25FB50`.
 
 Essa correlação de ABI/registradores é mais forte do que a mera semelhança de offsets. Ainda não identifica o tipo pelo nome, nem prova em qual tela/ação o objeto é usado. A leitura RTTI e o scan dos chamadores da entrada correta do construtor continuam pendentes no próximo artifact.
+
+
+## Scanner de referências ao construtor
+
+Como o endereço de entrada `0x261070` pode ser chamado indiretamente ou referenciado em uma tabela de inicialização, a próxima versão também enumerará referências de instruções no código ao endereço exato do construtor, além dos CALLs diretos e dos slots de ponteiros estáticos.
+
+- Scanner: `50f839b51ff324e1bc74e97bebae79e7eea27c18`.
+- Allowlist do artifact: `b6405f533e2773e403f9d31155b081daa0a9d28a`.
+- A saída será `thingtype_frame_consumer_constructor_code_refs.json`.
+- A varredura classifica CALL, JMP, referência de endereço e referências RIP-relative. Um resultado de referência não significa execução; cada ocorrência precisa ser avaliada no seu contexto.
+
+Os workflows para o scanner/allowlist ainda precisam terminar. A instrumentação continua somente estática e não altera DAT/SPR de produção.
