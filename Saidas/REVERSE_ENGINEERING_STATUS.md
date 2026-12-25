@@ -4135,3 +4135,6 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 
 
 - Confirmação adicional: em `0x25FD80`, `mov rbx, rcx` preserva o ponteiro `this); no callsite `0x2601CE), `mov rdx, rbx` passa exatamente esse mesmo ponteiro ao helper `0x25FB50`. O helper lê os membros que o construtor `0x261070` inicializa. Relatório atualizado: commit `23d7787b3d7730f31be982fa4440b66299656bef`. Isso fecha a cadeia de identidade do objeto, mas não o nome RTTI nem o papel funcional em tela.
+
+
+- Scanner adicional para referências ao entrypoint do construtor `0x261070): procura CALL/JMP diretos, referências de endereço e operandos RIP-relative. Commit `50f839b51ff324e1bc74e97bebae79e7eea27c18`; allowlist do artifact `b6405f533e2773e403f9d31155b081daa0a9d28a`. A saída será `thingtype_frame_consumer_constructor_code_refs.json`; workflows ainda pendentes. Relatório detalhado atualizado no commit `1d6051d04c1930910f6a489fb0a92dea98884f90`.
