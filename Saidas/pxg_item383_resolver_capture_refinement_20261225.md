@@ -83,3 +83,26 @@ The code changes are committed in:
 The Python syntax/self-test workflow was queued for these commits at report time. Do not treat the runtime test as completed until a new Item 383 JSONL capture is committed and analyzed.
 
 No KDAT parser, DAT writer, SPR builder, or production output was changed.
+
+## Static KIDX-to-resource cross-check for the same target
+
+The all-shards mapping contains a unique high-KIDX row for 200950:
+- shard 27, ordinal 5100;
+- record header offset `0xDA9BDE`, payload offset `0xDA9BE6`;
+- payload delta 287;
+- compressed record size 516 bytes;
+- source dimensions 7x32.
+
+The object-segment manifest separately resolves the nine low keys to KDAT segments:
+- 171: record 171, offset 297311, local range 81..2002 (1,921 bytes);
+- 172: record 172, offset 299313, local range 173..2064 (1,891 bytes);
+- 173: record 172, offset 299313, local range 2064..2173 (109 bytes);
+- 174: record 173, offset 301486, local range 1688..1787 (99 bytes);
+- 175: record 174, offset 303273, local range 1697..1788 (91 bytes);
+- 176: record 175, offset 305061, local range 1687..1838 (151 bytes);
+- 177: record 177, offset 308599, local range 33..1946 (1,913 bytes);
+- 178: record 177, offset 308599, local range 1946..2183 (237 bytes);
+- 179: record 178, offset 310782, local range 1631..1716 (85 bytes).
+
+Notably, KIDX 172/173 are adjacent segments of one physical KDAT record, as are 177/178. These mappings identify where to investigate each low object and the high image record, but they do not prove that the native image resolver accepts the low keys. Runtime per-reference results remain the deciding evidence.
+
