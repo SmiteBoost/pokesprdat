@@ -463,6 +463,49 @@ def disassemble_function(image: PEImage, begin: int, end: int, max_bytes: int = 
 
 
 
+
+def find_direct_call_targets_in_function(
+    image: PEImage,
+    function_start_rva: int,
+    functions: list[tuple[int, int, int]],
+) -> list[dict[str, Any]]:
+    """Return mapped direct CALL targets inside one runtime function."""
+    fn = locate_function(function_start_rva, functions)
+    if fn is None or fn[0] != function_start_rva:
+        return []
+    instructions = disassemble_function(image, fn[0], fn[1], max_bytes=0x100000)
+    rows = []
+    for instruction in instructions:
+        if instruction.get("mnemonic") != "call":
+            continue
+        operand = str(instruction.get("operands", "")).strip()
+        match = re.fullmatch(r"0x([0-9a-f]+)", operand, flags=re.IGNORECASE)
+        if not match:
+            continue
+        target_va = int(match.group(1), 16)
+        if not (image.image_base <= target_va < image.image_base + 0x100000000):
+            continue
+        target_rva = target_va - image.image_base
+        target_fn = locate_function(target_rva, functions)
+        if target_fn is None:
+            continue
+        rows.append({
+            "call_site_rva": int(instruction["rva"]),
+            "call_instruction": "call {}".format(operand),
+            "target_rva": target_rva,
+            "target_function_start_rva": target_fn[0],
+            "target_function_end_rva": target_fn[1],
+        })
+    return rows
+
+
+def test_find_direct_call_targets_in_function() -> None:
+    operand = "0x140001234"
+    match = re.fullmatch(r"0x([0-9a-f]+)", operand, flags=re.IGNORECASE)
+    if not match or int(match.group(1), 16) != 0x140001234:
+        raise ValueError("direct call target operand self-test failed")
+
+
 def find_direct_callers(image: PEImage, target_rva: int, functions: list[tuple[int, int, int]]) -> list[dict[str, Any]]:
     """Find direct CALL instructions to one RVA and preserve caller argument setup."""
     if not image.is_64:
@@ -2206,6 +2249,59 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         }
         for target, callers in resolver_probe_callers.items()
     }
+    uiitem_method_call_graph = []
+    uiitem_vtables = [
+        (vtable_rva, audit)
+        for vtable_rva, audit in uiwidget_derived_vtables.items()
+        if audit.get("demangled_name") == "UIItem"
+    ]
+    for vtable_rva, audit in uiitem_vtables:
+        for method in audit.get("methods", []):
+            function_start = method.get("function_start_rva", "")
+            if function_start == "":
+                continue
+            method_start_rva = (
+                int(function_start, 0)
+                if isinstance(function_start, str)
+                else int(function_start)
+            )
+            direct_callees = find_direct_call_targets_in_function(
+                image, method_start_rva, functions
+            )
+            one_hop_paths = []
+            for callee in direct_callees:
+                callee_start = int(callee["target_function_start_rva"])
+                for target, caller_functions in resolver_caller_functions.items():
+                    if callee_start in caller_functions:
+                        matching_calls = [
+                            row for row in resolver_probe_callers[target]
+                            if row.get("caller_function_start_rva") != ""
+                            and int(row["caller_function_start_rva"]) == callee_start
+                        ]
+                        one_hop_paths.append({
+                            "endpoint_rva": "0x{:X}".format(target),
+                            "helper_function_start_rva": callee_start,
+                            "helper_call_sites": matching_calls,
+                        })
+            direct_endpoint_matches = [
+                "0x{:X}".format(target)
+                for target, caller_functions in resolver_caller_functions.items()
+                if method_start_rva in caller_functions
+            ]
+            uiitem_method_call_graph.append({
+                "vtable_rva": vtable_rva,
+                "slot_index": method.get("slot_index", ""),
+                "method_target_rva": method.get("target_rva", ""),
+                "method_function_start_rva": function_start,
+                "direct_endpoint_matches": direct_endpoint_matches,
+                "direct_callee_count": len(direct_callees),
+                "direct_callees": direct_callees,
+                "one_hop_resolver_paths": one_hop_paths,
+            })
+    (output_dir / "uiitem_method_call_graph.json").write_text(
+        json.dumps(uiitem_method_call_graph, indent=2) + "\\n",
+        encoding="utf-8",
+    )
     uiwidget_method_call_matches = []
     for vtable_rva, audit in uiwidget_derived_vtables.items():
         class_name = audit.get("demangled_name", "")
@@ -2939,6 +3035,7 @@ def main() -> int:
     test_relative_switch_entries()
     test_itanium_vtable_reader()
     test_vtable_this_dispatch_classifier()
+    test_find_direct_call_targets_in_function()
     test_locate_vtable_from_function_slot()
     test_extract_vtable_pointer_initializers()
 
