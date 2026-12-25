@@ -849,14 +849,14 @@ function attachKidxResolverHook(module) {
     const uiitemCallsite2Signature = inspectMemory(
         module.base.add(UIITEM_RESOLVER_CALLSITE_2_RVA), 5
     );
-    if (
-        uiitemRendererSignature.hex !== EXPECTED_UIITEM_RENDERER_SIGNATURE ||
-        uiitemCallsite1Signature.hex !== EXPECTED_UIITEM_RESOLVER_CALLSITE_1_SIGNATURE ||
-        uiitemCallsite2Signature.hex !== EXPECTED_UIITEM_RESOLVER_CALLSITE_2_SIGNATURE
-    ) {
+    const uiitemCallsiteSignaturesMatch =
+        uiitemRendererSignature.hex === EXPECTED_UIITEM_RENDERER_SIGNATURE &&
+        uiitemCallsite1Signature.hex === EXPECTED_UIITEM_RESOLVER_CALLSITE_1_SIGNATURE &&
+        uiitemCallsite2Signature.hex === EXPECTED_UIITEM_RESOLVER_CALLSITE_2_SIGNATURE;
+    if (!uiitemCallsiteSignaturesMatch) {
         send({
-            kind: 'fatal',
-            error: 'UIItem ThingType-renderer signature mismatch; refusing UIItem resolver hooks',
+            kind: 'warning',
+            warning: 'UIItem ThingType-renderer signature mismatch; UIItem-specific resolver hooks skipped while legacy resolver capture remains enabled',
             renderer_rva: '0x' + UIITEM_RENDERER_RVA.toString(16).toUpperCase(),
             renderer_actual: uiitemRendererSignature.hex,
             renderer_expected: EXPECTED_UIITEM_RENDERER_SIGNATURE,
@@ -867,51 +867,50 @@ function attachKidxResolverHook(module) {
             callsite_2_actual: uiitemCallsite2Signature.hex,
             callsite_2_expected: EXPECTED_UIITEM_RESOLVER_CALLSITE_2_SIGNATURE
         });
-        return false;
-    }
-
-    const uiitemResolverCallsites = [
-        { rva: UIITEM_RESOLVER_CALLSITE_1_RVA, frameRegister: 'rbp' },
-        { rva: UIITEM_RESOLVER_CALLSITE_2_RVA, frameRegister: 'rdi' }
-    ];
-    for (const callsite of uiitemResolverCallsites) {
-        Interceptor.attach(module.base.add(callsite.rva), {
-            onEnter(args) {
-                const threadId = Process.getCurrentThreadId();
-                try {
-                    const thingTypePointer = this.context.rbx;
-                    const framePointer = callsite.frameRegister === 'rbp'
-                        ? this.context.rbp : this.context.rdi;
-                    const kidx = this.context.r8.toUInt32();
-                    const stack = this.context.rsp;
-                    const passedThingTypeId = stack.add(0x20).readU32();
-                    const passedCategory = stack.add(0x28).readU32();
-                    const contextData = inspectResolverContext(
-                        thingTypePointer, framePointer, kidx
-                    );
-                    contextData.context_source = 'uiitem_thingtype_renderer_callsite';
-                    contextData.callsite_rva = '0x' + callsite.rva.toString(16).toUpperCase();
-                    contextData.frame_register = callsite.frameRegister;
-                    contextData.resolver_argument_thingtype_id = passedThingTypeId;
-                    contextData.resolver_argument_category = passedCategory;
-                    contextData.resolver_arguments_match_object =
-                        contextData.thingtype_id === passedThingTypeId &&
-                        contextData.thingtype_category === passedCategory;
-                    contextData.context_valid =
-                        contextData.context_valid &&
-                        contextData.resolver_arguments_match_object;
-                    pendingUIItemResolverContextByThread[threadId] = contextData;
-                    uiitemResolverCallsiteCount++;
-                } catch (e) {
-                    pendingUIItemResolverContextByThread[threadId] = {
-                        context_valid: false,
-                        context_source: 'uiitem_thingtype_renderer_callsite_error',
-                        callsite_rva: '0x' + callsite.rva.toString(16).toUpperCase(),
-                        context_error: e.message || String(e)
-                    };
+    } else {
+        const uiitemResolverCallsites = [
+            { rva: UIITEM_RESOLVER_CALLSITE_1_RVA, frameRegister: 'rbp' },
+            { rva: UIITEM_RESOLVER_CALLSITE_2_RVA, frameRegister: 'rdi' }
+        ];
+        for (const callsite of uiitemResolverCallsites) {
+            Interceptor.attach(module.base.add(callsite.rva), {
+                onEnter(args) {
+                    const threadId = Process.getCurrentThreadId();
+                    try {
+                        const thingTypePointer = this.context.rbx;
+                        const framePointer = callsite.frameRegister === 'rbp'
+                            ? this.context.rbp : this.context.rdi;
+                        const kidx = this.context.r8.toUInt32();
+                        const stack = this.context.rsp;
+                        const passedThingTypeId = stack.add(0x20).readU32();
+                        const passedCategory = stack.add(0x28).readU32();
+                        const contextData = inspectResolverContext(
+                            thingTypePointer, framePointer, kidx
+                        );
+                        contextData.context_source = 'uiitem_thingtype_renderer_callsite';
+                        contextData.callsite_rva = '0x' + callsite.rva.toString(16).toUpperCase();
+                        contextData.frame_register = callsite.frameRegister;
+                        contextData.resolver_argument_thingtype_id = passedThingTypeId;
+                        contextData.resolver_argument_category = passedCategory;
+                        contextData.resolver_arguments_match_object =
+                            contextData.thingtype_id === passedThingTypeId &&
+                            contextData.thingtype_category === passedCategory;
+                        contextData.context_valid =
+                            contextData.context_valid &&
+                            contextData.resolver_arguments_match_object;
+                        pendingUIItemResolverContextByThread[threadId] = contextData;
+                        uiitemResolverCallsiteCount++;
+                    } catch (e) {
+                        pendingUIItemResolverContextByThread[threadId] = {
+                            context_valid: false,
+                            context_source: 'uiitem_thingtype_renderer_callsite_error',
+                            callsite_rva: '0x' + callsite.rva.toString(16).toUpperCase(),
+                            context_error: e.message || String(e)
+                        };
+                    }
                 }
-            }
-        });
+            });
+        }
     }
 
     for (const callsiteRva of [0x28dd61, 0x28dfb5]) {
