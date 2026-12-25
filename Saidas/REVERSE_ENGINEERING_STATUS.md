@@ -4772,3 +4772,14 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Para novas capturas, usar o probe ja existente `pxg_capture_global_skip_map.py`; o probe duplicado criado nesta continuacao foi removido. Nao repetir captura de inicializacao comum: ela ja confirmou `loadDat`.
 - Proxima investigacao: `loadDatExtra` so e chamado pelo startup LuaJIT quando `gameutil.isDevServer()` retorna true. A segunda captura nao entrou nesse metodo; isso e consistente com uma sessao comum, mas o retorno do predicado nao foi observado diretamente. Investigar a chamada/predicado ou obter ambiente dev antes de pedir outra captura. Mesmo quando chamado, nao assumir que cria uma segunda tabela global.
 - A recuperacao dos 67 pares e especifica para o build/dados capturados. Ainda falta converter atributos PXG para o modelo Redemption 10.98 e validar o DAT final. Nenhum arquivo de producao SPR/DAT foi alterado.
+
+
+### 2026-12-25 — auditoria da captura KIDX filtrada e confirmacao do vetor nativo do Item 100
+
+- A captura versionada `Saidas/pxg_offset4_kidx_filtered_scan_20261225.jsonl` foi inspecionada diretamente. Ela tem 60 registros JSONL e **nao** contem `thingtype_frame_reference_snapshot_complete`; portanto e parcial e nao pode ser classificada como PASS.
+- O evento de inicio declara 89.055 objetos selecionados e 696 batches previstos. Somente o batch 0 foi gravado: 128 objetos examinados, um objeto correspondente. Os outros 695 batches nao estao presentes. Ausencia de KIDX nesse arquivo nao significa ausencia no conjunto completo.
+- Achado positivo: o batch 0 contem Item ThingType 100 (categoria 0), com vetor nativo completo de 16 referencias: KIDX 1..16 em ordem, todos A=0/B=0. Assim, KIDX 2 e reference_index 1 (zero-based). Metadados capturados: frame 1x1, layers 4, pattern 4x1x1, phases 1.
+- O evento `ready` confirma `resolver_hook_installed=true`; ha contextos UIItem e fallback seeks validos para outros ThingTypes. Entretanto, o arquivo nao contem evento runtime para KIDX 2 nem contexto UIItem valido para Item ThingType 100. Logo, ainda nao sabemos se KIDX 2 e cache hit, special case, fallback rejeitado ou retorno vazio.
+- Auditoria reproduzivel: `Saidas/pxg_offset4_kidx_filtered_scan_capture_audit_20261225.md`.
+- Proximos passos: repetir o scan filtrado com novo nome de saida ate obter o evento final e PASS; em paralelo, capturar uma acao UI que realmente renderize Item ThingType 100, exigindo contexto category 0 / ThingType 100 / reference_index 1 / KIDX 2 ate o resultado do resolver e eventual fallback/seek.
+- Nenhum arquivo de producao DAT/SPR foi alterado.
