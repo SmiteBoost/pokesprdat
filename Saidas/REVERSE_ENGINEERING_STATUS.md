@@ -3870,3 +3870,12 @@ This explains why the second native capture contains `loadDat` but no `loadDatEx
 The native registration remains `loadDatExtra -> 0x287470`; the ordinary loader is `loadDat -> 0x28A7B0`. Even if the extra path is reached, do not assume it inserts a second global skip map: it may parse additional ThingTypes while reusing the global map. Detailed reconciliation: [loadDatExtra development-server gate](pxg_loadDatExtra_devserver_gate_20261225.md).
 
 Commit: `e93429c54d3e0f9b7e8a391e6fc4fddc190337f4`. No DAT/SPR or parser output changed.
+
+## Item 383 targeted KIDX resolver capture refined (2026-12-25)
+
+The committed full frame snapshot contains Item ThingType 383 with exactly 18 frame references: low KIDX 171–179 at even reference indices 0,2,...,16, interleaved with high KIDX 200950 at odd indices 1,3,...,17. The low refs use A=0/B=0; the repeated high ref uses A=0/B=1. Its frame vector count matches 3 layers × 3 pattern-X × 1 pattern-Y × 1 pattern-Z × 2 phases. This makes Item 383 a controlled low/high resolver test in one ThingType.
+
+Review of the earlier 32-row resolver capture found only high KIDX calls and zero valid ThingType context joins. Review of the current probe also exposed a deduplication issue: retaining only the first context per KIDX could hide Item 383 when a shared key had already been seen under another ThingType. The probe now emits `kidx_image_resolver_context_result` per unique (KIDX, ThingType pointer, reference index), including native category/ID fields at ThingType +0x1C/+0x20, A/B, and decoded image dimensions/pixel-vector validity. Repeated calls are counted and later image success can emit an update event. The console now prints these per-reference results.
+
+Report and exact capture criteria: [Item 383 resolver capture refinement](pxg_item383_resolver_capture_refinement_20261225.md). Code commits: `091e7a2` and `7479aca`. The new syntax/self-test workflow is pending; no new live capture has yet been made. No production DAT/SPR outputs were changed.
+
