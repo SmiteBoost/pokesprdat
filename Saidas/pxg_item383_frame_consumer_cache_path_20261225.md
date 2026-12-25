@@ -685,3 +685,14 @@ Source commits:
 CI status at the time of this report update: Python self-test for the initial hook commit `51811554845` passed. Follow-up Python validation for the getter-independent capture/fallback changes and the latest event-count refinement is still pending (`51811911265`, `51811933251`, `51811911272`, `51812059360`). The next PE artifact must also confirm the exported callsite instruction bytes before runtime capture is attempted.
 
 Once CI passes, run with `--capture-kidx-resolver` while an ordinary item is visible in the UIItem widget/list. The capture can identify whether that widget actually sends category 0 / Item ID 383 to the resolver. No runtime observation for Item383 has been recorded yet.
+
+
+### CI progress after adding UIItem resolver callsite hooks
+
+Python workflow `51812059360` on scanner/capture commit `8117308b99c8cf7c18717db2e7cd2048d33da017` completed successfully. The Frida capture self-test and generated-agent JavaScript syntax validation both completed with success. The workflow was still executing later unrelated audit/upload steps when checked.
+
+The first UIItem call-graph artifact workflows `51811169749` and `51811185894` failed inside the newer indirect-call inventory at `collect_uiitem_indirect_dispatch_candidates`: its regex for extracting `[register + offset]` had an unbalanced bracket escape. This did not fail the earlier static two-hop proof; it prevented the expanded indirect-call report and the newly added function-body artifact from being published.
+
+Corrected in scanner commit `9778e081de5fa440bba260af63b3d168314997da`: indirect base-register extraction now uses an explicit `qword ptr [` / `dword ptr [` prefix plus a bounded register token, with synthetic cases for RAX/R12/RDI/R8 and direct-call negatives. Python/native workflows for this fix: `51812514520` and `51812514529`, pending.
+
+The UIItem runtime hooks now count only resolver events whose ThingType fields and selected KIDX/A/B record all pass validation. The command may succeed without a `getThingTypes` getter event when a valid UIItem renderer resolver context is observed. Runtime Item383 context itself is still unobserved.
