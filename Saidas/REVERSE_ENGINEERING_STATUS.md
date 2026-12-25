@@ -4691,3 +4691,10 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Os cinco logs runtime auditados nao contem nenhum dos 45 KIDX. Isso continua sendo ausencia de amostragem, nao prova de falha. Para KIDX 2, priorizar Item ThingType 100; Item 4285/KIDX 195849 e alvo high SPR adicional para validar a captura.
 - Auditoria corrigida: `Saidas/pxg_kidx_offset4_shared_sentinel_audit_20261225.md`. Cobertura runtime corrigida: `Saidas/pxg_kidx_sentinel_runtime_coverage_audit_20261225.md`. A interpretacao anterior de 45 sentinels fica formalmente supersedida por esta secao.
 - Nenhum arquivo de producao SPR/DAT foi alterado.
+
+### 2026-12-25 — resolucao do native sprite ID do primeiro registro do shard 27
+
+- A validacao global registra 195.820 registros SPR nos shards 0..26. Pela formula do mapa nativo, o ordinal 0 do shard 27 tem native sprite ID **195821**.
+- Portanto KIDX 195849 resolve para shard 27 / ordinal 0 / native sprite ID 195821, dimensoes 32x32. O KIDX e o native sprite ID nao sao o mesmo numero.
+- O ThingType Item 4285 tem essa referencia em reference_index 10, A/B=14/14. A ligacao e entre ThingType nativo e frame SPR; nao estabelece OldClientId/NewServerId do item.
+- Detalhe reproduzivel adicionado a `Saidas/pxg_kidx_offset4_shared_sentinel_audit_20261225.md`.
