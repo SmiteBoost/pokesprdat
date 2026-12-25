@@ -1,0 +1,54 @@
+# Auditoria das capturas KIDX filtradas e do ThingType 100
+
+Data: 2026-12-25
+
+## Resultado principal
+
+Foi possivel recuperar a identidade estrutural do alvo diretamente das capturas ja versionadas, sem iniciar o cliente:
+
+- Categoria nativa: `Item` (0).
+- ThingType nativo: `100`.
+- Quantidade de referencias de frame: `16`.
+- `frame_ref_count_matches_pattern_product=true`.
+- `frame_ref_vector_truncated=false`.
+- `frame_ref_vector_error=null`.
+- Referencias em ordem: KIDX `1..16`.
+- KIDX `2` esta em `reference_index=1` (indice zero-based).
+
+O mesmo resultado aparece em duas capturas parciais independentes:
+- `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl`, ThingType pointer `0x206dbe09f50`.
+- `Saidas/pxg_getthingtypes_frame_snapshot_20261224_attempt2.jsonl`, ThingType pointer `0x1823cee0fe0`.
+
+Em ambas, o objeto Item ThingType 100 tem frame geometry `1x1`, `layers=4`, `pattern_x=4`, `pattern_y=1`, `pattern_z=1` e `animation_phases=1`. Os 16 registros possuem `a=0` e `b=0`.
+
+## Auditoria dos arquivos chamados de KIDX filter
+
+O arquivo `Saidas/pxg_kidx_filter_20261225_03.jsonl` foi lido diretamente do GitHub:
+- 402 linhas JSON validas.
+- Eventos: 144 `kidx_fallback_lookup_enter`, 144 `kidx_fallback_seek`, 63 `kidx_image_resolver_context_result`, 50 `kidx_image_resolver_result`, 1 `ready`.
+- 18 pares categoria/ThingType distintos.
+- 50 KIDX distintos.
+- Nenhum evento para KIDX 2.
+- Nenhum evento para Item ThingType 100.
+- Nao contem `thingtype_frame_reference_batch`, `thingtype_frame_reference_snapshot_started` ou `thingtype_frame_reference_snapshot_complete`.
+
+O arquivo `Saidas/pxg_kidx_filter_attempt2_20261225.jsonl` tambem e uma captura de resolver/runtime, nao o snapshot filtrado:
+- 2.981 linhas JSON validas.
+- 849 `kidx_fallback_lookup_enter`, 849 `kidx_fallback_seek`, 708 `kidx_image_resolver_context_result`, 574 `kidx_image_resolver_result`, 1 `ready`.
+- Nenhum evento KIDX 2, nenhum evento ThingType 100 e nenhum lote de frame references.
+
+Portanto, os dois arquivos com nome `kidx_filter` nao sao a saida do scanner de referencias nativas esperada pelo analisador `pxg_analyze_kidx_filtered_thingtype_scan.py`. Nao devem ser usados para declarar que KIDX 2 esta ausente do vetor de ThingTypes.
+
+## Limite das evidencias
+
+As duas capturas de snapshot com ThingType 100 sao parciais em nivel global: declaram 89.055 objetos selecionados e 696 lotes esperados, mas registram somente 54 lotes na primeira e 49 na segunda, sem evento `thingtype_frame_reference_snapshot_complete`. Isso nao invalida o registro individual do ThingType 100, cujo vetor de 16 referencias foi lido sem erro e sem truncamento; apenas impede tratar a varredura global como completa.
+
+A relacao estatica confirmada e:
+
+`Item ThingType 100 -> reference_index 1 -> KIDX 2`.
+
+Isso ainda nao resolve o KIDX 2 para um segmento KDAT nem para um registro SPR. O offset 4 continua sendo a anomalia ja documentada: nao se deve reinterpretar o valor como um offset de sprite sem uma cadeia de leitura comprovada em runtime.
+
+## Proximo passo tecnico
+
+Usar a identidade agora confirmada para cruzar o KIDX 2 com a tabela global de KIDX e os intervalos/segmentos KDAT. A proxima evidencia decisiva e a origem do valor usado pelo resolver para KIDX 2 (reader, offset efetivamente selecionado e resultado de leitura), nao apenas a existencia do registro no vetor do ThingType.
