@@ -142,6 +142,52 @@ def merged_coverage_length(start: int, end: int, fragments: list[dict[str, Any]]
     return total
 
 
+def uncovered_fragments(
+    parsers: list[dict[str, Any]], fragments: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Return every uncovered byte interval inside each parser interval."""
+    by_sequence: dict[int, list[dict[str, Any]]] = {}
+    for fragment in fragments:
+        by_sequence.setdefault(fragment["sequence"], []).append(fragment)
+
+    gaps: list[dict[str, Any]] = []
+    for parser in parsers:
+        rows = sorted(
+            by_sequence.get(parser["sequence"], []),
+            key=lambda row: (row["fragment_start"], row["fragment_end"]),
+        )
+        cursor = parser["start"]
+        for row in rows:
+            left = max(parser["start"], row["fragment_start"])
+            right = min(parser["end"], row["fragment_end"])
+            if right <= cursor:
+                continue
+            if left > cursor:
+                gaps.append({
+                    "sequence": parser["sequence"],
+                    "category": parser["category"],
+                    "thingtype_id": parser["thingtype_id"],
+                    "parser_start": parser["start"],
+                    "parser_end": parser["end"],
+                    "gap_start": cursor,
+                    "gap_end": left,
+                    "gap_length": left - cursor,
+                })
+            cursor = max(cursor, right)
+        if cursor < parser["end"]:
+            gaps.append({
+                "sequence": parser["sequence"],
+                "category": parser["category"],
+                "thingtype_id": parser["thingtype_id"],
+                "parser_start": parser["start"],
+                "parser_end": parser["end"],
+                "gap_start": cursor,
+                "gap_end": parser["end"],
+                "gap_length": parser["end"] - cursor,
+            })
+    return gaps
+
+
 def summarize(
     parsers: list[dict[str, Any]],
     fragments: list[dict[str, Any]],
@@ -216,7 +262,23 @@ def self_test() -> None:
     assert summarize(parsers, segment_fragments, "segment")["status_counts"] == {
         "partial_overlap": 1
     }
-    print("Self-test PASS: parser interval fragments across record and segment boundaries")
+
+    gap_parsers = [{
+        "sequence": 11, "category": "Item", "thingtype_id": 110,
+        "start": 2000, "end": 2100, "length": 100,
+    }]
+    gap_segments = [
+        {"sequence": 11, "fragment_start": 2000, "fragment_end": 2040},
+        {"sequence": 11, "fragment_start": 2060, "fragment_end": 2100},
+    ]
+    gaps = uncovered_fragments(gap_parsers, gap_segments)
+    assert [(row["gap_start"], row["gap_end"], row["gap_length"]) for row in gaps] == [
+        (2040, 2060, 20)
+    ]
+    assert uncovered_fragments(gap_parsers, [
+        {"sequence": 11, "fragment_start": 2000, "fragment_end": 2100}
+    ]) == []
+    print("Self-test PASS: record/segment fragments and uncovered parser gaps")
 
 
 def main() -> int:
@@ -238,10 +300,14 @@ def main() -> int:
     segment_fragments = intersecting_fragments(parsers, segments, "segment")
     record_summary = summarize(parsers, record_fragments, "record")
     segment_summary = summarize(parsers, segment_fragments, "segment")
+    record_gaps = uncovered_fragments(parsers, record_fragments)
+    segment_gaps = uncovered_fragments(parsers, segment_fragments)
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     write_csv(args.output_dir / "parser_record_fragments.csv", record_fragments)
     write_csv(args.output_dir / "parser_segment_fragments.csv", segment_fragments)
+    write_csv(args.output_dir / "parser_record_gaps.csv", record_gaps)
+    write_csv(args.output_dir / "parser_segment_gaps.csv", segment_gaps)
     summary = {
         "parser_source": str(args.parser_csv),
         "record_source": str(args.records_csv),
@@ -251,6 +317,10 @@ def main() -> int:
         "segments": len(segments),
         "record_fragments": record_summary,
         "segment_fragments": segment_summary,
+        "record_gap_count": len(record_gaps),
+        "record_gap_bytes": sum(row["gap_length"] for row in record_gaps),
+        "segment_gap_count": len(segment_gaps),
+        "segment_gap_bytes": sum(row["gap_length"] for row in segment_gaps),
     }
     (args.output_dir / "summary.json").write_text(
         json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
