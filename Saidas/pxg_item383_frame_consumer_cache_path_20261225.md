@@ -239,3 +239,33 @@ Commits:
 Validação/execução ainda pendente no momento deste registro: native PE run `51739751212`, Python syntax run `51739751222` e novo native PE run `51739759735` (gerado pela alteração do allowlist). Os três ainda estavam em execução, na etapa de checkout, e não havia artefato novo disponível. Não declarar os relatórios como validados até inspecionar os resultados.
 
 Limitação: qualquer `call [reg + 0x20]` é apenas candidato; o registrador base precisa ser provado como ponteiro para instância dessa classe. A referência à vtable também pode ser apenas construção/atribuição do vptr, não o chamador do método. Nenhum dado de Item 383 ou saída DAT/SPR foi alterado por essa varredura.
+
+
+## Resultado da varredura de dispatch e correção do alvo do construtor (2026-12-25)
+
+O native PE workflow `51739759735` passou e publicou artifact `17830669842`. O scanner encontrou:
+
+- Uma única referência de código à vtable `0x1219A20`: `lea rax, [rip + 0xfb8999]` na instrução `0x261080`.
+- A função que contém essa instrução começa em `0x261070` e termina em `0x2613F9`; logo, `0x261080` não é um endereço de entrada de função.
+- A sequência tem 300 instruções PE64 do formato `call qword ptr [reg + 0x20]`. Esse total é apenas uma busca sintática ampla: não demonstra que essas chamadas usam a vtable desta classe, pois muitos objetos/interface têm slot no mesmo deslocamento.
+- A chamada em `0x260987`, dentro de `0x25FD80`, é uma chamada virtual sobre um objeto contido/referenciado pelo método (o código carrega `rdx = [rcx]` antes da chamada); não deve ser confundida com a chamada de `0x25FD80` pela sua própria vtable.
+
+### Correlação do layout do objeto
+
+A disassembly do construtor `0x261070` preserva o argumento `this` em `RBX`, calcula a vtable `0x1219A20` em `0x261080` e grava o ponteiro em `[RBX]`. O restante do construtor inicializa, entre outros, os campos/intervalos `+0x858` a `+0x8A8`, `+0x870/+0x878` e a flag em `+0xA58`.
+
+A função `0x25FD80` chama `0x25FB50` em `0x2601CE` com `RDX = RBX`; portanto, o helper recebe o mesmo ponteiro-base usado pelo método. `0x25FB50` testa `[RDX+0xA58]` e lê membros/estruturas em `+0x858), `+0x870/+0x878`, `+0x888/+0x890`. A sobreposição dos campos inicializados pelo construtor e consumidos por esse caminho é evidência forte de que `0x25FD80` e `0x25FB50` fazem parte do mesmo layout de objeto. Ainda não revela o nome semântico da classe nem se ela é responsável por inventário/UI.
+
+### Correção importante no scanner de chamadores
+
+A enumeração anterior procurou chamadas diretas para `0x261080`, mas esse RVA fica 0x10 bytes depois do início da função. O resultado vazio anterior para chamadores do construtor era, portanto, inválido. O alvo correto é a entrada `0x261070`; a lista explícita de funções foi corrigida para esse endereço.
+
+O scanner também foi ampliado para recuperar o Itanium `type_info` no endereço `vtable[-1]`, enumerar as 57 entradas do bloco e guardar o contexto de instruções dos 300 candidatos `call [reg+0x20]`. Isso deve revelar o nome C++ da classe, os slots/métodos e os chamadores reais do construtor.
+
+Commits:
+- `2de79be3ca9bf2a3038dbd92d63adcd1d51bc995` — RTTI Itanium, 57 slots, contexto de chamadas e alvo correto `0x261070`.
+- Validação pendente nos workflows gerados pelo commit; não usar o novo relatório antes de verificar a conclusão e o artefato.
+
+Nota de precisão: a chamada `call [rax+8]` dentro da rotina de limpeza de `0x261070` usa um ponteiro recuperado de um membro/ref-counted object, não é prova de que o destrutor virtual da própria classe esteja nesse slot. A prova da vtable desta classe é a atribuição de `0x1219A20` ao primeiro campo do objeto e a entrada de método no slot `+0x20`.
+
+Nenhum dado de Item 383 foi resolvido nesta varredura e nenhum DAT/SPR/crosswalk de produção foi alterado.
