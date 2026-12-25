@@ -4698,3 +4698,9 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Portanto KIDX 195849 resolve para shard 27 / ordinal 0 / native sprite ID 195821, dimensoes 32x32. O KIDX e o native sprite ID nao sao o mesmo numero.
 - O ThingType Item 4285 tem essa referencia em reference_index 10, A/B=14/14. A ligacao e entre ThingType nativo e frame SPR; nao estabelece OldClientId/NewServerId do item.
 - Detalhe reproduzivel adicionado a `Saidas/pxg_kidx_offset4_shared_sentinel_audit_20261225.md`.
+
+### 2026-12-25 — repeticao dos dois usos nativos no snapshot attempt2
+
+- A segunda captura `pxg_getthingtypes_frame_snapshot_20261224_attempt2.jsonl` tambem foi analisada. Ela contem apenas 49/696 batches (6.272/89.055 objetos), mas repete os mesmos dois casos: Item 100/KIDX 2 e Item 4285/KIDX 195849, com os mesmos reference_index e A/B.
+- As duas capturas nativas confirmam esses dois usos no prefixo coletado. Ambas sao parciais; nao inferir que os outros 43 indices nao sejam usados por ThingTypes ainda nao capturados.
+- Resultado adicionado a `Saidas/pxg_kidx_offset4_shared_sentinel_audit_20261225.md`.
