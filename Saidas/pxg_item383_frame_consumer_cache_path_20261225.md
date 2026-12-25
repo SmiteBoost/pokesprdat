@@ -200,3 +200,27 @@ Next investigation: disassemble 0x261080, trace its caller/startup context, dete
 
 
 The scanner's explicit target list was extended to include function 0x261080 in commit 4760b3f49ffe49d07502b5193fc269dc871bde96, so the next PE64 artifact will include its disassembly and direct callers. The report/status record the candidate table evidence; the pointer-slot scan itself remains pending CI artifact validation.
+
+
+## Correção da hipótese: a sequência de 57 ponteiros é uma vtable (2026-12-25)
+
+O artefato PE64 do workflow [51738559860](https://github.com/SmiteBoost/pokesprdat/actions/runs/51738559860), artifact `17830552467`, permitiu inspecionar `0x261080` e a busca de slots de ponteiros.
+
+A hipótese anterior de que a sequência em `.rdata` seria um dispatcher/array de inicializadores não se sustenta. A evidência agora aponta fortemente para uma **vtable de objeto**:
+
+- `0x261080` recebe o objeto em `RCX` e preserva o endereço em `RBX`.
+- A instrução `lea rax, [rip + 0xfb8999]` calcula exatamente o endereço `0x1219A20`.
+- Em seguida, o código grava esse endereço no primeiro campo do objeto: `mov qword ptr [rbx], rax`. Esse é o padrão de instalação de um ponteiro de vtable (vptr), não de iteração de uma tabela de callbacks.
+- O slot `0x1219A40`, isto é, deslocamento `+0x20) da tabela, contém o endereço absoluto da função `0x25FD80`.
+- O mesmo corpo de `0x261080` possui caminho de limpeza que carrega um objeto e chama `qword ptr [rax + 8]`, compatível com dispatch virtual de método de destruição/limpeza. Isso reforça a interpretação de classe C++, embora o nome/tipo da classe continue desconhecido.
+- A enumeração de chamadores diretos de `0x261080` não encontrou entradas no PE64. Isso não invalida o padrão de construtor; pode ser chamado indiretamente ou por outro mecanismo. A varredura PE32 continua fora da cobertura do scanner.
+
+A busca de slots também encontrou um ponteiro para `0x0CBCE0` em outro endereço `.rdata` (`0x12182F0`); não há evidência de que esse slot pertença à mesma vtable.
+
+### Consequência para Item 383
+
+`0x25FD80` deve ser tratado como um método virtual da classe cuja vtable começa em `0x1219A20`, e não como um inicializador global chamado por um walker de 57 entradas. O caminho estático continua sendo `0x25FD80 -> 0x25FB50 / 0x25E900 -> 0x25C9A0 -> 0x28DC40 -> 0x29D2F0`, mas agora a pergunta central é: **quem instancia/possui esse objeto e qual chamada virtual seleciona o slot +0x20?**
+
+Próximo passo: localizar referências à vtable `0x1219A20` além do construtor `0x261080`, procurar chamadas indiretas com deslocamento `+0x20` (ou dispatch por índice equivalente), e rastrear quem cria/recebe o objeto. Não atribuir ainda significado de inventário, equipamento ou UI aos campos.
+
+O workflow PE64 terminou com sucesso. O workflow de empacotamento iniciado por `8db3aab` também publicou artifact `17831025623`; seu job estava concluindo no momento da inspeção. O workflow Python `51738393036` passou. Nenhum arquivo DAT/SPR, crosswalk ou artefato de produção foi alterado.
