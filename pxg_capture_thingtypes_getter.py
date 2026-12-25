@@ -84,7 +84,9 @@ let resolverLowCalls = 0;
 let resolverHighCalls = 0;
 let resolverUncontextualizedCalls = 0;
 let resolverOmittedUniqueKidx = 0;
+let resolverOmittedUniqueContexts = 0;
 const resolverSeenKidx = Object.create(null);
+const resolverSeenContexts = Object.create(null);
 
 function bytesToHex(buffer) {
     if (buffer === null) return null;
@@ -491,6 +493,8 @@ function inspectResolverContext(thingTypePointer, recordPointer, kidx) {
     const result = {
         context_valid: false,
         thingtype_pointer: null,
+        thingtype_category: null,
+        thingtype_id: null,
         record_pointer: null,
         reference_index: null,
         record_kidx: null,
@@ -502,6 +506,8 @@ function inspectResolverContext(thingTypePointer, recordPointer, kidx) {
         if (thingTypePointer === undefined || recordPointer === undefined ||
             thingTypePointer.isNull() || recordPointer.isNull()) return result;
         result.thingtype_pointer = thingTypePointer.toString();
+        result.thingtype_category = thingTypePointer.add(0x1c).readU8();
+        result.thingtype_id = thingTypePointer.add(0x20).readU32();
         result.record_pointer = recordPointer.toString();
         const vectorBegin = thingTypePointer.add(0xb0).readPointer();
         const vectorEnd = thingTypePointer.add(0xb8).readPointer();
@@ -631,7 +637,9 @@ function emitKidxResolverSummary() {
             high_kidx_resolved: highResolved,
             high_kidx_unresolved: highUnresolved,
             uncontextualized_calls: resolverUncontextualizedCalls,
-            omitted_unique_kidx: resolverOmittedUniqueKidx
+            omitted_unique_kidx: resolverOmittedUniqueKidx,
+            unique_context_count: Object.keys(resolverSeenContexts).length,
+            omitted_unique_contexts: resolverOmittedUniqueContexts
         });
     }, RESOLVER_OBSERVATION_MS);
 }
@@ -723,6 +731,47 @@ function attachKidxResolverHook(module) {
                 outputReadError = e.message || String(e);
             }
             const imageInfo = inspectResolverImage(imagePointer);
+            if (this.contextData.context_valid) {
+                const contextKey = [
+                    this.kidx,
+                    this.contextData.thingtype_pointer,
+                    this.contextData.reference_index
+                ].join('|');
+                const previousContext = resolverSeenContexts[contextKey];
+                if (previousContext === undefined) {
+                    if (Object.keys(resolverSeenContexts).length < MAX_RESOLVER_CONTEXTS) {
+                        const contextResult = {
+                            kind: 'kidx_image_resolver_context_result',
+                            kidx: this.kidx,
+                            low_high_namespace: this.kidx < 2967 ? 'low' : 'high',
+                            calls: 1,
+                            thread_id: Process.getCurrentThreadId(),
+                            output_pointer_read_error: outputReadError,
+                            ...this.contextData,
+                            ...imageInfo
+                        };
+                        resolverSeenContexts[contextKey] = contextResult;
+                        send(contextResult);
+                    } else {
+                        resolverOmittedUniqueContexts++;
+                    }
+                } else {
+                    previousContext.calls++;
+                    if (!previousContext.image_resolved && imageInfo.image_resolved) {
+                        Object.assign(previousContext, imageInfo);
+                        previousContext.output_pointer_read_error = outputReadError;
+                        send({
+                            kind: 'kidx_image_resolver_context_image_update',
+                            kidx: this.kidx,
+                            thingtype_pointer: this.contextData.thingtype_pointer,
+                            thingtype_category: this.contextData.thingtype_category,
+                            thingtype_id: this.contextData.thingtype_id,
+                            reference_index: this.contextData.reference_index,
+                            ...imageInfo
+                        });
+                    }
+                }
+            }
             const previous = resolverSeenKidx[key];
             if (previous !== undefined) {
                 previous.calls++;
@@ -928,6 +977,10 @@ def main() -> int:
         )
         if "consumer_callsite" not in resolver_only_agent:
             raise SystemExit("resolver callsite correlation self-test failed")
+        if "kidx_image_resolver_context_result" not in resolver_only_agent:
+            raise SystemExit("per-ThingType resolver context capture self-test failed")
+        if "thingtype_category" not in resolver_only_agent or "thingtype_id" not in resolver_only_agent:
+            raise SystemExit("ThingType identity capture self-test failed")
         if "0x28dd61" not in resolver_only_agent or "0x28dfb5" not in resolver_only_agent:
             raise SystemExit("resolver callsite RVA self-test failed")
         with tempfile.TemporaryDirectory() as temporary_dir:
