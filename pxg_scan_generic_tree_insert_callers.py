@@ -64,6 +64,7 @@ def scan(image_path: Path, targets: tuple[int, ...]) -> dict:
 
 def self_test() -> None:
     assert 0xD121B0 in DEFAULT_TARGETS and 0xEE1500 in DEFAULT_TARGETS
+    assert len(DEFAULT_TARGETS) == len(set(DEFAULT_TARGETS))
     print("generic tree insertion caller scanner self-test: PASS")
 
 
