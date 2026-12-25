@@ -4036,3 +4036,14 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Audit updated in commit `b126174df6726ff4e0fe44882a4905e29d0d9910`: `Saidas/pxg_item383_resolver_capture_audit_20261225.md`.
 - Next: correlate the consumer/resolver ThingType identity at `0x28DC40` / `0x29D2F0` with target KIDX requests and identify a normal game action that exercises Item 383. Do not synthesize native calls or promote experimental mappings.
 - No production DAT/SPR output or crosswalk changed.
+
+
+### 2026-12-25 — resolver context hook register correction
+
+- Disassembly cross-check found the two `0x28DC40 -> 0x29D2F0` callsites use different selected-frame registers: `R15` at `0x28DD61`, `R13` at `0x28DFB5`.
+- The Frida hook had incorrectly used `R15` at both sites. It now selects the correct register per callsite and records `frame_register`.
+- Commits: `0524115412d6463e0d8ad3f7cd2a9e5f61e397ff`, `6276b452fc109499f995e1e38aabd996babf31bd`.
+- This may explain missing/incorrect context attribution in prior captures, but is not proof that it caused the Creature-only observations. Re-capture after CI success.
+- Detailed report: `Saidas/pxg_item383_frame_consumer_cache_path_20261225.md`; capture audit: `Saidas/pxg_item383_resolver_capture_audit_20261225.md`.
+- CI runs for corrected code: Python `51733263067` and native PE `51733263109`; verify final conclusions before asking for a new capture.
+- No production DAT/SPR output or crosswalk changed.
