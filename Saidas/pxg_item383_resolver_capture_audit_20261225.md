@@ -282,3 +282,32 @@ Cross-checking the disassembly of `0x28DC40` against the capture agent found tha
 The agent previously used `R15` at both sites. It now selects the correct register per callsite and emits `frame_register` in context metadata. Commits: `0524115412d6463e0d8ad3f7cd2a9e5f61e397ff`, `6276b452fc109499f995e1e38aabd996babf31bd`.
 
 This may explain why the previous capture produced only Creature context records, but that causal link is not yet proven. It is a capture-agent correction, not a successful Item 383 resolution. Re-capture only after CI passes. Detailed report: `pxg_item383_frame_consumer_cache_path_20261225.md`. No production DAT/SPR output changed.
+
+
+## Thirteenth step: register-corrected resolver capture (2026-12-25)
+
+New capture: `Saidas/pxg_resolver_only_item383_registerfix_20261225.jsonl`, commit `b47b0a5d0ea5b7e109c232650b5c474639a33ab4`.
+
+Validation:
+- 2,181 JSONL records; zero malformed lines.
+- 804 `kidx_fallback_lookup_enter` and 804 `kidx_fallback_seek` events.
+- All 804 seeks match both computed reader pointer and offset; zero mismatches.
+- 596 Item-category, 207 Creature-category, and 1 Effect-category seek events.
+- Item seeks cover 226 distinct native ThingType IDs, from 1294 through 61359; Item ThingType 383 is absent.
+- Six unique resolver context results and six context updates. All six contexts are Creature-category ThingTypes (5687, 4999, 6292), with valid frame pointers and matching KIDX arguments.
+- Both consumer callsites are now correctly attributed: `0x28DD61` uses `R15`, `0x28DFB5` uses `R13`; context results appeared from both callsites.
+- None of target KIDX values 171–179 or 200950 appeared in resolver/fallback events.
+- CI for the corrected capture script and PE scanner passed: Python run `51733263067` and native PE run `51733263109`, both `success`.
+
+Interpretation:
+- The register correction is operational: context attribution works at both callsites.
+- The missing Item 383 context is not explained by the old wrong-register bug alone. The runtime simply did not consume Item 383 during this capture window; 226 other Item ThingTypes were consumed.
+- Do not infer that Item 383 is absent: its live manager vector slot and 18 frame tuples were already read directly and identity validated.
+- Do not map KIDX rows from unrelated Items to Item 383.
+
+Next:
+1. Determine a real in-client action/scene that uses native Item ThingType 383, then capture while that item is actually rendered/loaded.
+2. If its game-visible item identity is unknown, investigate native ID/object construction and object-to-ThingType selection, rather than extending arbitrary capture duration.
+3. Once the Item 383 consumer context is observed, correlate its ten KIDX values with table readers/offsets and validate low/high namespace behavior.
+
+No production DAT/SPR output or crosswalk changed.
