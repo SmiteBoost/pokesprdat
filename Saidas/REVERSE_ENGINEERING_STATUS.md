@@ -4314,3 +4314,13 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Construtor UIItem `0x26F7C0` não tem CALL direto enumerado no PE64; factory/dispatch indireto ainda possível.
 - Isso descarta apenas chamadas diretas a endpoints conhecidos. One-hop call graph `uiitem_method_call_graph.json` ainda está pendente para procurar helpers intermediários.
 - Artifact/relatório principal atualizado em commit `e272ef18f746e009ef77e3af1dc15e07c4cdd3d0`; workflow one-hop com allowlist `51806699723` ainda em andamento.
+
+
+### 2026-12-25 — roteador testável para grupos KDAT mistos low/high
+
+- Adicionado `pxg_route_mixed_kdat_group_refs.py`, helper isolado que classifica cada tuple na ordem original: low KIDX (0..2966) vira aresta para objeto KDAT; high KIDX exige parent SPR validado e recebe native sprite ID/shard/ordinal.
+- O helper não descarta o grupo quando encontra uma referência low. Também falha fechado se um high KIDX não tiver parent, se A/B sair de 0..31 ou se os índices originais não forem contíguos.
+- Self-tests cobrem o padrão object172 `[(404,0,0),(7734,9,6)]` e object177 `[(1217,4,4),(7916,0,0),(1217,4,4),(7917,0,0)]`, verificando namespace, alvos e preservação de ordem.
+- Workflow `.github/workflows/pxg-python-syntax.yml` agora compila o helper e executa seu self-test.
+- Importante: nesta etapa o helper ainda não substitui nem altera `pxg_export_corrected_kdat_sprite_refs.py`; não foram regenerados CSVs físicos nem alterados os totais históricos. A integração de produção requer primeiro comparar os outputs separados low-object/high-sprite com o parser de grupos completos e reconciliar os invariantes 21.194 grupos / 55.258 tuples sem dupla contagem.
+- Commit do helper: `4095d53e3811f370b4c9af9363307ce3b508440e`; CI integration: `949b54fbe71ae4d37f2c050fc232d3f473d9d812`; correção do argumento CLI do self-test: `cfa33036505bd8eb8a4f5c4599cf7801d045fdcf`.
