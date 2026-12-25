@@ -3858,3 +3858,15 @@ Validation: the latest Python syntax/self-test workflow [51725303550](https://gi
 The updated capture was committed as `0ea6243c526a10b26b46a25b4d5718036d120737`. It contains one paired `loadDat` entry/exit, one complete shared skip-map read, and no `loadDatExtra` entry/exit. The only map-reader caller resolves to RVA `0x28ABA6` inside `loadDat`; the receiver matches the live global `g_things` pointer. The 67 serialized key/value pairs match the 67-node completed tree with no traversal error. This repeats the normal-loader evidence and does not establish a second map.
 
 The log ended with `keyboard_interrupt`. The absence of `loadDatExtra` events means that method was not entered in this captured session; it does not prove that the method is unused. Do not request another identical startup-only capture. First identify the Lua/native call path or client feature that invokes registered `g_things.loadDatExtra`, then capture while exercising that path. Detailed audit: [second capture report](pxg_global_skip_map_second_capture_audit_20261225.md). No parser, DAT, or SPR output changed.
+
+
+
+### loadDatExtra is conditionally invoked only for development servers (2026-12-25)
+
+The startup LuaJIT prototype for `assets/init.klua` calls `gameutil.isDevServer()` and invokes `g_things.loadDatExtra(root .. "extra")` only on the truthy branch. The false branch returns from the prototype without entering the native loader. This was verified against LuaJIT's `ISF`/paired-`JMP` semantics in the existing loader disassembly report.
+
+This explains why the second native capture contains `loadDat` but no `loadDatExtra`: it is consistent with an ordinary non-development-server session. The capture does not record the predicate's return value, so false is an inference, not a direct runtime observation. Do not repeat an ordinary startup capture. A useful extra-loader test requires a runtime where `gameutil.isDevServer()` is true; otherwise instrument the LuaJIT call boundary to observe the predicate and branch.
+
+The native registration remains `loadDatExtra -> 0x287470`; the ordinary loader is `loadDat -> 0x28A7B0`. Even if the extra path is reached, do not assume it inserts a second global skip map: it may parse additional ThingTypes while reusing the global map. Detailed reconciliation: [loadDatExtra development-server gate](pxg_loadDatExtra_devserver_gate_20261225.md).
+
+Commit: `e93429c54d3e0f9b7e8a391e6fc4fddc190337f4`. No DAT/SPR or parser output changed.
