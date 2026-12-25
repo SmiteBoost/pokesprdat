@@ -26,7 +26,7 @@ def make_spr(records: list[tuple[int, int, bytes]], *, encrypt: bool = True) -> 
     for width, height, rgba in records:
         compressed = zlib.compress(rgba, 6)
         payload = transform_sprite(compressed) if encrypt else compressed
-        output.extend(struct.pack("<HHI", width, height, len(payload)))
+        output.extend(struct.pack("<HHI", width ^ 0xFACE, height ^ 0xFACE, len(payload) ^ 0xBABACA11))
         output.extend(payload)
     return bytes(output)
 
@@ -80,7 +80,7 @@ class SpriteShardTests(unittest.TestCase):
             raw = make_spr([(16, 12, rgba_a), (32, 32, rgba_b)], encrypt=True)
             source.write_bytes(raw)
             report = decrypt_sprite_shard(source, target, report_path)
-            self.assertEqual(report["layout"], "u16_width_u16_height_u32_size_le")
+            self.assertEqual(report["layout"], "u16_xor_face_width_u16_xor_face_height_u32_xor_babaca11_size_le")
             self.assertEqual(report["records"], 2)
             self.assertEqual(report["decrypted_records"], 2)
             self.assertEqual(report["already_decrypted_records"], 0)
@@ -89,7 +89,8 @@ class SpriteShardTests(unittest.TestCase):
             cursor = 4
             recovered = []
             for width, height in [(16, 12), (32, 32)]:
-                w, h, size = struct.unpack_from("<HHI", decrypted, cursor)
+                stored_w, stored_h, stored_size = struct.unpack_from("<HHI", decrypted, cursor)
+                w, h, size = stored_w ^ 0xFACE, stored_h ^ 0xFACE, stored_size ^ 0xBABACA11
                 cursor += 8
                 compressed = decrypted[cursor:cursor + size]
                 cursor += size
