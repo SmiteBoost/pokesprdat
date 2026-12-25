@@ -2191,7 +2191,8 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         encoding="utf-8",
     )
     resolver_probe_targets = [
-        0x28DC40, 0x29D2F0, 0x29C9F0, 0x0CBCE0, 0x8093B0,
+        0x28ECD0, 0x28DC40, 0x29D2F0, 0x29C9F0,
+        0x23E870, 0x0CBCE0, 0x809240, 0x8093B0,
     ]
     resolver_probe_callers = {
         target: find_direct_callers(image, target, functions)
