@@ -4615,3 +4615,12 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - A lista exata dos 15 casos com lacunas, incluindo sequencia, ThingType ID, intervalo parser, KIDXs e offsets de lacuna, esta em `Saidas/pxg_parser_multi_segment_gap_audit_20261225.md`.
 - Interpretacao: intersecao com multiplos segmentos nao prova ownership nem concatenacao logica. Casos contiguos sao apenas candidatos a uma relacao por fragmentos; casos com lacunas exigem investigar bytes fora do manifesto de segmentos. Nenhum desses dados resolve KIDX 2 ou ID de servidor.
 - Nenhum arquivo de producao SPR/DAT foi alterado.
+
+
+### 2026-12-25 — exportacao explicita das lacunas dos fragmentos KDAT
+
+- O exportador `pxg_export_parser_kdat_fragments.py` foi ampliado para gravar `parser_record_gaps.csv` e `parser_segment_gaps.csv`, com offsets absolutos e relativos ao intervalo parser, ThingType/category, inicio/fim e tamanho de cada lacuna.
+- `summary.json` agora registra contagem e bytes sem cobertura para registros e segmentos, alem das tabelas de fragmentos.
+- O self-test cobre um intervalo com dois fragmentos e uma lacuna interna de 20 bytes, e tambem valida que cobertura completa nao produz lacunas.
+- A execucao GitHub Actions para o commit `cc5bcfed` foi criada como run `51823403324`, inicialmente queued; validacao do script e artifact ainda pendentes.
+- Auditoria de topologia multi-segmento: `Saidas/pxg_parser_multi_segment_gap_audit_20261225.md`. Nao alterar DAT/SPR de producao com base em simples intersecoes.
