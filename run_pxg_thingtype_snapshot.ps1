@@ -68,7 +68,7 @@ if ($ResolverOnly) {
     }
     Write-Host ""
     Write-Host "Resolver-only capture complete. Raw capture: $OutputPath"
-    Write-Host "Inspect kidx_image_resolver_result rows and their context_source/context_valid fields."
+    Write-Host "Inspect kidx_image_resolver_context_result rows for Item category 0 / ThingType 383. Analyze with: py .\pxg_analyze_item383_resolver_capture.py --input $OutputPath --output-dir Saidas\pxg_item383_resolver_analysis_20261225"
     return
 }
 
