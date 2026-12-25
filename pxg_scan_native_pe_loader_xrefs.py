@@ -1535,7 +1535,7 @@ def test_itanium_vtable_reader() -> None:
             struct.pack_into("<QQ", self.data, self.typeinfo_rva,
                              self.image_base + 0x210,
                              self.image_base + self.name_rva)
-            encoded_name = b"N6stdext3any6holderIbEE\\0"
+            encoded_name = b"N6stdext3any6holderIbEE" + bytes((0,))
             self.data[self.name_rva:self.name_rva + len(encoded_name)] = encoded_name
             for slot in range(3):
                 struct.pack_into("<Q", self.data, self.vtable_rva + slot * 8,
