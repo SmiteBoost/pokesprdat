@@ -3791,3 +3791,10 @@ Artifacts:
 - Detailed report: `Saidas/pxg_global_skip_map_runtime_recovery_20261225.md`.
 
 Commits from this update: `eb65f21531fb49659500d1a5c4e1757fb3363184`, `e9c6f3cd9642d65c3ad67aabb0fab37ed72b2068`, `69387afd33330ecffa65932c5af29adde0198733`. This is client-build-specific runtime evidence. It does not yet decode the semantic payloads or prove their conversion into Redemption 10.98 attributes. No partial DAT/SPR was modified.
+
+
+### Dispatch cross-reference reveals incomplete key coverage (2026-12-25)
+
+Compared the 67 runtime map keys with the 185 native U16 dispatch cases (39 unique destinations) from artifact `17823917707`. The shared lookup branch at `0x28EDD0` has 120 case arms. Only 22 captured keys overlap those 120 case values: 98, 99, 136, 137, 139, 141, 142, 148, 149, 150, 151, 152, 153, 154, 155, 157, 158, 159, 160, 170, 178, 180. The remaining 98 dynamic-branch values are absent from this runtime map. Conversely, 45 captured keys route to other switch destinations. This is a verified key-set mismatch; do not infer zero values or synthesize missing rows. Explanations such as data-build differences, conditional paths, an auxiliary `loadDatExtra` map, or differing key semantics remain hypotheses. Full comparison and next steps: [dispatch cross-reference report](pxg_global_skip_map_dispatch_crossref_20261225.md). Commit: `6e7270a0ece72d5004a6d53e35b0fd2e6beaee56`.
+
+Next: inspect the not-found path of the `0x28EDD0` lookup and capture `loadDatExtra` independently before claiming the 120 dynamic cases are fully covered.
