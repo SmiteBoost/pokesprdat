@@ -724,7 +724,7 @@ def write_outputs(
                 row["first_kidx"], row["last_kidx"],
                 row["unique_native_parent_count"],
             )
-            for row in object1217_phase_summary["group_summaries"]
+            for row in summary["object_1217_phase_group_pattern"]["group_summaries"]
         ],
         "",
         "## Root-object high-range references",
