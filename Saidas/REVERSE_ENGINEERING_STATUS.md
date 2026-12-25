@@ -3801,3 +3801,8 @@ Next: inspect the not-found path of the `0x28EDD0` lookup and capture `loadDatEx
 
 
 Follow-up disassembly of the `0x28EDD0` lookup miss path clarifies the 98 absent dynamic keys: on a miss, parser reaches `0x28EE38`, sets its local dispatch flag/current attribute ID, and continues to common handler `0xBAE4A0` without invoking the metadata-driven stream skip. A hit performs the fixed-byte or U16-length-prefixed skip, then continues to the same handler. Thus absence is not interpreted as value zero and does not immediately fail; the map appears to provide optional pre-skip metadata for selected attributes. This does not yet prove compatibility for every target data version. Detailed control-flow update is appended to [dispatch cross-reference report](pxg_global_skip_map_dispatch_crossref_20261225.md). Commit: `3a30f95db47ce9844b43d271e50d9840f174d2b5`.
+
+
+### Reconciliation of earlier dispatch-correlation caution
+
+The earlier note that said not to infer zero behavior was written before the lookup-miss branch had been fully traced. The follow-up disassembly now establishes the behavior directly: for this captured build, a missing map key causes zero metadata-driven pre-skip bytes and continues to the common attribute handler. Therefore all 120 generic cases are classified in the 120-case crosswalk: 22 explicit map rules and 98 no-pre-skip cases. This does not mean a missing numeric map value of zero was stored; the key is absent and the parser takes a separate miss branch. The dispatch report now records this final resolution. The rules are still build-specific and do not decode payload semantics or the Redemption conversion.
