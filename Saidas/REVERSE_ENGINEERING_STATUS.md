@@ -4265,3 +4265,13 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Crosswalk dos métodos UIWidget ampliado para incluir chamadores do ThingType parser `0x28ECD0`, KIDX frame consumer `0x28DC40`, cache resolver `0x29D2F0`, fallback `0x29C9F0`, pixel blitter `0x23E870`, consumidor alternativo `0x0CBCE0`, decoder `0x809240` e wrapper `0x8093B0`. Scanner commit `26f8a1482819c39375c3208724d03b716af1ac07`; relatório principal `a1d10d9b3793fb39bba1fcf33f47df6aa22d8714`. Validar artifact nativo antes de usar os matches.
 
 - UIItem call graph ampliado por uma camada: para cada slot virtual, o scanner exporta `direct_callees`, chamadas diretas aos endpoints e caminhos de um helper até parser/frame/KIDX/blitter/zlib. Scanner commit `92eec3b94912abb12b36a6e8e2c582c7aaf068c1`; artifact allowlist `3978cdafdd182c73a6f219ad3f349ce9f8d59598`; saída `uiitem_method_call_graph.json`. Relatório principal commit `7cccda7b69b02bf62ff98b633706a9eaf9048f07`. Aguardar o scan nativo para identificar se algum método UIItem entra no pipeline ThingType.
+
+
+### 2026-12-25 — padrão interno de composição em KDAT object177
+
+- Analisando os artefatos pxg-low-kidx-recursive-object-closure e pxg-item383-low-object-sprite-candidates, isolamos os low-reference occurrences do closure de Item383 por grupo/offset.
+- Oito grupos consecutivos de object177 (53–60, offsets 310136–310479) têm layout 1x1, 2 layers, pattern1x1x1, 2 phases e 4 refs por grupo. Cada grupo contém 2 low refs para object1217 (A/B=4/4) e 2 high KIDX candidates (7916 e 7917, ambos A/B=0/0).
+- No conjunto dos oito grupos: 16 low refs para object1217; 8 KIDX7916→native parent7915; 8 KIDX7917→native parent7916. Object1217 possui 7 grupos e 98 high candidates no audit estrutural.
+- Outros low edges diretos: object171/group11→1690 (A/B4/6); object172/group15→404 (0/0, grupo 2 refs com high KIDX7734→parent7732 A/B9/6); object177/groups47,50,51→1878 (8/9), group52→object0 (0/0); object178/group2→1480 (15/18), group3→1182 (0/0), group4→1695 (9/9).
+- A auditoria estrutural não prova que o renderer recursa nos low objects, nem a ordem das quatro refs no fluxo completo. Não usar esses dados para compor pixels sem runtime trace.
+- Script ampliado com export low_object_reference_edges.csv, distribuição de shapes e validação do padrão object177. Commit 07694b4cacb684362aa2388b3d7fb086a377770d; report commit 7718aad6d791ce275011ef203966f2797c9ed23c; CI 51807558454 pendente.
