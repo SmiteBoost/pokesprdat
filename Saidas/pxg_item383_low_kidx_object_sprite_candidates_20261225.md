@@ -257,3 +257,39 @@ Corrected fixture commit: `9c4dc8273ea05ae58b1d89628e84f20e70ecbb88`.
 CI: workflow `51809199514`; the exact step `Run mixed KDAT low/high reference routing self-test` completed with PASS.
 
 The router preserves original tuple order, dispatches low KIDX below 2967 to KDAT object edges, requires high KIDX to resolve through the validated all-shard parent map, and fails closed for an unmapped high KIDX. This is a helper/test primitive; the production physical-reference exporter was not replaced.
+
+
+## Child object 1217: seven 14-phase sprite-reference groups
+
+The preserved `group_reference_order.csv` from CI artifact `17857596564` reveals a strong second-level pattern in KDAT child object 1217. This is the object referenced twice in each of object177 groups53–60.
+
+Object 1217's physical KDAT segment is `[2507162,2508312)`, 1,150 bytes. It contains exactly seven accepted framed groups. Every group has canvas `1×1`, one layer, pattern `1×1×1`, 14 phases, and 14 references. All 98 references are high-range sprite KIDX values, all unique, all A/B=`0/0`, and all map to `32×32` native outer SPR parents in shard 30.
+
+| Group | KDAT offset | Phase count / refs | KIDX range | Unique native parent IDs |
+|---:|---:|---:|---:|---:|
+| 0 | 2,507,266 | 14 / 14 | 218506–218519 | 9 |
+| 1 | 2,507,405 | 14 / 14 | 218520–218533 | 10 |
+| 2 | 2,507,544 | 14 / 14 | 218534–218547 | 10 |
+| 3 | 2,507,683 | 14 / 14 | 218548–218561 | 14 |
+| 4 | 2,507,816 | 14 / 14 | 218562–218575 | 11 |
+| 5 | 2,507,949 | 14 / 14 | 218576–218589 | 13 |
+| 6 | 2,508,082 | 14 / 14 | 218590–218603 | 12 |
+
+Totals: 7 groups × 14 references = 98 distinct KIDXs (`218506..218603`), 78 distinct native outer SPR parent IDs. The repeated parent IDs are expected from multiple KIDX positions located in the same compressed outer SPR record; they are not duplicate KIDX values.
+
+### Connection to the Item 383 root
+
+Object 1217 is reached at depth 1 through object 177 groups53–60. Each of those eight root groups contains two object1217 references at original tuple indexes 0 and 2, each A/B=`4/4`, interleaved with high KIDX 7916 and 7917 at indexes 1 and 3. The nested object1217 itself has only high KIDX refs and no further low-object edges in the accepted-group scan.
+
+This gives a structural candidate chain:
+
+    Item 383 -> low objects 171..179 -> object 177 groups53..60 -> object 1217 -> 7 groups of 14 high KIDX frame candidates
+
+The 14-phase descriptors suggest phase-indexed frame sequences, but this is still a KDAT structure observation. It does not prove whether the native client traverses object1217 recursively, whether all seven groups are used by Item383, or whether the 14 phases are played as a conventional timed animation. Those behaviors require a category-0 runtime renderer trace.
+
+### Reproduction evidence
+
+- Source file inside CI artifact: `group_reference_order.csv` in `17857596564`.
+- Object 1217 row in `objects.csv`: segment `[2507162,2508312)`, 7 groups, 0 low refs, 98 high candidates.
+- All 98 high KIDX rows in `sprite_candidate_references.csv` resolve via the all-shard map; parent dimensions are all `32×32`; shard set is `{30}`.
+- This analysis does not convert native parent IDs into Redemption SPR IDs and does not decode pixels.
