@@ -399,3 +399,21 @@ Wrapper `0x8093B0` has five caller functions in PE64: `0x29C9F0`, `0x2E3210`, `0
 Dedicated report: `Saidas/pxg_native_sprite_inflate_zlib_20261225.md`, commit `52637d9e9649f23245a42f59b4e053801230bd80`. Scanner implementation commit `c6b80a97aeec2a9ad96035fe06755e8a8c38dfbe`, artifact allowlist commit `65e591f743a642e5db9f37ed7a2bcbadbe25f03d`.
 
 Next: identify channel order/alpha behavior and the native A/B compositor; do not translate the resulting native parent IDs directly into final Redemption sprite IDs.
+
+
+## Próxima camada: vtables derivadas de UIWidget e handlers do blitter
+
+Depois de confirmar `UIWidget` como base de `UIOutfit`, o scanner foi ampliado para identificar as vtables que os 15 chamadores diretos de `0x127E00` instalam imediatamente após o construtor-base. O objetivo é recuperar RTTI para a hierarquia UI sem assumir que cada classe derivada é um renderer de outfit.
+
+- Scanner commit `8d5075b3c89f560358d6e9fb5ab0fbdb2a7465c3`.
+- Allowlist do artifact `b5f1690a1d57c7a59befcf05fc0aa4241afbc211`.
+- Relatório de escopo `Saidas/pxg_uiwidget_derived_vtable_inventory_20261225.md`, commit `936eae29c0778e5549064f55f313a6db94a860e1`.
+- Workflows `51803956617` (Python) e `51803956717`/`51803968416` (PE nativo) ainda pendentes na última consulta.
+
+Em paralelo, os seis destinos do jump table de blit-mode em `0x23E870` foram adicionados ao scanner para disassembly independente. A tabela tem seis modos com handlers em `0x23F2C9`, `0x23EAA0`, `0x23F110`, `0x23ED70`, `0x23EF00` e `0x23EB40`. Os handlers devem revelar as operações de cópia/combinação usadas depois da descompressão; ainda não atribuir channel order nem significado A/B até ler o código.
+
+- Scanner de blitter commit `1090a8b6260432ac9cd7ec345eba4a7e32cf8b7e`.
+- Allowlist do artifact commit `781d459c36ef86e8aabd75fc507bd5a0bf452378`.
+- Workflows `51804063690`, `51804063654` e `51804076453` em andamento/queued na última consulta.
+
+Esta fase mira o próximo gargalo: converter o buffer zlib de quatro bytes por pixel em frames finais, com a ordem de canais e o blitter correto. Nada de DAT/SPR de produção foi alterado.
