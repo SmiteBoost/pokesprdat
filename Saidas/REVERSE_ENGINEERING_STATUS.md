@@ -4167,3 +4167,5 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - O frame-consumer chain investigado é UIOutfit, coerente com os contextos Creature anteriores. Não presumir que seja o caminho normal para Item 383; buscar consumidor separado da categoria Item e exigir contexto runtime Item/383.
 - Relatório: Saidas/pxg_uioutfit_frame_consumer_rtti_20261225.md, commit d100f73a7967824432c01ca4d3ac8b154a7e308e.
 - Relatório de cadeia atualizado: commit 2ab1873ef3a65564e3bee2b5c2bf438ee22ace2f.
+
+- Scanner ampliado para desassemblar o decoder nativo chamado no cache-miss KIDX: 0x809240 e wrapper 0x8093B0, incluindo chamadores diretos. Scanner commit 317a75a49216f4fc1ca039931b7849fbd7757b66; artifact allowlist commit 485ec449f468b8f40af4821246ec55d5f87c1c4c; relatório detalhado commit a9f5c6abfab7e446ad5038c31a62d12c4975164d. Aguardar o novo PE artifact; codec ainda desconhecido.
