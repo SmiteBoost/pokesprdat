@@ -4862,3 +4862,14 @@ No event in this capture referenced KIDX 2, ThingType 100, or ThingType 12650. T
 - O scan PE64 nao encontrou caller direto para `0x25FD80`, o que e compativel com dispatch virtual via vtable, mas o ponto runtime de dispatch ainda nao foi identificado.
 - Relatorio: `Saidas/pxg_uioutfit_kidx_consumer_path_audit_20261225.md`.
 - Nenhum evento runtime novo de KIDX 2, nenhuma nova associacao ThingType->SPR e nenhuma alteracao em dados de producao.
+
+
+### 2026-12-25 — segundo caminho para o frame consumer: argumento de categoria vindo de objeto
+
+- A auditoria do artifact PE64 `51849813885` / `17873838862` identificou um segundo caller direto de `0x28DC40`: funcao `0x0CBCE0–0x0CC8E5`, callsite `0x0CC3EC`. E separado do caminho RTTI-confirmado de UIOutfit.
+- No callsite, RDX recebe o retorno de uma chamada virtual em `[vtable+0xC0]`; R8D recebe o DWORD em `[obj+0x2C]`; R9D recebe byte `[obj+0x65]`; os argumentos stack 5 e 6 recebem bytes `[obj+0x66]` e `[obj+0x67]`, respectivamente. O downstream consumer encaminha os argumentos 5/6 para as posicoes de selector e category-related do resolver.
+- Antes da chamada virtual, o codigo compara o ponteiro em `[vtable+0xB8]` com RVA `0xB576C0`; se igual, chama o metodo em `[vtable+0xC0]`. A classe/vtable e a semantica dos campos ainda nao foram identificadas.
+- Isso e um candidato separado para investigar um consumidor nao-UIOutfit, mas nao prova que seja Item, nem que o byte `+0x67` tenha valor 0. O caller direto de `0x0CBCE0` nao foi encontrado no scan PE64; dispatch indireto/virtual continua possivel.
+- Relatorio: `Saidas/pxg_secondary_frame_consumer_0cbce0_argument_audit_20261225.md`.
+- Proxima etapa estatica: identificar a classe/vtable do objeto usado em `0x0CC3A7` e a origem do objeto local em `[rsp+0xA0]`. A prova runtime desejada continua sendo ThingType Item 100 / reference 1 / KIDX 2 com category/selector observados.
+- Nenhum evento runtime novo de KIDX 2 e nenhuma alteracao em dados de producao.
