@@ -4624,3 +4624,11 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - O self-test cobre um intervalo com dois fragmentos e uma lacuna interna de 20 bytes, e tambem valida que cobertura completa nao produz lacunas.
 - A execucao GitHub Actions para o commit `cc5bcfed` foi criada como run `51823403324`, inicialmente queued; validacao do script e artifact ainda pendentes.
 - Auditoria de topologia multi-segmento: `Saidas/pxg_parser_multi_segment_gap_audit_20261225.md`. Nao alterar DAT/SPR de producao com base em simples intersecoes.
+
+### 2026-12-25 — exportacao fragmentada com lacunas: CI concluido
+
+- O workflow `51823403324`, para o commit `cc5bcfed3d05cee2b291d89a012f1752de98496c`, terminou com conclusao `success`. O self-test do exportador reportou `PASS: record/segment fragments and uncovered parser gaps`.
+- O artifact `pxg-parser-kdat-fragment-export` foi publicado: ID `17863112372`, SHA-256 `40632795fb070861d82ba31261e21930ddb30a0bb42667018866688846e2490f`, tamanho 149.724 bytes.
+- O log do build registra `record_gap_count=0`, `record_gap_bytes=0`, `segment_gap_count=2337`, `segment_gap_bytes=96623`. Assim, todos os intervalos do parser permanecem cobertos pelos registros fisicos, mas a manifestacao atual de segmentos KIDX deixa lacunas em 2.337 trechos, totalizando 96.623 bytes. Essas lacunas nao devem ser automaticamente tratadas como bytes de um objeto: ownership/semantica ainda precisa ser demonstrada.
+- A execucao anterior `51821104199` continuava em `Checkout repository` com as demais 96 etapas pendentes e sem artifacts. Uma execucao posterior, `51823403324`, no commit mais novo, concluiu o mesmo workflow com sucesso e publicou os artifacts; portanto, usar a execucao nova como validacao, sem inferir sucesso da antiga.
+- O HEAD atual no momento deste registro e `4a72fb0e6ae29dbd931013f5f3347b006ab2246d`. Nenhum arquivo de producao SPR/DAT foi alterado.
