@@ -4086,3 +4086,6 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - PE32 caller reports remain empty because the current direct-caller scanner does not cover 32-bit images; do not infer absence of PE32 callers.
 - Detailed evidence: `Saidas/pxg_item383_frame_consumer_cache_path_20261225.md`, updated in commit `84bba8f492b9280242c73c58ff6f149a8d8a6ac3`.
 - Next: inspect argument/object flow in `0x25FD80` and `0x25FB50`, enumerate their callers, and identify category/type selectors or item/container/equipment data structures. Treat field semantics as hypotheses until confirmed. No Item 383 resolver event and no production DAT/SPR change.
+
+
+- Follow-up scanner expansion: commit `65cb3182626a5071dbfc0933b2db1d9baa47cd22` adds `0x25FB50` and `0x25FD80` to the explicit parent-function/caller report list. CI runs [51737049486](https://github.com/SmiteBoost/pokesprdat/actions/runs/51737049486) and [51737049428](https://github.com/SmiteBoost/pokesprdat/actions/runs/51737049428) were queued. This follows the static chain from `0x25FD80` through `0x25FB50` / `0x25E900` to the frame consumer; direct callers above those two functions are still unknown. Detailed report updated in commit `a97db1966d532e9551ccfa62d8e6e9ead9046b2e`. No Item 383 resolver observation or production DAT/SPR change.
