@@ -46,12 +46,12 @@ O mesmo artifact contem o corpo de `0x28ECD0`, o parser de atributos de ThingTyp
 - Para IDs acima de `0xB8`, o parser carrega o gerenciador global e pesquisa a chave BP na arvore `manager+0x208/+0x210`.
 - Quando encontra a chave, o fluxo em `0x29114F` le o U16 de `node+0x22` e em `0x291164` chama `0x46FF70` com RCX=reader e RDX=esse valor.
 - Assim, a arvore construida por `0x2851B0` e efetivamente consultada pelo parser para atributos acima do limite dos handlers fixos; o valor armazenado e passado a uma rotina de leitura do stream. Isso e evidencia direta de uma tabela global de tratamento/skip para atributos estendidos.
-- A semantica exata de `0x46FF70` ainda deve ser confirmada pelo seu corpo. A inferencia de que RDX e um tamanho a pular e muito forte, mas este relatorio nao chama a rotina de skip ate a disassembly dedicada concluir.
+- `0x46FF70` confirma a semantica: recebe RCX=reader e RDX=quantidade de bytes; no caminho de buffer, le o cursor em `[reader+0x48]`, calcula cursor+RDX e transfere para `0x46FEE0` para avancar o reader. No caminho alternativo, chama `0x7DE8E4` e retorna ao mesmo fluxo de atualizacao. Portanto `node+0x22` e o skip size em bytes.
 
 ## Interpretacao e grau de confianca
 
 - **Confirmado estaticamente:** a rotina reconstrui uma arvore U16 chave/valor no objeto receiver usado por `loadDat` e `loadDatExtra`.
-- **Uso global confirmado:** o parser de ThingType consulta essa arvore para IDs de atributo acima de 0xB8 e passa o valor U16 armazenado no no para o helper de leitura `0x46FF70`. Isso confirma que a arvore participa do tratamento de atributos estendidos; a semantica exata do helper ainda esta em disassembly.
+- **Semantica confirmada estaticamente:** a arvore global mapeia attribute ID U16 para skip size U16 em bytes. O parser consulta a arvore para IDs acima de 0xB8 e passa o valor de `node+0x22` para `0x46FF70`, que avanca o reader por esse numero de bytes.
 - **Ainda nao confirmado:** qual campo do par representa attribute id e qual representa skip size; se os valores sao usados para pular payload de atributos; e se a tabela e compartilhada entre DAT principal e extra-DAT.
 - Nao classificar mais `0x2851B0` como arvore por ThingType individual. Essa classificacao foi supersedida por esta correcao.
 - Nao usar valores inventados nem alterar o writer/arquivos de producao ate validar a tabela.
@@ -66,8 +66,9 @@ O mesmo artifact contem o corpo de `0x28ECD0`, o parser de atributos de ThingTyp
 ## Reproducao e limites
 
 - Workflow: [PXG native PE loader xrefs 51722120335](https://github.com/SmiteBoost/pokesprdat/actions/runs/51722120335)
-- Artifact: `17823514371` (`pxg-native-pe-loader-xrefs`)
-- Disassembly: `pxg_gthings_tree_helpers_20261225/gthings_tree_helpers.md`
+- Artifact loader/tree: `17823514371` (`pxg-native-pe-loader-xrefs`, workflow `51722120335`).
+- Artifact de xrefs skip-map: `17865004254` (`pxg-native-pe-loader-xrefs`, workflow `51829011237`), que inclui o corpo de `0x46FF70`.
+- Disassembly: `pxg_gthings_tree_helpers_20261225/gthings_tree_helpers.md` e `pxg_native_attribute_skip_map_xrefs_20261224/native_attribute_skip_map_xrefs.md`
 - Funcoes relevantes: `0x2851B0`, `0x28A7B0`, `0x287470`.
 - Validacao estatica baseada no disassembly x64; nao substitui captura runtime nem prova a semantica final dos pares U16.
 - Nenhum arquivo de producao SPR/DAT foi alterado.
