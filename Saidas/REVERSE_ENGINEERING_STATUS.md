@@ -4595,3 +4595,12 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Os bytes ao redor da string sao `11 00 90 00 1a 00 06 00 53 74 6f 6e 65 73 00`; o prefixo imediato `06 00` e compativel com comprimento 6, embora a semantica do campo ainda dependa da interpretacao do parser.
 - Isso refina a proveniencia da string anteriormente reportada no KDAT record ordinal 2: ela pertence ao intervalo parser do Item ThingType 107. Nao existe relacao demonstrada com low-KIDX object index 2. O offset KIDX 2 continua 4 e sem segmento resolvido.
 - Auditoria reproduzivel: `Saidas/pxg_item107_stones_string_provenance_20261225.md`. Nenhum arquivo de producao SPR/DAT foi alterado.
+
+
+### 2026-12-25 — correcao de decodificacao Base64 na proveniencia de Stones
+
+- Correcao metodologica: a primeira leitura da resposta Base64 de `things.kdat` nao removeu quebras de linha antes da decodificacao, produzindo um fluxo binario deslocado. Os offsets e bytes daquela primeira leitura foram descartados.
+- A decodificacao foi refeita removendo whitespace do Base64 e conferindo o tamanho exato do arquivo: 5.702.099 bytes, igual ao tamanho reportado pelo GitHub para `Saidas/pxg_kdat_decrypted/things.kdat`.
+- Com os bytes corretos, `Stones` comeca no offset absoluto **931** (nao 946). Os oito bytes anteriores sao `11 00 90 00 1a 00 06 00`; o prefixo imediato de comprimento aparente e `06 00`, seguido de seis bytes ASCII e terminador zero.
+- O offset 931 permanece dentro do intervalo parser do Item ThingType 107 `[919, 1012)`. Portanto a atribuicao ao Item 107 permanece valida, mas o offset anterior e o contexto ASCII anterior foram corrigidos no relatorio.
+- Relatorio corrigido: `Saidas/pxg_item107_stones_string_provenance_20261225.md`. A primeira versao de leitura nao deve ser usada. Nenhum arquivo SPR/DAT de producao foi alterado.
