@@ -76,3 +76,19 @@ Important distinction from the earlier capture: the inventory snapshot in this r
 The analyzer's `--require-complete` correctly did not produce a PASS. No production DAT/SPR data was changed. CI for the delayed-context analyzer correction passed: [run 51728491776](https://github.com/SmiteBoost/pokesprdat/actions/runs/51728491776).
 
 Next investigation should stop repeating the same broad 120-second preview capture. We need identify a client UI/action that actually requests an Item-category ThingType preview (not Creature), or instrument the Item preview consumer path directly. Capture acceptance remains all 18 exact KIDX/A/B contexts for category 0 / ThingType 383.
+
+## Fourth investigation: no Item preview UI is required (2026-12-25)
+
+The user confirmed that no ThingType viewer or preview tool is being used. This corrects the previous capture instruction, which assumed the operator could open a native Item preview. The existing evidence does not establish that such a dedicated Item preview UI exists.
+
+Static LuaJIT analysis in `Saidas/pxg_getthingtypes_category_enumeration_path_20261223.md` shows that the animation-management screen calls `g_things:getThingTypes` only for Creature (1), Effect (2), and Missile (3). Its preview methods are `setEffectId` and `setMissileId`; it does not enumerate or preview Item (0). This explains why asking the user to open that screen cannot exercise Item 383.
+
+The native getter at RVA `0x285070` returns a category vector at `manager + 0x60 + category * 0x18`. The Item vector is therefore directly addressable from the manager pointer as `manager + 0x60`, without a UI action. The existing capture probe already obtains the manager pointer whenever any category getter call occurs and snapshots all four vector headers and pointer arrays. Item ThingTypes are present in the runtime inventory (70,401 slots in the latest capture).
+
+The next capture refinement should be targeted and read-only:
+1. Obtain the manager pointer from any observed getter call.
+2. Read the Item vector at `manager + 0x60` and inspect slot 383.
+3. Validate the pointed object fields at `+0x1C` (category 0) and `+0x20` (ID 383), then read its frame-reference vector at `+0xB0/+0xB8` and preserve all 18 KIDX/A/B tuples.
+4. Do not claim image resolution from this snapshot alone. Separately determine how to invoke or reach the native frame consumer at RVA `0x28DC40` for this exact object. Its downstream resolver is RVA `0x29D2F0`; the current consumer hook only observes real calls and does not synthesize them.
+
+This avoids another broad 120-second capture and removes the nonexistent UI prerequisite. It also keeps the two proof stages separate: direct Item 383 identity/frame-vector inspection first, actual KIDX image resolution second. No DAT/SPR production artifact is changed by this audit.
