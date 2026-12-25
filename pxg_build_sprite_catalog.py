@@ -90,6 +90,8 @@ def load_crosswalk(path: Path | None):
                 "ordinal": int(row["ordinal"]),
                 "offset": row.get("offset", ""),
                 "delta_payload": int(row.get("delta_payload") or 0),
+                "width": int(row.get("width") or 0),
+                "height": int(row.get("height") or 0),
             })
     return rows
 
@@ -159,6 +161,9 @@ def main():
                        rec["width"], rec["height"], rec["compressed_size"], rel.as_posix(),
                        rec["compressed_sha256"], rec["rgba_sha256"]))
                     for link in by_record.get((shard_id, rec["ordinal"]), []):
+                        # Crosswalks are version-sensitive; require matching geometry.
+                        if link["width"] != rec["width"] or link["height"] != rec["height"]:
+                            continue
                         db.execute("""INSERT INTO kidx_references
                           (kidx_index,shard,ordinal,source_offset,delta_payload)
                           VALUES(?,?,?,?,?)""",
