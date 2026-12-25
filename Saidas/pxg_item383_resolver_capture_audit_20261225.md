@@ -206,3 +206,20 @@ Thus the miss path may consume encoded stream metadata, but the relationship bet
 ### Encoded sprite stream record fields inferred from fallback
 
 Further analysis of `0x29C9F0` indicates a likely record layout: two U16 values read by `0x470070` and XORed with `0xFACE`; one U32 read by `0x470130` and XORed with `0xBABACA11`; then a byte payload read using the decoded U32 as the read length. The two U16 values are multiplied and then multiplied by 4 to form the expected output byte count passed with the payload to `0x8093B0`. This is consistent with dimensions plus encoded payload length, but width/height labels and codec remain static inferences pending runtime matching. Crucially, the decoded U32 is a payload length in this path, not proven to be a SPR offset. The KIDX-to-record/offset relation remains open. Full analysis: `pxg_item383_frame_consumer_cache_path_20261225.md`.
+
+
+## Ninth step: KIDX-to-reader table mapping identified statically (2026-12-25)
+
+Further analysis of the `0x29C9F0` fallback branch established the table walk used when the optional reader slot is null:
+
+1. It reads vector begin/end at cache-node offsets `+0x10/+0x18`.
+2. It computes `KIDX - 1` (KIDX zero exits with a null result).
+3. It indexes an 8-byte row at `table_begin + (KIDX - 1) * 8`.
+4. Row U32 at `+0` selects a reader pointer from a second vector at cache-node offsets `+0x28/+0x30`; row U32 at `+4` is the byte offset.
+5. It calls `0x46FEE0(reader_pointer, byte_offset)`. This helper updates the buffered cursor or delegates to the underlying stream seek.
+
+Thus the static mapping is `KIDX -> (reader_index, byte_offset) -> reader pointer -> seek`. Actual Item 383 row values and whether offsets are file-absolute or reader-relative still require runtime capture. The following record read consumes two U16 values XORed with `0xFACE`, a U32 XORed with `0xBABACA11` used as payload byte count, then passes the payload and expected output size to `0x8093B0`. The decoded U32 is a payload length, not the seek offset.
+
+Runtime instrumentation was added to `pxg_capture_thingtypes_getter.py` (commit `358f3eaaf36efe8231cbac9b1b361ef5c65c4aec`) to inspect the bounded table row at fallback entry and hook `0x46FEE0` only when called from fallback return site `0x29CF93`. It emits `kidx_fallback_seek` with KIDX, ThingType category/ID, row values, actual reader/offset, and match flags. Hook signatures are verified before installation. A follow-up event kind correction is commit `5ac8de47408f39d7c2aa3b2c3c63be192b8fe801`.
+
+Detailed report: `pxg_item383_kidx_table_mapping_20261225.md`. CI runs for the final capture script revision are in progress: Python syntax `51732124314`; native PE checks `51732124359`. No runtime Item 383 offset rows have been captured yet. Cache hits can bypass the fallback, so missing fallback events are not proof of invalid KIDX values. No production DAT/SPR outputs changed.
