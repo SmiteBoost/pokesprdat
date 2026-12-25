@@ -22,7 +22,8 @@ def generic_envelope(payload: bytes) -> bytes:
 
 
 def make_spr(records: list[tuple[int, int, bytes]], *, encrypt: bool = True) -> bytes:
-    output = bytearray(struct.pack("<I", len(records) ^ 0x707DDA4D))
+    # The four-byte shard prefix is deliberately opaque and must be preserved.
+    output = bytearray(bytes.fromhex("b5f67d70"))
     for width, height, rgba in records:
         compressed = zlib.compress(rgba, 6)
         payload = transform_sprite(compressed) if encrypt else compressed
@@ -86,6 +87,7 @@ class SpriteShardTests(unittest.TestCase):
             self.assertEqual(report["already_decrypted_records"], 0)
             self.assertEqual(target.stat().st_size, source.stat().st_size)
             decrypted = target.read_bytes()
+            self.assertEqual(decrypted[:4], raw[:4])
             cursor = 4
             recovered = []
             for width, height in [(16, 12), (32, 32)]:
