@@ -79,15 +79,28 @@ def scan_groups(data: bytes) -> list[dict[str, Any]]:
 
         low_refs: list[dict[str, int]] = []
         high_refs: list[dict[str, int]] = []
+        all_refs: list[dict[str, int | str]] = []
         valid = True
-        for offset in range(refs_start, refs_end, 8):
+        for reference_index, offset in enumerate(range(refs_start, refs_end, 8)):
             kidx = u32(data, offset)
             field_a = u16(data, offset + 4)
             field_b = u16(data, offset + 6)
             if kidx >= KIDX_ENTRY_COUNT or field_a > MAX_AB or field_b > MAX_AB:
                 valid = False
                 break
-            item = {"kidx": kidx, "a": field_a, "b": field_b}
+            namespace = (
+                "low_kdat_object"
+                if kidx < KDAT_OBJECT_KIDX_LIMIT
+                else "high_sprite_candidate"
+            )
+            item = {
+                "reference_index": reference_index,
+                "kidx": kidx,
+                "a": field_a,
+                "b": field_b,
+                "namespace": namespace,
+            }
+            all_refs.append(item)
             if kidx < KDAT_OBJECT_KIDX_LIMIT:
                 low_refs.append(item)
             else:
@@ -109,6 +122,7 @@ def scan_groups(data: bytes) -> list[dict[str, Any]]:
             "reference_count": cardinality,
             "low_refs": low_refs,
             "high_refs": high_refs,
+            "all_refs": all_refs,
         })
         pos = refs_end
 
@@ -336,6 +350,13 @@ def self_test() -> None:
     groups = scan_groups(payload)
     if len(groups) != 1 or len(groups[0]["low_refs"]) != 1 or len(groups[0]["high_refs"]) != 1:
         raise ValueError("low/high KIDX group scanner self-test failed")
+    refs = groups[0]["all_refs"]
+    if [item["reference_index"] for item in refs] != [0, 1]:
+        raise ValueError("low/high KIDX original reference indices were not preserved")
+    if [item["namespace"] for item in refs] != [
+        "low_kdat_object", "high_sprite_candidate"
+    ]:
+        raise ValueError("low/high KIDX original interleave self-test failed")
 
     metrics = graph_metrics(
         {82, 171, 200},
