@@ -4428,3 +4428,13 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Conclusão: a identidade e o frame-reference vector nativos de Item383 estão confirmados em runtime; o próximo passo é acionar especificamente o renderer UIItem com o Item383 selecionado/visível e capturar seus contextos de resolver, para provar a resolução das refs. Não inferir ainda NewServerId, composição final, pixels ou equivalência KIDX->sprite final.
 - O CI Python `51812059360` concluiu com success; artefatos dessa execução incluem `pxg-partial-thingtype-kdat-crosswalk` (`17859275188`) e `pxg-corrected-kdat-sprite-references` (`17858971088`). Os passos de snapshot completo foram skipped, portanto não interpretar o crosswalk parcial como um novo DAT/SPR completo.
 - Nenhum DAT/SPR de produção foi modificado.
+
+
+
+### 2026-12-25 — ressalva: roteador mixed-KDAT ainda não está integrado ao exportador físico
+
+- A revisão do código após a captura confirmou que `pxg_route_mixed_kdat_group_refs.py` continua sendo apenas uma primitiva testada: `pxg_export_corrected_kdat_sprite_refs.py` ainda faz `parents.get(kidx)` para todos os tuples e rejeita o grupo inteiro quando qualquer KIDX não possui parent SPR.
+- O workflow Python `51812059360` executou com success o exportador antigo e publicou o artifact `17858971088`; totais reportados: 21.194 grupos aceitos, 55.258 referências aceitas, 6.050 candidatos rejeitados por KIDX não mapeado. Esses números não devem ser interpretados como cobertura completa de grupos mixed/low-KIDX.
+- A auditoria de namespace do mesmo workflow identificou 22 grupos mixed entre 4.687 ThingTypes classificados (1.218 low-only, 1.840 high-only, 22 mixed, 1.607 sem grupo). Essa contagem tem escopo distinto do scan físico do exportador; não subtrair diretamente nem presumir que os 22 sejam exatamente os grupos rejeitados na varredura física.
+- Portanto, o self-test do roteador passou, mas não alterou os CSVs físicos. A próxima implementação deve ser um export paralelo, preservando todos os tuples e `reference_index`, com saídas separadas para arestas low-KIDX -> objeto KDAT e referências high-KIDX -> parent SPR. Só depois de comparar invariantes e cobertura poderemos substituir o exportador legado.
+- O CSV físico existente permanece inalterado; nenhum SPR/DAT de produção foi reconstruído.
