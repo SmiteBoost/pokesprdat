@@ -446,3 +446,20 @@ Corrigido: agora aceita nomes iniciados por dígitos ou os prefixos de nomes nes
 - PE workflow: `51804709909`.
 
 Até o novo PE artifact ser inspecionado, não há nome de classe confirmado para o método `0x0CBCE0`.
+
+## Contexto de argumentos do caminho 0x0CBCE0
+
+Na chamada `0x0CC3EC -> 0x28DC40`, a preparação de argumentos difere da cadeia UIOutfit:
+
+- Em `0x0CC3A7`, o código chama `qword ptr [rax + 0xC0]`; o retorno é copiado para `RDX` em `0x0CC3AD`.
+- `R8D` recebe `dword ptr [object + 0x2C]`.
+- `[rsp+0x20]` recebe `byte ptr [object + 0x66]`.
+- `[rsp+0x28]` recebe `byte ptr [object + 0x67]`.
+- `R9D` recebe `byte ptr [object + 0x65]`.
+- `RCX` aponta para o output local.
+
+Os campos `+0x65..+0x67` estão próximos, mas ainda não sabemos se representam category/ThingType ID/pattern ou outro descritor. Não atribuir rótulos de argumento até identificar a classe proprietária e o contrato do virtual slot `+0xC0`.
+
+A localização da vtable foi ampliada para procurar até 96 slots antes do ponteiro encontrado (e até 128 métodos contíguos), pois o alvo pode estar em uma posição mais alta que os slots das classes já identificadas. A correção de nome Itanium simples (prefixo numérico) foi feita antes desse aumento. Commits: `67a655d208e1ca88618835dfcad00d8e8f26e929` e `07dd9c4339b2da84d61bb5c597534382279b3c14`.
+
+Isso mantém `0x0CBCE0` como consumidor alternativo ainda sem classe confirmada; não há prova de que seja especificamente o renderer Item 383.
