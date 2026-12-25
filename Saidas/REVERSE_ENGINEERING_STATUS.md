@@ -4367,3 +4367,14 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Portanto KIDX é um locator de payload interno, não uma chave intercambiável com o native outer parent ID. Copiar parent IDs para final Redemption SPR IDs seria incorreto sem entender/decodificar os offsets internos.
 - Script `pxg_audit_item383_low_object_sprite_candidates.py` ampliado para validar histograma 58/20, bounds de payload e offsets distintos para os pares; self-test sintético inclui parent compartilhado entre grupos. Scanner commits `85bdd0012f25653489586a23d6cb096e9284fc6c`, `b1ab94c5454cfdbb84052cc0bea404c46bde121d`; CI pendente.
 - Relatório detalhado atualizado em `Saidas/pxg_item383_low_kidx_object_sprite_candidates_20261225.md`, commit `5264473a3609aaa451a011693f847387390b33f4`. Nenhum arquivo SPR/DAT de produção alterado.
+
+
+### 2026-12-25 — auditoria de família de cinco Things nativos passou no CI
+
+- O audit `pxg_audit_item383_parser_group_exact_match.py` agora compara o vetor nativo completo e o grupo parser para Items nativos 354, 355, 383, 385 e 392.
+- Workflow Python `51809390182` passou e publicou artifact `17858270491` (`pxg-item383-parser-kdat-group-audit`), `summary.json status=PASS`.
+- Todos os cinco: sequência ordenada KIDX/A/B igual entre native e parser, e dimensões idênticas após a permutação nativa->DAT validada.
+- Item354: parser seq255, offset9928, 9 refs; Item355 seq256, offset10021, 9 refs. Item383 seq284, offset11217, 18 refs; Item385 seq286, offset11419, 18 refs; Item392 seq293, offset11766, 18 refs.
+- Todos os cinco compartilham os nove low KIDXs171..179. IDs354/355 têm apenas uma camada e nenhum high KIDX; 383/385/392 têm duas camadas com KIDX200950 na camada high.
+- Isso confirma uma família estrutural compartilhada de cinco native Item ThingTypes, mas não prova ThingType ID -> NewServerId, expansão recursiva do renderer ou pixels finais.
+- Relatório atualizado em `Saidas/pxg_item383_parser_kdat_group_match_20261225.md`, commit `e4dd5534633894d666c6ddc07d5cb2c13f8e2307`.
