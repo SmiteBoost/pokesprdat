@@ -1,0 +1,30 @@
+name: PXG resource decryption tests
+
+on:
+  push:
+    paths:
+      - "pxg_decrypt_client_folder.py"
+      - "pxg_decrypt_gui.py"
+      - "pxg_salsa20_8.py"
+      - "tests/test_pxg_decrypt_client_folder.py"
+      - ".github/workflows/pxg-resource-decryption.yml"
+  pull_request:
+    paths:
+      - "pxg_decrypt_client_folder.py"
+      - "pxg_decrypt_gui.py"
+      - "pxg_salsa20_8.py"
+      - "tests/test_pxg_decrypt_client_folder.py"
+      - ".github/workflows/pxg-resource-decryption.yml"
+
+jobs:
+  test-resource-decryption:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile decryption tools
+        run: python -m py_compile pxg_decrypt_client_folder.py pxg_decrypt_gui.py pxg_salsa20_8.py tests/test_pxg_decrypt_client_folder.py
+      - name: Run PXG resource decryption tests
+        run: python -m unittest discover -s tests -p 'test_pxg_decrypt_client_folder.py' -v
