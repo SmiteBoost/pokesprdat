@@ -4024,3 +4024,15 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Latest Python run `51732359935` (head `665597b3f055382b0605f8bdb53d5de4a2fc8f37`) and native PE runs `51732124359` / `51732072259` were pending/in progress when recorded; verify conclusions before claiming validation.
 - Detailed analysis: `Saidas/pxg_item383_kidx_table_mapping_20261225.md`; audit: `Saidas/pxg_item383_resolver_capture_audit_20261225.md`.
 - Next: wait for final CI and then capture to a new JSONL path. A cache hit may bypass fallback seek; absence of seek events is inconclusive. No production DAT/SPR output changed.
+
+
+### 2026-12-25 — broad live KIDX fallback/seek capture
+
+- Committed user capture: `Saidas/pxg_resolver_only_item383_offsets_20261225.jsonl`, commit `2c8a3094edf68647ce2b4c7315fdcba210bd45f7`.
+- Parsed 3,327 JSONL records: 1,283 fallback lookup entries and 1,283 corresponding native seeks.
+- All 1,283 observed reader-pointer and seek-offset pairs matched the computed KIDX table rows; zero mismatches. Category counts: Item 845, Creature 423, Effect 15; 247 distinct ThingType IDs and 20 reader indexes.
+- None of Item 383's ten target KIDX values (171–179 and 200950) appeared in fallback/seek events. The capture still confirms Item 383's 18 frame tuples, but does not resolve them.
+- This validates the fallback table/seek instrumentation on real runtime traffic, including other Item-category ThingTypes; it does not prove the target Item 383 mapping.
+- Audit updated in commit `b126174df6726ff4e0fe44882a4905e29d0d9910`: `Saidas/pxg_item383_resolver_capture_audit_20261225.md`.
+- Next: correlate the consumer/resolver ThingType identity at `0x28DC40` / `0x29D2F0` with target KIDX requests and identify a normal game action that exercises Item 383. Do not synthesize native calls or promote experimental mappings.
+- No production DAT/SPR output or crosswalk changed.
