@@ -1603,11 +1603,11 @@ def classify_vtable_this_argument(
     context: list[dict[str, Any]], call_base_register: str
 ) -> dict[str, Any]:
     """Recognize MOV vptr,[object] followed by CALL [vptr+slot] with this in RCX."""
-    call_index = next(
-        (index for index, item in enumerate(context)
-         if item.get("mnemonic") == "call"),
-        len(context),
-    )
+    call_positions = [
+        index for index, item in enumerate(context)
+        if item.get("mnemonic") == "call"
+    ]
+    call_index = call_positions[-1] if call_positions else len(context)
     for index, item in enumerate(context[:call_index]):
         if item.get("mnemonic") != "mov":
             continue
@@ -1650,6 +1650,7 @@ def classify_vtable_this_argument(
 
 def test_vtable_this_dispatch_classifier() -> None:
     positive = [
+        {"rva": 0x0FF0, "mnemonic": "call", "operands": "0x3000"},
         {"rva": 0x1000, "mnemonic": "mov", "operands": "rax, qword ptr [rbx]"},
         {"rva": 0x1003, "mnemonic": "mov", "operands": "rcx, rbx"},
         {"rva": 0x1006, "mnemonic": "call", "operands": "qword ptr [rax + 0x20]"},
