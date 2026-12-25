@@ -86,3 +86,15 @@ The `0x29C9F0` fallback's called helpers were also inspected:
 - `0x8093B0` is a small wrapper around `0x809240`; its higher-level decoding/compression semantics have not yet been established, so it is not labeled as a decompressor here.
 
 This confirms that the cache-miss fallback can consult a native stream reader and consume an encoded header/metadata sequence, rather than being only an in-memory hash lookup. A separate branch is taken when the reader pointer is null and consults vector/table data through the manager entry. The precise relationship between the KIDX argument, encoded U32, and physical SPR record offset is still unresolved; no offset formula should be assumed from this disassembly alone.
+
+
+## Fallback record layout: decoded dimensions and payload length (static inference)
+
+The control/data flow inside `0x29C9F0` gives a more specific interpretation of the stream path:
+
+1. Two U16 values are read through `0x470070`; each is XORed with `0xFACE`. They are retained in `r15d` and `esi`, multiplied, and later multiplied by 4 to produce the expected output byte count. This is consistent with width and height, although the exact field order should be confirmed against a runtime record.
+2. A U32 is read through `0x470130` and XORed with `0xBABACA11`. The decoded value is checked against `0xFFFFFF` and compared with global cached/index state.
+3. The decoded U32 is passed as the byte count to `0x46FCA0` with a single iteration, which reads that many bytes from the native reader into the selected destination buffer.
+4. The code computes `U16_A * U16_B * 4` and passes that expected output size, the compressed/input buffer, and destination object to `0x8093B0`. Success is tested before the resulting object is returned to the cache lookup caller.
+
+This is strong evidence for a per-image stream record containing two obfuscated 16-bit dimensions, an obfuscated 32-bit encoded-payload length, and a payload consumed by a decoder/helper. The labels width/height and encoded payload length are still static interpretations, not yet matched against an observed record. The decoder's exact codec and the KIDX-to-record/offset mapping remain unknown. In particular, the decoded U32 is used as a read length in this path; it must not be mistaken for a physical SPR offset.
