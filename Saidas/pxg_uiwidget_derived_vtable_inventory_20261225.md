@@ -28,3 +28,29 @@ Native PE and Python workflows: `51803956717`, `51803968416`, `51803956617` (pen
 This is an interface hierarchy inventory. It does not mean all 15 derived types are outfit renderers, and it does not identify the native Item ThingType renderer. The purpose is to map UI classes accurately and prevent UI/outfit methods from being mistaken for the Item 383 rendering path.
 
 No production DAT/SPR or crosswalk has changed.
+
+
+## RTTI-enumerated UIWidget-derived class list
+
+Successful PE64 artifact `51806687620` / `17857127600` resolves 14 distinct derived vtables from the 15 direct base-constructor call sites. All 14 names are recovered from Itanium RTTI and all requested table entries in each bounded table point to executable code:
+
+| Class | Vtable RVA | Code methods enumerated |
+|---|---:|---:|
+| UIHtml | `0x1218080` | 84 |
+| UIDebugBox | `0x1211680` | 57 |
+| UITextEdit | `0x1211A40` | 59 |
+| UIPlot | `0x1218600` | 58 |
+| UIPaintCanvas | `0x12143D0` | 57 |
+| UIGraph | `0x12192C0` | 57 |
+| UIJoystick | `0x1211860` | 57 |
+| UIColor | `0x12190E0` | 57 |
+| UIBigImageView | `0x1214CD0` | 60 |
+| UIProgressRect | `0x1214EC0` | 57 |
+| UIOutfit | `0x1219A20` | 57 |
+| UIMinimap | `0x121A290` | 59 |
+| UIMap | `0x1217AC0` | 57 |
+| UIItem | `0x1218420` | 57 |
+
+Only UIHtml has a direct vtable-method match to the resolver endpoint set used in this investigation (`0x28DC40`), through method `0x0CBCE0` / slot 78. UIOutfit has its own separate class path through slot +0x20 / `0x25FD80`. UIItem is now being investigated independently; zero direct calls from its methods do not exclude delegation through deeper helpers or a different endpoint.
+
+Source artifact: native PE run `51806687620`, artifact `17857127600`. A separate run `51806699723`, artifact `17858050773`, contains the UIItem direct/one-hop call graph.
