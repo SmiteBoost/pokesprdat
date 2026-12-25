@@ -4902,10 +4902,20 @@ No event in this capture referenced KIDX 2, ThingType 100, or ThingType 12650. T
 ### 2026-12-25 — disassembly dos helpers do objeto interno UIHtml
 
 - Artifact `17878850399` (workflow run `51860979413`) confirmou `0x33A270–0x33A684` como helper que solicita alocacao de `0x6A` bytes, chama `0x33A110` com o ponteiro alocado, guarda o ponteiro no slot de saida e invoca o virtual `vtable+0x28` com o EDX original.
-- O helper compara `[vtable+0x30]` com o endereco RVA `0xB57797` e testa DWORD em `object+0x61`; se o estado e zero, segue um caminho de inicializacao mais longo. A classe e semantica do campo ainda nao foram identificadas.
+- O helper compara `[vtable+0x30]` com o endereco RVA `0xB57790` e testa DWORD em `object+0x61`; se o estado e zero, segue um caminho de inicializacao mais longo. A classe e semantica do campo ainda nao foram identificadas.
 - `0x33F150` e somente um thunk de 5 bytes que salta para `0x33F060`; portanto o destino real precisa ser analisado.
-- No callsite UIHtml, o primeiro argumento EDX de `0x33A270` e zero; o segundo helper recebe EDX=1. Depois, UIHtml verifica `vtable+0xB8` contra `0xB576C0` e chama `vtable+0xC0`. Os enderecos `0xB57797` e `0xB576C0` pertencem a verificacoes diferentes e nao devem ser confundidos.
+- No callsite UIHtml, o primeiro argumento EDX de `0x33A270` e zero; o segundo helper recebe EDX=1. Depois, UIHtml verifica `vtable+0xB8` contra `0xB576C0` e chama `vtable+0xC0`. Os enderecos `0xB57790` e `0xB576C0` pertencem a verificacoes diferentes e nao devem ser confundidos.
 - Scanner ampliado para emitir disassembly/callers de `0x33A110` e `0x33F060`, mais RTTI vtables contendo `0xB576C0`. Commits scanner `e9f5ba8`, workflow `743554e`, relatorio `89c3724`.
 - Runs `51867273856` e `51867281018` estavam queued na verificacao; novos artifacts ainda nao inspecionados.
 - Relatorio: `Saidas/pxg_uihtml_nested_object_helper_disassembly_20261225.md`.
 - Limite: sem classe RTTI confirmada, sem semantica para os campos +0x2C/+0x65/+0x66/+0x67, sem prova runtime de KIDX2 ou mapeamento ThingType->SPR.
+
+
+### 2026-12-25 — assinatura de dois slots do vtable UIHtml
+
+- Correcao de endereco RIP-relative: a LEA em `0x33A2B8` calcula RVA `0xB57790` (nao `0xB57797`). Esse e o alvo comparado com `[vtable+0x30]`, slot 6.
+- A LEA em UIHtml calcula `0xB576C0`, comparado com `[vtable+0xB8]`, slot 23.
+- O artifact CRT initializer existente tem uma tabela de ponteiros contigua em `.rdata` a partir de RVA `0x1217520`: slot 6 (RVA `0x1217550`) aponta para `0xB57790`; slot 23 (RVA `0x12175D8`) aponta para `0xB576C0`. A dupla coincidencia e uma evidencia estatica forte de que essa tabela e o vtable do objeto alocado em `0x33A270`; nome RTTI ainda depende da validacao automatizada.
+- Scanner agora testa explicitamente a assinatura dupla (slot 6 = `0xB57790`, slot 23 = `0xB576C0`) e exporta `uihtml_nested_object_vtable_dual_slot_matches.json`.
+- Commits scanner `2600a8f`, workflow `917f0f6`; runs pendentes/nao inspecionados.
+- Relatorio atualizado: `Saidas/pxg_uihtml_nested_object_helper_disassembly_20261225.md`.
