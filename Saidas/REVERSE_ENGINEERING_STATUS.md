@@ -4014,3 +4014,13 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Capture script now instruments `0x29C9F0` and `0x46FEE0`, with signature checks and match flags. Commits: implementation `358f3eaaf36efe8231cbac9b1b361ef5c65c4aec`; event correction `5ac8de47408f39d7c2aa3b2c3c63be192b8fe801`.
 - Detailed report: `Saidas/pxg_item383_kidx_table_mapping_20261225.md`. CI runs: Python `51732124314`, native PE `51732124359` (pending at update time).
 - Next: validate the Frida agent JS/self-tests, then capture Item 383 KIDX fallback rows in a fresh file. Cache hits may bypass the fallback. No production DAT/SPR changed.
+
+
+### 2026-12-25 — Item 383 KIDX reader-offset capture tooling
+
+- Updated `run_pxg_thingtype_snapshot.ps1`: ResolverOnly mode now explains that a normal in-client action must render the target Item; it no longer assumes a dedicated ThingType preview UI exists. After capture it runs the new offset analyzer and prints PASS/INCOMPLETE/MISMATCH plus missing KIDX values. Runner commit `9700bfecc09d8999d925f7b938bbe0db6532df80`; instruction-only correction commit `f4c499b26d55b5e46ebd057c45972b1f2687bead`.
+- Added `pxg_analyze_item383_kidx_offsets.py` to filter the ten expected Item 383 KIDX values, validate reader-pointer/seek-offset matches, and export CSV/JSON/Markdown. Analyzer commit `fb19d0f8304709038047d35d0caa889ee023ae38`; strict parse/self-test commits `0720f8f5bc589ef322604032e5fd357f5d0e3c83`, `665597b3f055382b0605f8bdb53d5de4a2fc8f37`.
+- Added compile/self-test CI integration in commit `adf761ccaac866699633f9e7181bada929dbb162`.
+- Latest Python run `51732359935` (head `665597b3f055382b0605f8bdb53d5de4a2fc8f37`) and native PE runs `51732124359` / `51732072259` were pending/in progress when recorded; verify conclusions before claiming validation.
+- Detailed analysis: `Saidas/pxg_item383_kidx_table_mapping_20261225.md`; audit: `Saidas/pxg_item383_resolver_capture_audit_20261225.md`.
+- Next: wait for final CI and then capture to a new JSONL path. A cache hit may bypass fallback seek; absence of seek events is inconclusive. No production DAT/SPR output changed.
