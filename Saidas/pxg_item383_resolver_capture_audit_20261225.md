@@ -243,3 +243,31 @@ Files/commits:
 Latest Python CI run: `51732359935` (head `665597b3f055382b0605f8bdb53d5de4a2fc8f37`); it was queued/in progress when this audit was updated. Native PE workflow runs `51732124359` and `51732072259` are also pending. Do not claim these checks passed until GitHub reports success.
 
 After CI passes, run the existing resolver-only PowerShell command with a NEW output path. The runner will automatically create `Saidas/pxg_item383_kidx_offset_analysis_20261225` and report PASS/INCOMPLETE/MISMATCH. No production DAT/SPR artifacts changed.
+
+
+## Eleventh step: broad live KIDX fallback/seek capture (2026-12-25)
+
+New user-uploaded capture: `Saidas/pxg_resolver_only_item383_offsets_20261225.jsonl`, committed in `2c8a3094edf68647ce2b4c7315fdcba210bd45f7`.
+
+Independent parse of the committed JSONL:
+- 3,327 JSONL records; zero malformed lines in the retrieved file.
+- 1,283 `kidx_fallback_lookup_enter` and 1,283 `kidx_fallback_seek` events.
+- All 1,283 observed seeks match both the reader pointer and byte offset computed from the KIDX table row; zero mismatches.
+- Category distribution among seek events: Item (0) 845, Creature (1) 423, Effect (2) 15.
+- 247 distinct ThingType IDs and 20 distinct reader indexes were represented.
+- None of the ten Item 383 target KIDX values (171–179 and 200950) appeared in fallback/seek events.
+- The only `item383_frame_reference_snapshot` again confirms category 0 / ThingType 383 and all 18 expected tuples.
+- Three context result/update pairs still belong to Creature ThingTypes, not Item 383.
+
+Interpretation:
+- The runtime instrumentation for the KIDX table row and seek path is validated across 1,283 real fallback lookups, including 845 Item-category lookups.
+- This does not establish the ten Item 383 KIDX mappings because none of those keys was exercised.
+- Do not treat the broad Item-category events as belonging to ThingType 383; they include many other Item IDs.
+- The capture is useful evidence that the fallback is being reached in normal activity, but the current action still does not request Item 383's frame records through the relevant consumer.
+
+Next:
+1. Use the validated table/seek hook to observe the target keys when a genuine consumer request occurs.
+2. Correlate the consumer's ThingType pointer/ID/category at `0x28DC40` and resolver at `0x29D2F0`; the fallback hook alone sees other Item IDs too.
+3. Identify which ordinary game action causes Item 383 to be rendered or otherwise resolved. Do not manually call native functions or infer target mapping from unrelated Item rows.
+
+No production DAT/SPR output or crosswalk was changed.
