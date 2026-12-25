@@ -6,6 +6,8 @@ This repository contains the evidence, tools, captures and intermediate assets u
 
 ## Start here
 
+- **Windows:** double-click [`ABRIR_PROJETO.bat`](ABRIR_PROJETO.bat) to open the project menu, folders and documentation.
+- [Project dashboard](docs/PAINEL_DO_PROJETO.html) — browser-based navigation for the main tools and reports.
 1. [Current status and blockers](Saidas/REVERSE_ENGINEERING_STATUS.md) — authoritative rolling status.
 2. [Continuation handoff](Saidas/CONTINUATION_HANDOFF_20261224.md) — coordination notes for parallel sessions.
 3. [Repository structure and safe organization policy](docs/REPOSITORY_STRUCTURE.md).
