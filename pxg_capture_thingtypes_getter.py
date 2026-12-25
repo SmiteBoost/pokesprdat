@@ -860,6 +860,55 @@ function attachKidxResolverHook(module) {
     let uiitemResolverCallsiteCount = 0;
     let uiitemResolverContextMatchedCount = 0;
 
+    // Preflight every native resolver/reader entry before installing ANY
+    // resolver-related Interceptor. A prior inline hook can replace an entry
+    // with JMP; never attach to that trampoline or follow an unknown target.
+    const consumerAddress = module.base.add(CONSUMER_RVA);
+    const resolverAddress = module.base.add(RESOLVER_RVA);
+    const fallbackAddress = module.base.add(FALLBACK_RVA);
+    const fallbackSeekAddress = module.base.add(FALLBACK_SEEK_RVA);
+    const consumerSignature = inspectMemory(consumerAddress, 19);
+    const resolverSignature = inspectMemory(resolverAddress, 19);
+    const fallbackSignature = inspectMemory(fallbackAddress, 19);
+    const fallbackSeekSignature = inspectMemory(fallbackSeekAddress, 20);
+    if (consumerSignature.hex !== EXPECTED_CONSUMER_SIGNATURE ||
+        resolverSignature.hex !== EXPECTED_RESOLVER_SIGNATURE ||
+        fallbackSignature.hex !== EXPECTED_FALLBACK_SIGNATURE ||
+        fallbackSeekSignature.hex !== EXPECTED_FALLBACK_SEEK_SIGNATURE) {
+        const startsWithNearJump = value => value !== null && value.startsWith('e9');
+        send({
+            kind: 'fatal',
+            error: 'Native KIDX resolver/consumer signature mismatch; refusing all resolver hooks',
+            likely_preexisting_inline_detour: [
+                startsWithNearJump(consumerSignature.hex),
+                startsWithNearJump(resolverSignature.hex),
+                startsWithNearJump(fallbackSignature.hex),
+                startsWithNearJump(fallbackSeekSignature.hex)
+            ].some(value => value),
+            consumer_rva: CONSUMER_RVA.toString(),
+            resolver_rva: RESOLVER_RVA.toString(),
+            consumer_actual: consumerSignature.hex,
+            consumer_expected: EXPECTED_CONSUMER_SIGNATURE,
+            consumer_starts_with_near_jump: startsWithNearJump(consumerSignature.hex),
+            resolver_actual: resolverSignature.hex,
+            resolver_expected: EXPECTED_RESOLVER_SIGNATURE,
+            resolver_starts_with_near_jump: startsWithNearJump(resolverSignature.hex),
+            consumer_read: consumerSignature,
+            resolver_read: resolverSignature,
+            fallback_rva: FALLBACK_RVA.toString(),
+            fallback_expected: EXPECTED_FALLBACK_SIGNATURE,
+            fallback_actual: fallbackSignature.hex,
+            fallback_starts_with_near_jump: startsWithNearJump(fallbackSignature.hex),
+            fallback_read: fallbackSignature,
+            fallback_seek_rva: FALLBACK_SEEK_RVA.toString(),
+            fallback_seek_expected: EXPECTED_FALLBACK_SEEK_SIGNATURE,
+            fallback_seek_actual: fallbackSeekSignature.hex,
+            fallback_seek_starts_with_near_jump: startsWithNearJump(fallbackSeekSignature.hex),
+            fallback_seek_read: fallbackSeekSignature
+        });
+        return false;
+    }
+
     const uiitemRendererSignature = inspectMemory(
         module.base.add(UIITEM_RENDERER_RVA), 19
     );
@@ -966,41 +1015,6 @@ function attachKidxResolverHook(module) {
             }
         });
     }
-    const consumerAddress = module.base.add(CONSUMER_RVA);
-    const resolverAddress = module.base.add(RESOLVER_RVA);
-    const fallbackAddress = module.base.add(FALLBACK_RVA);
-    const fallbackSeekAddress = module.base.add(FALLBACK_SEEK_RVA);
-    const consumerSignature = inspectMemory(consumerAddress, 19);
-    const resolverSignature = inspectMemory(resolverAddress, 19);
-    const fallbackSignature = inspectMemory(fallbackAddress, 19);
-    const fallbackSeekSignature = inspectMemory(fallbackSeekAddress, 20);
-    if (consumerSignature.hex !== EXPECTED_CONSUMER_SIGNATURE ||
-        resolverSignature.hex !== EXPECTED_RESOLVER_SIGNATURE ||
-        fallbackSignature.hex !== EXPECTED_FALLBACK_SIGNATURE ||
-        fallbackSeekSignature.hex !== EXPECTED_FALLBACK_SEEK_SIGNATURE) {
-        send({
-            kind: 'fatal',
-            error: 'Native KIDX resolver/consumer signature mismatch; refusing resolver hook',
-            consumer_rva: CONSUMER_RVA.toString(),
-            resolver_rva: RESOLVER_RVA.toString(),
-            consumer_actual: consumerSignature.hex,
-            consumer_expected: EXPECTED_CONSUMER_SIGNATURE,
-            resolver_actual: resolverSignature.hex,
-            resolver_expected: EXPECTED_RESOLVER_SIGNATURE,
-            consumer_read: consumerSignature,
-            resolver_read: resolverSignature,
-            fallback_rva: FALLBACK_RVA.toString(),
-            fallback_expected: EXPECTED_FALLBACK_SIGNATURE,
-            fallback_actual: fallbackSignature.hex,
-            fallback_read: fallbackSignature,
-            fallback_seek_rva: FALLBACK_SEEK_RVA.toString(),
-            fallback_seek_expected: EXPECTED_FALLBACK_SEEK_SIGNATURE,
-            fallback_seek_actual: fallbackSeekSignature.hex,
-            fallback_seek_read: fallbackSeekSignature
-        });
-        return false;
-    }
-
     const pendingKidxFallbackByThread = Object.create(null);
     Interceptor.attach(fallbackAddress, {
         onEnter(args) {
