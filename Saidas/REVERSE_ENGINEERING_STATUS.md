@@ -4783,3 +4783,14 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Auditoria reproduzivel: `Saidas/pxg_offset4_kidx_filtered_scan_capture_audit_20261225.md`.
 - Proximos passos: repetir o scan filtrado com novo nome de saida ate obter o evento final e PASS; em paralelo, capturar uma acao UI que realmente renderize Item ThingType 100, exigindo contexto category 0 / ThingType 100 / reference_index 1 / KIDX 2 ate o resultado do resolver e eventual fallback/seek.
 - Nenhum arquivo de producao DAT/SPR foi alterado.
+
+
+### 2026-12-25 — retry da captura KIDX filtrada: novas associacoes nativas
+
+- Inspecionada a captura versionada `Saidas/pxg_offset4_kidx_filtered_scan_20261225_retry.jsonl`: 178 linhas JSONL, snapshot start com 89.055 objetos e 696 batches previstos; apenas cinco batches com matches foram emitidos (indices 0, 32, 71, 85 e 98). Nao existe `thingtype_frame_reference_snapshot_complete`, portanto continua INCOMPLETE. Os batches sao emitidos apenas quando ha matches; indices nao contiguos, isoladamente, nao significam que os demais foram pulados. O arquivo nao prova que a varredura chegou ao final.
+- Nova confirmacao: ThingTypes Item 100 e 12650 compartilham exatamente o vetor nativo KIDX 1..16, indices 0..15, A=0/B=0. KIDX 2 e reference_index 1 nos dois.
+- Nova associacao: ThingTypes Item 4285 e 9270 compartilham a sequencia KIDX 195839..195870 (32 referencias). KIDX 195849 e reference_index 10, A=14/B=14, em ambos. Isso prova vetor compartilhado, nao identidade semantica dos itens.
+- ThingType Item 10988 possui uma referencia: KIDX 11515, reference_index 0, A=5/B=2.
+- Resolver: 43 fallback entries, 43 seeks, 43 context-result events e 39 result events. Nenhum evento de resolver para KIDX 2 e nenhum contexto runtime para ThingType 100/12650. Portanto, a questao runtime de KIDX 2 continua aberta.
+- Auditoria detalhada: `Saidas/pxg_offset4_kidx_filtered_scan_retry_audit_20261225.md`.
+- Proximo passo prioritario: provocar renderizacao UI real do ThingType 100 ou 12650 com o probe ativo, para capturar o KIDX 2 no resolver. A varredura global so deve ser declarada completa com evento final e analyzer PASS.
