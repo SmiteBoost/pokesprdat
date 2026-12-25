@@ -46,6 +46,15 @@ EXPECTED_CONSUMER_SIGNATURE = bytes.fromhex(
 EXPECTED_RESOLVER_SIGNATURE = bytes.fromhex(
     "41 57 41 56 41 55 41 54 55 57 56 53 48 81 ec 78 02 00 00"
 )
+EXPECTED_UIITEM_RENDERER_SIGNATURE = bytes.fromhex(
+    "41 57 41 56 41 55 41 54 55 57 56 53 48 81 ec f8 02 00 00"
+)
+EXPECTED_UIITEM_RESOLVER_CALLSITE_1_SIGNATURE = bytes.fromhex(
+    "e8 93 a1 00 00"
+)
+EXPECTED_UIITEM_RESOLVER_CALLSITE_2_SIGNATURE = bytes.fromhex(
+    "e8 9f 9c 00 00"
+)
 
 
 def build_agent(
@@ -62,6 +71,9 @@ def build_agent(
     signature_hex = EXPECTED_SIGNATURE.hex()
     consumer_signature_hex = EXPECTED_CONSUMER_SIGNATURE.hex()
     resolver_signature_hex = EXPECTED_RESOLVER_SIGNATURE.hex()
+    uiitem_renderer_signature_hex = EXPECTED_UIITEM_RENDERER_SIGNATURE.hex()
+    uiitem_resolver_callsite_1_hex = EXPECTED_UIITEM_RESOLVER_CALLSITE_1_SIGNATURE.hex()
+    uiitem_resolver_callsite_2_hex = EXPECTED_UIITEM_RESOLVER_CALLSITE_2_SIGNATURE.hex()
     return r"""
 'use strict';
 
@@ -84,6 +96,12 @@ const EXPECTED_FALLBACK_SIGNATURE = '__EXPECTED_FALLBACK_SIGNATURE__';
 const EXPECTED_FALLBACK_SEEK_SIGNATURE = '__EXPECTED_FALLBACK_SEEK_SIGNATURE__';
 const EXPECTED_CONSUMER_SIGNATURE = '__EXPECTED_CONSUMER_SIGNATURE__';
 const EXPECTED_RESOLVER_SIGNATURE = '__EXPECTED_RESOLVER_SIGNATURE__';
+const UIITEM_RENDERER_RVA = 0x292540;
+const UIITEM_RESOLVER_CALLSITE_1_RVA = 0x293158;
+const UIITEM_RESOLVER_CALLSITE_2_RVA = 0x29364c;
+const EXPECTED_UIITEM_RENDERER_SIGNATURE = '__EXPECTED_UIITEM_RENDERER_SIGNATURE__';
+const EXPECTED_UIITEM_RESOLVER_CALLSITE_1_SIGNATURE = '__EXPECTED_UIITEM_RESOLVER_CALLSITE_1_SIGNATURE__';
+const EXPECTED_UIITEM_RESOLVER_CALLSITE_2_SIGNATURE = '__EXPECTED_UIITEM_RESOLVER_CALLSITE_2_SIGNATURE__';
 const SIGNATURE_RVA = ptr('0x28507a');
 const EXPECTED_SIGNATURE = '__EXPECTED_SIGNATURE__';
 let eventCount = 0;
@@ -747,7 +765,9 @@ function emitKidxResolverSummary() {
             uncontextualized_calls: resolverUncontextualizedCalls,
             omitted_unique_kidx: resolverOmittedUniqueKidx,
             unique_context_count: Object.keys(resolverSeenContexts).length,
-            omitted_unique_contexts: resolverOmittedUniqueContexts
+            omitted_unique_contexts: resolverOmittedUniqueContexts,
+            uiitem_renderer_resolver_callsite_count: uiitemResolverCallsiteCount,
+            uiitem_renderer_context_matched_count: uiitemResolverContextMatchedCount
         });
     }, RESOLVER_OBSERVATION_MS);
 }
@@ -816,6 +836,84 @@ function attachKidxResolverHook(module) {
     // reference record in R15. Capture those registers at both known callsites
     // so unrelated callers of the shared resolver cannot pollute the context.
     const pendingConsumerContextByThread = Object.create(null);
+    const pendingUIItemResolverContextByThread = Object.create(null);
+    let uiitemResolverCallsiteCount = 0;
+    let uiitemResolverContextMatchedCount = 0;
+
+    const uiitemRendererSignature = inspectMemory(
+        module.base.add(UIITEM_RENDERER_RVA), 19
+    );
+    const uiitemCallsite1Signature = inspectMemory(
+        module.base.add(UIITEM_RESOLVER_CALLSITE_1_RVA), 5
+    );
+    const uiitemCallsite2Signature = inspectMemory(
+        module.base.add(UIITEM_RESOLVER_CALLSITE_2_RVA), 5
+    );
+    if (
+        uiitemRendererSignature.hex !== EXPECTED_UIITEM_RENDERER_SIGNATURE ||
+        uiitemCallsite1Signature.hex !== EXPECTED_UIITEM_RESOLVER_CALLSITE_1_SIGNATURE ||
+        uiitemCallsite2Signature.hex !== EXPECTED_UIITEM_RESOLVER_CALLSITE_2_SIGNATURE
+    ) {
+        send({
+            kind: 'fatal',
+            error: 'UIItem ThingType-renderer signature mismatch; refusing UIItem resolver hooks',
+            renderer_rva: '0x' + UIITEM_RENDERER_RVA.toString(16).toUpperCase(),
+            renderer_actual: uiitemRendererSignature.hex,
+            renderer_expected: EXPECTED_UIITEM_RENDERER_SIGNATURE,
+            callsite_1_rva: '0x' + UIITEM_RESOLVER_CALLSITE_1_RVA.toString(16).toUpperCase(),
+            callsite_1_actual: uiitemCallsite1Signature.hex,
+            callsite_1_expected: EXPECTED_UIITEM_RESOLVER_CALLSITE_1_SIGNATURE,
+            callsite_2_rva: '0x' + UIITEM_RESOLVER_CALLSITE_2_RVA.toString(16).toUpperCase(),
+            callsite_2_actual: uiitemCallsite2Signature.hex,
+            callsite_2_expected: EXPECTED_UIITEM_RESOLVER_CALLSITE_2_SIGNATURE
+        });
+        return false;
+    }
+
+    const uiitemResolverCallsites = [
+        { rva: UIITEM_RESOLVER_CALLSITE_1_RVA, frameRegister: 'rbp' },
+        { rva: UIITEM_RESOLVER_CALLSITE_2_RVA, frameRegister: 'rdi' }
+    ];
+    for (const callsite of uiitemResolverCallsites) {
+        Interceptor.attach(module.base.add(callsite.rva), {
+            onEnter(args) {
+                const threadId = Process.getCurrentThreadId();
+                try {
+                    const thingTypePointer = this.context.rbx;
+                    const framePointer = callsite.frameRegister === 'rbp'
+                        ? this.context.rbp : this.context.rdi;
+                    const kidx = this.context.r8.toUInt32();
+                    const stack = this.context.rsp;
+                    const passedThingTypeId = stack.add(0x20).readU32();
+                    const passedCategory = stack.add(0x28).readU32();
+                    const contextData = inspectResolverContext(
+                        thingTypePointer, framePointer, kidx
+                    );
+                    contextData.context_source = 'uiitem_thingtype_renderer_callsite';
+                    contextData.callsite_rva = '0x' + callsite.rva.toString(16).toUpperCase();
+                    contextData.frame_register = callsite.frameRegister;
+                    contextData.resolver_argument_thingtype_id = passedThingTypeId;
+                    contextData.resolver_argument_category = passedCategory;
+                    contextData.resolver_arguments_match_object =
+                        contextData.thingtype_id === passedThingTypeId &&
+                        contextData.thingtype_category === passedCategory;
+                    contextData.context_valid =
+                        contextData.context_valid &&
+                        contextData.resolver_arguments_match_object;
+                    pendingUIItemResolverContextByThread[threadId] = contextData;
+                    uiitemResolverCallsiteCount++;
+                } catch (e) {
+                    pendingUIItemResolverContextByThread[threadId] = {
+                        context_valid: false,
+                        context_source: 'uiitem_thingtype_renderer_callsite_error',
+                        callsite_rva: '0x' + callsite.rva.toString(16).toUpperCase(),
+                        context_error: e.message || String(e)
+                    };
+                }
+            }
+        });
+    }
+
     for (const callsiteRva of [0x28dd61, 0x28dfb5]) {
         Interceptor.attach(module.base.add(callsiteRva), {
             onEnter(args) {
@@ -965,9 +1063,15 @@ function attachKidxResolverHook(module) {
             this.kidx = args[2].toUInt32();
             this.outputPointerSlot = args[0];
             const threadId = Process.getCurrentThreadId();
+            const uiitemContext = pendingUIItemResolverContextByThread[threadId];
+            delete pendingUIItemResolverContextByThread[threadId];
             const consumerContext = pendingConsumerContextByThread[threadId];
             delete pendingConsumerContextByThread[threadId];
-            if (consumerContext !== undefined &&
+            if (uiitemContext !== undefined &&
+                uiitemContext.record_kidx === this.kidx) {
+                this.contextData = uiitemContext;
+                uiitemResolverContextMatchedCount++;
+            } else if (consumerContext !== undefined &&
                 consumerContext.callsite_kidx === this.kidx) {
                 this.contextData = consumerContext;
             } else {
@@ -1181,6 +1285,9 @@ if (mod === null) {
     .replace("__MAX_RESOLVER_CONTEXTS__", str(max_resolver_contexts)) \
     .replace("__EXPECTED_CONSUMER_SIGNATURE__", consumer_signature_hex) \
     .replace("__EXPECTED_RESOLVER_SIGNATURE__", resolver_signature_hex) \
+    .replace("__EXPECTED_UIITEM_RENDERER_SIGNATURE__", uiitem_renderer_signature_hex) \
+    .replace("__EXPECTED_UIITEM_RESOLVER_CALLSITE_1_SIGNATURE__", uiitem_resolver_callsite_1_hex) \
+    .replace("__EXPECTED_UIITEM_RESOLVER_CALLSITE_2_SIGNATURE__", uiitem_resolver_callsite_2_hex) \
     .replace("__EXPECTED_FALLBACK_SIGNATURE__", EXPECTED_FALLBACK_SIGNATURE.hex()) \
     .replace("__EXPECTED_FALLBACK_SEEK_SIGNATURE__", EXPECTED_FALLBACK_SEEK_SIGNATURE.hex()) \
     .replace("__EXPECTED_SIGNATURE__", signature_hex)
@@ -1227,6 +1334,10 @@ def main() -> int:
             raise SystemExit("native resolver signature length self-test failed")
         if len(EXPECTED_FALLBACK_SIGNATURE) != 19 or len(EXPECTED_FALLBACK_SEEK_SIGNATURE) != 20:
             raise SystemExit("native fallback signature length self-test failed")
+        if len(EXPECTED_UIITEM_RENDERER_SIGNATURE) != 19:
+            raise SystemExit("UIItem renderer signature length self-test failed")
+        if len(EXPECTED_UIITEM_RESOLVER_CALLSITE_1_SIGNATURE) != 5 or len(EXPECTED_UIITEM_RESOLVER_CALLSITE_2_SIGNATURE) != 5:
+            raise SystemExit("UIItem resolver callsite signature length self-test failed")
         agent = build_agent(
             10, capture_frame_references=True, capture_kidx_resolver=True
         )
@@ -1234,6 +1345,9 @@ def main() -> int:
             "__MAX_FRAME_REFERENCE_RECORDS__", "__CAPTURE_KIDX_RESOLVER__",
             "__RESOLVER_OBSERVATION_MS__", "__MAX_RESOLVER_CONTEXTS__",
             "__EXPECTED_CONSUMER_SIGNATURE__", "__EXPECTED_RESOLVER_SIGNATURE__",
+            "__EXPECTED_UIITEM_RENDERER_SIGNATURE__",
+            "__EXPECTED_UIITEM_RESOLVER_CALLSITE_1_SIGNATURE__",
+            "__EXPECTED_UIITEM_RESOLVER_CALLSITE_2_SIGNATURE__",
             "__EXPECTED_FALLBACK_SIGNATURE__", "__EXPECTED_FALLBACK_SEEK_SIGNATURE__",
         ]
         if any(token in agent for token in placeholders):
@@ -1251,6 +1365,8 @@ def main() -> int:
         )
         if "consumer_callsite" not in resolver_only_agent:
             raise SystemExit("resolver callsite correlation self-test failed")
+        if "uiitem_thingtype_renderer_callsite" not in resolver_only_agent or "0x293158" not in resolver_only_agent or "0x29364c" not in resolver_only_agent:
+            raise SystemExit("UIItem ThingType renderer callsite capture self-test failed")
         if "kidx_image_resolver_context_result" not in resolver_only_agent:
             raise SystemExit("per-ThingType resolver context capture self-test failed")
         if "thingtype_category" not in resolver_only_agent or "thingtype_id" not in resolver_only_agent:
