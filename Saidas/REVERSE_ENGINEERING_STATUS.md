@@ -4060,3 +4060,14 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Audit commit `24b00784034a3f19831c2c07883220dbceb3b21b`: `Saidas/pxg_item383_resolver_capture_audit_20261225.md`.
 - Next: identify an actual in-client scene/action using native Item ThingType 383. If the user-visible identity is unknown, inspect native object construction and the ID-selection path; do not simply increase capture duration or borrow mappings from unrelated items.
 - No production DAT/SPR output or crosswalk changed.
+
+
+### 2026-12-25 — trace one level above the frame consumer
+
+- The register-fixed capture confirmed both resolver callsites can produce valid contexts, but the capture still did not exercise Item 383; 596 Item seeks covered 226 different ThingType IDs, none 383.
+- Added parent-function disassembly and direct-caller enumeration for the three known consumer callers: `0x0CBCE0`, `0x25C9A0`, and `0x25E900`.
+- Scanner commit: `ef333ad88c843e0349caef7b90cae2431f8d1f00`. It will emit each parent function's disassembly and separate caller JSON reports in the existing native PE artifact.
+- Detailed report updated: `Saidas/pxg_item383_frame_consumer_cache_path_20261225.md`, commit `843d4e6f60e9505ac3284a4fd72624cdca8bf08a`.
+- Next: inspect the new parent callers and determine the natural game action/scene that selects native Item ThingType 383. Do not extend capture duration blindly or infer UI semantics from function addresses alone.
+- CI for register-fixed capture passed: Python `51733263067`, native PE `51733263109`. The new parent-caller scanner run is triggered by the latest scanner commit and must be checked separately.
+- No production DAT/SPR output or crosswalk changed.
