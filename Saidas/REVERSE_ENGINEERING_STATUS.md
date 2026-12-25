@@ -1,3 +1,11 @@
+## Item 109 crosses KDAT record and segment boundaries (2026-12-25)
+
+Parser sequence 10 is native Item ThingType 109, KDAT interval [1105,1200), 95 bytes. It crosses record ordinal 2's end / record ordinal 3's start at 1131, and it also crosses KIDX object 3's current segment start at 1156. Its 23-byte prefix is followed by nine 8-byte references KIDX 73–81. KIDX 73 spans [1128,1136), so its first 3 bytes are in record 2 and last 5 in record 3. KIDX 76 spans [1152,1160), so its first 4 bytes are before the object-3 segment and last 4 are inside it. This proves record and segment boundaries are not guaranteed to align with ThingType parser entries or individual reference entries.
+
+The existing `partial_overlap` classification for Item 109 is therefore not evidence of malformed data; it reflects different physical and logical boundaries. The crosswalk needs byte-range fragments that preserve parser-entry identity across records and segments. Full audit: [Item 109 cross-boundary layout](pxg_item109_crosses_kdat_record_and_segment_boundaries_20261225.md). No production SPR/DAT artifact was modified.
+
+---
+
 ## KDAT record 2 layout: consecutive Item ThingTypes 100–108 (2026-12-25)
 
 The 896-byte KDAT record ordinal 2 occupies [235,1131). Nine native parser intervals for Item ThingTypes 100–108 are contiguous inside it, with no gaps/overlaps: Item 100 [308,459), 101 [459,514), 102 [514,533), 103 [533,650), 104 [650,801), 105 [801,826), 106 [826,919), 107 [919,1012), and 108 [1012,1105). The 73-byte prefix and 26-byte suffix remain unclassified.
