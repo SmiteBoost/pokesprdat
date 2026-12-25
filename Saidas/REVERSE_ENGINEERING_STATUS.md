@@ -4840,3 +4840,14 @@ No event in this capture referenced KIDX 2, ThingType 100, or ThingType 12650. T
 - Os CSVs de call xrefs do artifact `17833129622` nao mostram chamada direta para RVA `0x29D2F0`; uma invocacao indireta/virtual e possivel, mas nao provada. O artifact nao contem o PE original nem uma disassembly completa de todos os writers, portanto nao foi localizado construtor, allocator ou rotina de insercao do cache.
 - Relatorio detalhado: `Saidas/pxg_kidx_resolver_cache_layout_audit_20261225.md`.
 - Nao confundir o hash cache category-indexed com a arvore ordered-tree de `g_things`. Nenhum arquivo de producao DAT/SPR foi alterado.
+
+
+### 2026-12-25 — auditoria do candidato 0x261070 e descarte como cache writer
+
+- Inspecionado o artifact PE mais recente, workflow run `51849813885`, artifact `17873838862`, incluindo os relatorios expandidos dos pais do frame consumer.
+- A funcao PE64 `0x261070–0x2613F9` tem 905 bytes e inicializa uma estrutura extensa em RBX, incluindo campos `+0x858..+0xAE6`, depois chama helpers de cleanup. Isso e compativel com inicializacao de um objeto de composicao/renderizacao, mas nao permite atribuir uma classe C++.
+- O relatorio de callers diretos nao encontrou caller PE64 para `0x261070`. O scan PE32 nao e conclusivo para ausencia, pois a rotina de callers diretos nao cobre PE32.
+- Os campos inicializados em `0x261070` nao provam escrita nos slots do cache KIDX por categoria (`+0x60/+0x68`, stride `0x38`). Portanto, `0x261070` nao deve ser rotulada como construtor do cache.
+- Continua sem identificacao comprovada o construtor, allocator ou inserter do hash cache consumido por `0x29D2F0`. Tambem nao ha xref de chamada direta exportada para `0x29D2F0`; dispatch indireto/virtual e apenas possibilidade.
+- Relatorio: `Saidas/pxg_kidx_cache_writer_false_lead_audit_20261225.md`.
+- Sem nova evidencia runtime de KIDX 2 e sem nova associacao ThingType->SPR. Nenhum arquivo de producao DAT/SPR ou crosswalk foi alterado.
