@@ -116,7 +116,9 @@ def self_test() -> None:
 
 
 def main() -> int:
-    argparse.ArgumentParser(description=__doc__).parse_args()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--self-test", action="store_true")
+    parser.parse_args()
     self_test()
     print("PASS: mixed low/high KDAT group routing")
     print("PASS: original reference order preserved")
