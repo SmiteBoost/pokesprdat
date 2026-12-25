@@ -472,3 +472,15 @@ As execuções `51804589712` e `51804601883` falharam antes da análise nativa, 
 Corrigido no commit `cfc8a9cfc4ee3e69d9ebe9eb1300dd5fda9968b5`: fixture agora define `is_64=True`. Nova validação Python e PE será usada antes de confiar na saída `alternate_item_frame_consumer_vtables.json`.
 
 Não usar os resultados dos runs falhos para inferir ausência de vtable ou nome RTTI.
+
+
+## Contrato de argumentos do cache miss KIDX: separação do descriptor U16
+
+A chamada de `0x29D2F0` para `0x29C9F0` em `0x29D676` confirma que o U16 comparado com `4` em `0x29CB79` não é o argumento Category:
+
+- `0x29D640` lê `word ptr [rcx+8]` no nó da busca e guarda esse U16.
+- `0x29D64F` coloca `r11d` no argumento stack `[rsp+0x28]`, separado do descriptor.
+- `0x29D65F` coloca o U16 de `[node+8]` em `[rsp+0x38]` (oitavo argumento).
+- `0x29C9F0` carrega esse oitavo argumento em `R14D` e executa `cmp r14w,4` em `0x29CB79`.
+
+Portanto, a condição `r14w==4` é um branch sobre descriptor/mode do nó de lookup, não evidência de `ThingCategory::Invalid`. Relatório dedicado: `Saidas/pxg_kidx_cache_miss_argument_contract_20261225.md`, commit `ee519d0fbe28c696629446d75494aa38e7ba1004`. Ainda falta atribuir um nome semântico a `[node+8]` e observar runtime da category separadamente.
