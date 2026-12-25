@@ -1554,8 +1554,8 @@ def locate_vtable_from_function_slot(
     image: PEImage,
     function_rva: int,
     functions: list[tuple[int, int, int]],
-    max_preceding_slots: int = 32,
-    max_method_slots: int = 96,
+    max_preceding_slots: int = 96,
+    max_method_slots: int = 128,
 ) -> list[dict[str, Any]]:
     """Locate Itanium vtables whose address-point region contains a function slot."""
     if not image.is_64:
