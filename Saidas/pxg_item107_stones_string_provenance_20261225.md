@@ -15,9 +15,9 @@ Arquivo analisado: `Saidas/pxg_kdat_decrypted/things.kdat`
 - O registro fisico KDAT ordinal 2 ocupa `[235, 1131)`, tamanho 896 bytes.
 - O crosswalk do parser atribui a sequencia 8, categoria Item, ThingType ID 107 ao intervalo `[919, 1012)`, tamanho 93 bytes.
 - Busca literal nos bytes originais encontra `Stones` exatamente no offset absoluto 931, dentro do intervalo do Item 107.
-- Os sete bytes imediatamente anteriores sao `11 00 90 00 1a 00 06 00`; os dois bytes imediatamente anteriores ao texto sao `06 00`, seguidos pelos bytes ASCII `53 74 6f 6e 65 73` e terminador `00`.
+- Os oito bytes imediatamente anteriores sao `11 00 90 00 1a 00 06 00`; os dois bytes imediatamente anteriores ao texto sao `06 00`, seguidos pelos bytes ASCII `53 74 6f 6e 65 73` e terminador `00`.
 - O intervalo completo do Item 107, convertido para ASCII com bytes nao imprimiveis como ponto, e:
-  `.......:...................Stones.........................................................@..`
+  `............Stones...........................;.......<.......=.......>.......?.......<.......`
 
 ## Conclusao
 
@@ -30,6 +30,6 @@ Isso **nao** identifica o low-KIDX object index 2 como `Stones`. O indice do reg
 1. Ler `Saidas/pxg_parser_capture_attempt2_kdat_thingtype_crosswalk_20261223.csv`.
 2. Filtrar `thingtype_category=Item` e `thingtype_id=107`: sequencia 8, offsets 919–1012.
 3. Procurar os bytes ASCII `Stones` no arquivo binario `Saidas/pxg_kdat_decrypted/things.kdat`.
-4. Confirmar o offset absoluto 946 e que `919 <= 931 < 1012`.
+4. Confirmar o offset absoluto 931 e que `919 <= 931 < 1012`.
 
 Nenhum arquivo de producao SPR/DAT foi alterado.
