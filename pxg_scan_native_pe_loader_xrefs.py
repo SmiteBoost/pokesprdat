@@ -1420,6 +1420,83 @@ def find_function_pointer_slots(
 
 
 
+
+def find_vtable_code_xrefs(
+    image: PEImage, vtable_rva: int, functions: list[tuple[int, int, int]]
+) -> list[dict[str, Any]]:
+    """Find executable instructions that materialize/reference one vtable RVA."""
+    if not image.is_64:
+        return []
+    decoder = Cs(CS_ARCH_X86, CS_MODE_64)
+    decoder.detail = True
+    target_va = image.image_base + vtable_rva
+    rows = []
+    for section in image.sections:
+        if not (section.characteristics & 0x20000000):
+            continue
+        base_va = image.image_base + section.virtual_address
+        for insn in decoder.disasm(image.raw_bytes_for_section(section), base_va):
+            matched = False
+            for operand in insn.operands:
+                if operand.type == X86_OP_MEM and operand.mem.base == X86_REG_RIP:
+                    matched = insn.address + insn.size + operand.mem.disp == target_va
+                elif operand.type == X86_OP_IMM:
+                    matched = int(operand.imm) == target_va
+                if matched:
+                    break
+            if not matched:
+                continue
+            source_rva = insn.address - image.image_base
+            fn = locate_function(source_rva, functions)
+            rows.append({
+                "source_rva": source_rva,
+                "function_start_rva": fn[0] if fn else "",
+                "function_end_rva": fn[1] if fn else "",
+                "target_vtable_rva": vtable_rva,
+                "mnemonic": insn.mnemonic,
+                "operands": insn.op_str,
+                "instruction_bytes": insn.bytes.hex(),
+            })
+    return rows
+
+
+def find_virtual_call_slot_candidates(
+    image: PEImage, slot_offset: int, functions: list[tuple[int, int, int]]
+) -> list[dict[str, Any]]:
+    """Enumerate indirect CALL [base+slot_offset] instructions for a vtable slot."""
+    if not image.is_64:
+        return []
+    decoder = Cs(CS_ARCH_X86, CS_MODE_64)
+    decoder.detail = True
+    rows = []
+    for section in image.sections:
+        if not (section.characteristics & 0x20000000):
+            continue
+        base_va = image.image_base + section.virtual_address
+        for insn in decoder.disasm(image.raw_bytes_for_section(section), base_va):
+            if insn.mnemonic != "call" or not insn.operands:
+                continue
+            operand = insn.operands[0]
+            if operand.type != X86_OP_MEM:
+                continue
+            mem = operand.mem
+            if mem.disp != slot_offset or mem.base in (0, X86_REG_RIP):
+                continue
+            source_rva = insn.address - image.image_base
+            fn = locate_function(source_rva, functions)
+            rows.append({
+                "call_site_rva": source_rva,
+                "function_start_rva": fn[0] if fn else "",
+                "function_end_rva": fn[1] if fn else "",
+                "slot_offset": slot_offset,
+                "base_register": insn.reg_name(mem.base),
+                "mnemonic": insn.mnemonic,
+                "operands": insn.op_str,
+                "instruction_bytes": insn.bytes.hex(),
+            })
+    return rows
+
+
 def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     image = PEImage.load(path)
     strings = list(iter_ascii_strings(image)) + list(iter_utf16_strings(image))
@@ -1456,6 +1533,22 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     ]
     thingtype_frame_consumer_function_pointer_slots = find_function_pointer_slots(
         image, thingtype_frame_consumer_parent_functions
+    )
+    # The 0x261080 object initializer installs vtable 0x1219A20;
+    # trace references to that vtable and indirect calls through slot +0x20.
+    thingtype_frame_consumer_vtable_xrefs = find_vtable_code_xrefs(
+        image, 0x1219A20, functions
+    )
+    thingtype_frame_consumer_vtable_slot20_calls = find_virtual_call_slot_candidates(
+        image, 0x20, functions
+    )
+    (output_dir / "thingtype_frame_consumer_vtable_xrefs.json").write_text(
+        json.dumps(thingtype_frame_consumer_vtable_xrefs, indent=2) + "\\n",
+        encoding="utf-8",
+    )
+    (output_dir / "thingtype_frame_consumer_vtable_slot20_calls.json").write_text(
+        json.dumps(thingtype_frame_consumer_vtable_slot20_calls, indent=2) + "\\n",
+        encoding="utf-8",
     )
     (output_dir / "thingtype_frame_consumer_function_pointer_slots.json").write_text(
         json.dumps(thingtype_frame_consumer_function_pointer_slots, indent=2) + "\\n",
