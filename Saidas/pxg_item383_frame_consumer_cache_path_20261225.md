@@ -433,3 +433,16 @@ Para identificar sua classe, o scanner foi ampliado para começar pelo slot exat
 - Scanner de RTTI por slot: commit `164da3d41414dd330f64a5a69bf7be488654ba57`.
 - Artifact allowlist: commit `202c972b75af0f503c064f5d479659d67fc0574f`.
 - Base do relatório: artifact antigo `17833015789`; o novo artifact deverá confirmar ou rejeitar a hipótese de método de UI/evento.
+
+
+## Correção do filtro de nomes RTTI no scanner de vtable alternativa
+
+O primeiro filtro da função `locate_vtable_from_function_slot()` aceitava nomes Itanium começando com `N`, `St`, `K` ou `Z`, mas não nomes simples como `8UIOutfit` (length-prefix digit + class name). Isso poderia descartar exatamente o formato RTTI usado pelas classes UI já confirmadas.
+
+Corrigido: agora aceita nomes iniciados por dígitos ou os prefixos de nomes nested/qualificados. O teste sintético foi alterado para um tipo simples `7Fixture`.
+
+- Commit da correção: `67a655d208e1ca88618835dfcad00d8e8f26e929`.
+- Python workflow: `51804709829`.
+- PE workflow: `51804709909`.
+
+Até o novo PE artifact ser inspecionado, não há nome de classe confirmado para o método `0x0CBCE0`.
