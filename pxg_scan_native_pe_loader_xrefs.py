@@ -1598,6 +1598,72 @@ def find_vtable_code_xrefs(
     return rows
 
 
+
+def classify_vtable_this_argument(
+    context: list[dict[str, Any]], call_base_register: str
+) -> dict[str, Any]:
+    """Recognize MOV vptr,[object] followed by CALL [vptr+slot] with this in RCX."""
+    call_index = next(
+        (index for index, item in enumerate(context)
+         if item.get("mnemonic") == "call"),
+        len(context),
+    )
+    for index, item in enumerate(context[:call_index]):
+        if item.get("mnemonic") != "mov":
+            continue
+        parts = [part.strip() for part in item.get("operands", "").split(",", 1)]
+        if len(parts) != 2 or parts[0] != call_base_register:
+            continue
+        match = re.fullmatch(r"qword ptr \\[([a-z0-9]+)\\]", parts[1])
+        if not match:
+            continue
+        object_register = match.group(1)
+        rcx_is_this = object_register == "rcx"
+        this_source = "rcx" if rcx_is_this else ""
+        for later in context[index + 1:call_index]:
+            if later.get("mnemonic") != "mov":
+                continue
+            later_parts = [
+                part.strip() for part in later.get("operands", "").split(",", 1)
+            ]
+            if len(later_parts) == 2 and later_parts[0] == "rcx":
+                rcx_is_this = later_parts[1] == object_register
+                this_source = object_register if rcx_is_this else ""
+        if rcx_is_this:
+            return {
+                "probable_vtable_this_dispatch": True,
+                "vptr_load_rva": item.get("rva"),
+                "object_register": object_register,
+                "this_argument_register": "rcx",
+                "this_argument_source": this_source,
+            }
+    return {
+        "probable_vtable_this_dispatch": False,
+        "vptr_load_rva": "",
+        "object_register": "",
+        "this_argument_register": "",
+        "this_argument_source": "",
+    }
+
+
+def test_vtable_this_dispatch_classifier() -> None:
+    positive = [
+        {"rva": 0x1000, "mnemonic": "mov", "operands": "rax, qword ptr [rbx]"},
+        {"rva": 0x1003, "mnemonic": "mov", "operands": "rcx, rbx"},
+        {"rva": 0x1006, "mnemonic": "call", "operands": "qword ptr [rax + 0x20]"},
+    ]
+    result = classify_vtable_this_argument(positive, "rax")
+    if not result["probable_vtable_this_dispatch"] or result["object_register"] != "rbx":
+        raise ValueError("virtual this-dispatch positive self-test failed")
+    negative = [
+        {"rva": 0x2000, "mnemonic": "mov", "operands": "rax, qword ptr [rdi]"},
+        {"rva": 0x2003, "mnemonic": "mov", "operands": "rcx, rsi"},
+        {"rva": 0x2006, "mnemonic": "call", "operands": "qword ptr [rax + 0x20]"},
+    ]
+    if classify_vtable_this_argument(negative, "rax")["probable_vtable_this_dispatch"]:
+        raise ValueError("virtual this-dispatch negative self-test failed")
+
+
 def find_virtual_call_slot_candidates(
     image: PEImage, slot_offset: int, functions: list[tuple[int, int, int]]
 ) -> list[dict[str, Any]]:
@@ -1638,16 +1704,21 @@ def find_virtual_call_slot_candidates(
                 )
                 if call_index is not None:
                     context = decoded[max(0, call_index - 16):call_index + 5]
+            base_register = insn.reg_name(mem.base)
+            dispatch_classification = classify_vtable_this_argument(
+                context, base_register
+            )
             rows.append({
                 "call_site_rva": source_rva,
                 "function_start_rva": fn[0] if fn else "",
                 "function_end_rva": fn[1] if fn else "",
                 "slot_offset": slot_offset,
-                "base_register": insn.reg_name(mem.base),
+                "base_register": base_register,
                 "mnemonic": insn.mnemonic,
                 "operands": insn.op_str,
                 "instruction_bytes": insn.bytes.hex(),
                 "function_context": context,
+                **dispatch_classification,
             })
     return rows
 
@@ -2262,6 +2333,7 @@ def main() -> int:
     args = parser.parse_args()
     test_relative_switch_entries()
     test_itanium_vtable_reader()
+    test_vtable_this_dispatch_classifier()
 
     paths = args.input or [path for path in DEFAULT_INPUTS if path.is_file()]
     if not paths:
