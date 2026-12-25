@@ -3970,3 +3970,12 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - No Item preview UI is required. The capture triggers on any observed category getter call.
 - CI run `51729580512` was queued at update time; verify final conclusion before claiming success.
 - Audit: `Saidas/pxg_item383_resolver_capture_audit_20261225.md`.
+
+### 2026-12-25 — Item 383 native frame references recovered
+
+- Capture `Saidas/pxg_resolver_only_item383_direct_20261225.jsonl`: 660/660 JSON lines valid; one targeted Item 383 snapshot.
+- Confirmed live object category 0 / ID 383, vector slot 383, 18/18 frame references, pattern dimensions 3 layers × 3 X × 1 Y × 1 Z × 2 phases.
+- Exact references alternate low KIDX 171..179 (A=0,B=0) and high KIDX 200950 (A=0,B=1), beginning with 171 and ending with 179.
+- 650 resolver calls in this capture did not include any of these ten KIDX values; no Item 383 resolver context. Do not claim its images are resolved.
+- Next: statically enumerate callers of native frame consumer RVA `0x28DC40`, identify Item render path and a safe normal action that draws Item 383. Then capture its resolver calls at RVA `0x29D2F0`.
+- Audit: `Saidas/pxg_item383_resolver_capture_audit_20261225.md`. Production DAT/SPR unchanged.
