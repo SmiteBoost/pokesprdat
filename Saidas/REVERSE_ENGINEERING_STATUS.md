@@ -4632,3 +4632,12 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - O log do build registra `record_gap_count=0`, `record_gap_bytes=0`, `segment_gap_count=2337`, `segment_gap_bytes=96623`. Assim, todos os intervalos do parser permanecem cobertos pelos registros fisicos, mas a manifestacao atual de segmentos KIDX deixa lacunas em 2.337 trechos, totalizando 96.623 bytes. Essas lacunas nao devem ser automaticamente tratadas como bytes de um objeto: ownership/semantica ainda precisa ser demonstrada.
 - A execucao anterior `51821104199` continuava em `Checkout repository` com as demais 96 etapas pendentes e sem artifacts. Uma execucao posterior, `51823403324`, no commit mais novo, concluiu o mesmo workflow com sucesso e publicou os artifacts; portanto, usar a execucao nova como validacao, sem inferir sucesso da antiga.
 - O HEAD atual no momento deste registro e `4a72fb0e6ae29dbd931013f5f3347b006ab2246d`. Nenhum arquivo de producao SPR/DAT foi alterado.
+
+### 2026-12-25 — interpretacao detalhada da cobertura por segmentos
+
+- O resumo completo do artifact confirma 4.687 intervalos parser e 2.565 fragmentos de segmento. A classificacao e 2.336 `unique_full_containment`, 193 `partial_overlap` e 2.158 `outside_known_segments`.
+- Os 2.158 intervalos `outside_known_segments` nao intersectam nenhum segmento do manifesto atual. Logo, os 96.623 bytes sem cobertura por segmentos nao sao 96.623 bytes de lacunas fisicas comprovadamente livres no KDAT: incluem payloads inteiros fora do manifesto, alem de lacunas internas em intervalos com cobertura parcial.
+- Os 2.337 registros de gap sao intervalos descobertos dentro dos intervalos parser; o numero e maior que os 2.158 intervalos sem intersecao porque alguns intervalos com intersecao parcial/multipla tambem possuem mais de um trecho descoberto.
+- Em contraste, os registros fisicos cobrem os 4.687 intervalos integralmente: 4.810 fragmentos, 123 intervalos com multiplos fragmentos e zero bytes descobertos. Isso confirma que o gap export e um diagnostico de cobertura do manifesto KIDX, nao uma descoberta de buracos no arquivo KDAT.
+- A auditoria multi-segmento anterior identificou separadamente 15 intervalos com lacunas entre segmentos dentro dos 36 intervalos que intersectam dois ou mais segmentos; esses 15 casos somam 1.234 bytes. Nao confundir esse subconjunto com os 96.623 bytes totais nao cobertos pelo manifesto.
+- Nenhuma dessas classificacoes prova ownership logico dos bytes nem resolve KIDX 2. Nenhum arquivo de producao SPR/DAT foi alterado.
