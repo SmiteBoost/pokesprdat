@@ -269,3 +269,12 @@ Commits:
 Nota de precisão: a chamada `call [rax+8]` dentro da rotina de limpeza de `0x261070` usa um ponteiro recuperado de um membro/ref-counted object, não é prova de que o destrutor virtual da própria classe esteja nesse slot. A prova da vtable desta classe é a atribuição de `0x1219A20` ao primeiro campo do objeto e a entrada de método no slot `+0x20`.
 
 Nenhum dado de Item 383 foi resolvido nesta varredura e nenhum DAT/SPR/crosswalk de produção foi alterado.
+
+
+### Confirmação do mesmo ponteiro `this` no helper 0x25FB50
+
+A disassembly inicial de `0x25FD80` confirma que `RCX` é preservado como `this` em `RBX` (instrução `mov rbx, rcx` em `0x25FDD8`). No callsite `0x2601CE`, imediatamente antes de chamar `0x25FB50`, o código executa `mov rdx, rbx`. Como `0x25FB50` usa `RDX` como base para ler `+0xA58`, `+0x870/+0x878), `+0x858), `+0x888/+0x890), isso confirma o encadeamento:
+
+`constructor 0x261070 initializes this -> vtable slot +0x20 dispatches 0x25FD80(this) -> 0x25FD80 passes the same this to helper 0x25FB50`.
+
+Essa correlação de ABI/registradores é mais forte do que a mera semelhança de offsets. Ainda não identifica o tipo pelo nome, nem prova em qual tela/ação o objeto é usado. A leitura RTTI e o scan dos chamadores da entrada correta do construtor continuam pendentes no próximo artifact.
