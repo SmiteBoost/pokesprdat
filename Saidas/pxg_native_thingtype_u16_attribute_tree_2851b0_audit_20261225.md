@@ -37,20 +37,31 @@ Ainda nao esta provado que cada par U16 seja exatamente (attribute id, skip size
 - Imediatamente antes da chamada: `RDX=[RSP+0xB8]`, `RCX=[RSP+0x410]`.
 - Portanto, este segundo callsite tambem aponta para o gerenciador de dados, no caminho extra.
 
+## Ligacao com o parser de atributos ThingType
+
+O mesmo artifact contem o corpo de `0x28ECD0`, o parser de atributos de ThingType:
+
+- Em `0x28EDA0..0x28EDA8`, o parser le um U16 do fluxo por `0x470070`; esse valor e o ID do atributo em BP.
+- IDs ate `0xB8` (184) seguem uma jump table de handlers fixos.
+- Para IDs acima de `0xB8`, o parser carrega o gerenciador global e pesquisa a chave BP na arvore `manager+0x208/+0x210`.
+- Quando encontra a chave, o fluxo em `0x29114F` le o U16 de `node+0x22` e em `0x291164` chama `0x46FF70` com RCX=reader e RDX=esse valor.
+- Assim, a arvore construida por `0x2851B0` e efetivamente consultada pelo parser para atributos acima do limite dos handlers fixos; o valor armazenado e passado a uma rotina de leitura do stream. Isso e evidencia direta de uma tabela global de tratamento/skip para atributos estendidos.
+- A semantica exata de `0x46FF70` ainda deve ser confirmada pelo seu corpo. A inferencia de que RDX e um tamanho a pular e muito forte, mas este relatorio nao chama a rotina de skip ate a disassembly dedicada concluir.
+
 ## Interpretacao e grau de confianca
 
 - **Confirmado estaticamente:** a rotina reconstrui uma arvore U16 chave/valor no objeto receiver usado por `loadDat` e `loadDatExtra`.
-- **Forte candidato:** essa arvore e a tabela global de atributos/skip sizes usada pelo carregador DAT. O offset, o receiver de manager e o consumo de pares U16 combinam com a hipotese.
+- **Uso global confirmado:** o parser de ThingType consulta essa arvore para IDs de atributo acima de 0xB8 e passa o valor U16 armazenado no no para o helper de leitura `0x46FF70`. Isso confirma que a arvore participa do tratamento de atributos estendidos; a semantica exata do helper ainda esta em disassembly.
 - **Ainda nao confirmado:** qual campo do par representa attribute id e qual representa skip size; se os valores sao usados para pular payload de atributos; e se a tabela e compartilhada entre DAT principal e extra-DAT.
 - Nao classificar mais `0x2851B0` como arvore por ThingType individual. Essa classificacao foi supersedida por esta correcao.
 - Nao usar valores inventados nem alterar o writer/arquivos de producao ate validar a tabela.
 
 ## Proximos passos
 
-1. Capturar ou recuperar o fluxo/bytes consumidos por `0x2851B0` durante `loadDat` e `loadDatExtra`.
-2. Registrar quantidade, pares U16 ordenados e origem do fluxo; comparar as chaves com enums/IDs de atributos conhecidos.
+1. Disassemblar `0x46FF70` e confirmar precisamente como o segundo argumento altera o cursor do reader.
+2. Capturar ou recuperar o fluxo/bytes consumidos por `0x2851B0` durante `loadDat` e `loadDatExtra`; registrar quantidade, pares U16 e origem.
 3. Encontrar os leitores dessa arvore (header `manager+0x208`, sentinel `+0x210), e confirmar se o valor `node+0x22` e usado como comprimento/skip.
-4. So entao exportar uma tabela global de skip sizes e conectar ao DAT writer.
+4. So entao exportar a tabela global validada e conectar ao DAT writer.
 
 ## Reproducao e limites
 
