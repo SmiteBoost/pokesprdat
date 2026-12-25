@@ -1,47 +1,56 @@
-# Auditoria da rotina 0x2851B0: arvore de atributos por ThingType
+# Auditoria da rotina 0x2851B0: parser da arvore U16 do gerenciador DAT
 
 Data: 2026-12-25
 
-## Resultado
+## Resultado corrigido
 
-A rotina nativa x64 em RVA `0x2851B0` nao deve ser tratada como prova de populacao da tabela global de skip sizes do DAT. O disassembly do workflow `51722120335` mostra que ela constroi uma arvore ordenada no objeto recebido em RCX, no offset `+0x208), e que os dois callsites identificados pertencem aos caminhos `loadDat` e `loadDatExtra`.
+A rotina nativa x64 em RVA `0x2851B0` e chamada pelos caminhos `loadDat` e `loadDatExtra` com o objeto gerenciador de dados como primeiro argumento. Ela reinicializa uma arvore ordenada em `manager+0x208` e consome pares U16 de um fluxo de leitura. Isso a torna um **forte candidato ao parser/writer da tabela global de atributos ou skip sizes**.
+
+A conclusao anterior deste arquivo, que classificava a arvore como pertencente a um ThingType individual, estava incorreta. A revisao dos corpos dos loaders mostra que seus receivers sao o gerenciador: `loadDat` percorre os arrays de categorias do proprio receiver depois da chamada; `loadDatExtra` salva o RCX original como contexto do gerenciador e continua usando seus campos/arrays depois da chamada.
+
+Ainda nao esta provado que cada par U16 seja exatamente (attribute id, skip size). A estrutura e o caminho de carregamento sao fortes, mas a semantica precisa ser validada com os bytes reais do fluxo e com a tabela de atributos conhecida.
 
 ## Evidencias estaticas
 
-### Corpo da rotina
+### Corpo da rotina 0x2851B0
 
-- Entrada: RCX e preservado em R12; RDX e preservado em R14.
-- A rotina limpa a arvore anterior usando o ponteiro em `[RCX+0x210]`, inicializa a arvore em `RCX+0x208`, define o sentinel em `+0x218/+0x220` e zera a contagem em `+0x228`.
+- Entrada: RCX e preservado em R12 (gerenciador); RDX e preservado em R14 (contexto/reader).
+- A rotina libera a arvore anterior por `[R12+0x210]`, inicializa o header em `R12+0x208`, define sentinel em `+0x218/+0x220` e zera a contagem em `+0x228`.
 - O primeiro valor lido vem de `[R14]` via helper `0x470070`; o retorno AX e usado como quantidade de entradas.
-- Em cada iteracao, o helper `0x470070` e chamado duas vezes: o primeiro U16 e guardado em BX (chave), o segundo em R15D (valor).
-- O no alocado tem tamanho `0x28`; a chave U16 e gravada em `node+0x20`, e o valor U16 em `node+0x22`.
-- A insercao usa `0xEE1500` com o header da arvore recebido em R9, e incrementa a contagem em `object+0x228`.
+- Em cada iteracao, `0x470070` e chamado duas vezes: primeiro U16 em BX, depois U16 em R15D.
+- O no tem tamanho `0x28`; a chave U16 e gravada em `node+0x20` e o segundo U16 em `node+0x22`.
+- A insercao usa `0xEE1500` com o header da arvore em R9 e incrementa `manager+0x228`.
 
 ### Callsite em loadDat
 
 - RVA `0x28ABA1`, dentro de `loadDat` (funcao iniciada em `0x28A7B0`).
 - Imediatamente antes da chamada: `RDX=R15`, `RCX=R13`.
-- No inicio de `loadDat`, R13 recebe o RCX original e e usado ao longo da rotina como o objeto cujo estado esta sendo carregado.
-- Logo depois da chamada, o codigo continua lendo/preenchendo campos desse mesmo objeto em R13.
+- No inicio de `loadDat`, R13 recebe o RCX original e permanece como receiver do loader.
+- O loader inicializa campos do receiver em `+0x1EC`, `+0x1F4`, `+0x1F8`, `+0x208..+0x228`, e depois da chamada percorre os arrays do gerenciador em `+0x60`, `+0xC0` e `+0x140`. Isso e contexto de manager, nao de um ThingType individual.
+- O caminho tambem abre/parseia o recurso DAT; o fluxo de leitura e passado para `0x2851B0`.
 
 ### Callsite em loadDatExtra
 
 - RVA `0x287754`, dentro de `loadDatExtra` (funcao iniciada em `0x287470`).
+- No inicio, o RCX original e salvo em `[RSP+0x410]`; esse mesmo valor e passado de volta como RCX em `0x28774C`.
+- O loader consulta e modifica campos do receiver em `+0x180`, `+0x1B0), `+0x60` e continua a usar seus arrays/campos depois da chamada.
 - Imediatamente antes da chamada: `RDX=[RSP+0xB8]`, `RCX=[RSP+0x410]`.
-- O valor de RCX e o objeto temporario/ThingType que o caminho extra acabou de preparar; o codigo continua usando esse objeto apos a chamada.
+- Portanto, este segundo callsite tambem aponta para o gerenciador de dados, no caminho extra.
 
-## Interpretacao
+## Interpretacao e grau de confianca
 
-A combinacao dos dois callsites com o corpo da funcao sustenta que `0x2851B0` parseia pares U16 chave/valor e os armazena numa arvore anexada ao objeto carregado. O fato de a estrutura usar header em `+0x208`, count em `+0x228`, nos de `0x28` bytes e chave/valor U16 nao basta para identifica-la como a tabela global de skip sizes.
-
-A hipotese de que a funcao seja o writer global fica **rejeitada para estes callsites**. Nao foi provado que os pares U16 sejam skip sizes; eles podem representar atributos/flags serializados por ThingType. A semantica exata das chaves e valores continua pendente.
+- **Confirmado estaticamente:** a rotina reconstrui uma arvore U16 chave/valor no objeto receiver usado por `loadDat` e `loadDatExtra`.
+- **Forte candidato:** essa arvore e a tabela global de atributos/skip sizes usada pelo carregador DAT. O offset, o receiver de manager e o consumo de pares U16 combinam com a hipotese.
+- **Ainda nao confirmado:** qual campo do par representa attribute id e qual representa skip size; se os valores sao usados para pular payload de atributos; e se a tabela e compartilhada entre DAT principal e extra-DAT.
+- Nao classificar mais `0x2851B0` como arvore por ThingType individual. Essa classificacao foi supersedida por esta correcao.
+- Nao usar valores inventados nem alterar o writer/arquivos de producao ate validar a tabela.
 
 ## Proximos passos
 
-1. Manter `0x2851B0` classificada como parser de arvore U16 por objeto, nao como writer global.
-2. Continuar a busca pela arvore global observando quem passa o header global real a `0xEE1500` ou quem grava `g_things+0x208/+0x210`.
-3. Inspecionar os chamadores de `0x21EC30` e `0x21ECF0` com contexto suficiente para resolver RCX e os campos inicializados nos nos; nao assumir que layouts semelhantes implicam a mesma tabela.
-4. Nao derivar skip sizes nem modificar DAT/SPR de producao a partir desta rotina.
+1. Capturar ou recuperar o fluxo/bytes consumidos por `0x2851B0` durante `loadDat` e `loadDatExtra`.
+2. Registrar quantidade, pares U16 ordenados e origem do fluxo; comparar as chaves com enums/IDs de atributos conhecidos.
+3. Encontrar os leitores dessa arvore (header `manager+0x208`, sentinel `+0x210), e confirmar se o valor `node+0x22` e usado como comprimento/skip.
+4. So entao exportar uma tabela global de skip sizes e conectar ao DAT writer.
 
 ## Reproducao e limites
 
@@ -49,5 +58,5 @@ A hipotese de que a funcao seja o writer global fica **rejeitada para estes call
 - Artifact: `17823514371` (`pxg-native-pe-loader-xrefs`)
 - Disassembly: `pxg_gthings_tree_helpers_20261225/gthings_tree_helpers.md`
 - Funcoes relevantes: `0x2851B0`, `0x28A7B0`, `0x287470`.
-- A validacao e estatica, baseada no disassembly x64 do binario analisado. Nao substitui captura runtime nem atribui semantica final aos pares U16.
+- Validacao estatica baseada no disassembly x64; nao substitui captura runtime nem prova a semantica final dos pares U16.
 - Nenhum arquivo de producao SPR/DAT foi alterado.
