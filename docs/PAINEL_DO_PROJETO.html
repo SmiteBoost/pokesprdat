@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PXG - Painel do projeto</title>
+<style>
+:root{color-scheme:dark;--bg:#10151d;--panel:#192330;--line:#2b3a4d;--text:#e8eef6;--muted:#a9b7c8;--accent:#72b7ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 "Segoe UI",Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:38px 24px 60px}h1{font-size:32px;margin:0 0 6px}h2{font-size:18px;margin:0 0 12px}.sub{color:var(--muted);margin:0 0 26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}.card p{color:var(--muted);font-size:14px;margin:0 0 12px}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}.links{display:grid;gap:8px}.status{border-left:3px solid #d7a84b;padding:10px 14px;background:#211f1a;border-radius:6px;margin:0 0 20px;color:#f0dfb9}
+footer{color:var(--muted);font-size:13px;margin-top:24px}
+</style>
+</head>
+<body><main>
+<h1>PXG - Painel do projeto</h1>
+<p class="sub">Atalhos para documentacao, ferramentas, evidencias e validacao SPR/DAT.</p>
+<div class="status"><strong>Estado:</strong> projeto em andamento. Ainda nao existe um par final completo e validado de things.spr + things.dat para Redemption 10.98.</div>
+<section class="grid">
+<article class="card"><h2>Comece aqui</h2><p>Entenda o estado atual antes de executar ferramentas.</p><div class="links">
+<a href="../Saidas/REVERSE_ENGINEERING_STATUS.md">Status atual e pendencias</a>
+<a href="PROJECT_INDEX.md">Indice tecnico do projeto</a>
+<a href="REPOSITORY_STRUCTURE.md">Organizacao e estrutura</a>
+<a href="../README.md">README completo</a>
+</div></article>
+<article class="card"><h2>Capturas ThingType</h2><p>Ferramentas para inventariar ThingTypes e referencias KIDX.</p><div class="links">
+<a href="../run_pxg_thingtype_snapshot.ps1">Runner de snapshot (PowerShell)</a>
+<a href="../pxg_capture_thingtypes_getter.py">Probe Frida</a>
+<a href="../pxg_analyze_kidx_filtered_thingtype_scan.py">Analisador KIDX filtrado</a>
+<a href="../Saidas/pxg_native_thingtype_frame_snapshot_tool_20261224.md">Guia de captura</a>
+</div></article>
+<article class="card"><h2>SPR / DAT</h2><p>Construcao parcial, validacao e bloqueios para o par final.</p><div class="links">
+<a href="../pxg_build_native_kdat_frame_sprites.py">Builder SPR nativo parcial</a>
+<a href="../pxg_write_redemption_1098_dat.py">Writer DAT Redemption 10.98</a>
+<a href="../Saidas/FINAL_DAT_SPR_BLOCKERS_AND_EXECUTION_PLAN_20261223.md">Bloqueios e plano de execucao</a>
+<a href="../Saidas/ROADMAP_TO_FINAL_SPR_DAT_20261223.md">Roadmap SPR/DAT</a>
+</div></article>
+<article class="card"><h2>Evidencias e arquivos</h2><p>Abra a pasta de resultados e consulte os indices de auditoria.</p><div class="links">
+<a href="../Saidas/README.md">Indice da pasta Saidas</a>
+<a href="../Saidas/">Pasta Saidas (navegador)</a>
+<a href="https://github.com/SmiteBoost/pokesprdat">Repositorio no GitHub</a>
+<a href="https://github.com/SmiteBoost/pokesprdat/actions">GitHub Actions / CI</a>
+</div></article>
+</section>
+<footer>Abra ABRIR_PROJETO.bat na raiz do repositorio para acessar este painel e os atalhos pelo Windows.</footer>
+</main></body></html>
