@@ -3987,3 +3987,14 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Commits: scanner `be8ddbba8a1d4b53463dd4f54243d640f8920df5`; workflow `a7d6ea2b82b133a26901aabadc907b0b9049c985`.
 - CI: native PE scan run `51730230424` and Python syntax run `51730230252` queued at status update; verify before claiming pass.
 - Next: inspect the new direct caller list and determine the safe render/action path to drive Item 383 through the consumer. No manual native invocation and no production DAT/SPR change.
+
+
+### 2026-12-25 — native Item frame consumer and KIDX cache path
+
+- Native PE scan completed successfully in [workflow run 51730234624](https://github.com/SmiteBoost/pokesprdat/actions/runs/51730234624); artifact `17826424858`.
+- PE64 scan found 9 direct calls to consumer RVA `0x28DC40`, grouped in caller functions `0x0CBCE0` (1), `0x25C9A0` (2), and `0x25E900` (6). The PE32 caller report is empty because the scanner currently skips 32-bit images for this direct-call pass; do not infer no PE32 callers.
+- Consumer `0x28DC40` calls resolver/cache `0x29D2F0` twice. Static call setup passes the selected frame record's first U32 (KIDX in the live tuple layout), ThingType ID, category/index, output pointer, global cache/manager pointer, and an additional ThingType pointer at offset `+0xA0`.
+- `0x29D2F0` performs bucket modulo + linked collision-chain lookup on a 32-bit key; cache miss/invalid path calls `0x29C9F0` to build/fallback. Two extra stack arguments at `[rsp+0x2E0]` and `[rsp+0x2E8]` still need semantic identification.
+- This establishes a static candidate route `frame tuple -> 0x28DC40 -> 0x29D2F0 -> 0x29C9F0 on miss`, not runtime resolution of Item 383. The ten expected KIDX values still need to be observed with category 0 / ThingType 383 context.
+- Detailed report: `Saidas/pxg_item383_frame_consumer_cache_path_20261225.md`; capture audit updated in `Saidas/pxg_item383_resolver_capture_audit_20261225.md`.
+- Next: trace the two extra stack args and the `0x29C9F0` fallback inputs; then identify a normal game action that reaches Item 383 through one of the three caller functions. Do not synthesize native calls until argument/lifetime contracts are proven. No production DAT/SPR output changed.
