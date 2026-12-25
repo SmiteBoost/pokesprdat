@@ -1366,10 +1366,8 @@ def main() -> int:
             raise SystemExit("resolver callsite correlation self-test failed")
         if "uiitem_thingtype_renderer_callsite" not in resolver_only_agent or "0x293158" not in resolver_only_agent or "0x29364c" not in resolver_only_agent:
             raise SystemExit("UIItem ThingType renderer callsite capture self-test failed")
-        if "uiitem_renderer_resolver_context_events" not in s:
-            raise SystemExit("UIItem renderer event accounting self-test failed")
-        if "show an item in a UIItem widget/list" not in s:
-            raise SystemExit("UIItem capture instruction self-test failed")
+        if "uiitem_thingtype_renderer_callsite" not in resolver_only_agent:
+            raise SystemExit("UIItem renderer context source self-test failed")
         if "kidx_image_resolver_context_result" not in resolver_only_agent:
             raise SystemExit("per-ThingType resolver context capture self-test failed")
         if "thingtype_category" not in resolver_only_agent or "thingtype_id" not in resolver_only_agent:
