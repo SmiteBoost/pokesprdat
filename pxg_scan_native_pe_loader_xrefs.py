@@ -2233,6 +2233,51 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         json.dumps(uiwidget_derived_constructor_reports, indent=2) + "\\n",
         encoding="utf-8",
     )
+    uiwidget_derived_constructor_rvas = sorted({
+        int(item["derived_constructor_start_rva"])
+        for item in uiwidget_derived_vtable_initializers
+    })
+    uiwidget_derived_constructor_pointer_slots = find_function_pointer_slots(
+        image, uiwidget_derived_constructor_rvas
+    )
+    constructor_slot_probe_rows = []
+    for slot in uiwidget_derived_constructor_pointer_slots:
+        constructor_slot_probe_rows.append({
+            "slot_rva": int(slot["slot_rva"]),
+            "slot_section": slot["section"],
+            "pointer_encoding": slot["encoding"],
+            "target_string_rva": int(slot["target_function_rva"]),
+            "target_string": "constructor_rva:0x{:X}".format(
+                int(slot["target_function_rva"])
+            ),
+            "anchor_kind": "derived_constructor_function_pointer",
+        })
+    uiwidget_derived_constructor_pointer_code_xrefs, _ = (
+        code_xrefs_to_pointer_slots(image, constructor_slot_probe_rows)
+    )
+    (output_dir / "uiwidget_derived_constructor_pointer_xrefs.json").write_text(
+        json.dumps({
+            "derived_constructor_count": len(uiwidget_derived_constructor_rvas),
+            "constructor_rvas": [
+                "0x{:X}".format(rva)
+                for rva in uiwidget_derived_constructor_rvas
+            ],
+            "static_constructor_pointer_slot_count": len(
+                uiwidget_derived_constructor_pointer_slots
+            ),
+            "static_constructor_pointer_slots": (
+                uiwidget_derived_constructor_pointer_slots
+            ),
+            "code_references_to_constructor_slots": (
+                uiwidget_derived_constructor_pointer_code_xrefs
+            ),
+            "scope_note": (
+                "An empty static scan does not exclude dynamically-built "
+                "or encoded factory/registration tables."
+            ),
+        }, indent=2) + "\\n",
+        encoding="utf-8",
+    )
     resolver_probe_targets = [
         0x28ECD0, 0x28DC40, 0x29D2F0, 0x29C9F0,
         0x23E870, 0x0CBCE0, 0x809240, 0x8093B0,
