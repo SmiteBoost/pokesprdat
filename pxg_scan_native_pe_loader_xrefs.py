@@ -2141,7 +2141,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         vtable_rva = int(initializer["vtable_rva"])
         if vtable_rva not in uiwidget_derived_vtables:
             uiwidget_derived_vtables[vtable_rva] = read_itanium_vtable_type(
-                image, vtable_rva, 1, functions
+                image, vtable_rva, 96, functions
             )
         audit = uiwidget_derived_vtables[vtable_rva]
         initializer["rtti_status"] = audit.get("rtti_status", "")
@@ -2151,6 +2151,63 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
             audit["methods"][0].get("target_rva", "")
             if audit.get("methods") else ""
         )
+    resolver_probe_targets = [
+        0x28DC40, 0x29D2F0, 0x29C9F0, 0x0CBCE0, 0x8093B0,
+    ]
+    resolver_probe_callers = {
+        target: find_direct_callers(image, target, functions)
+        for target in resolver_probe_targets
+    }
+    resolver_caller_functions = {
+        target: {
+            int(row["caller_function_start_rva"])
+            for row in callers
+            if row.get("caller_function_start_rva") != ""
+        }
+        for target, callers in resolver_probe_callers.items()
+    }
+    uiwidget_method_call_matches = []
+    for vtable_rva, audit in uiwidget_derived_vtables.items():
+        class_name = audit.get("demangled_name", "")
+        for method in audit.get("methods", []):
+            function_start = method.get("function_start_rva", "")
+            if function_start == "":
+                continue
+            matched_targets = [
+                target for target, function_starts in resolver_caller_functions.items()
+                if int(function_start) in function_starts
+            ]
+            if not matched_targets:
+                continue
+            uiwidget_method_call_matches.append({
+                "class_name": class_name,
+                "vtable_rva": vtable_rva,
+                "vtable_slot_index": method.get("slot_index", ""),
+                "method_target_rva": method.get("target_rva", ""),
+                "method_function_start_rva": function_start,
+                "matched_direct_call_targets": [
+                    "0x{:X}".format(target) for target in matched_targets
+                ],
+                "call_sites": {
+                    "0x{:X}".format(target): [
+                        row for row in resolver_probe_callers[target]
+                        if row.get("caller_function_start_rva") != ""
+                        and int(row["caller_function_start_rva"]) == int(function_start)
+                    ]
+                    for target in matched_targets
+                },
+            })
+    (output_dir / "uiwidget_derived_method_resolver_calls.json").write_text(
+        json.dumps({
+            "probe_targets": ["0x{:X}".format(target) for target in resolver_probe_targets],
+            "direct_call_site_counts": {
+                "0x{:X}".format(target): len(callers)
+                for target, callers in resolver_probe_callers.items()
+            },
+            "uiwidget_method_matches": uiwidget_method_call_matches,
+        }, indent=2) + "\\n",
+        encoding="utf-8",
+    )
     (output_dir / "uiwidget_derived_class_vtables.json").write_text(
         json.dumps({
             "base_constructor_rva": "0x127E00",
