@@ -4474,3 +4474,16 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Conservação confirmada diretamente nos CSVs: 6.089 + 59.591 = 65.680; a soma de `reference_count` do manifesto também é 65.680. O manifesto soma exatamente duas referências low sem segmento-alvo; o CSV de arestas identifica ambas como target KIDX 2. Não há outro índice unresolved nesta exportação.
 - A execução reportou 9.690 candidatos rejeitados por cardinalidade, 10.969 por truncamento/limites e 2.280 grupos rejeitados por ausência de parent SPR em referência high. Esses contadores são categorias do scanner e não devem ser somados como grupos únicos sem verificar sobreposição/escopo.
 - Resultado: o export paralelo mixed-KDAT está validado no CI e no artifact pós-correção. Continua sendo uma exportação de evidência/roteamento, não uma resolução recursiva dos low objects nem um DAT/SPR final. O índice 2 permanece explicitamente unresolved. CSVs legados e arquivos de produção não foram modificados.
+
+
+
+### 2026-12-25 — proveniência adicional das duas referências low-KIDX para o índice 2
+
+- A exportação mixed-KDAT pós-correção localiza exatamente dois tuples para o alvo 2:
+  - objeto/registro 263, marker offset 825, grupo com 16 referências, tuple `reference_index=1`, A/B bruto `0/0`;
+  - objeto/registro 2965, marker offset 1888, grupo com 9 referências, tuple `reference_index=1`, A/B bruto `3/3`.
+- No artifact de fechamento recursivo `pxg-low-kidx-recursive-object-closure` (run `51815565493`, artifact `17858969493`), o objeto 2 aparece como nó unresolved: `resolved=false`, sem segmento, sem grupos aceitos e com fan-in 1. A aresta interna observada vem de objeto 2965, grupo 12, offset KDAT absoluto 5.698.808, A/B `3/3`; esse offset coincide com o segmento 2965 (início 5.696.920) + marker offset 1.888 da exportação mixed.
+- A mesma auditoria de fechamento registra uma referência raiz direta ao alvo 2 na captura nativa: sequência 1, categoria Item, ThingType 100, offset de parser 322, grupo 0, A/B `0/0`. Essa é uma proveniência diferente da linha de exportação física do objeto 263; não assumir que os dois offsets representam a mesma estrutura.
+- O dump de registros KDAT confirma que o registro de índice 2 existe (offset 235, tamanho 896, SHA-256 `24847e17a0db86cb300d99c453ae3a16576d45e5a21e6b395023b09fcb4f8dd8`) e contém a string `Stones`. A tabela de segmentos continua sem índice 2. Portanto, “registro KDAT 2 existe” e “objeto KIDX 2 tem segmento de frame-group” são fatos distintos; o segundo não foi demonstrado.
+- O grafo recursivo completo do artifact contém 1.697 nós, 1.696 resolvidos e apenas o nó 2 unresolved; 3.039 ocorrências low-edge em objetos, 10.371 grupos aceitos, 23.271 tuples high candidatos, grafo acíclico na heurística atual e profundidade máxima 4. Esses resultados são estruturais e não provam semântica de expansão no renderer.
+- Conclusão operacional: preservar as duas arestas low para o índice 2, inclusive A/B e proveniência; não converter o registro “Stones” em sprite nem inventar segmento vazio. Próxima investigação necessária é identificar o parser/consumidor nativo do registro 2 e o formato de seus 896 bytes, comparando-o com registros que possuem segmentos. Nenhum DAT/SPR de produção foi alterado.
