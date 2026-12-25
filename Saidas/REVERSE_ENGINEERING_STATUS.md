@@ -4284,3 +4284,12 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Oito grupos de object177 (53–60) têm 2 layers × 2 phases, 4 refs, 2 low refs para object1217 e 2 high candidates KIDX7916/7917. O scanner valida este padrão como condição PASS.
 - Relatório detalhado atualizado em `Saidas/pxg_item383_low_kidx_object_sprite_candidates_20261225.md`, commit `b96f13d0e02660de0429abf9ff02fa73e6e246b1`.
 - A ordem original das refs low/high dentro do grupo ainda estava sendo adicionada: parser agora preserva `reference_index`/`all_refs` em commit `c31ace42eeaa66044979810e9d54c36f218c09f2`; novo audit usa essa ordem em commit `3877fab173a99698a27715a86e480101e3ade939`. Workflows `51807828870` e `51807890893` pendentes na última consulta.
+
+
+### 2026-12-25 — ordem original low/high recuperada em object177 grupos53–60
+
+- O scanner parser agora conserva `reference_index` em cada tuple e uma lista `all_refs`, mantendo a ordem misturada low/high. Commit `c31ace42eeaa66044979810e9d54c36f218c09f2`.
+- Auditoria Item383 passou com nova saída `group_reference_order.csv`: workflow `51807890893`, artifact `17857596564`, 368 referências ordenadas no closure de 17 objetos. Script/audit commit `3877fab173a99698a27715a86e480101e3ade939`.
+- Nos oito grupos object177 53–60, a sequência idêntica em índices 0..3 é: (low KDAT object1217, A/B4/4), (high KIDX7916→native parent7915, A/B0/0), (low KDAT object1217, A/B4/4), (high KIDX7917→native parent7916, A/B0/0).
+- Aplicando o índice phase-fastest já validado, as posições 0/1 formam layer0 com phase0/phase1; posições2/3 formam layer1 com phase0/phase1. Isso descreve a organização no formato KDAT, não comprova que o native renderer recursa nos objetos low ou que a phase represente animação temporal convencional.
+- Relatório detalhado atualizado em `Saidas/pxg_item383_low_kidx_object_sprite_candidates_20261225.md`, commit `c5836253f55dbddaceac862c1ae9b853474514a5`.
