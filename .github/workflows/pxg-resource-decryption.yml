@@ -31,6 +31,27 @@ jobs:
         run: python -m py_compile pxg_decrypt_client_folder.py pxg_decrypt_gui.py pxg_salsa20_8.py tests/test_pxg_decrypt_client_folder.py
       - name: Run PXG resource decryption tests
         run: python -m unittest discover -s tests -p 'test_pxg_decrypt_client_folder.py' -v
+      - name: Validate XOR-obfuscated record counts in all real SPR shards
+        run: |
+          python - <<'PY'
+          import csv
+          import struct
+          from pathlib import Path
+          from pxg_decrypt_client_folder import SPR_RECORD_COUNT_XOR
+          checked = 0
+          for shard in range(45):
+              source = Path(f"assets/things/things{shard}.spr")
+              report = Path(f"Saidas/pxg_sprite_decrypted/things{shard}_report.csv")
+              with source.open("rb") as handle:
+                  stored_count = struct.unpack("<I", handle.read(4))[0]
+              with report.open(encoding="utf-8-sig", newline="") as handle:
+                  expected_count = sum(1 for _ in csv.DictReader(handle))
+              decoded_count = stored_count ^ SPR_RECORD_COUNT_XOR
+              if decoded_count != expected_count:
+                  raise SystemExit(f"things{shard}.spr: decoded count {decoded_count} != saved report count {expected_count}")
+              checked += 1
+          print(f"PASS: encrypted record count XOR verified for {checked} real SPR shards.")
+          PY
       - name: Decrypt committed PXG client resources
         run: python pxg_decrypt_client_folder.py assets/things --output "${{ runner.temp }}/pxg-decrypted"
       - name: Compare decrypted resources byte-for-byte with saved evidence
