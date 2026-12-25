@@ -4304,3 +4304,13 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Portanto, esses três KIDX não devem ser classificados como assets ausentes. O all-shard map resolve todos; a ausência física é consequência da rejeição do grupo misto no exportador.
 - Não alteramos os totais nem a semântica do export físico nesta etapa. Correção segura futura: validar o grupo estruturalmente, preservar a ordem de todos os tuples e separar low refs para o grafo KDAT e high refs para o CSV SPR físico. Adicionar fixtures de regressão para os padrões mistos antes de mudar o exportador.
 - Evidência detalhada e limites: `Saidas/pxg_item383_low_kidx_object_sprite_candidates_20261225.md`, seção “Physical-reference export omission explained by mixed low/high groups”. Commit desta descoberta: `511fc437c96eb6205deb3f082bdcc5be4b278094`.
+
+
+### 2026-12-25 — UIItem sem chamadas diretas ao pipeline ThingType nos 57 métodos RTTI
+
+- Artifact PE64 run `51806528068`, artifact `17857092273`, enumerou 57 métodos executáveis na vtable UIItem `0x1218420` (96 slots foram solicitados; 57 pointers contíguos e válidos).
+- Nenhum dos 57 métodos é caller direto dos endpoints `0x28ECD0`, `0x28DC40`, `0x29D2F0`, `0x29C9F0`, `0x23E870`, `0x809240` ou `0x8093B0`.
+- O único método de classe derivada UIWidget com match direto a um desses endpoints continua sendo UIHtml slot78 / `0x0CBCE0` → `0x28DC40`.
+- Construtor UIItem `0x26F7C0` não tem CALL direto enumerado no PE64; factory/dispatch indireto ainda possível.
+- Isso descarta apenas chamadas diretas a endpoints conhecidos. One-hop call graph `uiitem_method_call_graph.json` ainda está pendente para procurar helpers intermediários.
+- Artifact/relatório principal atualizado em commit `e272ef18f746e009ef77e3af1dc15e07c4cdd3d0`; workflow one-hop com allowlist `51806699723` ainda em andamento.
