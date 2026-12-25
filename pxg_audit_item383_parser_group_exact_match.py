@@ -46,15 +46,28 @@ def tuples(rows: list[dict[str, Any]]) -> list[tuple[int, int, int]]:
     return [(int(row["kidx"]), int(row["a"]), int(row["b"])) for row in rows]
 
 
+def assert_exact_tuple_sequence(
+    actual: list[tuple[int, int, int]],
+    expected: list[tuple[int, int, int]],
+) -> None:
+    if len(actual) != len(expected) or actual != expected:
+        raise ValueError("Item 383 ordered KIDX/A/B sequence mismatch")
+
+
 def self_test() -> None:
     expected = [(171, 0, 0), (200950, 0, 1)] * 9
-    if len(expected) != 18 or tuples([
+    rows = [
         {"reference_index": i, "kidx": k, "a": a, "b": b}
         for i, (k, a, b) in enumerate(expected)
-    ]) != expected:
-        raise ValueError("Item 383 ordered tuple self-test failed")
-    if expected[:-1] + [(200951, 0, 1)] == expected:
-        raise ValueError("Item 383 mismatch self-test failed")
+    ]
+    assert_exact_tuple_sequence(tuples(rows), expected)
+
+    mismatched = expected[:-1] + [(200951, 0, 1)]
+    try:
+        assert_exact_tuple_sequence(mismatched, expected)
+    except ValueError:
+        return
+    raise ValueError("Item 383 mismatch self-test was not rejected")
 
 
 def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -100,8 +113,9 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
     group = parser_groups[0]
     native_tuples = tuples(native_refs)
     parser_tuples = tuples(parser_refs)
-    if len(native_tuples) != 18 or native_tuples != parser_tuples:
-        raise ValueError("Item 383 native and parser KIDX/A/B sequences differ")
+    assert_exact_tuple_sequence(native_tuples, parser_tuples)
+    if str(group["sequence"]) != "284" or int(group["group_index"]) != 0:
+        raise ValueError("Unexpected parser sequence/group identity for Item 383")
 
     native_dims = {
         "width": int(candidate["frame_width_u8"]),
