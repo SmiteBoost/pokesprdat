@@ -67,6 +67,7 @@ def build_agent(
     capture_kidx_resolver: bool = False,
     resolver_observation_seconds: int = 15,
     max_resolver_contexts: int = 50000,
+    frame_reference_kidx_filter: bool = False,
 ) -> str:
     signature_hex = EXPECTED_SIGNATURE.hex()
     consumer_signature_hex = EXPECTED_CONSUMER_SIGNATURE.hex()
@@ -83,6 +84,8 @@ const MAX_FRAME_OBJECTS = __MAX_FRAME_OBJECTS__;
 const FRAME_BATCH_SIZE = __FRAME_BATCH_SIZE__;
 const MAX_FRAME_REFERENCES_PER_OBJECT = __MAX_FRAME_REFERENCES_PER_OBJECT__;
 const MAX_FRAME_REFERENCE_RECORDS = __MAX_FRAME_REFERENCE_RECORDS__;
+const FRAME_REFERENCE_KIDX_FILTER_ENABLED = __FRAME_REFERENCE_KIDX_FILTER_ENABLED__;
+const FRAME_REFERENCE_KIDX_FILTER = {2: true, 11515: true, 25302: true, 35615: true, 45549: true, 58042: true, 68357: true, 84406: true, 99160: true, 110940: true, 120524: true, 130277: true, 139864: true, 143277: true, 146035: true, 148507: true, 150045: true, 151978: true, 153534: true, 156033: true, 158698: true, 162290: true, 168705: true, 174036: true, 177877: true, 183841: true, 188879: true, 195849: true, 205999: true, 217009: true, 218286: true, 228897: true, 236749: true, 239433: true, 241146: true, 244552: true, 247927: true, 252216: true, 258515: true, 265798: true, 270648: true, 275431: true, 286150: true, 291482: true, 292236: true};
 const CAPTURE_KIDX_RESOLVER = __CAPTURE_KIDX_RESOLVER__;
 const RESOLVER_OBSERVATION_MS = __RESOLVER_OBSERVATION_MS__;
 const MAX_RESOLVER_CONTEXTS = __MAX_RESOLVER_CONTEXTS__;
@@ -343,6 +346,8 @@ function scheduleFrameReferenceSnapshot(manager, vectors) {
     let objectMemoryErrorCount = 0;
     let totalReferenceRecordsCaptured = 0;
     let totalReferenceRecordsOmitted = 0;
+    let matchedObjectCount = 0;
+    let filteredObjectCount = 0;
     let remainingReferenceBudget = MAX_FRAME_REFERENCE_RECORDS;
 
     function sendNextBatch() {
@@ -362,12 +367,24 @@ function scheduleFrameReferenceSnapshot(manager, vectors) {
             remainingReferenceBudget -= captured;
             if (Number.isInteger(row.frame_ref_count))
                 totalReferenceRecordsOmitted += Math.max(0, row.frame_ref_count - captured);
+            if (FRAME_REFERENCE_KIDX_FILTER_ENABLED) {
+                const matches = row.frame_ref_records.some(reference =>
+                    FRAME_REFERENCE_KIDX_FILTER[reference.kidx] === true
+                );
+                if (!matches) {
+                    filteredObjectCount++;
+                    return null;
+                }
+                matchedObjectCount++;
+            }
             return row;
-        });
-        send({
+        }).filter(row => row !== null);
+        if (rows.length > 0) send({
             kind: 'thingtype_frame_reference_batch',
             batch_index: batchIndex,
             batch_count: batchCount,
+            scanned_object_count: current.length,
+            matched_object_count: rows.length,
             objects: rows
         });
         cursor += current.length;
@@ -380,6 +397,9 @@ function scheduleFrameReferenceSnapshot(manager, vectors) {
                 slot_count: slotCount,
                 unique_object_count: objects.length,
                 captured_object_count: selected.length,
+                matched_object_count: FRAME_REFERENCE_KIDX_FILTER_ENABLED ? matchedObjectCount : selected.length,
+                filtered_object_count: filteredObjectCount,
+                kidx_filter_enabled: FRAME_REFERENCE_KIDX_FILTER_ENABLED,
                 omitted_object_count: Math.max(0, objects.length - selected.length),
                 batch_count: batchCount,
                 read_error_count: readErrorCount,
@@ -1279,6 +1299,7 @@ if (mod === null) {
     .replace("__FRAME_BATCH_SIZE__", str(frame_batch_size)) \
     .replace("__MAX_FRAME_REFERENCES_PER_OBJECT__", str(max_frame_references_per_object)) \
     .replace("__MAX_FRAME_REFERENCE_RECORDS__", str(max_frame_reference_records)) \
+    .replace("__FRAME_REFERENCE_KIDX_FILTER_ENABLED__", "true" if frame_reference_kidx_filter else "false") \
     .replace("__CAPTURE_KIDX_RESOLVER__", "true" if capture_kidx_resolver else "false") \
     .replace("__RESOLVER_OBSERVATION_MS__", str(resolver_observation_seconds * 1000)) \
     .replace("__MAX_RESOLVER_CONTEXTS__", str(max_resolver_contexts)) \
@@ -1303,6 +1324,7 @@ def main() -> int:
     parser.add_argument("--frame-batch-size", type=int, default=512)
     parser.add_argument("--max-frame-references-per-object", type=int, default=4096)
     parser.add_argument("--max-frame-reference-records", type=int, default=2000000)
+    parser.add_argument("--frame-reference-kidx-filter", action="store_true", help="Emit only ThingTypes referencing one of the 45 offset-4 KIDX keys")
     parser.add_argument("--capture-kidx-resolver", action="store_true")
     parser.add_argument("--resolver-observation-seconds", type=int, default=15)
     parser.add_argument("--max-resolver-contexts", type=int, default=50000)
@@ -1338,7 +1360,8 @@ def main() -> int:
         if len(EXPECTED_UIITEM_RESOLVER_CALLSITE_1_SIGNATURE) != 5 or len(EXPECTED_UIITEM_RESOLVER_CALLSITE_2_SIGNATURE) != 5:
             raise SystemExit("UIItem resolver callsite signature length self-test failed")
         agent = build_agent(
-            10, capture_frame_references=True, capture_kidx_resolver=True
+            10, capture_frame_references=True, capture_kidx_resolver=True,
+            frame_reference_kidx_filter=True
         )
         placeholders = [
             "__MAX_FRAME_REFERENCE_RECORDS__", "__CAPTURE_KIDX_RESOLVER__",
@@ -1359,6 +1382,8 @@ def main() -> int:
             raise SystemExit("targeted Item 383 vector lookup self-test failed")
         if "setTimeout(sendNextBatch, 0)" not in agent:
             raise SystemExit("frame snapshot batch scheduler self-test failed")
+        if "FRAME_REFERENCE_KIDX_FILTER[reference.kidx] === true" not in agent:
+            raise SystemExit("frame-reference KIDX filter self-test failed")
         resolver_only_agent = build_agent(
             10, capture_frame_references=False, capture_kidx_resolver=True
         )
@@ -1560,6 +1585,7 @@ def main() -> int:
                 capture_kidx_resolver=args.capture_kidx_resolver,
                 resolver_observation_seconds=args.resolver_observation_seconds,
                 max_resolver_contexts=args.max_resolver_contexts,
+                frame_reference_kidx_filter=args.frame_reference_kidx_filter,
             ))
             script.on("message", on_message)
             script.load()
