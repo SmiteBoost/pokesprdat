@@ -463,3 +463,12 @@ Os campos `+0x65..+0x67` estão próximos, mas ainda não sabemos se representam
 A localização da vtable foi ampliada para procurar até 96 slots antes do ponteiro encontrado (e até 128 métodos contíguos), pois o alvo pode estar em uma posição mais alta que os slots das classes já identificadas. A correção de nome Itanium simples (prefixo numérico) foi feita antes desse aumento. Commits: `67a655d208e1ca88618835dfcad00d8e8f26e929` e `07dd9c4339b2da84d61bb5c597534382279b3c14`.
 
 Isso mantém `0x0CBCE0` como consumidor alternativo ainda sem classe confirmada; não há prova de que seja especificamente o renderer Item 383.
+
+
+## Falha do self-test RTTI e correção da fixture PE64
+
+As execuções `51804589712` e `51804601883` falharam antes da análise nativa, no novo teste sintético `test_locate_vtable_from_function_slot()`. O objeto `FixtureImage` do teste não definia `is_64`, atributo exigido pelo scanner. O erro não veio da leitura do executável.
+
+Corrigido no commit `cfc8a9cfc4ee3e69d9ebe9eb1300dd5fda9968b5`: fixture agora define `is_64=True`. Nova validação Python e PE será usada antes de confiar na saída `alternate_item_frame_consumer_vtables.json`.
+
+Não usar os resultados dos runs falhos para inferir ausência de vtable ou nome RTTI.
