@@ -224,3 +224,18 @@ A busca de slots também encontrou um ponteiro para `0x0CBCE0` em outro endereç
 Próximo passo: localizar referências à vtable `0x1219A20` além do construtor `0x261080`, procurar chamadas indiretas com deslocamento `+0x20` (ou dispatch por índice equivalente), e rastrear quem cria/recebe o objeto. Não atribuir ainda significado de inventário, equipamento ou UI aos campos.
 
 O workflow PE64 terminou com sucesso. O workflow de empacotamento iniciado por `8db3aab` também publicou artifact `17831025623`; seu job estava concluindo no momento da inspeção. O workflow Python `51738393036` passou. Nenhum arquivo DAT/SPR, crosswalk ou artefato de produção foi alterado.
+
+
+## Próxima varredura: xrefs da vtable e chamadas virtuais no slot +0x20
+
+Para transformar a identificação da vtable em um caminho de chamada verificável, o scanner foi ampliado para:
+- enumerar referências de código ao endereço exato da vtable `0x1219A20`;
+- enumerar instruções `call [reg + 0x20]` no PE64, candidatas a chamadas virtuais pelo slot onde está `0x25FD80`.
+
+Commits:
+- `0445046cd5f75b85fa3c81ffbaff43ce839aece2` — implementação dos dois relatórios.
+- `fab84fba0427bf1de2bbe0d34455eaa2d0d7ad6e` — inclusão dos relatórios no artefato do workflow.
+
+Validação/execução ainda pendente no momento deste registro: native PE run `51739751212`, Python syntax run `51739751222` e novo native PE run `51739759735` (gerado pela alteração do allowlist). Os três ainda estavam em execução, na etapa de checkout, e não havia artefato novo disponível. Não declarar os relatórios como validados até inspecionar os resultados.
+
+Limitação: qualquer `call [reg + 0x20]` é apenas candidato; o registrador base precisa ser provado como ponteiro para instância dessa classe. A referência à vtable também pode ser apenas construção/atribuição do vptr, não o chamador do método. Nenhum dado de Item 383 ou saída DAT/SPR foi alterado por essa varredura.
