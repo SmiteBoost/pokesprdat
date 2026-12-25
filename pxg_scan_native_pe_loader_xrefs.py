@@ -3068,7 +3068,9 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     # calling its virtual getter and the shared KIDX frame consumer.
     # Export these helpers and all direct callers to identify the object's
     # concrete type and the fields forwarded as selector/category.
-    uihtml_nested_object_helpers = [0x33A270, 0x33F150]
+    uihtml_nested_object_helpers = [
+        0x33A270, 0x33A110, 0x33F150, 0x33F060,
+    ]
     for helper_rva in uihtml_nested_object_helpers:
         helper_name = "uihtml_nested_object_helper_{:06x}".format(
             helper_rva
@@ -3081,6 +3083,17 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
             json.dumps(helper_callers, indent=2) + "\\n",
             encoding="utf-8",
         )
+
+    # The UIHtml object initializer checks vtable slot 6 against 0xB576C0.
+    # Recover RTTI-backed vtables containing that method to identify the
+    # concrete nested object's class without guessing from the caller class.
+    uihtml_nested_object_slot6_vtables = locate_vtable_from_function_slot(
+        image, 0xB576C0, functions
+    )
+    (output_dir / "uihtml_nested_object_slot6_vtables.json").write_text(
+        json.dumps(uihtml_nested_object_slot6_vtables, indent=2) + "\\n",
+        encoding="utf-8",
+    )
     thingtype_frame_consumer_parent_reports = {}
     for parent_rva in thingtype_frame_consumer_parent_functions:
         report_name = "thingtype_frame_consumer_parent_{:06x}.json".format(parent_rva)
