@@ -137,6 +137,14 @@ jobs:
         run: python pxg_analyze_thingtype_parser_capture.py --self-test
       - name: Run parser-to-KDAT fragment exporter self-test
         run: python pxg_export_parser_kdat_fragments.py --self-test
+      - name: Build parser-to-KDAT fragment export
+        run: python pxg_export_parser_kdat_fragments.py --output-dir Saidas/pxg_parser_kdat_fragment_export_20261225
+      - name: Upload parser-to-KDAT fragment export
+        uses: actions/upload-artifact@v4
+        with:
+          name: pxg-parser-kdat-fragment-export
+          path: Saidas/pxg_parser_kdat_fragment_export_20261225/
+          if-no-files-found: error
       - name: Run native ThingType vector insertion analyzer self-test
         run: python pxg_analyze_thingtype_vector_insert_capture.py --self-test
       - name: Run KDAT parser offset-envelope audit self-test
