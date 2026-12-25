@@ -4457,3 +4457,10 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Auditoria dos 6.089 low edges: 1.099 índices-alvo distintos aparecem. Dois tuples apontam para o índice KDAT 2, nos grupos de origem `(object=263, record=263, offset=825)` e `(object=2965, record=2965, offset=1888)`. O índice 2 não existe em `pxg_kdat_object_segments.csv`, embora o record dump contenha um registro KDAT 2 com o rótulo `Stones`. A segmentação de objetos tem 2.966 índices distintos no intervalo 0..2966, com o índice 2 ausente. Não está provado se o índice 2 é objeto sem grupo de frames, referência especial ou outra exceção; manter esses dois edges como unresolved, sem descartar nem expandir.
 - Commit `3ddd334e419223fb41c8a7c063b8a7c5fe0ece49` atualiza o exportador para registrar `target_segment_present` em cada low edge, contar referências low sem segmento-alvo e exercitar roteamento low/high, ordem, alvo ausente e parent high ausente no self-test. O CI deste novo commit ainda precisa ser observado.
 - Os CSVs legados não foram alterados. O novo export continua sendo evidência estrutural, não prova de expansão recursiva nativa, composição de tiles ou ordem final do DAT.
+
+
+### 2026-12-25 — correção pós-falha do exportador mixed-KDAT
+
+- CI do commit `bb29841d76e56208f79ac99220269be4e9c738ff` falhou no passo `Export parallel mixed KDAT namespace references`. Compilação e self-tests anteriores passaram; os passos de upload foram corretamente ignorados.
+- A revisão do código identificou erro de ordem: `unresolved_group_targets` era escrito no manifesto antes de ser calculado, causando falha durante a exportação real. A contagem e a acumulação de índices unresolved foram movidas para antes da criação da linha do manifesto, e permanecem restritas a grupos aceitos.
+- Correção commitada em `8d7aada0df6ff1c65ea9ce7ab96a23518f1ecab6`. A execução CI desse commit ainda está pendente. Nenhum artefato produzido pelo run com falha foi tratado como export válido.
