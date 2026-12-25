@@ -271,3 +271,14 @@ Next:
 3. Identify which ordinary game action causes Item 383 to be rendered or otherwise resolved. Do not manually call native functions or infer target mapping from unrelated Item rows.
 
 No production DAT/SPR output or crosswalk was changed.
+
+
+## Twelfth step: corrected resolver callsite context register (2026-12-25)
+
+Cross-checking the disassembly of `0x28DC40` against the capture agent found that its two calls to `0x29D2F0` use different frame-record registers:
+- callsite `0x28DD61`: selected frame tuple in `R15`;
+- callsite `0x28DFB5`: selected frame tuple in `R13`.
+
+The agent previously used `R15` at both sites. It now selects the correct register per callsite and emits `frame_register` in context metadata. Commits: `0524115412d6463e0d8ad3f7cd2a9e5f61e397ff`, `6276b452fc109499f995e1e38aabd996babf31bd`.
+
+This may explain why the previous capture produced only Creature context records, but that causal link is not yet proven. It is a capture-agent correction, not a successful Item 383 resolution. Re-capture only after CI passes. Detailed report: `pxg_item383_frame_consumer_cache_path_20261225.md`. No production DAT/SPR output changed.
