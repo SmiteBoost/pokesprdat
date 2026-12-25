@@ -2393,6 +2393,67 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         json.dumps(native_frame_blitter_reports, indent=2) + "\\n",
         encoding="utf-8",
     )
+    blitter_float_constant_rvas = [
+        0xFDB260, 0xFDB270, 0xFDB19C, 0xFDB264,
+    ]
+    blitter_float_constants = []
+    for constant_rva in blitter_float_constant_rvas:
+        constant_offset = image.rva_to_offset(constant_rva)
+        raw = (
+            image.data[constant_offset:constant_offset + 4]
+            if constant_offset is not None
+            else b""
+        )
+        row = {
+            "rva": "0x{:X}".format(constant_rva),
+            "file_offset": constant_offset if constant_offset is not None else "",
+            "readable": len(raw) == 4,
+            "bytes_hex": raw.hex(),
+        }
+        if len(raw) == 4:
+            value = struct.unpack("<f", raw)[0]
+            row["float32"] = value
+        blitter_float_constants.append(row)
+
+    blitter_modulation_pointer_slot_rva = 0x1176700
+    pointer_offset = image.rva_to_offset(blitter_modulation_pointer_slot_rva)
+    modulation_pointer = {
+        "pointer_slot_rva": "0x{:X}".format(blitter_modulation_pointer_slot_rva),
+        "file_offset": pointer_offset if pointer_offset is not None else "",
+        "readable": pointer_offset is not None and pointer_offset + 8 <= len(image.data),
+        "bytes_hex": "",
+        "pointer_va": "",
+        "target_rva": "",
+        "target_section": "",
+        "target_first_16_bytes_hex": "",
+        "target_float32_values": [],
+    }
+    if modulation_pointer["readable"]:
+        pointer_raw = image.data[pointer_offset:pointer_offset + 8]
+        pointer_va = struct.unpack("<Q", pointer_raw)[0]
+        modulation_pointer["bytes_hex"] = pointer_raw.hex()
+        modulation_pointer["pointer_va"] = "0x{:X}".format(pointer_va)
+        if image.image_base <= pointer_va < image.image_base + 0x100000000:
+            target_rva = pointer_va - image.image_base
+            target_section = image.section_for_rva(target_rva)
+            target_offset = image.rva_to_offset(target_rva)
+            modulation_pointer["target_rva"] = "0x{:X}".format(target_rva)
+            modulation_pointer["target_section"] = (
+                target_section.name if target_section else ""
+            )
+            if target_offset is not None and target_offset + 16 <= len(image.data):
+                target_raw = image.data[target_offset:target_offset + 16]
+                modulation_pointer["target_first_16_bytes_hex"] = target_raw.hex()
+                modulation_pointer["target_float32_values"] = list(
+                    struct.unpack("<4f", target_raw)
+                )
+    (output_dir / "native_frame_blitter_constants.json").write_text(
+        json.dumps({
+            "float_constants": blitter_float_constants,
+            "modulation_pointer": modulation_pointer,
+        }, indent=2) + "\\n",
+        encoding="utf-8",
+    )
     frame_buffer_initializer = write_explicit_function_report(image, output_dir, functions, 0x240240, "thingtype_frame_buffer_initializer.json")
     frame_buffer_storage_helper = write_explicit_function_report(
         image, output_dir, functions, 0xEA0800,
