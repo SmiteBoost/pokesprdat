@@ -4205,3 +4205,11 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Outros chamadores de `0x8093B0`: `0x2E3210`, `0x30C810`, `0x42A310`, `0x477040`. Contagem zlib PE64: 4 calls para init, 12 para inflate, 20 para end, incluindo usos não sprite.
 - Scanner commit `c6b80a97aeec2a9ad96035fe06755e8a8c38dfbe`; allowlist commit `65e591f743a642e5db9f37ed7a2bcbadbe25f03d`; relatório dedicado `Saidas/pxg_native_sprite_inflate_zlib_20261225.md` commit `52637d9e9649f23245a42f59b4e053801230bd80`; relatório da cadeia atualizado em `d419ecd8c7a2b52af65f8ec5022cba05da9dca94`.
 - Próximo passo: identificar ordem de canal/alpha e compositor A/B/blitter; native outer SPR parent IDs permanecem distintos de final Redemption SPR IDs.
+
+
+### 2026-12-25 — scans seguintes: hierarquia UIWidget e blitter nativo
+
+- O construtor-base `0x127E00` tem 15 callsites diretos PE64. O scanner agora percorre o prólogo após cada chamada, identifica stores de vptr para objetos e recupera RTTI Itanium das vtables derivadas. `UIOutfit` em `0x261070` é um exemplo confirmado; os demais nomes aguardam artifact. Scanner commit `8d5075b3c89f560358d6e9fb5ab0fbdb2a7465c3`; allowlist `b5f1690a1d57c7a59befcf05fc0aa4241afbc211`; relatório `Saidas/pxg_uiwidget_derived_vtable_inventory_20261225.md` commit `936eae29c0778e5549064f55f313a6db94a860e1`.
+- Os seis handlers da jump table de blit mode em `0x23E870` foram adicionados ao scanner: mode0 `0x23F2C9`, mode1 `0x23EAA0`, mode2 `0x23F110`, mode3 `0x23ED70`, mode4 `0x23EF00`, mode5 `0x23EB40`. A meta é descobrir ordem dos canais/alpha e regras de composição após zlib. Scanner commit `1090a8b6260432ac9cd7ec345eba4a7e32cf8b7e`; allowlist `781d459c36ef86e8aabd75fc507bd5a0bf452378`.
+- Workflows dos scanners: `51803956617`, `51803956717`, `51803968416`, `51804063690`, `51804063654`, `51804076453`; pendentes/in progress na última consulta. Relatório principal atualizado no commit `9a7826ca0387abcab972483b76f35c0e7da67c09`.
+- Esta é uma etapa de análise; ainda não rotular channel order, A/B ou os outros tipos de UI sem inspecionar os relatórios. Nenhum DAT/SPR de produção foi modificado.
