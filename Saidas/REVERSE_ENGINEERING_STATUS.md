@@ -4748,3 +4748,13 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Limite: ainda falta observar esse par exato em evento runtime do resolver e comparar o buffer de pixels nativo com o registro extraido. Isso nao atribui OldClientId/NewServerId nem conclui o DAT Redemption final.
 - Contraponto mantido: Item 100 usa KIDX low; KIDX 2 continua anomalo (offset 4 no cabecalho KDAT), e nao deve ser confundido com record ordinal 2. Low-KIDX nao pode ser achatado em IDs SPR.
 - Proximo passo: captura UIItem com ThingType 4285/KIDX 195849; em paralelo, capturar Item 100 para comparar KIDX 1/2/3. Nenhum arquivo de producao SPR/DAT foi alterado.
+
+### 2026-12-25 — correcao: 0x2851B0 atua no gerenciador DAT e e candidato a tabela global U16
+
+- **Correção da secao anterior:** a classificacao de `0x2851B0` como arvore por ThingType individual estava errada. A revisao do contexto dos dois loaders mostra que o receiver e o gerenciador DAT, nao um ThingType isolado.
+- Em `loadDat` (`0x28A7B0`), RCX original e preservado em R13; o loader inicializa campos do gerenciador, chama `0x2851B0` em `0x28ABA1` com RCX=R13 e depois percorre os arrays de categorias do mesmo receiver em `+0x60`, `+0xC0` e `+0x140`.
+- Em `loadDatExtra` (`0x287470`), o RCX original e salvo em `[RSP+0x410]` e reutilizado como receiver na chamada `0x287754`; o loader continua usando os campos e arrays do mesmo gerenciador.
+- A rotina reinicializa a arvore em `manager+0x208`, usa `+0x210` para o estado/raiz, sentinel em `+0x218/+0x220` e contagem em `+0x228`. Le uma quantidade U16 e, por entrada, dois U16; grava chave em `node+0x20` e valor em `node+0x22` de nos de 0x28 bytes, inseridos por `0xEE1500`.
+- Interpretacao: forte candidato ao parser da tabela global de atributos/skip sizes do DAT. Ainda nao esta provado qual U16 e o attribute ID e qual e o skip size, nem se o valor e consumido como comprimento. Nao alimentar o writer com valores inferidos.
+- Auditoria corrigida: `Saidas/pxg_native_thingtype_u16_attribute_tree_2851b0_audit_20261225.md`. Workflow [51722120335](https://github.com/SmiteBoost/pokesprdat/actions/runs/51722120335), artifact `17823514371`.
+- Proximo passo: capturar os bytes/pares efetivamente lidos em `loadDat` e `loadDatExtra`, identificar as chaves contra enums de atributos e localizar os leitores da arvore para provar o papel do valor U16. Nenhum arquivo de producao SPR/DAT foi alterado.
