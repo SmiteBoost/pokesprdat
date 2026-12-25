@@ -79,3 +79,37 @@ The CI workflow runs the self-test, builds the report from decrypted KDAT and th
 4. Keep native parent IDs separate from final Redemption SPR IDs and keep native ThingType IDs separate from NewServerId.
 
 No production DAT, SPR or production crosswalk has been modified.
+
+
+## Three candidate KIDX values absent from the corrected physical-reference export
+
+The automated run distinguishes all-shard parent-map coverage from presence in the corrected physical-reference CSV:
+
+- All 228/228 high-range candidate occurrences have an all-shard KIDX-to-native-parent mapping.
+- The 228 occurrences cover 176 unique KIDX values and 140 unique native outer parent IDs.
+- The physical-reference export filtered strictly to source objects 171..179 contains 211 rows, 173 unique KIDX values and 139 unique native parent IDs.
+- 17 candidate occurrences (three KIDX values) are not represented in that physical-reference export. They are nevertheless resolved by the all-shard map:
+
+| KIDX | Occurrences | Source object/group(s) | A/B | Native parent | Parent dimensions | Compressed size | Delta |
+|---:|---:|---|---|---:|---|---:|---:|
+| 7734 | 1 | object 172 / group 15 at 300449 | 9/6 | 7732 | 32×32 | 3017 | 2800 |
+| 7916 | 8 | object 177 / groups 53–60 | 0/0 | 7915 | 32×32 | 2492 | 99 |
+| 7917 | 8 | object 177 / groups 53–60 | 0/0 | 7916 | 32×32 | 1187 | 219 |
+
+All three parent entries are in shard 0 and have `COMPRESSED_PAYLOAD` pointer ranges. The broader all-export lookup returns 226 rows across the distinct 176 candidate KIDX values, because the same KIDX values may appear in other physical objects too; this is not the same metric as the 211 rows filtered to source object IDs 171..179.
+
+This narrows the reconciliation work to one occurrence in object172 and two repeated 8-group streams in object177. It does not justify treating the missing physical-reference rows as missing sprites: the KIDX parent map resolves all three. Their KDAT ownership/export discrepancy still needs explanation.
+
+## Shared Item family
+
+Five Item ThingTypes share the same nine low-object references, all with A/B = 0/0. Their parser group offsets are:
+
+| Native Item ThingType ID | Parser sequence | Group offset | Low KDAT objects |
+|---:|---:|---:|---|
+| 354 | 255 | 9928 | 171–179 |
+| 355 | 256 | 10021 | 171–179 |
+| 383 | 284 | 11217 | 171–179 |
+| 385 | 286 | 11419 | 171–179 |
+| 392 | 293 | 11766 | 171–179 |
+
+The shared object set is useful for comparing the same composition across related Items, but the native Item IDs still are not a verified `NewServerId` mapping.
