@@ -301,3 +301,16 @@ Correção commitada em `9955b42b42cf147cae5c51a66d09784c9dc78f0d`: a fixture ag
 Workflows de validação disparados pelo commit `9955b42b42cf147cae5c51a66d09784c9dc78f0d`: native PE `51741930533` e Python `51741930453`; ainda estavam em execução, sem resultado final/artifact no momento deste registro. Até um deles passar e o novo PE artifact ser inspecionado, o RTTI da classe de `0x25FD80` permanece desconhecido.
 
 Nenhuma saída DAT/SPR foi alterada.
+
+
+## Próxima camada do construtor: funções base e inicializadores de membros
+
+A partir do corpo de `0x261070`, foram isoladas três chamadas iniciais para funções auxiliares que podem revelar a hierarquia e o layout dos subobjetos:
+
+- `0x127E00`: primeira chamada do construtor, antes da instalação da vtable própria; é candidata a construtor de base, sem essa semântica ainda comprovada.
+- `0x2D22D0`: chamada após zerar o bloco de containers em `+0x858..+0x8A8).
+- `0x450EE0`: chamada em dois pontos durante a inicialização de membros na região `+0x9E0..+0xA88).
+
+O scanner agora produz disassembly e caller lists para os três alvos, para verificar se são construtores de base/membros compartilhados ou helpers de limpeza/atribuição reutilizados por outras classes. Implementação `5435280b6878658de993bf45d7d6e815ea6c9399`; allowlist do artifact `9205a14d3af08bacc6e3ee1d659e235dff5f8007`.
+
+Não chamar essas funções de construtores de classes específicas até conferir seus prólogos, membros e callsites. Os outputs ainda dependem da execução do workflow nativo.
