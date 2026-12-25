@@ -198,6 +198,8 @@ def self_test() -> None:
     partial = [event for event in events if event.get("kidx") != 200950]
     if analyze_events(partial, [])["status"] != "INCOMPLETE":
         raise SystemExit("incomplete KIDX mapping self-test failed")
+    if analyze_events(events, [{"line": 99, "error": "fixture"}])["status"] != "INCOMPLETE":
+        raise SystemExit("parse-error status self-test failed")
     print(json.dumps({
         "status": "PASS",
         "expected_kidx_count": len(EXPECTED_KIDX),
