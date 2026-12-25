@@ -3879,3 +3879,5 @@ Review of the earlier 32-row resolver capture found only high KIDX calls and zer
 
 Report and exact capture criteria: [Item 383 resolver capture refinement](pxg_item383_resolver_capture_refinement_20261225.md). Code commits: `091e7a2` and `7479aca`. The new syntax/self-test workflow is pending; no new live capture has yet been made. No production DAT/SPR outputs were changed.
 
+Static resource cross-check for Item 383: high KIDX 200950 maps to shard 27 / ordinal 5100, source dimensions 7x32, compressed record size 516, header offset 0xDA9BDE. Low KIDX 171–179 each resolve to KDAT object segments; 172/173 share physical record 172 as adjacent ranges, and 177/178 share physical record 177. These are resource-location facts only, not proof that low keys resolve through the image loader. Added to the Item 383 report.
+
