@@ -120,3 +120,15 @@ This mode:
 The primary target is KIDX 2. A hit must be checked for category, ThingType ID, reference index, A/B values, and complete vector metadata. High-KIDX hits must be cross-referenced against the SPR shard map; they are not missing KDAT objects. If the completion event reports nonzero omitted objects, vector errors or truncated records, investigate those limits before treating the scan as exhaustive.
 
 The scan is read-only. It does not patch client memory, alter KIDX entries, or modify production SPR/DAT files.
+
+
+### Analise automatica da captura filtrada
+
+O runner executa `pxg_analyze_kidx_filtered_thingtype_scan.py` apos a coleta e grava uma pasta ao lado do JSONL, com sufixo `_analysis`:
+- `kidx_matches.csv`: uma linha por referencia encontrada, preservando categoria, ThingType ID, indice da referencia, A/B, dimensoes, patterns e ponteiro nativo;
+- `kidx_resolver_events.json`: eventos do resolver para as chaves-alvo;
+- `kidx_filtered_scan_summary.json`: completude, chaves observadas/ausentes, contagens e indices dos lotes emitidos.
+
+O analisador retorna `PASS` somente se existir evento final e todos os objetos selecionados tiverem sido examinados sem objetos omitidos, erros de vetor, truncamento ou referencias omitidas, com o filtro explicitamente habilitado. Se a captura for parcial, ainda exporta os hits encontrados, mas marca `INCOMPLETE` e retorna codigo 3; chaves ausentes nesse caso nao significam que nao existam em outros ThingTypes.
+
+Self-test disponivel: `py pxg_analyze_kidx_filtered_thingtype_scan.py --self-test`.
