@@ -4660,3 +4660,13 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - O cabecalho KDAT tem 8 bytes: bytes 0..3 guardam o tamanho do payload; bytes 4..7 guardam Adler-32 `0x9F28E071`; o payload comeca no offset 8. O offset 4 de KIDX 2 aponta precisamente para o campo Adler-32, nao para dados de sprite.
 - Isso fortalece a classificacao de KIDX 2 como slot/sentinel invalido ou entrada de ponteiro anomala. Nao prova qual fallback o runtime usa e nao autoriza alterar a tabela ou criar objeto 2.
 - Auditoria reproduzivel: `Saidas/pxg_kidx_initial_pointer_segment_crosscheck_20261225.md`. Nenhum arquivo SPR/DAT de producao foi alterado.
+
+
+### 2026-12-25 — 45 entradas KIDX compartilham o offset 4 do cabecalho KDAT
+
+- Varredura integral das 294.904 entradas DWORD de `things.kidx` encontrou exatamente **45** ponteiros cujo valor apos XOR `0xBABACA11` e offset **4**. Todas as 45 entradas tem o mesmo DWORD bruto `0xBABACA15`; nenhuma tem segmento correspondente no manifesto atual.
+- O offset 4 e o campo Adler-32 do cabecalho externo KDAT; o payload comeca no offset 8. Nao e um inicio de objeto conhecido.
+- O cruzamento das seis partes do manifesto de referencias parser encontrou 6 usos dessas entradas, envolvendo 5 indices distintos e 5 objetos-fonte. O indice 58042 aparece duas vezes no mesmo grupo. KIDX 2 e um dos casos.
+- Isso indica um valor compartilhado de tabela para referencia vazia/invalida ou estado especial, e nao 45 offsets independentes. A semantica runtime ainda nao foi provada: pode haver skip, placeholder, retorno vazio ou fallback.
+- Nao alterar offset 4 para 8, nao fabricar objetos e nao descartar referencias automaticamente. A auditoria detalhada e reproduzivel esta em `Saidas/pxg_kidx_offset4_shared_sentinel_audit_20261225.md`.
+- Proximo passo: instrumentar o resolver com indices sentinel (KIDX 2, 11515 ou 58042) e registrar cache, fallback, seek e retorno. Nenhum arquivo SPR/DAT de producao foi alterado.
