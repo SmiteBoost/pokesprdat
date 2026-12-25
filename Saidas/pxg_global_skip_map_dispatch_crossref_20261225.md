@@ -1,0 +1,30 @@
+# Cross-reference: captured skip-map keys vs. native attribute dispatch (2026-12-25)
+
+## Inputs
+
+- Runtime table: `Saidas/pxg_global_skip_map_entries_20261225.csv` (67 verified entries).
+- Native dispatch audit: workflow artifact `17823917707`, file `pxg_native_pe_loader_xrefs_20261223/pxgme/thingtype_u16_dispatch.json` (185 cases; 39 unique handler targets).
+- The shared dynamic lookup branch is RVA `0x28EDD0`, with 120 switch cases.
+
+## Exact key comparison
+
+- Captured map entries: **67**.
+- Dispatch cases routed to `0x28EDD0`: **120**.
+- Captured keys that are also one of those 120 case values: **22** (`98`, `99`, `136`, `137`, `139`, `141`, `142`, `148`, `149`, `150`, `151`, `152`, `153`, `154`, `155`, `157`, `158`, `159`, `160`, `170`, `178`, `180`).
+- Dynamic-branch case values absent from this runtime map: **98**.
+- Captured map keys that route to other switch handlers: **45** (`0`, `9`, `10`, `22`, `25`, `26`, `29`, `100`, `102`, `104`, `105`, `109`, `115`, `116`, `117`, `121`, `124`, `125`, `128`, `129`, `130`, `131`, `132`, `133`, `135`, `144`, `156`, `161`, `162`, `163`, `164`, `165`, `166`, `167`, `168`, `171`, `172`, `173`, `174`, `176`, `177`, `179`, `181`, `182`, `184`).
+
+## Interpretation guardrail
+
+The key sets do not match one-to-one. This is a real and important observation, not a reason to fabricate entries or assume the 98 missing values are zero. The runtime capture proves exactly 67 entries were loaded into this manager map for this data load. The native switch has 120 case arms sharing the lookup branch, but only 22 of those case values occur in this particular map. The other 45 map keys are handled by other switch destinations.
+
+Possible explanations still to test include version/data-set differences, conditional parser paths, an auxiliary map populated by `loadDatExtra`, or the fact that switch-case IDs and map keys do not have identical semantic domains in every branch. None is selected as fact yet.
+
+## Next investigations
+
+1. Inspect the parser's full control flow from switch dispatch through the `0x28EDD0` lookup and its not-found branch; determine what happens for a dynamic case with no matching map key.
+2. Capture and compare the `loadDatExtra` invocation at `0x287754`, including its receiver identity and resulting tree.
+3. Confirm that the executable and DAT used for this capture are the exact target build for the reconstruction.
+4. Preserve all 67 runtime values as evidence, but do not synthesize the 98 absent keys or mark the 120-case coverage complete.
+
+No DAT/SPR output was changed.
