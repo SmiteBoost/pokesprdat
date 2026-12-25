@@ -1,68 +1,122 @@
-# Auditoria de entradas KIDX que apontam para offset 4 — 2026-12-25
+# Correcao: interpretar KIDX offset 4 por namespace — 2026-12-25
 
-## Metodo
+## Resumo da correcao
 
-Foi lido o arquivo descriptografado `Saidas/pxg_kdat_decrypted/things.kidx` (1.179.632 bytes; 294.904 DWORDs depois do cabecalho de 16 bytes). Para cada indice `i`, o ponteiro foi calculado como:
+A auditoria inicial `pxg_kidx_offset4_shared_sentinel_audit_20261225.md` decodificou corretamente 45 DWORDs de `things.kidx` como offset relativo 4, mas comparou todos eles com segmentos KDAT sem primeiro separar os dois namespaces. Essa comparacao foi incorreta para os 44 indices altos: eles pertencem ao mapa SPR, nao ao mapa de objetos KDAT.
 
-```python
-offset = read_u32_le(things_kidx, 16 + 4 * i) ^ 0xBABACA11
-```
+**Resultado corrigido:**
+- 1 indice low-KIDX: KIDX **2**, offset 4 relativo ao KDAT; nao tem segmento de objeto e continua anomalo.
+- 44 indices high-KIDX: offset 4 relativo ao stream SPR correspondente; todos estao mapeados com status `MATCH` para o primeiro registro (ordinal 0) de um shard SPR.
+- Portanto, nao existe evidencia de 45 slots sentinel compartilhados. O unico caso estruturalmente nao resolvido neste conjunto e KIDX 2.
 
-Os offsets foram comparados com os inicios absolutos de `Saidas/pxg_kdat_object_segments.csv`, calculados por `kdat_record_offset + local_start`. Em seguida, os seis CSVs `pxg_kdat_kidx_reference_usage_part01..06.csv` foram cruzados pelo campo `kidx_index`.
+## Por que o mesmo valor 4 tem dois significados
 
-## Resultado global
+A tabela KIDX e dividida em namespaces:
+- low KIDX 0..2966: ponteiros para objetos/intervalos KDAT;
+- high KIDX 2967..294903: referencias do mapa SPR.
 
-- Entradas KIDX: **294.904**.
-- Segmentos no manifesto: **2.966**.
-- Entradas cujo offset decodificado e exatamente **4**: **45**.
-- Nenhuma dessas 45 entradas tem segmento correspondente.
-- Todas as 45 tem o mesmo DWORD bruto `0xBABACA15` (little-endian bytes `15 ca ba ba`).
-- Nao foi encontrada entrada com offset decodificado 0.
-- Para os indices 0..16, 16 dos 17 ponteiros coincidem exatamente com o inicio do segmento de mesmo indice; o unico desvio e KIDX 2, que pertence ao conjunto de 45 entradas com offset 4.
+O DWORD bruto `0xBABACA15` decodifica para 4 com XOR `0xBABACA11`. Para low KIDX 2, esse valor e relativo ao KDAT e cai no campo Adler-32 do cabecalho externo, antes do payload e fora de qualquer segmento.
 
-## Indices com offset 4
+Para high KIDX, o mapa global `Saidas/pxg_kidx_all_shards_analysis/all_shards_mapping.csv` resolve o par stream/shard + offset de seek. Os 44 casos tem:
+- `status=MATCH`;
+- `ordinal=0`;
+- `offset=0xeb` (235 no arquivo do shard);
+- `header_offset=0x4` (offset usado pelo stream nativo);
+- `payload_offset=0xc`;
+- `delta_payload=223`.
 
-```
-2, 11515, 25302, 35615, 45549, 58042, 68357, 84406, 99160,
-110940, 120524, 130277, 139864, 143277, 146035, 148507, 150045,
-151978, 153534, 156033, 158698, 162290, 168705, 174036, 177877,
-183841, 188879, 195849, 205999, 217009, 218286, 228897, 236749,
-239433, 241146, 244552, 247927, 252216, 258515, 265798, 270648,
-275431, 286150, 291482, 292236
-```
+A diferenca entre o offset fisico 235 e o offset de seek 4 e 231 bytes. Logo, o valor 4 e o inicio relativo do primeiro registro no stream SPR, nao um ponteiro para o cabecalho KDAT. O script `pxg_build_kidx_to_native_sprite_map.py` confirma que o mapa nativo usa `(stream_index, outer_record_header_offset)` e que o seek ocorre no offset de cabecalho do registro.
 
-## Uso observado no parser
+## Os 44 indices high-KIDX
 
-O cruzamento com as 6 partes do manifesto de referencias encontrou **6 linhas** que usam esses 45 indices:
+Cada linha aponta para ordinal 0 de um shard diferente. As dimensoes sao as do primeiro registro externo do shard.
 
-| KDAT source object | Group marker abs. | Reference index | KIDX | A/B | Reference abs. |
-|---:|---:|---:|---:|---:|---:|
-| 224 | 3735 | 0 | 11515 | 5/2 | 427724 |
-| 844 | 124 | 4 | 205999 | 0/0 | 1681969 |
-| 919 | 471 | 1 | 58042 | 12/12 | 1862286 |
-| 919 | 471 | 3 | 58042 | 12/12 | 1862302 |
-| 1432 | 182 | 42 | 286150 | 7/0 | 2863497 |
-| 2862 | 14637 | 5 | 174036 | 0/1 | 5195826 |
+| KIDX | Shard | Ordinal | Offset no arquivo | Dimensoes |
+|---:|---:|---:|---:|---:|
+| 11515 | 1 | 0 | 0xEB | 24x24 |
+| 25302 | 2 | 0 | 0xEB | 51x40 |
+| 35615 | 3 | 0 | 0xEB | 64x52 |
+| 45549 | 4 | 0 | 0xEB | 26x33 |
+| 58042 | 5 | 0 | 0xEB | 32x32 |
+| 68357 | 6 | 0 | 0xEB | 37x46 |
+| 84406 | 7 | 0 | 0xEB | 60x57 |
+| 99160 | 8 | 0 | 0xEB | 32x33 |
+| 110940 | 9 | 0 | 0xEB | 24x36 |
+| 120524 | 10 | 0 | 0xEB | 45x91 |
+| 130277 | 11 | 0 | 0xEB | 43x48 |
+| 139864 | 12 | 0 | 0xEB | 96x78 |
+| 143277 | 13 | 0 | 0xEB | 180x173 |
+| 146035 | 14 | 0 | 0xEB | 90x76 |
+| 148507 | 15 | 0 | 0xEB | 179x182 |
+| 150045 | 16 | 0 | 0xEB | 87x86 |
+| 151978 | 17 | 0 | 0xEB | 221x220 |
+| 153534 | 18 | 0 | 0xEB | 182x186 |
+| 156033 | 19 | 0 | 0xEB | 152x152 |
+| 158698 | 20 | 0 | 0xEB | 134x140 |
+| 162290 | 21 | 0 | 0xEB | 73x63 |
+| 168705 | 22 | 0 | 0xEB | 92x115 |
+| 174036 | 23 | 0 | 0xEB | 192x145 |
+| 177877 | 24 | 0 | 0xEB | 220x221 |
+| 183841 | 25 | 0 | 0xEB | 222x224 |
+| 188879 | 26 | 0 | 0xEB | 197x190 |
+| 195849 | 27 | 0 | 0xEB | 32x32 |
+| 205999 | 28 | 0 | 0xEB | 27x22 |
+| 217009 | 29 | 0 | 0xEB | 79x82 |
+| 218286 | 30 | 0 | 0xEB | 639x64 |
+| 228897 | 31 | 0 | 0xEB | 57x69 |
+| 236749 | 32 | 0 | 0xEB | 46x46 |
+| 239433 | 33 | 0 | 0xEB | 384x384 |
+| 241146 | 34 | 0 | 0xEB | 294x292 |
+| 244552 | 35 | 0 | 0xEB | 109x101 |
+| 247927 | 36 | 0 | 0xEB | 81x75 |
+| 252216 | 37 | 0 | 0xEB | 256x260 |
+| 258515 | 38 | 0 | 0xEB | 75x96 |
+| 265798 | 39 | 0 | 0xEB | 69x100 |
+| 270648 | 40 | 0 | 0xEB | 182x74 |
+| 275431 | 41 | 0 | 0xEB | 219x219 |
+| 286150 | 42 | 0 | 0xEB | 32x25 |
+| 291482 | 43 | 0 | 0xEB | 227x233 |
+| 292236 | 44 | 0 | 0xEB | 96x99 |
 
-Sao 5 indices distintos e 5 objetos-fonte distintos; o indice 58042 aparece duas vezes no mesmo grupo do objeto 919. Os campos A/B variam, logo nao se deve inferir que um ponteiro invalido so pode ocorrer com A/B zero.
+## Reinterpretacao das seis referencias do manifesto parser
 
-KIDX 2 e usado pelo grupo do Item ThingType 100 descrito na auditoria de alvos low-KIDX. As outras quatro entradas distintas observadas no manifesto sao 11515, 205999, 58042 e 286150; a sexta linha repete 58042.
+As seis linhas que a auditoria inicial chamou de usos sentinel sao referencias high-KIDX validas:
+- KIDX 11515 -> shard 1, primeiro registro;
+- KIDX 205999 -> shard 28, primeiro registro;
+- KIDX 58042 -> shard 5, primeiro registro (duas referencias no mesmo grupo);
+- KIDX 286150 -> shard 42, primeiro registro;
+- KIDX 174036 -> shard 23, primeiro registro.
 
-## Interpretacao e limites
+A variacao de A/B continua valida e nao muda a interpretacao do KIDX.
 
-A igualdade exata do DWORD bruto nas 45 entradas, o offset 4 dentro do cabecalho KDAT e a ausencia de segmentos correspondentes sustentam fortemente a existencia de um valor de tabela compartilhado que representa uma referencia sem payload/sem objeto ou um estado invalido.
+## Evidencia nativa adicional: Item ThingType 4285
 
-Ainda nao e possivel nomea-lo como "null object" com certeza: o comportamento de runtime pode ser skip, placeholder, retorno vazio ou fallback. As 45 entradas podem ser slots reservados, dados removidos ou referencias intencionalmente vazias. O manifesto de referencias parser tambem nao garante que todas as leituras runtime estejam representadas nele.
+O snapshot `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl` contem um ThingType Item 4285 com:
+- frame 2x2, layers 2, pattern_x 2, pattern_y 1, pattern_z 8, phases 1;
+- 32 referencias completas e sem erro de vetor;
+- KIDX 195849 na reference_index 10, A=14/B=14;
+- referencias adjacentes KIDX 195848 e 195850.
 
-**Nao** converter offset 4 em offset 8, nao fabricar segmentos para esses indices e nao descartar silenciosamente suas referencias. O proximo passo e identificar o comportamento do resolver quando recebe um dos indices sentinel (preferencialmente KIDX 2, 11515 ou 58042), registrando cache hit/miss, fallback, seek e retorno.
+O mapa SPR resolve KIDX 195849 para shard 27, ordinal 0, registro 32x32, tamanho externo 1.204 bytes. Portanto, esta referencia e consistente com um recurso SPR real, nao com um objeto KDAT ausente.
 
-## Reproducao
+O crosswalk parser independente registra ThingType Item 4285 na sequencia 4186, intervalo KDAT `[172780, 173103)`, segmento/objeto KDAT 81, record 81, `unique_full_containment` e `crosswalk_verified=true`.
 
-1. Decodificar Base64 sem whitespace de `Saidas/pxg_kdat_decrypted/things.kidx`.
-2. Ler 294.904 DWORDs little-endian a partir do offset 16.
-3. Aplicar XOR `0xBABACA11`.
-4. Filtrar offsets iguais a 4.
-5. Cruzar indices com `kidx_index` nas seis partes do manifesto de referencias.
-6. Comparar offsets com `kdat_record_offset + local_start` no manifesto de segmentos.
+**Limite da captura:** o evento de inicio do snapshot declara 89.055 objetos selecionados e 696 batches, mas o JSONL commitado contem apenas batches 0..53 (54 batches, 6.912 objetos). Logo, os dois casos encontrados (Item 100/KIDX 2 e Item 4285/KIDX 195849) sao os casos presentes nesse prefixo capturado; nao se afirma que sejam os unicos em todo o inventario.
 
-Nenhum arquivo SPR/DAT de producao foi alterado.
+## Estado real e proximo passo
+
+- KIDX 2 continua sem segmento KDAT e sem comportamento runtime observado. E o unico membro low-KIDX do conjunto de 45.
+- Os outros 44 valores nao devem mais ser tratados como sentinel ou objeto vazio: todos tem mapeamento SPR valido para o primeiro registro de um shard.
+- A captura runtime anterior nao observou nenhum desses 45 KIDX; isso e apenas ausencia de amostragem. Item 4285 oferece um segundo caminho nativo concreto para tentar observar KIDX 195849, mas a prioridade para resolver o caso low-KIDX continua Item 100/KIDX 2.
+- Nao converter offset 4 em 8, nao remover referencias e nao fabricar recursos. Nenhum arquivo de producao SPR/DAT foi alterado.
+
+## Fontes reproduziveis
+
+- `Saidas/pxg_kidx_all_shards_analysis/all_shards_mapping.csv`
+- `pxg_build_kidx_to_native_sprite_map.py`
+- `Saidas/pxg_getthingtypes_frame_snapshot_20261224.jsonl`
+- `Saidas/pxg_parser_capture_attempt2_kdat_thingtype_crosswalk_20261223.csv`
+- `Saidas/pxg_kdat_native_item_id_candidate_crosswalk_20261223.csv` (nao estabelece Old/New server ID para Item 4285)
+- `Saidas/pxg_kidx_sentinel_runtime_coverage_audit_20261225.md` (a cobertura runtime e valida, mas a terminologia/interpretacao foi atualizada por esta correcao)
+
+Nenhum arquivo de producao SPR/DAT foi alterado.
