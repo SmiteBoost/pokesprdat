@@ -4704,3 +4704,12 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - A segunda captura `pxg_getthingtypes_frame_snapshot_20261224_attempt2.jsonl` tambem foi analisada. Ela contem apenas 49/696 batches (6.272/89.055 objetos), mas repete os mesmos dois casos: Item 100/KIDX 2 e Item 4285/KIDX 195849, com os mesmos reference_index e A/B.
 - As duas capturas nativas confirmam esses dois usos no prefixo coletado. Ambas sao parciais; nao inferir que os outros 43 indices nao sejam usados por ThingTypes ainda nao capturados.
 - Resultado adicionado a `Saidas/pxg_kidx_offset4_shared_sentinel_audit_20261225.md`.
+
+### 2026-12-25 — scanner nativo filtrado para 45 KIDX de offset 4
+
+- `pxg_capture_thingtypes_getter.py` ganhou a opcao `--frame-reference-kidx-filter`, desativada por padrao. Quando ativada, o probe ainda percorre os vetores nativos das quatro categorias e examina as referencias completas de cada ThingType selecionado, mas emite somente objetos que contem uma das 45 chaves auditadas.
+- O evento final `thingtype_frame_reference_snapshot_complete` agora informa `kidx_filter_enabled`, `matched_object_count` e `filtered_object_count`; cada lote emitido inclui `scanned_object_count` e `matched_object_count`. Lotes vazios nao sao emitidos, mas seus indices originais sao preservados nos lotes seguintes. A ausencia do evento final significa captura incompleta.
+- `run_pxg_thingtype_snapshot.ps1` ganhou `-KidxFilterOnly`, que executa o scan com limite de 5.000.000 referencias e mantem o hook do resolver. O modo nao chama o construtor de crosswalk estrito porque a saida filtrada e intencionalmente parcial.
+- Comando proposto para a proxima coleta: `powershell -ExecutionPolicy Bypass -File .\\run_pxg_thingtype_snapshot.ps1 -KidxFilterOnly -DurationSeconds 600 -OutputPath "Saidas\\pxg_offset4_kidx_filtered_scan_20261225.jsonl"`.
+- Documentacao atualizada em `Saidas/pxg_native_thingtype_frame_snapshot_tool_20261224.md`.
+- Limite: o filtro reduz fortemente o volume emitido, mas ainda examina os vetores de todos os objetos selecionados. Ele nao transforma um scan sem evento final em evidencia de ausencia. Nenhum arquivo de producao SPR/DAT foi alterado.
