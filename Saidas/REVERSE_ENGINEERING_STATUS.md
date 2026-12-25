@@ -4120,3 +4120,15 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Workflows `51739751212`, `51739751222` e `51739759735` estavam em execução/checkout e ainda sem artefato no momento do registro. Inspecionar conclusão e os dois novos JSONs antes de interpretar os candidatos.
 - Cuidado: `call [reg + 0x20]` isolado não prova que o registrador aponta para instância dessa classe. Nenhuma associação a Item 383, inventário ou UI foi demonstrada. Nenhum DAT/SPR de produção foi alterado.
 - Relatório detalhado: `Saidas/pxg_item383_frame_consumer_cache_path_20261225.md`, commit `4c72bebc8ba37dedfabcea237a731869174b627a`.
+
+
+### 2026-12-25 — relação do construtor com o método virtual de Item frame
+
+- PE64 workflow `51739759735` passou; artifact `17830669842` contém a varredura. Referência única à vtable `0x1219A20` está em `0x261080`; a função começa em `0x261070), e grava o endereço da vtable no primeiro campo do objeto.
+- O método `0x25FD80` chama `0x25FB50` em `0x2601CE`, passando `RDX=RBX). O helper lê `+0xA58), `+0x858), `+0x870/+0x878), `+0x888/+0x890).
+- O construtor `0x261070` inicializa esses mesmos offsets. Isso liga o construtor, o método virtual e o helper ao mesmo layout de objeto, sem ainda dar nome semântico à classe.
+- A varredura sintática encontrou 300 chamadas `call [reg+0x20]`; são candidatos genéricos, não chamadas provadas para o slot desta vtable. A chamada em `0x260987` dentro de `0x25FD80` usa um objeto referenciado pelo método, não deve ser tratada como dispatch da própria classe.
+- Corrigido o scan de chamadores: o alvo anterior `0x261080` ficava dentro da função; a entrada correta do construtor é `0x261070`. O relatório de chamadores anterior vazio não era evidência válida.
+- Scanner commit `2de79be3ca9bf2a3038dbd92d63adcd1d51bc995`: recupera RTTI Itanium em `vtable[-1]`, enumera 57 slots, inclui contexto para candidatos de slot `+0x20` e procura chamadores do construtor no início correto.
+- Workflows disparados por esse commit ainda precisam ser verificados antes de usar o novo artifact. Relatório detalhado atualizado em `Saidas/pxg_item383_frame_consumer_cache_path_20261225.md`, commit `2ab6bccbd91cfd829d202ce894103e8a3113799e`.
+- Não há resolução runtime de Item 383 nem mudança em DAT/SPR/crosswalk de produção.
