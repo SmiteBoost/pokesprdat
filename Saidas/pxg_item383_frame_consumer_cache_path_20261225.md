@@ -526,3 +526,10 @@ Até inspecionar os slots e os callsites, UIItem continua uma hipótese a testar
 O primeiro run com a enumeração ampliada `51805755937` terminou sem artifact porque o matcher tentou converter a string hexadecimal `"0xBA4CC0"` com `int(value)` (base decimal). O erro ocorreu ao cruzar endereços de método com as funções chamadoras de `0x28DC40` etc.; não é falha de leitura do PE.
 
 Corrigido no commit `c1c7cdbdcd80c3daa8f2a015e180b22e1ca15595`: o matcher agora usa base 0 para strings `0x...` e continua aceitando inteiros. A nova execução nativa/Python desse commit deve validar o cruzamento antes de interpretar os resultados.
+
+
+## UIItem xref crosswalk expanded to parser, KIDX resolver and pixel blitter
+
+The UIWidget derived-method audit now cross-checks direct callers of eight native endpoints, not just the resolver: parser `0x28ECD0`, frame consumer `0x28DC40`, cache resolver `0x29D2F0`, fallback `0x29C9F0`, pixel blitter `0x23E870`, alternate consumer `0x0CBCE0`, and decompressor wrapper/core `0x809240` / `0x8093B0`.
+
+This should distinguish a UIItem vtable method that merely wraps UI data from one that directly enters the ThingType parser/cache/blit pipeline. Scanner commit `26f8a1482819c39375c3208724d03b716af1ac07`; validate its native workflow before treating an empty or non-empty match as evidence.
