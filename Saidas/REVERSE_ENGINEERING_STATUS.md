@@ -4380,3 +4380,14 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Relatório atualizado em `Saidas/pxg_item383_parser_kdat_group_match_20261225.md`, commit `e4dd5534633894d666c6ddc07d5cb2c13f8e2307`.
 
 - CI do audit de object1217 passou no workflow Python `51810296617`; artifact `17857967533` (`pxg-item383-low-object-sprite-candidates`). Self-test, build e upload concluídos com success; `summary.json.status=PASS`. A saída valida 7 grupos de 14 refs, 98 KIDXs, 78 pais nativos, histograma 58 pais com 1 KIDX / 20 pais com 2 KIDXs, e os 20 pares com `parent_delta` distintos e dentro de `COMPRESSED_PAYLOAD`. Relatório detalhado atualizado no commit `d4a43493d1a81db53d89121034a096e44830a7f9`.
+
+
+### 2026-12-25 — UIItem slot4 alcança o renderer nativo de ThingType
+
+- Artifact PE64 `17857424166` / run `51809055752` revelou caminho estático novo: `UIItem` vtable `0x1218420`, slot4 -> método `0x26F220` -> call `0x26F40A` para helper `0x294F90` -> call `0x294FE2` para helper `0x292540`.
+- `0x292540` tem 6.883 bytes e usa campos do layout nativo ThingType: category `+0x1C`, ID `+0x20`, dimensões/padrões `+0x70..+0x80`, frame vector `+0xB0/+0xB8`, contexto `+0xA0`.
+- O helper chama resolver KIDX `0x29D2F0` em `0x293158` e `0x29364C`; no primeiro callsite carrega KIDX do frame em R8D, ThingType ID de `[RBX+0x20]` para `[rsp+0x20]`, e a category de `[RBX+0x1C]` para `[rsp+0x28]`.
+- A mesma função chama blitter `0x23E870` em `0x2931FC` e alternate blitter `0x23E5A0` em `0x2936A3`. Isso é forte candidato ao caminho normal de renderização do widget UIItem, separado do UIOutfit.
+- Limites: ainda falta inspeção de fluxo de `this`/argumentos nos dois helpers intermediários e captura runtime que prove category=Item/ID383. O caminho identifica ThingType rendering, não a invocação específica de Item383.
+- Scanner exporta disassembly e callers completos dos três endereços em novo PE artifact: scanner commit `169db0eaa2888453593f74819e5cbb43d0baf019`; allowlist commit `6c1565e98f1d7cba9964dbbd7288f348d2dd38a7`; workflow nativo pendente.
+- Relatório principal atualizado em `Saidas/pxg_item383_frame_consumer_cache_path_20261225.md`, commit `5dc5ea7ff8028dfcbbb4e23b3c565d771116a2e7`. Nenhum DAT/SPR de produção foi alterado.
