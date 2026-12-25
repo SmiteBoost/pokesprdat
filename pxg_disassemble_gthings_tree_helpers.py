@@ -15,7 +15,7 @@ from pxg_scan_native_pe_loader_xrefs import PEImage, locate_function, runtime_fu
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_IMAGE = ROOT / "pxgme.exe"
-DEFAULT_OUTPUT = ROOT / "Saidas/pxg_gthings_tree_helpers_20261224"
+DEFAULT_OUTPUT = ROOT / "Saidas/pxg_gthings_tree_helpers_20261225"
 FOCUS_RVAS = (0x28E770, 0x295430, 0x2851B0)
 
 
