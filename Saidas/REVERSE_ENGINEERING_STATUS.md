@@ -1,3 +1,21 @@
+## PXG folder decryptor — real-data validation passed (2026-12-25)
+
+The folder-based PXG decryptor is implemented and has now been tested against the committed client resources in GitHub Actions run [#51847010857](https://github.com/SmiteBoost/pokesprdat/actions/runs/51847010857).
+
+Verified results:
+- `things.kdat` and `things.kidx` decrypted/validated with the filename-derived Salsa20/8 transform and size/Adler-32 envelope.
+- All 45 `thingsN.spr` shards were processed.
+- **294,858 sprite records** were parsed through EOF, transformed with the captured native Salsa20/8 sprite state, and validated as complete ZLIB streams with exact RGBA byte counts.
+- The 4-byte prefix of each SPR shard is preserved verbatim; native record headers use `<HHI` with width/height XOR `0xFACE` and compressed size XOR `0xBABACA11`.
+- The CI compared all **47 outputs** (2 generic K resources + 45 SPR shards) byte-for-byte against the existing decrypted evidence; all comparisons passed.
+- The 13-test suite passed, including byte-for-byte native C vs Python Salsa20/8 parity tests. The native accelerator is optional and falls back to the Python implementation when a C compiler is unavailable.
+
+The user entry point is `ABRIR_PXG_DESCRIPTOGRAFAR.bat`; CLI: `py pxg_decrypt_client_folder.py "<client folder>"`. Results are written to a timestamped directory under `Saidas/pxg_resource_decrypt_runs/`, with per-shard CSVs and a SHA-256 manifest. CI evidence artifact: [pxg-folder-decryption-validation](https://github.com/SmiteBoost/pokesprdat/actions/runs/51847010857/artifacts/17872622034).
+
+Scope boundary: output `things.kdat`/`things.kidx` remain PXG-native resources, and decrypted `thingsN.spr` remain separate PXG shards. This does not itself create the final contiguous Redemption 10.98 `things.dat`/`things.spr` pair; native ThingType/KIDX crosswalk and the existing builders remain required.
+
+---
+
 ## PXG client resource decryption entry point (2026-12-25)
 
 A folder-based PXG decryptor is integrated at repository root: `pxg_decrypt_client_folder.py`, with the Tkinter UI in `pxg_decrypt_gui.py` and Windows launcher `ABRIR_PXG_DESCRIPTOGRAFAR.bat`. It consumes the recovered PXG-specific transform in `pxg_salsa20_8.py`; it does not use the unrelated Sykes PKMD AES-GCM or OTP rotation profiles.
