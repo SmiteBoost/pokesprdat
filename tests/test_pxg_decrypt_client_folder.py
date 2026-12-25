@@ -14,7 +14,13 @@ from pxg_decrypt_client_folder import (
     decrypt_sprite_shard,
     process_client_folder,
 )
-from pxg_salsa20_8 import transform_generic_resource, transform_sprite
+from pxg_salsa20_8 import transform_generic_resource, transform_sprite, transform_buffer
+from pxg_salsa20_8_fast import (
+    native_status,
+    transform_buffer_fast,
+    transform_generic_resource_fast,
+    transform_sprite_fast,
+)
 
 
 def generic_envelope(payload: bytes) -> bytes:
@@ -30,6 +36,35 @@ def make_spr(records: list[tuple[int, int, bytes]], *, encrypt: bool = True) -> 
         output.extend(struct.pack("<HHI", width ^ 0xFACE, height ^ 0xFACE, len(payload) ^ 0xBABACA11))
         output.extend(payload)
     return bytes(output)
+
+
+class NativeAccelerationTests(unittest.TestCase):
+    def test_native_transform_matches_reference_across_block_boundaries(self):
+        rng = random.Random(9917)
+        key = bytes(rng.randrange(256) for _ in range(32))
+        for size in (1, 2, 31, 63, 64, 65, 127, 128, 129, 4095, 4096, 4097):
+            data = bytes(rng.randrange(256) for _ in range(size))
+            for nonce0, nonce1 in ((0, 0), (0xDEADBEEF, size ^ 0xBABACA11)):
+                with self.subTest(size=size, nonce0=nonce0, nonce1=nonce1):
+                    self.assertEqual(
+                        transform_buffer_fast(data, key, nonce0, nonce1),
+                        transform_buffer(data, key, nonce0, nonce1),
+                    )
+
+    def test_native_wrappers_match_generic_and_sprite_reference(self):
+        rng = random.Random(5521)
+        for size in (8, 64, 65, 511, 4096):
+            data = bytes(rng.randrange(256) for _ in range(size))
+            self.assertEqual(
+                transform_generic_resource_fast(data, "things.kdat"),
+                transform_generic_resource(data, "things.kdat"),
+            )
+            self.assertEqual(transform_sprite_fast(data), transform_sprite(data))
+
+    def test_native_backend_reports_a_mode(self):
+        status = native_status()
+        self.assertIn(status["mode"], ("native-c", "python-fallback"))
+        self.assertIsInstance(status["available"], bool)
 
 
 class GenericResourceTests(unittest.TestCase):
