@@ -1667,6 +1667,7 @@ def locate_vtable_from_function_slot(
 def test_locate_vtable_from_function_slot() -> None:
     class FixtureImage:
         def __init__(self):
+            self.is_64 = True
             self.image_base = 0x140000000
             self.data = bytearray(0x600)
             self.sections = [
