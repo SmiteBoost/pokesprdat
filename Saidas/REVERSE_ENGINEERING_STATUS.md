@@ -4110,3 +4110,13 @@ Next engineering task: identify which UI action/consumer path renders an Item-ca
 - Nova pergunta: localizar dispatch virtual pelo slot `+0x20), referências à vtable `0x1219A20` e o caminho de criação/posse do objeto. Ainda não sabemos se a classe representa inventário, equipamento, renderização ou UI.
 - Relatório detalhado atualizado em `Saidas/pxg_item383_frame_consumer_cache_path_20261225.md`, commit `590e3e0d44f33f0767f284197e859e0c233114c9`.
 - Nenhum mapeamento runtime de Item 383 foi observado; nenhum DAT/SPR/crosswalk de produção foi alterado.
+
+
+### 2026-12-25 — scanner de dispatch virtual da vtable
+
+- Implementado scanner para referências de código à vtable `0x1219A20` e chamadas indiretas `call [reg + 0x20]`, slot que contém `0x25FD80`.
+- Commit do scanner: `0445046cd5f75b85fa3c81ffbaff43ce839aece2`.
+- Commit do allowlist de artefatos: `fab84fba0427bf1de2bbe0d34455eaa2d0d7ad6e`.
+- Workflows `51739751212`, `51739751222` e `51739759735` estavam em execução/checkout e ainda sem artefato no momento do registro. Inspecionar conclusão e os dois novos JSONs antes de interpretar os candidatos.
+- Cuidado: `call [reg + 0x20]` isolado não prova que o registrador aponta para instância dessa classe. Nenhuma associação a Item 383, inventário ou UI foi demonstrada. Nenhum DAT/SPR de produção foi alterado.
+- Relatório detalhado: `Saidas/pxg_item383_frame_consumer_cache_path_20261225.md`, commit `4c72bebc8ba37dedfabcea237a731869174b627a`.
