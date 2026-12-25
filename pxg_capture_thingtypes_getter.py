@@ -1042,6 +1042,8 @@ def main() -> int:
         "getthingtypes_return": 0,
         "thingtype_frame_reference_batch": 0,
         "kidx_image_resolver_result": 0,
+        "kidx_image_resolver_context_result": 0,
+        "kidx_image_resolver_context_image_update": 0,
         "kidx_image_resolver_context_update": 0,
     }
     fatal_seen = False
@@ -1103,6 +1105,18 @@ def main() -> int:
                                 payload.get("context_valid"),
                             )
                         )
+                elif kind == "kidx_image_resolver_context_result":
+                    print(
+                        "KIDX ThingType context: category={} id={} ref={} kidx={} resolved={} size={}x{}".format(
+                            payload.get("thingtype_category"),
+                            payload.get("thingtype_id"),
+                            payload.get("reference_index"),
+                            payload.get("kidx"),
+                            payload.get("image_resolved"),
+                            payload.get("image_width"),
+                            payload.get("image_height"),
+                        )
+                    )
                 elif kind == "kidx_image_resolver_snapshot_complete":
                     resolver_summary_complete = True
                     print("KIDX resolver summary: {}".format(json.dumps(payload, sort_keys=True)))
