@@ -1366,8 +1366,6 @@ def main() -> int:
             raise SystemExit("resolver callsite correlation self-test failed")
         if "uiitem_thingtype_renderer_callsite" not in resolver_only_agent or "0x293158" not in resolver_only_agent or "0x29364c" not in resolver_only_agent:
             raise SystemExit("UIItem ThingType renderer callsite capture self-test failed")
-        if "uiitem_thingtype_renderer_callsite" not in resolver_only_agent:
-            raise SystemExit("UIItem renderer context source self-test failed")
         if "kidx_image_resolver_context_result" not in resolver_only_agent:
             raise SystemExit("per-ThingType resolver context capture self-test failed")
         if "thingtype_category" not in resolver_only_agent or "thingtype_id" not in resolver_only_agent:
@@ -1459,8 +1457,14 @@ def main() -> int:
                 kind = payload.get("kind", "event")
                 counts[kind] = counts.get(kind, 0) + 1
                 if (
-                    kind in ("kidx_image_resolver_result", "kidx_image_resolver_context_result")
+                    kind in (
+                        "kidx_image_resolver_result",
+                        "kidx_image_resolver_context_result",
+                        "kidx_image_resolver_context_update",
+                        "kidx_image_resolver_context_image_update",
+                    )
                     and payload.get("context_source") == "uiitem_thingtype_renderer_callsite"
+                    and payload.get("context_valid") is True
                 ):
                     counts["uiitem_renderer_resolver_context_events"] += 1
                 output_handle.write(json.dumps(payload, ensure_ascii=False) + "\n")
