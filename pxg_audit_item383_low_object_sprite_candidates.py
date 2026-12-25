@@ -131,6 +131,7 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
                     "group_index": group_index,
                     "group_kdat_offset": group_abs,
                     "low_reference_index": low_reference_index,
+                    "reference_index_in_group": int(ref["reference_index"]),
                     "target_kdat_object_index": target,
                     "field_a": int(ref["a"]),
                     "field_b": int(ref["b"]),
@@ -165,6 +166,7 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
                     "object_index": object_index, "depth": depths[object_index],
                     "group_index": group_index, "group_kdat_offset": group_abs,
                     "reference_index_in_high_refs": reference_index,
+                    "reference_index_in_group": int(ref["reference_index"]),
                     "kidx": kidx, "field_a": int(ref["a"]), "field_b": int(ref["b"]),
                     "parent_map_found": parent is not None,
                     "native_sprite_parent_id": int(parent["native_sprite_id"]) if parent else "",
@@ -198,6 +200,57 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
     mapped_root_parent_ids = sorted({int(row["native_sprite_parent_id"]) for row in mapped_root_rows})
     unresolved_root_sprite_kidx = sorted({int(row["kidx"]) for row in root_sprite_rows if not row["parent_map_found"]})
     unresolved_child_sprite_kidx = sorted({int(row["kidx"]) for row in child_sprite_rows if not row["parent_map_found"]})
+    group_reference_order_rows = []
+    for row in low_edge_rows:
+        group_reference_order_rows.append({
+            "object_index": int(row["source_object_index"]),
+            "depth": int(row["source_depth"]),
+            "group_index": int(row["group_index"]),
+            "group_kdat_offset": int(row["group_kdat_offset"]),
+            "reference_index_in_group": int(row["reference_index_in_group"]),
+            "namespace": "low_kdat_object",
+            "kidx": int(row["target_kdat_object_index"]),
+            "native_sprite_parent_id": "",
+            "field_a": int(row["field_a"]),
+            "field_b": int(row["field_b"]),
+        })
+    for row in sprite_rows:
+        group_reference_order_rows.append({
+            "object_index": int(row["object_index"]),
+            "depth": int(row["depth"]),
+            "group_index": int(row["group_index"]),
+            "group_kdat_offset": int(row["group_kdat_offset"]),
+            "reference_index_in_group": int(row["reference_index_in_group"]),
+            "namespace": "high_sprite_candidate",
+            "kidx": int(row["kidx"]),
+            "native_sprite_parent_id": row["native_sprite_parent_id"],
+            "field_a": int(row["field_a"]),
+            "field_b": int(row["field_b"]),
+        })
+    group_reference_order_rows.sort(key=lambda row: (
+        row["object_index"], row["group_index"], row["reference_index_in_group"]
+    ))
+    object177_group_sequences = {}
+    for group_index in range(53, 61):
+        ordered = [
+            row for row in group_reference_order_rows
+            if row["object_index"] == 177 and row["group_index"] == group_index
+        ]
+        if [row["reference_index_in_group"] for row in ordered] != [0, 1, 2, 3]:
+            raise ValueError(
+                "Object177 group {} did not preserve ordered references".format(group_index)
+            )
+        object177_group_sequences[str(group_index)] = [
+            {
+                "index": row["reference_index_in_group"],
+                "namespace": row["namespace"],
+                "kidx": row["kidx"],
+                "native_sprite_parent_id": row["native_sprite_parent_id"],
+                "a": row["field_a"],
+                "b": row["field_b"],
+            }
+            for row in ordered
+        ]
     root_unique_kidx = sorted({int(row["kidx"]) for row in root_sprite_rows})
     child_unique_kidx = sorted({int(row["kidx"]) for row in child_sprite_rows})
     root_missing_physical_kidx = sorted(
@@ -294,6 +347,7 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
             "high_kidx_parent_pairs": [[7916, 7915], [7917, 7916]],
             "high_reference_occurrences": len(repeated_pattern_sprites),
             "all_eight_group_signatures_match": repeated_pattern_valid,
+            "ordered_references_by_group": object177_group_sequences,
             "native_recursive_expansion_proven": False,
         },
         "unresolved_low_object_ids": sorted(unresolved_low_targets),
@@ -343,7 +397,10 @@ def build_audit(args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str
         }
         for key, count in sorted(shape_counts.items())
     ]
-    return summary, object_stats, group_rows, sprite_rows, low_edge_rows
+    return (
+        summary, object_stats, group_rows, sprite_rows,
+        low_edge_rows, group_reference_order_rows,
+    )
 
 
 def write_outputs(
@@ -353,6 +410,7 @@ def write_outputs(
     group_rows: list[dict[str, Any]],
     sprite_rows: list[dict[str, Any]],
     low_edge_rows: list[dict[str, Any]],
+    group_reference_order_rows: list[dict[str, Any]],
 ) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
@@ -360,6 +418,7 @@ def write_outputs(
     write_csv(output_dir / "accepted_groups.csv", group_rows)
     write_csv(output_dir / "sprite_candidate_references.csv", sprite_rows)
     write_csv(output_dir / "low_object_reference_edges.csv", low_edge_rows)
+    write_csv(output_dir / "group_reference_order.csv", group_reference_order_rows)
     write_csv(
         output_dir / "root_group_shape_distribution.csv",
         summary["root_object_group_shape_distribution"],
@@ -467,8 +526,10 @@ def main() -> int:
     if args.self_test:
         print("PASS: Item 383 low-object sprite candidate self-test")
         return 0
-    summary, objects, groups, sprites, low_edges = build_audit(args)
-    write_outputs(args.output_dir, summary, objects, groups, sprites, low_edges)
+    summary, objects, groups, sprites, low_edges, ordered_refs = build_audit(args)
+    write_outputs(
+        args.output_dir, summary, objects, groups, sprites, low_edges, ordered_refs
+    )
     print(json.dumps(summary, indent=2))
     return 0 if summary["status"] == "PASS" else 1
 
