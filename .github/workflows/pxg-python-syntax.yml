@@ -83,7 +83,8 @@ jobs:
             pxg_analyze_item383_resolver_capture.py \
             pxg_analyze_item383_kidx_offsets.py \
             pxg_audit_item383_parser_group_exact_match.py \
-            pxg_audit_item383_low_object_sprite_candidates.py
+            pxg_audit_item383_low_object_sprite_candidates.py \
+            pxg_probe_item100_kidx2_live_cache.py
       - name: Run mixed KDAT namespace export self-test
         run: python pxg_export_mixed_kdat_group_refs.py --self-test
       - name: Run Item 383 KIDX resolver capture analyzer self-test
@@ -124,6 +125,16 @@ jobs:
           node --check /tmp/pxg_getthingtypes_agent.js
           node --check /tmp/pxg_getthingtypes_resolver_only_agent.js
           node --check /tmp/pxg_getthingtypes_filtered_agent.js
+      - name: Validate Item 100 KIDX2 read-only memory probe agent JavaScript
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import pxg_probe_item100_kidx2_live_cache as probe
+          Path('/tmp/pxg_item100_kidx2_live_probe.js').write_text(
+              probe.build_agent(0x1178970, 0, 100, 2), encoding='utf-8'
+          )
+          PY
+          node --check /tmp/pxg_item100_kidx2_live_probe.js
       - name: Validate live ThingType snapshot PowerShell runner syntax
         shell: pwsh
         run: |
