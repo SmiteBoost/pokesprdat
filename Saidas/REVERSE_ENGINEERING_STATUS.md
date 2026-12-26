@@ -4930,3 +4930,15 @@ No event in this capture referenced KIDX 2, ThingType 100, or ThingType 12650. T
 - Isso confirma a classe do objeto, mas nao prova que ele seja um ThingType nativo do DAT nem que o codigo `0x25` seja uma referencia SPR/KIDX. Os campos UIHtml `+0x2C/+0x65/+0x66/+0x67` ainda precisam de rastreamento de escrita. KIDX 2 e ThingType 100 continuam sem resultado runtime.
 - Relatorio completo: [UIHtml nested Item RTTI and helper field audit](pxg_uihtml_item_rtti_and_helper_field_audit_20261226.md).
 - Nenhum arquivo de producao DAT/SPR foi alterado.
+
+
+### 2026-12-26 — propriedade dinamica Item 0x25
+
+- Artifact PE64 do workflow [51870949793](https://github.com/SmiteBoost/pokesprdat/actions/runs/51870949793), artifact `17882603049`, confirma que `0x25` e uma chave do container generico de propriedades do objeto Item, nao um KIDX/ordinal SPR direto.
+- O container fica em Item+`0x50`, com quantidade em Item+`0x58` e stride de 10 bytes. Cada registro guarda payload de 8 bytes, byte de estado/ownership em +8 e chave em +9.
+- Setter `0x339EE0`: procura a chave em record+9; ao encontrar, grava um double de XMM2 em record+0 e marca record+8=1. Ao inserir, expande o container, copia registros, grava o double, estado e chave. `0x33F060` converte o argumento inteiro para double e usa a chave `0x25`.
+- Depois da atualizacao, `0x33F060` chama `0x33E0E0` com EDX=0x25. Esse dispatcher implementa uma jump table para chaves `0x25..0x53`; a primeira entrada (caso 0x25) chama `0x296E90` e `0x276DD0`. A semantica de dominio desse caso ainda nao esta identificada.
+- `0x33A7B0` nao executa operacao para chave 0x25: seu filtro aceita somente 0x39/0x3A. O caminho de copia Item em `0x33DE70` copia profundamente o container de registros, confirmando que e uma colecao de propriedades do objeto.
+- Proxima trilha estatica: disassemblar `0x296E90`, `0x276DD0` e `0x33D9E0` para nomear o efeito do caso 0x25. Nao inferir relacao com graficos/KIDX ate achar consumidor comprovado.
+- Relatorio: [UIHtml Item property 0x25 audit](pxg_uihtml_item_property_25_audit_20261226.md).
+- Nenhum evento runtime novo de KIDX 2; nenhum arquivo de producao DAT/SPR alterado.
