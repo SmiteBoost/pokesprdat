@@ -69,7 +69,9 @@ function findCacheNode(manager, category, thingTypeId) {
     const slot = manager.add(0x60 + category * 0x38);
     const bucketArray = readPointer(slot);
     const bucketCount = readU64Number(slot.add(8));
-    const listWrapper = readPointer(slot.add(0x70));
+    // The collision-list head is at manager + category*0x38 + 0x70,
+    // i.e. 0x10 bytes after the bucket-array pointer at slot + 0x00.
+    const listWrapper = readPointer(slot.add(0x10));
     const listMode = readU64Number(slot.add(0x18)) === 0;
 
     const result = {
