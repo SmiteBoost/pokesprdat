@@ -5060,3 +5060,25 @@ Inside `0x29D2F0`, category selects the table at `global + category*0x38 + 0x60`
 This corrects the earlier shorthand that a cache hit is simply keyed by KIDX. The optional cache is keyed by **ThingType ID + category**, with a KIDX-indexed value vector. This is important for KIDX2: the raw `things.kidx` offset 4 is not the hash key checked by `0x29D2F0`; a per-ThingType cache entry may resolve `(Item, ThingType 100, KIDX 2)` before the global SPR fallback is consulted. The actual KIDX2 result remains unobserved.
 
 Detailed evidence added to [KIDX 2 null-resource render-path audit](pxg_kidx2_null_resource_render_path_audit_20261226.md). Report commit: [763122b](https://github.com/SmiteBoost/pokesprdat/commit/763122b9afddbc9f7e2eec9effc12e21433c4699).
+### Read-only live probe for Item 100 / KIDX 2 cache state (2026-12-26)
+
+Added `pxg_probe_item100_kidx2_live_cache.py`. It attaches to a running `pxgme.exe`, reads the global SpriteManager pointer at RVA `0x1178970`, then snapshots:
+
+- the category-Item (`0`) cache table and exact ThingType ID (`100`) hash/list lookup, using the resolver's actual mode flag at category-base `+0x78`;
+- the ThingType's cached KIDX vector and slot 2 pointer (vector index 1);
+- the global normalized KIDX-to-SPR mapping vector at manager `+0x10`, including entries KIDX 1..16 and high-KIDX 145360;
+- the stream vector at manager `+0x28`, including whether each selected shard stream pointer is non-null.
+
+The probe calls no game/native function, installs no hooks, writes no process memory, and detaches immediately after the snapshot. It is designed to run after the resource load completes; it does not require Item 100 to be placed in inventory or rendered in a UI widget.
+
+Run from the local repository root while `pxgme.exe` is open:
+
+```powershell
+py .\pxg_probe_item100_kidx2_live_cache.py --process pxgme.exe
+```
+
+Default output: `Saidas/pxg_item100_kidx2_live_cache_probe_20261226.json`. The JSON records whether `(category=Item, ThingType=100)` exists in the resolver cache, the KIDX vector count and slot 2 pointer, plus KIDX 2's normalized `(shard, outer_record_header_offset)` if present. It also checks that KIDX 145360 matches the independent offline mapping (shard 13, header offset `0x1562998`) so a bad manager/vector offset is detected rather than misreported as a KIDX2 discovery.
+
+Validation: run [#464](https://github.com/SmiteBoost/pokesprdat/actions/runs/51907720965) passed `py_compile` for the probe and `node --check` for its generated Frida agent; the full syntax workflow was still running its broader repository audits at the last check. Latest probe code commit: [f5bd380](https://github.com/SmiteBoost/pokesprdat/commit/f5bd3802829fa286509d4f7b7b55340e1f8144d3).
+
+No runtime snapshot has been collected yet. Do not infer KIDX2 cache presence or its fallback mapping from static data alone; the probe's live JSON is the next evidence needed. No production DAT/SPR bytes were modified.
