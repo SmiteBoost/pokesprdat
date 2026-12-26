@@ -4970,3 +4970,14 @@ No event in this capture referenced KIDX 2, ThingType 100, or ThingType 12650. T
 - Detailed evidence: [UIHtml Item property 0x25 spatial-grid audit](pxg_uihtml_item_property_25_spatial_grid_audit_20261226.md).
 - Next: inspect `0x276A50`, identify writers/inserters for the table consumed by `0x315910`, and trace reads/writes of the nested Item coordinate fields +0x1C..+0x27. Keep this spatial-grid path separate from the native KIDX resource cache.
 - No runtime hooks/captures were used; no production DAT/SPR files were modified.
+
+
+## 2026-12-26 — Spatial-grid collection helper clarified
+
+- Workflow [51883443143](https://github.com/SmiteBoost/pokesprdat/actions/runs/51883443143) completed successfully; artifact `17887062891` inspected.
+- Explicit disassembly of `0x276A50` shows pointer-vector management, not coordinate hashing: it acquires a candidate object reference, appends it to a resized pointer array tracked by count `[object+0x3A]` and backing pointer `[object+0x3C]`, transfers existing entries, releases old references/storage, and dispatches a notification/update through `0x318510` with `object+0x64` and flag 1.
+- Its PE64 direct caller census contains one caller: `0x276BA0`, at RVA `0x276BFD`. Therefore `0x276A50` is a collection helper used by the spatial-grid traversal, not a separate coordinate lookup.
+- The spatial-grid interpretation remains based on `0x315910` (coordinate-keyed hash lookup) and `0x276BA0` (float/integer grid traversal calling that lookup). The object type stored in the vector and notification semantics remain unknown.
+- Detailed correction appended to [spatial-grid audit](pxg_uihtml_item_property_25_spatial_grid_audit_20261226.md).
+- Scanner now includes `0x318510`; commit `f65cbc0e6b0cb1abfe46cf56336fe35dbc30b372`. Workflow [51886048722](https://github.com/SmiteBoost/pokesprdat/actions/runs/51886048722) was queued at last check; inspect its result before interpreting `0x318510`.
+- This branch still does not resolve ThingType 100 / KIDX 2 or produce a new ThingType-to-SPR mapping.
