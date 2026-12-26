@@ -1271,7 +1271,7 @@ def write_global_rip_xref_functions(image: PEImage, output_dir: Path, rows: list
             "instructions": disassemble_function(image, begin, end, max_bytes=0x10000),
         })
     (output_dir / "thingtype_kidx_cache_global_1178970_functions.json").write_text(
-        json.dumps(reports, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(reports, indent=2) + "\n", encoding="utf-8"
     )
 
 def write_thingtype_vector_field_xrefs(
@@ -2502,7 +2502,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         image, 0x28DC40, functions
     )
     (output_dir / "thingtype_frame_consumer_callers.json").write_text(
-        json.dumps(thingtype_frame_consumer_callers, indent=2) + "\\n",
+        json.dumps(thingtype_frame_consumer_callers, indent=2) + "\n",
         encoding="utf-8",
     )
     # Trace one level above the three known frame-consumer callers. Their
@@ -2525,7 +2525,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         image, 0x261070, functions
     )
     (output_dir / "thingtype_frame_consumer_constructor_code_refs.json").write_text(
-        json.dumps(thingtype_frame_consumer_constructor_code_refs, indent=2) + "\\n",
+        json.dumps(thingtype_frame_consumer_constructor_code_refs, indent=2) + "\n",
         encoding="utf-8",
     )
     # The 0x261080 object initializer installs vtable 0x1219A20;
@@ -2537,7 +2537,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         image, 0x20, functions
     )
     (output_dir / "thingtype_frame_consumer_vtable_xrefs.json").write_text(
-        json.dumps(thingtype_frame_consumer_vtable_xrefs, indent=2) + "\\n",
+        json.dumps(thingtype_frame_consumer_vtable_xrefs, indent=2) + "\n",
         encoding="utf-8",
     )
     thingtype_frame_consumer_vtable_audit = read_itanium_vtable_type(
@@ -2604,7 +2604,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
             "direct_caller_count": len(constructor_callers),
         })
     (output_dir / "uiwidget_derived_constructor_inventory.json").write_text(
-        json.dumps(uiwidget_derived_constructor_reports, indent=2) + "\\n",
+        json.dumps(uiwidget_derived_constructor_reports, indent=2) + "\n",
         encoding="utf-8",
     )
     uiwidget_derived_constructor_rvas = sorted({
@@ -2649,7 +2649,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
                 "An empty static scan does not exclude dynamically-built "
                 "or encoded factory/registration tables."
             ),
-        }, indent=2) + "\\n",
+        }, indent=2) + "\n",
         encoding="utf-8",
     )
     resolver_probe_targets = [
@@ -2696,7 +2696,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
                     **vtable_hit,
                 })
     (output_dir / "native_endpoint_caller_vtable_rtti.json").write_text(
-        json.dumps(endpoint_caller_vtable_rows, indent=2) + "\\n",
+        json.dumps(endpoint_caller_vtable_rows, indent=2) + "\n",
         encoding="utf-8",
     )
     uiitem_method_call_graph = []
@@ -2776,7 +2776,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
                 "multi_hop_endpoint_search": multi_hop_paths,
             })
     (output_dir / "uiitem_method_call_graph.json").write_text(
-        json.dumps(uiitem_method_call_graph, indent=2) + "\\n",
+        json.dumps(uiitem_method_call_graph, indent=2) + "\n",
         encoding="utf-8",
     )
     uiitem_rtti_audit = next(
@@ -2789,7 +2789,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         )
     )
     (output_dir / "uiitem_virtual_call_sites.json").write_text(
-        json.dumps(uiitem_indirect_dispatch_candidates, indent=2) + "\\n",
+        json.dumps(uiitem_indirect_dispatch_candidates, indent=2) + "\n",
         encoding="utf-8",
     )
     uiitem_two_hop_paths = [
@@ -2838,7 +2838,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
                 "endpoint. They do not prove runtime invocation or Item ThingType "
                 "arguments."
             ),
-        }, indent=2) + "\\n",
+        }, indent=2) + "\n",
         encoding="utf-8",
     )
     # Materialize the UIItem slot-4 candidate renderer path for review.
@@ -2925,7 +2925,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         "runtime_item383_context_proven": False,
     }
     (output_dir / "uiitem_candidate_renderer_chain.json").write_text(
-        json.dumps(uiitem_candidate_renderer_summary, indent=2) + "\\n",
+        json.dumps(uiitem_candidate_renderer_summary, indent=2) + "\n",
         encoding="utf-8",
     )
     # Materialize the UIItem slot-4 candidate renderer path for review.
@@ -3012,7 +3012,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         "runtime_item383_context_proven": False,
     }
     (output_dir / "uiitem_candidate_renderer_chain.json").write_text(
-        json.dumps(uiitem_candidate_renderer_summary, indent=2) + "\\n",
+        json.dumps(uiitem_candidate_renderer_summary, indent=2) + "\n",
         encoding="utf-8",
     )
     uiwidget_method_call_matches = []
@@ -3062,7 +3062,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
                 for target, callers in resolver_probe_callers.items()
             },
             "uiwidget_method_matches": uiwidget_method_call_matches,
-        }, indent=2) + "\\n",
+        }, indent=2) + "\n",
         encoding="utf-8",
     )
     (output_dir / "uiwidget_derived_class_vtables.json").write_text(
@@ -3075,23 +3075,23 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
             "unique_derived_vtable_count": len(uiwidget_derived_vtables),
             "derived_vtables": list(uiwidget_derived_vtables.values()),
             "initializers": uiwidget_derived_vtable_initializers,
-        }, indent=2) + "\\n",
+        }, indent=2) + "\n",
         encoding="utf-8",
     )
     (output_dir / "uioutfit_base_vtable_methods.json").write_text(
-        json.dumps(uioutfit_base_vtable_audit, indent=2) + "\\n",
+        json.dumps(uioutfit_base_vtable_audit, indent=2) + "\n",
         encoding="utf-8",
     )
     (output_dir / "thingtype_frame_consumer_vtable_methods.json").write_text(
-        json.dumps(thingtype_frame_consumer_vtable_audit, indent=2) + "\\n",
+        json.dumps(thingtype_frame_consumer_vtable_audit, indent=2) + "\n",
         encoding="utf-8",
     )
     (output_dir / "thingtype_frame_consumer_vtable_slot20_calls.json").write_text(
-        json.dumps(thingtype_frame_consumer_vtable_slot20_calls, indent=2) + "\\n",
+        json.dumps(thingtype_frame_consumer_vtable_slot20_calls, indent=2) + "\n",
         encoding="utf-8",
     )
     (output_dir / "thingtype_frame_consumer_function_pointer_slots.json").write_text(
-        json.dumps(thingtype_frame_consumer_function_pointer_slots, indent=2) + "\\n",
+        json.dumps(thingtype_frame_consumer_function_pointer_slots, indent=2) + "\n",
         encoding="utf-8",
     )
     # Inspect constructor callees that establish the object's base/subobjects.
@@ -3134,7 +3134,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
             for offset in range(0, min(32, len(version_raw) - 7), 8)
         ]
     (output_dir / "thingtype_zlib_version_pointer_probe.json").write_text(
-        json.dumps(version_probe, indent=2) + "\\n",
+        json.dumps(version_probe, indent=2) + "\n",
         encoding="utf-8",
     )
     for decoder_rva in native_sprite_decoder_targets:
@@ -3196,7 +3196,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         image, 0xB576C0, functions
     )
     (output_dir / "uihtml_nested_object_slot6_vtables.json").write_text(
-        json.dumps(uihtml_nested_object_slot6_vtables, indent=2) + "\\n",
+        json.dumps(uihtml_nested_object_slot6_vtables, indent=2) + "\n",
         encoding="utf-8",
     )
     uihtml_nested_object_dual_slot_matches = []
@@ -3221,7 +3221,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
                 ),
             })
     (output_dir / "uihtml_nested_object_vtable_dual_slot_matches.json").write_text(
-        json.dumps(uihtml_nested_object_dual_slot_matches, indent=2) + "\\n",
+        json.dumps(uihtml_nested_object_dual_slot_matches, indent=2) + "\n",
         encoding="utf-8",
     )
     thingtype_frame_consumer_parent_reports = {}
@@ -3271,7 +3271,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
             "direct_call_sites": len(callers),
         })
     (output_dir / "native_frame_blitter_mode_summary.json").write_text(
-        json.dumps(native_frame_blitter_reports, indent=2) + "\\n",
+        json.dumps(native_frame_blitter_reports, indent=2) + "\n",
         encoding="utf-8",
     )
     blitter_float_constant_rvas = [
@@ -3332,7 +3332,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         json.dumps({
             "float_constants": blitter_float_constants,
             "modulation_pointer": modulation_pointer,
-        }, indent=2) + "\\n",
+        }, indent=2) + "\n",
         encoding="utf-8",
     )
     frame_buffer_initializer = write_explicit_function_report(image, output_dir, functions, 0x240240, "thingtype_frame_buffer_initializer.json")
@@ -3356,7 +3356,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     # UIItem passes this global manager/context pointer to the native KIDX resolver.
     thingtype_kidx_cache_global_xrefs = find_global_rip_xrefs(image, functions, 0x1178970)
     (output_dir / "thingtype_kidx_cache_global_1178970_xrefs.json").write_text(
-        json.dumps(thingtype_kidx_cache_global_xrefs, indent=2) + "\\n",
+        json.dumps(thingtype_kidx_cache_global_xrefs, indent=2) + "\n",
         encoding="utf-8",
     )
     write_csv(output_dir / "thingtype_kidx_cache_global_1178970_xrefs.csv", thingtype_kidx_cache_global_xrefs)
@@ -3437,7 +3437,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
 
     write_csv(output_dir / "raw_function_call_target_xrefs.csv", raw_call_target_rows)
     (output_dir / "raw_hit_functions.json").write_text(
-        json.dumps(raw_function_reports, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(raw_function_reports, indent=2) + "\n", encoding="utf-8"
     )
     raw_callee_reports = []
     for (begin, finish, unwind), call_sites in sorted(
@@ -3456,7 +3456,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
             "instructions": instructions,
         })
     (output_dir / "raw_called_functions.json").write_text(
-        json.dumps(raw_callee_reports, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(raw_callee_reports, indent=2) + "\n", encoding="utf-8"
     )
 
     function_keys = sorted({
