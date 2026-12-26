@@ -4950,3 +4950,11 @@ No event in this capture referenced KIDX 2, ThingType 100, or ThingType 12650. T
 - The UIHtml Item dispatcher `0x33E0E0` calls `0x296E90` and `0x276DD0` in the property-code 0x25 branch. The first is a 16-byte tail-call wrapper: it passes `RCX+0x1C` as RDX, loads a global pointer into RCX, then jumps to RVA `0x315910`. The second checks bit 2 of byte `[global+0x26C]`; when clear it returns, and when set it tail-jumps to RVA `0x276BA0`.
 - Thus, neither wrapper contains the substantive behavior. The actual targets are now added to the explicit-function scanner list in commit `ed4a97fa670aa887cde8f821e5801219031dec20`; the automatically triggered native PE workflow must complete before interpreting those bodies.
 - This is still the RTTI-identified UIHtml `Item` object/property bag. No evidence yet links property 0x25 to a ThingType, KIDX, KDAT, SPR ID, or the native frame consumer. Do not treat it as a sprite reference.
+
+
+## 2026-12-26 — Low-KIDX recursive sprite reachability export
+
+- Python workflow run `51880216297` completed successfully (all executed self-tests passed); artifact `17885341584` (`pxg-low-kidx-candidate-sprite-reachability`) was inspected.
+- Export summary: 91 root KDAT objects, 847 low-KIDX edges, 3,039 recursive-object edges, 1,295 unique combined edges; 1,188 reachable objects have direct sprite references; 75 roots have direct sprite references and 29 have transitive candidate sprite references. CSV contains 3,146 direct and 9,775 transitive candidate rows.
+- The root ThingType ranges represented in this export start at ThingType 110/386 and do not include ThingType 100 or 12650. Therefore this artifact does not resolve the anomalous KIDX2 reference for ThingType 100/12650.
+- Critical limitation from the artifact itself: transitive rows are candidate joins only. Parser-observed low-KIDX edges do not prove recursive renderer expansion, A/B semantics, or final DAT ordering. Do not promote these candidates directly into production SPR/DAT.
