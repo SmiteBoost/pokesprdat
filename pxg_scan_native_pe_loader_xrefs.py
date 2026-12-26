@@ -3115,7 +3115,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         # Property 0x25 dispatch side effects and Item update helper.
         0x296E90, 0x276DD0, 0x33D9E0,
         # Real implementation targets behind the two property-0x25 wrappers.
-        0x315910, 0x276BA0, 0x276A50,
+        0x315910, 0x276BA0, 0x276A50, 0x318510,
     ]
     for helper_rva in uihtml_nested_object_helpers:
         helper_name = "uihtml_nested_object_helper_{:06x}".format(
