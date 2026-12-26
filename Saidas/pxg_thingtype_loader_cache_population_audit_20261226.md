@@ -78,3 +78,24 @@ The parser itself stores the ThingType's sprite-reference vector at ThingType of
 Workflow [#211](https://github.com/SmiteBoost/pokesprdat/actions/runs/51903718170) was added to export the implementation and direct callers of `0xBA7340`, plus ThingType constructor/parser helpers `0x28A7B0`, `0x28E880`, `0x28ECD0`, and `0x28B8B0`. Inspect those outputs before assigning a semantic name to the key or changing any KDAT/KIDX data.
 
 No production DAT/SPR bytes were modified.
+
+
+## Important scope correction: this is the dev-only extra-loader path
+
+The method at `0x287470` is not the ordinary startup `loadDat` method. Native binding registration at `0x285FD0` maps:
+
+- `g_things.loadDat` -> `0x28A7B0`
+- `g_things.loadDatExtra` -> `0x287470`
+
+The LuaJIT startup wrapper calls `loadDatExtra("/assets/things/extra")` only when `gameutil.isDevServer()` returns true. In an ordinary client session that branch is skipped. The default resource flow separately calls `g_sprites.loadSpr("/assets/things/things")`, which opens the 45 `thingsN.spr` shards.
+
+Therefore the conclusions above must be read narrowly:
+
+- Proven: the dev-only `loadDatExtra` path inserts a key-derived resource vector into the category-strided map inside global object `0x1178970`.
+- Proven: the resolver `0x29D2F0` reads the same global object and uses the same category-strided table geometry.
+- Not proven: that `loadDatExtra` is invoked in a normal client session, that it populates the entries used for the standard 45-shard `loadSpr` set, or that its key is the KIDX namespace.
+- Still required: identify the native callback behind `g_sprites.loadSpr` and trace how its default shard-loading path creates/populates the resolver's cache.
+
+The function `0xBA7340` must first be interpreted in its own context and callers. Even if it returns the same 32-bit key type accepted by the resolver cache, that alone would not prove the key is a KIDX.
+
+This correction supersedes any broad reading of the earlier section title "Loader 0x287470 populates the same cache family": it is specifically the auxiliary, development-server-only loader.
