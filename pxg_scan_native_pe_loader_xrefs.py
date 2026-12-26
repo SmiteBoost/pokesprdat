@@ -1215,6 +1215,65 @@ def find_thingtype_vector_field_xrefs(
     return found
 
 
+
+def find_global_rip_xrefs(image: PEImage, functions: list[tuple[int, int, int]], target_rva: int) -> list[dict[str, Any]]:
+    """Find PE64 RIP-relative code operands that access one known global slot."""
+    if not image.is_64:
+        return []
+    decoder = Cs(CS_ARCH_X86, CS_MODE_64)
+    decoder.detail = True
+    found = []
+    for section in image.sections:
+        if not (section.characteristics & 0x20000000):
+            continue
+        code = image.raw_bytes_for_section(section)
+        base_va = image.image_base + section.virtual_address
+        for insn in decoder.disasm(code, base_va):
+            for operand_index, operand in enumerate(insn.operands):
+                if operand.type != X86_OP_MEM or operand.mem.base != X86_REG_RIP:
+                    continue
+                resolved = insn.address + insn.size + int(operand.mem.disp) - image.image_base
+                if resolved != target_rva:
+                    continue
+                source_rva = insn.address - image.image_base
+                fn = locate_function(source_rva, functions)
+                access = "destination" if operand_index == 0 else "source_or_other"
+                found.append({
+                    "target_global_rva": "0x{:X}".format(target_rva),
+                    "instruction_rva": "0x{:X}".format(source_rva),
+                    "instruction_bytes": insn.bytes.hex(" "),
+                    "mnemonic": insn.mnemonic,
+                    "operands": insn.op_str,
+                    "memory_operand_index": operand_index,
+                    "access_candidate": access,
+                    "function_start_rva": "0x{:X}".format(fn[0]) if fn else "",
+                    "function_end_rva": "0x{:X}".format(fn[1]) if fn else "",
+                    "function_size": fn[1] - fn[0] if fn else "",
+                })
+    found.sort(key=lambda row: (row["function_start_rva"], row["instruction_rva"]))
+    return found
+
+
+def write_global_rip_xref_functions(image: PEImage, output_dir: Path, rows: list[dict[str, Any]]) -> None:
+    grouped: dict[tuple[int, int], list[dict[str, Any]]] = {}
+    for row in rows:
+        if not row["function_start_rva"]:
+            continue
+        key = (int(row["function_start_rva"], 16), int(row["function_end_rva"], 16))
+        grouped.setdefault(key, []).append(row)
+    reports = []
+    for (begin, end), accesses in sorted(grouped.items()):
+        reports.append({
+            "function_start_rva": "0x{:X}".format(begin),
+            "function_end_rva": "0x{:X}".format(end),
+            "function_size": end - begin,
+            "accesses": accesses,
+            "instructions": disassemble_function(image, begin, end, max_bytes=0x10000),
+        })
+    (output_dir / "thingtype_kidx_cache_global_1178970_functions.json").write_text(
+        json.dumps(reports, indent=2) + "\\n", encoding="utf-8"
+    )
+
 def write_thingtype_vector_field_xrefs(
     output_dir: Path, rows: list[dict[str, Any]]
 ) -> None:
@@ -3115,7 +3174,7 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         # Property 0x25 dispatch side effects and Item update helper.
         0x296E90, 0x276DD0, 0x33D9E0,
         # Real implementation targets behind the two property-0x25 wrappers.
-        0x315910, 0x276BA0, 0x276A50, 0x318510, 0x2E56C0, 0x2F9120, 0x2E5430, 0x2E5120, 0x274C60,
+        0x315910, 0x276BA0, 0x276A50, 0x318510, 0x2E56C0, 0x2F9120, 0x2E5430, 0x2E5120, 0x274C60, 0x292540, 0x28DC40,
     ]
     for helper_rva in uihtml_nested_object_helpers:
         helper_name = "uihtml_nested_object_helper_{:06x}".format(
@@ -3293,6 +3352,15 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     thingtype_vector_field_functions = write_thingtype_vector_field_function_outputs(
         image, output_dir, thingtype_vector_field_xrefs
     )
+
+    # UIItem passes this global manager/context pointer to the native KIDX resolver.
+    thingtype_kidx_cache_global_xrefs = find_global_rip_xrefs(image, functions, 0x1178970)
+    (output_dir / "thingtype_kidx_cache_global_1178970_xrefs.json").write_text(
+        json.dumps(thingtype_kidx_cache_global_xrefs, indent=2) + "\\n",
+        encoding="utf-8",
+    )
+    write_csv(output_dir / "thingtype_kidx_cache_global_1178970_xrefs.csv", thingtype_kidx_cache_global_xrefs)
+    write_global_rip_xref_functions(image, output_dir, thingtype_kidx_cache_global_xrefs)
     thingtype_attribute_container_helper = write_explicit_function_report(
         image, output_dir, functions, 0x28B8B0,
         "thingtype_attribute_container_helper_28b8b0.json",
