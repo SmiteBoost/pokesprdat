@@ -1266,10 +1266,49 @@ def write_explicit_function_report(
 ) -> dict[str, Any]:
     function = locate_function(function_rva, functions)
     if function is None:
+        # Leaf functions and short thunks may be absent from PE .pdata.
+        # Decode from the exact requested RVA, but stop at the first RET or
+        # unconditional JMP so the report does not drift into adjacent code.
+        section = image.section_for_rva(function_rva)
+        begin_off = image.rva_to_offset(function_rva)
+        instructions = []
+        stop_reason = "max_bytes_or_section_end"
+        if section is not None and begin_off is not None:
+            available = section.raw_offset + section.raw_size - begin_off
+            size = min(0x300, max(0, available))
+            mode = CS_MODE_64 if image.is_64 else CS_MODE_32
+            decoder = Cs(CS_ARCH_X86, mode)
+            raw = image.data[begin_off:begin_off + size]
+            for insn in decoder.disasm(raw, image.image_base + function_rva):
+                row = {
+                    "rva": insn.address - image.image_base,
+                    "bytes": insn.bytes.hex(" "),
+                    "mnemonic": insn.mnemonic,
+                    "operands": insn.op_str,
+                }
+                instructions.append(row)
+                if insn.mnemonic.startswith("ret"):
+                    stop_reason = "return"
+                    break
+                if insn.mnemonic == "jmp":
+                    stop_reason = "unconditional_jump"
+                    break
         report = {
             "requested_function_rva": function_rva,
-            "error": "RVA is not present in PE runtime-function table",
-            "instructions": [],
+            "error": "RVA is not present in PE runtime-function table; bounded linear decode used",
+            "function_start_rva": function_rva if instructions else "",
+            "function_end_rva": (
+                int(instructions[-1]["rva"]) +
+                len(bytes.fromhex(instructions[-1]["bytes"]))
+                if instructions else ""
+            ),
+            "function_size": (
+                sum(len(bytes.fromhex(row["bytes"])) for row in instructions)
+                if instructions else 0
+            ),
+            "decode_method": "bounded_linear_no_pdata",
+            "stop_reason": stop_reason,
+            "instructions": instructions,
             "direct_calls": [],
         }
     else:
