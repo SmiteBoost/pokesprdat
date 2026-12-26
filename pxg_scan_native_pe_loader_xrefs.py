@@ -3073,6 +3073,8 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
         # Item vtable methods and the property-code 0x25 helpers.
         0xB57790, 0xB576C0, 0x33E0D0, 0x33E0E0,
         0x33A7B0, 0x339EE0,
+        # Property 0x25 dispatch side effects and Item update helper.
+        0x296E90, 0x276DD0, 0x33D9E0,
     ]
     for helper_rva in uihtml_nested_object_helpers:
         helper_name = "uihtml_nested_object_helper_{:06x}".format(
