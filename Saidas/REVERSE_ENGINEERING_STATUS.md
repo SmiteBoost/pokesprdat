@@ -5032,3 +5032,12 @@ Helper `0x287030` is a vector/shared-reference cleanup helper, not a sprite deco
 Detailed report: [ThingType loader/cache population audit](pxg_thingtype_loader_cache_population_audit_20261226.md). Scanner update commit: [9af0de7](https://github.com/SmiteBoost/pokesprdat/commit/9af0de78f20227fd988f51b048822c77022f68af); report commit: [21080d5](https://github.com/SmiteBoost/pokesprdat/commit/21080d559f3abb198cd1c2ec68d765f8ab281e0a).
 
 Workflow [#211](https://github.com/SmiteBoost/pokesprdat/actions/runs/51903718170) was queued to inspect `0xBA7340`, the ThingType constructor, parser and file loader. At the last check it had passed scanner compilation and all self-tests and was running the native executable scan. No production DAT/SPR bytes were modified.
+
+
+### Scope correction: cache insertion found in dev-only loadDatExtra path (2026-12-26)
+
+The cache population evidence from workflow #210 must be scoped correctly. Function `0x287470` is registered as `g_things.loadDatExtra`, while ordinary `g_things.loadDat` is `0x28A7B0`. The LuaJIT startup wrapper invokes `loadDatExtra("/assets/things/extra")` only when `gameutil.isDevServer()` is true. The default startup path separately calls `g_sprites.loadSpr("/assets/things/things")` and loads the 45 standard SPR shards.
+
+Thus #210 proves that the development-only extra loader inserts into a category-strided map on global `0x1178970`, whose geometry matches the resolver's lookup table. It does **not** prove that this auxiliary path populates the normal cache entries for the default 45-shard resource set. The default `g_sprites.loadSpr` callback and its cache population path remain the priority target. Do not call the key from `0xBA7340` a KIDX or sprite ID until its body and callers are analyzed.
+
+The full report now includes this qualification: [ThingType loader/cache population audit](pxg_thingtype_loader_cache_population_audit_20261226.md). Correction commit: [d7012b2](https://github.com/SmiteBoost/pokesprdat/commit/d7012b29550a56084faff6bd7e6f1190714c4e3e). No production DAT/SPR bytes were modified.
