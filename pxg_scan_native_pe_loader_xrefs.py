@@ -3070,6 +3070,9 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     # concrete type and the fields forwarded as selector/category.
     uihtml_nested_object_helpers = [
         0x33A270, 0x33A110, 0x33F150, 0x33F060,
+        # Item vtable methods and the property-code 0x25 helpers.
+        0xB57790, 0xB576C0, 0x33E0D0, 0x33E0E0,
+        0x33A7B0, 0x339EE0,
     ]
     for helper_rva in uihtml_nested_object_helpers:
         helper_name = "uihtml_nested_object_helper_{:06x}".format(
