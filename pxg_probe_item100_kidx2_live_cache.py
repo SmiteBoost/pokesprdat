@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Read-only PXG live probe for the Item ThingType 100 / KIDX 2 resolver state.
+"""Read-only PXG live probe for the Item ThingType 100 / resolver input 2.
 
 Attach to a running pxgme.exe after the client has loaded its resources.
 The agent only reads process memory; it installs no hooks and calls no native
 game function. It records the per-ThingType cache slot and the normalized
-KIDX-to-SPR mapping entries used by resolver 0x29D2F0 / fallback 0x29C9F0.
+resolver-ID-to-SPR mapping used by 0x29D2F0 / fallback 0x29C9F0.
+
+Do not compare these resolver IDs directly with row numbers in the raw
+things.kidx pointer table; the identifier domains are not interchangeable.
 """
 from __future__ import annotations
 
@@ -370,7 +373,7 @@ def main() -> int:
         "cache_hit": (result.get("per_thingtype_cache") or {}).get("found"),
         "cache_vector_count": ((result.get("per_thingtype_cache") or {}).get("vector") or {}).get("count"),
         "requested_cache_slot": result.get("requested_cache_slot"),
-        "kidx2_mapping": next(
+        "resolver_id_mapping": next(
             (row for row in result.get("global_resolver_id_to_spr", {}).get("entries", [])
              if row.get("resolver_input_id") == args.kidx),
             None
