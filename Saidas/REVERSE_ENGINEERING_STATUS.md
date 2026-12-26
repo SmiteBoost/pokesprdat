@@ -4919,3 +4919,14 @@ No event in this capture referenced KIDX 2, ThingType 100, or ThingType 12650. T
 - Scanner agora testa explicitamente a assinatura dupla (slot 6 = `0xB57790`, slot 23 = `0xB576C0`) e exporta `uihtml_nested_object_vtable_dual_slot_matches.json`.
 - Commits scanner `2600a8f`, workflow `917f0f6`; runs pendentes/nao inspecionados.
 - Relatorio atualizado: `Saidas/pxg_uihtml_nested_object_helper_disassembly_20261225.md`.
+
+
+### 2026-12-26 — RTTI confirma objeto interno de UIHtml como Item
+
+- O artifact PE64 do workflow [51867433541](https://github.com/SmiteBoost/pokesprdat/actions/runs/51867433541), artifact `17881255708`, confirma por RTTI que o objeto alocado pelo caminho UIHtml e da classe `Item`: vtable RVA `0x1217520`, typeinfo RVA `0x117C4F0`, nome mangled `4Item`.
+- A vtable satisfaz simultaneamente as duas assinaturas usadas pelo codigo: slot 6 -> `0xB57790` (checado em `0x33A270`) e slot 23 -> `0xB576C0` (checado pelo caminho UIHtml e por `0x33F060`). Isso transforma a antiga correlacao de ponteiros em identificacao RTTI positiva.
+- `0x33A270` aloca `0x6A` bytes, chama o construtor `0x33A110`, guarda o objeto no slot local e chama o virtual em vtable+`0x28`. O construtor instala a vtable Item, zera campos `+0x50/+0x58/+0x60` e inicializa o word `+0x68` com `0x00FF`; calcula valores em `+0x59` e `+0x5D` cuja semantica ainda nao foi nomeada.
+- O thunk `0x33F150` leva a `0x33F060`. No caminho UIHtml, EDX=1: o helper percorre registros de 10 bytes apontados por Item+`0x50`, limitados pelo byte Item+`0x58`, comparando `record+9` com `0x25`. Se nao encontrar, pode consultar Item+`0x69` e chamar virtualmente slots 23/24 do objeto interno. O codigo `0x25` ainda nao tem semantica confirmada.
+- Isso confirma a classe do objeto, mas nao prova que ele seja um ThingType nativo do DAT nem que o codigo `0x25` seja uma referencia SPR/KIDX. Os campos UIHtml `+0x2C/+0x65/+0x66/+0x67` ainda precisam de rastreamento de escrita. KIDX 2 e ThingType 100 continuam sem resultado runtime.
+- Relatorio completo: [UIHtml nested Item RTTI and helper field audit](pxg_uihtml_item_rtti_and_helper_field_audit_20261226.md).
+- Nenhum arquivo de producao DAT/SPR foi alterado.
