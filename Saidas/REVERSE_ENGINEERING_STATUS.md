@@ -5082,3 +5082,17 @@ Default output: `Saidas/pxg_item100_kidx2_live_cache_probe_20261226.json`. The J
 Validation: run [#464](https://github.com/SmiteBoost/pokesprdat/actions/runs/51907720965) passed `py_compile` for the probe and `node --check` for its generated Frida agent; the full syntax workflow was still running its broader repository audits at the last check. Latest probe code commit: [f5bd380](https://github.com/SmiteBoost/pokesprdat/commit/f5bd3802829fa286509d4f7b7b55340e1f8144d3).
 
 No runtime snapshot has been collected yet. Do not infer KIDX2 cache presence or its fallback mapping from static data alone; the probe's live JSON is the next evidence needed. No production DAT/SPR bytes were modified.
+### Mixed-namespace export confirms two KIDX2 low-object references (2026-12-26)
+
+Workflow [#461](https://github.com/SmiteBoost/pokesprdat/actions/runs/51907465026), artifact `17896635484`, generated the additive mixed-namespace KDAT export: 24,964 accepted groups, 65,680 tuples, 6,089 low-object edges, 59,591 high-SPR references, 3,433 low-only groups, 21,194 high-only groups and 337 mixed groups.
+
+The export reports exactly two low references whose target segment is absent; both target KIDX/object index 2. They are:
+
+- group 4054, source object 263, group index 31, 4x4 pattern, 16 references, KIDX2 at reference index 1, A/B=0/0;
+- group 24961, source object 2965, group index 12, 3x3 pattern, 9 references, KIDX2 at reference index 1, A/B=3/3.
+
+Both groups are low-only, so there is no high SPR-parent reference in either group. A separate object-to-ClientID candidate crosswalk suggests source object 263 -> candidate Item ID 7614 and object 2965 -> candidate Item ID 2085; both are `candidate_join` with `object_to_thingtype_identity_proven=0`, so these identities are not confirmed.
+
+This makes KIDX2 a repeated unresolved tuple in two structurally accepted KDAT groups, not simply an unused raw pointer. The different A/B values and the renderer's explicit null-resource branches keep the empty/unresolved-component hypothesis plausible, but not proven. Preserve both tuples and do not synthesize a segment.
+
+Detailed update: [KIDX2 null-resource render-path audit](pxg_kidx2_null_resource_render_path_audit_20261226.md). Report commit: [2067f70](https://github.com/SmiteBoost/pokesprdat/commit/2067f7049f75010760229b178801b90517ad92fe). No production DAT/SPR bytes were modified.
