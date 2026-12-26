@@ -3189,6 +3189,22 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
             encoding="utf-8",
         )
 
+    # Follow the real ThingType load path into its parser and the helper that
+    # derives the per-category resource key used by the SpriteManager cache.
+    thingtype_loader_helpers = [
+        0x28A7B0, 0x28E880, 0x28ECD0, 0x28B8B0, 0xBA7340,
+    ]
+    for helper_rva in thingtype_loader_helpers:
+        helper_name = "thingtype_loader_helper_{:06x}".format(helper_rva)
+        write_explicit_function_report(
+            image, output_dir, functions, helper_rva, helper_name + ".json"
+        )
+        helper_callers = find_direct_callers(image, helper_rva, functions)
+        (output_dir / (helper_name + "_callers.json")).write_text(
+            json.dumps(helper_callers, indent=2) + "\\n",
+            encoding="utf-8",
+        )
+
     # UIHtml checks slot 23 against 0xB576C0. The object initializer in
     # 0x33A270 separately checks slot 6 against 0xB57790. Recover RTTI-backed
     # vtables and explicitly test the dual-slot signature.
