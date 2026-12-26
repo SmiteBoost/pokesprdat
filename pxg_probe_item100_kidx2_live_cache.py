@@ -72,14 +72,14 @@ function findCacheNode(manager, category, thingTypeId) {
     // The collision-list head is at manager + category*0x38 + 0x70,
     // i.e. 0x10 bytes after the bucket-array pointer at slot + 0x00.
     const listWrapper = readPointer(slot.add(0x10));
-    const listMode = readU64Number(slot.add(0x18)) === 0;
+    const listMode = readPointer(slot.add(0x18)).isNull();
 
     const result = {
         slot: ptrText(slot),
         bucket_array: ptrText(bucketArray),
         bucket_count: bucketCount,
         list_wrapper: ptrText(listWrapper),
-        list_mode_flag: listMode,
+        lookup_mode: listMode ? 'linked_list' : 'hash_buckets',
         found: false,
         search_path: null,
         node: '0x0',
@@ -108,13 +108,14 @@ function findCacheNode(manager, category, thingTypeId) {
     }
 
     let found = null;
-    if (bucketCount > 0 && !bucketArray.isNull()) {
+    if (listMode) {
+        if (!listWrapper.isNull())
+            found = walk(listWrapper, 'category_linked_list');
+    } else if (bucketCount > 0 && !bucketArray.isNull()) {
         const bucket = thingTypeId % bucketCount;
         const wrapper = readPointer(bucketArray.add(bucket * 8));
         found = walk(wrapper, 'hash_bucket_' + bucket);
     }
-    if (!found && !listWrapper.isNull())
-        found = walk(listWrapper, 'category_linked_list');
 
     if (found) {
         const begin = readPointer(found.add(0x10));
