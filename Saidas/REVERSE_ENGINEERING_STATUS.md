@@ -4942,3 +4942,11 @@ No event in this capture referenced KIDX 2, ThingType 100, or ThingType 12650. T
 - Proxima trilha estatica: disassemblar `0x296E90`, `0x276DD0` e `0x33D9E0` para nomear o efeito do caso 0x25. Nao inferir relacao com graficos/KIDX ate achar consumidor comprovado.
 - Relatorio: [UIHtml Item property 0x25 audit](pxg_uihtml_item_property_25_audit_20261226.md).
 - Nenhum evento runtime novo de KIDX 2; nenhum arquivo de producao DAT/SPR alterado.
+
+
+## 2026-12-26 — UIHtml Item property 0x25: wrappers resolved, implementation targets queued
+
+- Native PE workflow run `51875573668` completed successfully at commit `494c93ff93ff4c8c63234bc885ed1165a4ac2b90`; artifact `17884461344` was inspected.
+- The UIHtml Item dispatcher `0x33E0E0` calls `0x296E90` and `0x276DD0` in the property-code 0x25 branch. The first is a 16-byte tail-call wrapper: it passes `RCX+0x1C` as RDX, loads a global pointer into RCX, then jumps to RVA `0x315910`. The second checks bit 2 of byte `[global+0x26C]`; when clear it returns, and when set it tail-jumps to RVA `0x276BA0`.
+- Thus, neither wrapper contains the substantive behavior. The actual targets are now added to the explicit-function scanner list in commit `ed4a97fa670aa887cde8f821e5801219031dec20`; the automatically triggered native PE workflow must complete before interpreting those bodies.
+- This is still the RTTI-identified UIHtml `Item` object/property bag. No evidence yet links property 0x25 to a ThingType, KIDX, KDAT, SPR ID, or the native frame consumer. Do not treat it as a sprite reference.
