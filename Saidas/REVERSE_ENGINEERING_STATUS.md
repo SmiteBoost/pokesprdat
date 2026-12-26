@@ -5051,3 +5051,12 @@ This makes a missing/null low-KIDX resource a viable, non-fatal rendering case. 
 **Not proven:** whether KIDX 2 actually reaches the fallback in a real render, whether it is intentionally authored as blank, or whether a cache/context-specific entry exists. Keep the raw KIDX 2 tuple and order. Do not synthesize a sprite or convert this hypothesis to production behavior yet.
 
 Detailed report: [KIDX 2 null-resource render-path audit](pxg_kidx2_null_resource_render_path_audit_20261226.md). Report commit: [ccdd767](https://github.com/SmiteBoost/pokesprdat/commit/ccdd767a5f567cf405a42dee628520ff6fe57b1e). No production DAT/SPR bytes were modified.
+### Resolver cache lookup contract: category + ThingType ID + KIDX (2026-12-26)
+
+A reinspection of the frame-consumer and resolver callsites establishes the exact roles of the resolver arguments. `0x28DC40` passes the selected frame KIDX in `R8D`, ThingType ID from `[ThingType+0x20]` as stack arg `[rsp+0x20]`, category from `[ThingType+0x1C]` as stack arg `[rsp+0x28]` (confirmed at the second callsite), the global SpriteManager context in `RDX`, and `[ThingType+0xA0]` in `R9`.
+
+Inside `0x29D2F0`, category selects the table at `global + category*0x38 + 0x60`; the ThingType ID is the hash key compared against node `+8`; the node's vector is at `+0x10..+0x18`; and KIDX is a 1-based element selector (`KIDX-1`) within that vector. On a miss/out-of-range selection the resolver calls fallback `0x29C9F0` with the manager, KIDX, ThingType key/category and context.
+
+This corrects the earlier shorthand that a cache hit is simply keyed by KIDX. The optional cache is keyed by **ThingType ID + category**, with a KIDX-indexed value vector. This is important for KIDX2: the raw `things.kidx` offset 4 is not the hash key checked by `0x29D2F0`; a per-ThingType cache entry may resolve `(Item, ThingType 100, KIDX 2)` before the global SPR fallback is consulted. The actual KIDX2 result remains unobserved.
+
+Detailed evidence added to [KIDX 2 null-resource render-path audit](pxg_kidx2_null_resource_render_path_audit_20261226.md). Report commit: [763122b](https://github.com/SmiteBoost/pokesprdat/commit/763122b9afddbc9f7e2eec9effc12e21433c4699).
