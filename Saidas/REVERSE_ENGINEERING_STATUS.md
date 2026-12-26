@@ -5019,3 +5019,16 @@ No event in this capture referenced KIDX 2, ThingType 100, or ThingType 12650. T
 - Next: inspect direct callers and full control flow of `0x287470`; disassemble helper `0x287030` and the helper called at `0x2884E8`; trace writes/initialization of global RVA `0x1178970`; keep the unrelated spatial-grid branch paused.
 - Detailed report: [global 0x1178970 / UIItem KIDX audit](pxg_uiitem_kidx_global_1178970_audit_20261226.md).
 - No runtime capture was performed and no production DAT/SPR data was modified.
+
+
+## ThingType loader populates the resolver's category cache (2026-12-26)
+
+Workflow [#210](https://github.com/SmiteBoost/pokesprdat/actions/runs/51900388003) confirms that loader `0x287470` inserts a 32-bit key into the category-indexed hash map at `global + category*0x38 + 0x60`, using helper `0xECBE50`. That helper creates/finds nodes with key at +8 and a dynamic-vector value at +0x10/+0x18/+0x20. This matches the bucket and node layout used by resolver `0x29D2F0`; thus the cache's loader-side population path is now identified.
+
+The same loader calls ThingType parser `0x28ECD0` at `0x288239`, passing the ThingType object, ID, category, reader/context and a version/value. Before inserting into the category map, it computes the map key by calling `0xBA7340` at `0x288000` with RCX=`[rsp+0x110]+0x20`, EDX=`0xFFFFFFFF`; the returned EAX is adjusted by +1 for categories 2 and 3. **The key is not yet semantically identified**; do not label it KIDX or sprite ID before inspecting `0xBA7340`.
+
+Helper `0x287030` is a vector/shared-reference cleanup helper, not a sprite decoder. The parser's ThingType sprite-reference vector remains a distinct 12-byte-record structure at ThingType +0xB0/+0xB8/+0xC0.
+
+Detailed report: [ThingType loader/cache population audit](pxg_thingtype_loader_cache_population_audit_20261226.md). Scanner update commit: [9af0de7](https://github.com/SmiteBoost/pokesprdat/commit/9af0de78f20227fd988f51b048822c77022f68af); report commit: [21080d5](https://github.com/SmiteBoost/pokesprdat/commit/21080d559f3abb198cd1c2ec68d765f8ab281e0a).
+
+Workflow [#211](https://github.com/SmiteBoost/pokesprdat/actions/runs/51903718170) was queued to inspect `0xBA7340`, the ThingType constructor, parser and file loader. At the last check it had passed scanner compilation and all self-tests and was running the native executable scan. No production DAT/SPR bytes were modified.
