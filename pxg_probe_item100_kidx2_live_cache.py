@@ -144,7 +144,7 @@ function findCacheNode(manager, category, thingTypeId) {
     return result;
 }
 
-function readGlobalMapping(manager, kidxValues) {
+function readGlobalMapping(manager, resolverIds) {
     const mappingBegin = readPointer(manager.add(0x10));
     const mappingEnd = readPointer(manager.add(0x18));
     const mappingCapacity = readPointer(manager.add(0x20));
@@ -155,14 +155,14 @@ function readGlobalMapping(manager, kidxValues) {
     const actualStreamCount = vectorCount(streamsBegin, streamsEnd, 8);
 
     const rows = [];
-    for (const kidx of kidxValues) {
-        const row = { kidx: kidx, in_range: false };
+    for (const resolverId of resolverIds) {
+        const row = { resolver_input_id: resolverId, in_range: false };
         if (mappingCount === null || mappingBegin.isNull() ||
-            kidx < 1 || kidx > mappingCount) {
+            resolverId < 1 || resolverId > mappingCount) {
             rows.push(row);
             continue;
         }
-        const entry = mappingBegin.add((kidx - 1) * 8);
+        const entry = mappingBegin.add((resolverId - 1) * 8);
         const shard = readU32(entry);
         const offset = readU32(entry.add(4));
         row.in_range = true;
@@ -220,14 +220,15 @@ try {
         manager,
         [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 2967, 145360, 294903]
     );
-    const highCrosscheck = mapping.entries.find(row => row.kidx === 145360) || null;
-    mapping.offline_crosscheck = {
-        kidx: 145360,
+    const nativeSpriteCrosscheck = mapping.entries.find(row => row.resolver_input_id === 145360) || null;
+    mapping.native_sprite_id_crosscheck = {
+        native_sprite_id: 145360,
         expected_shard: 13,
-        expected_outer_record_header_offset: 0x1562998,
-        observed_matches: highCrosscheck !== null &&
-            highCrosscheck.shard === 13 &&
-            highCrosscheck.outer_record_header_offset === 0x1562998
+        expected_outer_record_header_offset: 0x156F4A9,
+        observed_matches: nativeSpriteCrosscheck !== null &&
+            nativeSpriteCrosscheck.shard === 13 &&
+            nativeSpriteCrosscheck.outer_record_header_offset === 0x156F4A9,
+        basis: 'Native sprite capture report: sprite ID 145360 is shard 13, record ordinal 2097, header 0x156F4A9. This is not the raw KIDX table row for index 145360.'
     };
 
     let selectedCacheSlot = null;
@@ -252,7 +253,7 @@ try {
         requested_kidx: kidx,
         per_thingtype_cache: cache,
         requested_cache_slot: selectedCacheSlot,
-        global_kidx_to_spr: mapping,
+        global_resolver_id_to_spr: mapping,
         note: 'Read-only memory snapshot; no hooks and no native game functions called.'
     });
 } catch (error) {
@@ -370,13 +371,13 @@ def main() -> int:
         "cache_vector_count": ((result.get("per_thingtype_cache") or {}).get("vector") or {}).get("count"),
         "requested_cache_slot": result.get("requested_cache_slot"),
         "kidx2_mapping": next(
-            (row for row in result.get("global_kidx_to_spr", {}).get("entries", [])
-             if row.get("kidx") == args.kidx),
+            (row for row in result.get("global_resolver_id_to_spr", {}).get("entries", [])
+             if row.get("resolver_input_id") == args.kidx),
             None
         ),
         "high_reference_crosscheck": next(
             (row for row in result.get("global_kidx_to_spr", {}).get("entries", [])
-             if row.get("kidx") == 145360),
+             if row.get("resolver_input_id") == 145360),
             None
         ),
         "output": str(args.output.resolve())
