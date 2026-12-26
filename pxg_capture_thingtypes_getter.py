@@ -389,6 +389,23 @@ function scheduleFrameReferenceSnapshot(manager, vectors) {
         });
         cursor += current.length;
         batchIndex++;
+        if (batchIndex % 10 === 0 || cursor >= selected.length) {
+            send({
+                kind: 'thingtype_frame_reference_scan_progress',
+                batches_completed: batchIndex,
+                batch_count: batchCount,
+                objects_scanned: cursor,
+                objects_total: selected.length,
+                matched_objects: matchedObjectCount,
+                filtered_objects: filteredObjectCount,
+                references_captured: totalReferenceRecordsCaptured,
+                references_omitted: totalReferenceRecordsOmitted,
+                read_errors: readErrorCount,
+                truncated_vectors: truncatedVectorCount,
+                object_memory_errors: objectMemoryErrorCount,
+                remaining_reference_budget: remainingReferenceBudget
+            });
+        }
         if (cursor < selected.length) {
             setTimeout(sendNextBatch, 0);
         } else {
@@ -1396,6 +1413,8 @@ def main() -> int:
             raise SystemExit("targeted Item 383 vector lookup self-test failed")
         if "setTimeout(sendNextBatch, 0)" not in agent:
             raise SystemExit("frame snapshot batch scheduler self-test failed")
+        if "thingtype_frame_reference_scan_progress" not in agent:
+            raise SystemExit("frame snapshot progress event self-test failed")
         if "FRAME_REFERENCE_KIDX_FILTER[reference.kidx] === true" not in agent:
             raise SystemExit("frame-reference KIDX filter self-test failed")
         resolver_only_agent = build_agent(
@@ -1479,6 +1498,7 @@ def main() -> int:
         "fatal": 0,
         "getthingtypes_return": 0,
         "thingtype_frame_reference_batch": 0,
+        "thingtype_frame_reference_scan_progress": 0,
         "kidx_image_resolver_result": 0,
         "kidx_image_resolver_context_result": 0,
         "kidx_image_resolver_context_image_update": 0,
@@ -1534,6 +1554,23 @@ def main() -> int:
                                 len(payload.get("objects", [])),
                             )
                         )
+                elif kind == "thingtype_frame_reference_scan_progress":
+                    scanned = payload.get("objects_scanned", 0)
+                    total = payload.get("objects_total", 0)
+                    percent = (100.0 * scanned / total) if total else 100.0
+                    print(
+                        "Scan progress: {}/{} objects ({:.1f}%) | batches {}/{} | matches={} | errors={} | truncated={}".format(
+                            scanned,
+                            total,
+                            percent,
+                            payload.get("batches_completed"),
+                            payload.get("batch_count"),
+                            payload.get("matched_objects"),
+                            payload.get("read_errors"),
+                            payload.get("truncated_vectors"),
+                        ),
+                        flush=True,
+                    )
                 elif kind == "thingtype_frame_reference_snapshot_complete":
                     snapshot_complete = True
                     print(
