@@ -223,6 +223,15 @@ try {
         0,
         [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 2967, 145360, 294903]
     );
+    const highCrosscheck = mapping.entries.find(row => row.kidx === 145360) || null;
+    mapping.offline_crosscheck = {
+        kidx: 145360,
+        expected_shard: 13,
+        expected_outer_record_header_offset: 0x1562998,
+        observed_matches: highCrosscheck !== null &&
+            highCrosscheck.shard === 13 &&
+            highCrosscheck.outer_record_header_offset === 0x1562998
+    };
 
     let selectedCacheSlot = null;
     if (cache.vector && cache.vector.count !== null &&
