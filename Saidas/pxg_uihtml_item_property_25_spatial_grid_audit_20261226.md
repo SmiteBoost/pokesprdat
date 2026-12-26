@@ -45,3 +45,19 @@ The new bodies show that this is a coordinate/spatial-grid path. They do **not**
 - No runtime hooks/captures were used and no production DAT/SPR data was modified.
 
 Next static step: inspect `0x276A50`, the writer/inserter paths for the table used by `0x315910`, and all writes/reads to the nested Item coordinate fields at +0x1C..+0x27. Keep this track separate from the native KIDX resource cache until a concrete call/data link is found.
+
+
+## Follow-up: RVA 0x276A50 is a pointer-vector append/replace helper
+
+The subsequent explicit disassembly of `0x276A50` corrects any overly broad interpretation that this helper itself performs spatial calculations. It does not read coordinates or hash keys. It:
+
+- Receives an object in RCX and a pointer-to-pointer in RDX; loads the candidate object from `[RDX]` and acquires a reference when non-null.
+- Reads a 16-bit element count at object offset `+0x3A` and the current backing pointer at `+0x3C`.
+- Allocates a new pointer-array block sized for count+1, places the candidate pointer at the appended slot, transfers existing entries, clears the old slots, and releases/retires old references and the old backing allocation.
+- Stores the new backing pointer and incremented count, then calls/tail-dispatches to `0x318510` with a global pointer, the object field at `+0x64`, and flag 1.
+
+The caller census for `0x276A50` contains exactly one direct caller in the PE64 scan: `0x276BA0`, at RVA `0x276BFD`. Thus the evidence supports a dynamic collection of object pointers maintained by the grid traversal/update helper. It does not identify the semantic type of those objects or prove what the notification at `0x318510` does.
+
+The spatial-grid conclusion rests on `0x315910`'s coordinate-keyed lookup and `0x276BA0`'s coordinate conversion/traversal plus call into that lookup. `0x276A50` is a collection-management subroutine used by that traversal, not an independent coordinate lookup.
+
+Next target: inspect `0x318510` (new explicit target added in scanner commit `f65cbc0e6b0cb1abfe46cf56336fe35dbc30b372`) and determine the type/ownership semantics of object pointers stored in the +0x3C vector. The workflow for that commit is run [51886048722](https://github.com/SmiteBoost/pokesprdat/actions/runs/51886048722), currently queued at the last check.
