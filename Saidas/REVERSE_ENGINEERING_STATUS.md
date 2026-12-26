@@ -5041,3 +5041,13 @@ The cache population evidence from workflow #210 must be scoped correctly. Funct
 Thus #210 proves that the development-only extra loader inserts into a category-strided map on global `0x1178970`, whose geometry matches the resolver's lookup table. It does **not** prove that this auxiliary path populates the normal cache entries for the default 45-shard resource set. The default `g_sprites.loadSpr` callback and its cache population path remain the priority target. Do not call the key from `0xBA7340` a KIDX or sprite ID until its body and callers are analyzed.
 
 The full report now includes this qualification: [ThingType loader/cache population audit](pxg_thingtype_loader_cache_population_audit_20261226.md). Correction commit: [d7012b2](https://github.com/SmiteBoost/pokesprdat/commit/d7012b29550a56084faff6bd7e6f1190714c4e3e). No production DAT/SPR bytes were modified.
+
+### KIDX 2 renderer null-resource branch identified (2026-12-26)
+
+Workflow #210 artifact `17894632271` also contains the complete native UIItem ThingType renderer at `0x292540`. At the first resolver callsite `0x293158`, the renderer tests the output pointer at `[rsp+0xC0]`; a null result branches to `0x2935A0`, updates frame bounds and continues at `0x293238`, bypassing the blitter call at `0x2931FC`. At the second resolver callsite `0x29364C`, a null result in `[rsp+0x100]` branches to `0x293718`, which clears/cleans the temporary pointer and returns to the render loop without composing that reference.
+
+This makes a missing/null low-KIDX resource a viable, non-fatal rendering case. KIDX 2 is the only absent low-KIDX object pointer; if it reaches the generic KDAT fallback at relative offset 4, the decoded payload length 616,437,736 exceeds the native 0xFFFFFF size guard and the fallback cannot produce an image. Combined with the renderer's explicit null branches, the best current hypothesis is that Item 100's KIDX 2 slot is skipped as an empty/unresolved component.
+
+**Not proven:** whether KIDX 2 actually reaches the fallback in a real render, whether it is intentionally authored as blank, or whether a cache/context-specific entry exists. Keep the raw KIDX 2 tuple and order. Do not synthesize a sprite or convert this hypothesis to production behavior yet.
+
+Detailed report: [KIDX 2 null-resource render-path audit](pxg_kidx2_null_resource_render_path_audit_20261226.md). Report commit: [ccdd767](https://github.com/SmiteBoost/pokesprdat/commit/ccdd767a5f567cf405a42dee628520ff6fe57b1e). No production DAT/SPR bytes were modified.
