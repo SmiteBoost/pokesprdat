@@ -5006,3 +5006,16 @@ No event in this capture referenced KIDX 2, ThingType 100, or ThingType 12650. T
 - Scanner commit `5285036c6df60f8935a99d544100c051410e8db1` adds a PE64 RIP-relative xref scan for global RVA `0x1178970` and explicit exports for `0x292540` / `0x28DC40`. Workflow artifact inclusion was added in commit `da8809d3452059337dd49d7a6db90dd9e3e8e473`.
 - Workflow [51897667014](https://github.com/SmiteBoost/pokesprdat/actions/runs/51897667014) (run #209) was queued at the time of this entry. Its output is required to identify code that reads/writes/initializes the global manager/context pointer at `0x1178970`.
 - Next: inspect every xref to `0x1178970`, identify its initializer/writer and object layout, then trace cache population. Keep the UIItem renderer as the main route for validating category Item / ThingType 100 / KIDX 2. No runtime hooks/captures were used and no production DAT/SPR data was modified.
+
+
+## 2026-12-26 — global 0x1178970 xrefs identify resource-loader candidate (workflow #209)
+
+- Native PE workflow [51897667014](https://github.com/SmiteBoost/pokesprdat/actions/runs/51897667014) completed successfully; artifact `17893670405` was inspected.
+- The PE64 xref export contains 12 references to global RVA `0x1178970` across six functions.
+- Function `0x287470` is the strongest new cache/resource-loader candidate: at `0x2882A9` it reads a U32 at global-object+8 and compares it with a parsed U16 version; nearby error text includes "sprite version %d is different". At `0x28844E` it passes the same global object to KIDX fallback `0x29C9F0`. At `0x2884C9` it computes a category-indexed slot using `category * 0x38 + 0x60` and replaces three pointer fields in a returned structure. Exact type and ownership remain unknown.
+- Function `0x28A7B0` traverses a linked collection at global-object+0x70 and releases referenced objects, consistent with cleanup/teardown. `0x3AF590` also clears fields +0xD8..+0xE8 after calling cleanup functions. Neither establishes the global object's constructor.
+- UIItem renderer `0x292540` and consumer `0x28DC40` independently pass the same global object to resolver `0x29D2F0`. This ties the global context to the render/resource-resolution path.
+- The global object's initialization, the exact category-cache layout, and whether `0x287470` populates the precise cache searched by `0x29D2F0` remain unproven. No runtime result for ThingType 100 / KIDX 2 was obtained.
+- Next: inspect direct callers and full control flow of `0x287470`; disassemble helper `0x287030` and the helper called at `0x2884E8`; trace writes/initialization of global RVA `0x1178970`; keep the unrelated spatial-grid branch paused.
+- Detailed report: [global 0x1178970 / UIItem KIDX audit](pxg_uiitem_kidx_global_1178970_audit_20261226.md).
+- No runtime capture was performed and no production DAT/SPR data was modified.
