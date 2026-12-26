@@ -1,0 +1,29 @@
+{
+  "input_folder": "C:\\Users\\iago_\\AppData\\Local\\Programs\\PokeXGames",
+  "output_folder": "C:\\Users\\iago_\\OneDrive\\Documentos\\GitHub\\pokesprdat\\Saidas\\pxg_decrypted",
+  "files": [
+    {
+      "source": "C:\\Users\\iago_\\AppData\\Local\\Programs\\PokeXGames\\assets\\things\\things.kdat",
+      "output": "C:\\Users\\iago_\\OneDrive\\Documentos\\GitHub\\pokesprdat\\Saidas\\pxg_decrypted\\assets\\things\\things.kdat",
+      "input_bytes": 5702099,
+      "output_bytes": 5702099,
+      "sha256_input": "206e799999282d6bf20420aed2ba9d4aa329332e1183a2fb544d9256a49d62e7",
+      "sha256_output": "61528ebaf68184eb72f66afe5aa4ab0891d3d20d45bef0b284a24f27d7c9c15f",
+      "envelope_size_valid": true,
+      "envelope_adler32_valid": true,
+      "status": "DECRYPTED_VALIDATED"
+    },
+    {
+      "source": "C:\\Users\\iago_\\AppData\\Local\\Programs\\PokeXGames\\assets\\things\\things.kidx",
+      "output": "C:\\Users\\iago_\\OneDrive\\Documentos\\GitHub\\pokesprdat\\Saidas\\pxg_decrypted\\assets\\things\\things.kidx",
+      "input_bytes": 1179632,
+      "output_bytes": 1179632,
+      "sha256_input": "4b3640c323f1da87a124c056e8f2e6c6a11be357c8d3a8c14282fc7cc62ee62d",
+      "sha256_output": "5ab0be7fae1c6053afd4dde888d1cac2135d6149bfd4abe97550188546d65bd9",
+      "envelope_size_valid": true,
+      "envelope_adler32_valid": true,
+      "status": "DECRYPTED_VALIDATED"
+    }
+  ],
+  "skipped_sprite_shards": true
+}
