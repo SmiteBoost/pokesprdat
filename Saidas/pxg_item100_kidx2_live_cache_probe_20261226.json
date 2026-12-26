@@ -1,0 +1,253 @@
+{
+  "status": "PASS",
+  "process": "pxgme.exe",
+  "module_base": "0x7ff795e40000",
+  "global_slot_rva": "0x1178970",
+  "global_slot_address": "0x7ff796fb8970",
+  "manager_pointer": "0x7ff7971f6fe0",
+  "thingtype": {
+    "category": 0,
+    "id": 100
+  },
+  "requested_kidx": 2,
+  "per_thingtype_cache": {
+    "slot": "0x7ff7971f7040",
+    "bucket_array": "0x7ff7971f7070",
+    "bucket_count": 1,
+    "list_wrapper": "0x0",
+    "lookup_mode": "linked_list",
+    "found": false,
+    "search_path": null,
+    "node": "0x0",
+    "traversed": 0
+  },
+  "requested_cache_slot": null,
+  "global_kidx_to_spr": {
+    "mapping": {
+      "begin": "0x1b5bd504040",
+      "end": "0x1b5bd743e90",
+      "capacity": "0x1b5bd743e90",
+      "count": 294858,
+      "stride": 8
+    },
+    "streams": {
+      "begin": "0x1b5743daeb0",
+      "end": "0x1b5743db018",
+      "capacity": "0x1b5743db018",
+      "count": 45
+    },
+    "entries": [
+      {
+        "kidx": 1,
+        "in_range": true,
+        "entry_address": "0x1b5bd504040",
+        "shard": 0,
+        "outer_record_header_offset": 4,
+        "header_offset_valid_minimum": true,
+        "stream_index_valid": true,
+        "stream_pointer": "0x1b574690c60",
+        "stream_pointer_non_null": true
+      },
+      {
+        "kidx": 2,
+        "in_range": true,
+        "entry_address": "0x1b5bd504048",
+        "shard": 0,
+        "outer_record_header_offset": 1156,
+        "header_offset_valid_minimum": true,
+        "stream_index_valid": true,
+        "stream_pointer": "0x1b574690c60",
+        "stream_pointer_non_null": true
+      },
+      {
+        "kidx": 3,
+        "in_range": true,
+        "entry_address": "0x1b5bd504050",
+        "shard": 0,
+        "outer_record_header_offset": 1993,
+        "header_offset_valid_minimum": true,
+        "stream_index_valid": true,
+        "stream_pointer": "0x1b574690c60",
+        "stream_pointer_non_null": true
+      },
+      {
+        "kidx": 4,
+        "in_range": true,
+        "entry_address": "0x1b5bd504058",
+        "shard": 0,
+        "outer_record_header_offset": 2441,
+        "header_offset_valid_minimum": true,
+        "stream_index_valid": true,
+        "stream_pointer": "0x1b574690c60",
+        "stream_pointer_non_null": true
+      },
+      {
+        "kidx": 5,
+        "in_range": true,
+        "entry_address": "0x1b5bd504060",
+        "shard": 0,
+        "outer_record_header_offset": 2928,
+        "header_offset_valid_minimum": true,
+        "stream_index_valid": true,
+        "stream_pointer": "0x1b574690c60",
+        "stream_pointer_non_null": true
+      },
+      {
+        "kidx": 6,
+        "in_range": true,
+        "entry_address": "0x1b5bd504068",
+        "shard": 0,
+        "outer_record_header_offset": 3454,
+        "header_offset_valid_minimum": true,
+        "stream_index_valid": true,
+        "stream_pointer": "0x1b574690c60",
+        "stream_pointer_non_null": true
+      },
+      {
+        "kidx": 7,
+        "in_range": true,
+        "entry_address": "0x1b5bd504070",
+        "shard": 0,
+        "outer_record_header_offset": 4204,
+        "header_offset_valid_minimum": true,
+        "stream_index_valid": true,
+        "stream_pointer": "0x1b574690c60",
+        "stream_pointer_non_null": true
+      },
+      {
+        "kidx": 8,
+        "in_range": true,
+        "entry_address": "0x1b5bd504078",
+        "shard": 0,
+        "outer_record_header_offset": 5117,
+        "header_offset_valid_minimum": true,
+        "stream_index_valid": true,
+        "stream_pointer": "0x1b574690c60",
+        "stream_pointer_non_null": true
+      },
+      {
+        "kidx": 9,
+        "in_range": true,
+        "entry_address": "0x1b5bd504080",
+        "shard": 0,
+        "outer_record_header_offset": 5749,
+        "header_offset_valid_minimum": true,
+        "stream_index_valid": true,
+        "stream_pointer": "0x1b574690c60",
+        "stream_pointer_non_null": true
+      },
+      {
+        "kidx": 10,
+        "in_range": true,
+        "entry_address": "0x1b5bd504088",
+        "shard": 0,
+        "outer_record_header_offset": 6209,
+        "header_offset_valid_minimum": true,
+        "stream_index_valid": true,
+        "stream_pointer": "0x1b574690c60",
+        "stream_pointer_non_null": true
+      },
+      {
+        "kidx": 11,
+        "in_range": true,
+        "entry_address": "0x1b5bd504090",
+        "shard": 0,
+        "outer_record_header_offset": 6894,
+        "header_offset_valid_minimum": true,
+        "stream_index_valid": true,
+        "stream_pointer": "0x1b574690c60",
+        "stream_pointer_non_null": true
+      },
+      {
+        "kidx": 12,
+        "in_range": true,
+        "entry_address": "0x1b5bd504098",
+        "shard": 0,
+        "outer_record_header_offset": 7882,
+        "header_offset_valid_minimum": true,
+        "stream_index_valid": true,
+        "stream_pointer": "0x1b574690c60",
+        "stream_pointer_non_null": true
+      },
+      {
+        "kidx": 13,
+        "in_range": true,
+        "entry_address": "0x1b5bd5040a0",
+        "shard": 0,
+        "outer_record_header_offset": 8578,
+        "header_offset_valid_minimum": true,
+        "stream_index_valid": true,
+        "stream_pointer": "0x1b574690c60",
+        "stream_pointer_non_null": true
+      },
+      {
+        "kidx": 14,
+        "in_range": true,
+        "entry_address": "0x1b5bd5040a8",
+        "shard": 0,
+        "outer_record_header_offset": 9460,
+        "header_offset_valid_minimum": true,
+        "stream_index_valid": true,
+        "stream_pointer": "0x1b574690c60",
+        "stream_pointer_non_null": true
+      },
+      {
+        "kidx": 15,
+        "in_range": true,
+        "entry_address": "0x1b5bd5040b0",
+        "shard": 0,
+        "outer_record_header_offset": 10092,
+        "header_offset_valid_minimum": true,
+        "stream_index_valid": true,
+        "stream_pointer": "0x1b574690c60",
+        "stream_pointer_non_null": true
+      },
+      {
+        "kidx": 16,
+        "in_range": true,
+        "entry_address": "0x1b5bd5040b8",
+        "shard": 0,
+        "outer_record_header_offset": 10556,
+        "header_offset_valid_minimum": true,
+        "stream_index_valid": true,
+        "stream_pointer": "0x1b574690c60",
+        "stream_pointer_non_null": true
+      },
+      {
+        "kidx": 2967,
+        "in_range": true,
+        "entry_address": "0x1b5bd509cf0",
+        "shard": 0,
+        "outer_record_header_offset": 5703978,
+        "header_offset_valid_minimum": true,
+        "stream_index_valid": true,
+        "stream_pointer": "0x1b574690c60",
+        "stream_pointer_non_null": true
+      },
+      {
+        "kidx": 145360,
+        "in_range": true,
+        "entry_address": "0x1b5bd61feb8",
+        "shard": 13,
+        "outer_record_header_offset": 22475945,
+        "header_offset_valid_minimum": true,
+        "stream_index_valid": true,
+        "stream_pointer": "0x1b5746903a0",
+        "stream_pointer_non_null": true
+      },
+      {
+        "kidx": 294903,
+        "in_range": false
+      }
+    ],
+    "offline_crosscheck": {
+      "kidx": 145360,
+      "expected_shard": 13,
+      "expected_outer_record_header_offset": 22423960,
+      "observed_matches": false
+    }
+  },
+  "note": "Read-only memory snapshot; no hooks and no native game functions called.",
+  "attached_pid": 38236,
+  "attached_process_name": "pxgme.exe"
+}
