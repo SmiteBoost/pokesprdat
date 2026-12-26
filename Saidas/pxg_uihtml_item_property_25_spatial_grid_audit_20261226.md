@@ -26,7 +26,7 @@ These independent callers support the coordinate-grid interpretation.
 
 ## RVA 0x276BA0: grid traversal/update helper
 
-The 553-byte function performs float-to-integer coordinate conversion, uses fixed-point/fractional arithmetic, iterates grid positions, and calls `0x315910` at RVA `0x276CEC` (callsite RVA `0x276CEC` is the call immediately preceding the value read at the returned slot; exact callsite in the disassembly is `0x276CEC`/verify from artifact before relying on it). It also manages references to entries returned from the grid and invokes another helper `0x276A50` when replacing/updating an entry.
+The 553-byte function performs float-to-integer coordinate conversion, uses fixed-point/fractional arithmetic, iterates grid positions, and calls `0x315910` at callsite RVA `0x276CEC`. It also manages references to entries returned from the grid and invokes another helper `0x276A50` when replacing/updating an entry.
 
 The direct caller census identifies `0x280340` as the only direct caller of `0x276BA0` in this scan. That caller checks bit 2 of a global flag at `[global+0x26C]` before invoking the helper. This matches the wrapper behavior previously observed in `0x276DD0`.
 
