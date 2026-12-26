@@ -144,3 +144,18 @@ Both rows have `mapping_status=candidate_join` and `object_to_thingtype_identity
 KIDX2 is not merely an isolated missing pointer in the raw table: at least two structurally accepted groups deliberately/actually carry it as a low-object tuple, in the same tuple position, with different A/B values. The source export does not establish whether those tuples are intentional empty slots, broken references or placeholders. The native renderer's null-resource branches remain compatible with a no-op result, but a targeted runtime snapshot is still required.
 
 Keep both raw tuples exactly as serialized. Do not replace them with KIDX0, remove them, or synthesize a child KDAT segment.
+## Superseding correction: live Item 100 snapshot resolves input 2 to a valid SPR parent
+
+The previous section 'Best-supported interpretation' proposed that Item 100's KIDX2 could be a null/empty component. That was a reasonable static hypothesis but is superseded by the live memory snapshot now committed at `Saidas/pxg_item100_kidx2_live_cache_probe_20261226.json`.
+
+For `(category=Item, ThingType ID=100)`, the live SpriteManager category linked-list head was null and no per-ThingType cache node was found. Static resolver disassembly shows that this state takes the linked-list miss path and calls fallback `0x29C9F0` at `0x29D676`.
+
+The same snapshot shows the global normalized fallback vector has 294,858 entries and 45 loaded SPR streams. Resolver input ID 2 selects shard 0 and outer header offset decimal 1156 (`0x484`). The independent shard-0 record index confirms that offset is record ordinal 1, dimensions 32x32, compressed payload 829 bytes. Resolver inputs 1..16 all match the first 16 shard-0 record headers.
+
+The original probe's high-ID comparison was mislabeled: it compared live resolver input ID 145360 to the raw KIDX-file row 145360 (`0x1562998`). Those are different identifier domains. The correct independent control is native Sprite ID 145360 -> shard 13, record ordinal 2097, header `0x156F4A9`; the live mapping matches that exact value. Corrected probe commit: `6a1dc29`.
+
+**Corrected conclusion for Item 100:** on the observed loaded-client state, resolver input 2 has a valid global fallback mapping to `things0.spr` record ordinal 1. Do not model this Item 100 component as null and do not synthesize a blank sprite. The raw KDAT pointer-map row 2 still separately decodes to KDAT offset 4 and has no KDAT object segment; that structural fact does not determine the SpriteManager fallback result.
+
+The probe did not invoke the renderer or capture the final pixel buffer; the expected fallback route is inferred from the confirmed resolver branch and the read-only memory snapshot. The two other KDAT groups that contain low reference 2 must be checked against their own actual ThingType/cache contexts before applying this conclusion to them.
+
+Full new evidence and reproducible mapping: [Item 100 / resolver input 2 live-resolution audit](pxg_item100_kidx2_live_resolution_20261226.md). Report commit: [2ac955b](https://github.com/SmiteBoost/pokesprdat/commit/2ac955b986fb773c70b993d954b53cdc0d9d80eb).
