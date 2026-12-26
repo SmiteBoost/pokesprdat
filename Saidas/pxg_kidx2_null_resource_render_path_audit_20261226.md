@@ -92,3 +92,19 @@ The previous mass scans and resolver-only captures did not observe Item 100/KIDX
 - Workflow #210 artifact 17894632271, function reports thingtype_kidx_cache_lookup_29d2f0.json and uihtml_nested_object_helper_292540.json
 
 No production DAT/SPR bytes were modified.
+## Resolver cache lookup: exact key/category/KIDX roles
+
+A further instruction-level cross-check of `0x28DC40` against `0x29D2F0` corrects the cache-hit description and explains which values select the optional override:
+
+- The renderer callsite supplies the selected frame's KIDX in `R8D`.
+- The renderer supplies the ThingType identifier from `[ThingType+0x20]` as the first stack argument (`[rsp+0x20]` at the caller).
+- It supplies the category from `[ThingType+0x1C]` as the second stack argument (`[rsp+0x28]` at the second resolver callsite).
+- It passes the SpriteManager/global context through `RDX` and the ThingType context pointer `[ThingType+0xA0]` through `R9`.
+
+Inside `0x29D2F0`, the second stack argument selects the category table at `global + category*0x38 + 0x60`. The first stack argument is the 32-bit hash key compared with each node's key at `node+8`. The matching node contains a dynamic vector at `node+0x10..+0x18`. The original `R8D` KIDX is checked against that vector's count and, when in range, selects element `KIDX-1`.
+
+Therefore the optional cache is keyed by **ThingType identity and category**, and its value is a KIDX-indexed vector of resource objects. It is not a simple cache keyed by KIDX alone. If the matching node or selected vector element is unavailable, the resolver calls `0x29C9F0` with the manager, KIDX, ThingType key/category and context.
+
+This matters for KIDX 2: the `offset 4` value in the raw KIDX pointer table is not itself what `0x29D2F0` compares as the cache key. The resolver first has an opportunity to resolve `(category, ThingType ID, KIDX=2)` from its per-ThingType resource vector. Only if that route misses does it call the fallback that uses the global normalized KIDX-to-SPR mapping. The KIDX2 fallback result therefore remains unknown until we inspect the standard cache producer or make a clean targeted runtime observation.
+
+Source instructions: `0x28DC40` callsites `0x28DF97..0x28DFB5` and `0x28DD3D..0x28DD61`; resolver `0x29D2F0` instructions `0x29D358..0x29D404` (category/hash lookup), `0x29D514..0x29D523` (KIDX-1 vector selection), and `0x29D640..0x29D676` (fallback).
