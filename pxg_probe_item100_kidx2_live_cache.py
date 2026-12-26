@@ -136,10 +136,7 @@ function findCacheNode(manager, category, thingTypeId) {
                 const value = readPointer(element);
                 result.kidx_slots.push({
                     kidx: kidx,
-                    pointer: ptrText(value),
-                    state_byte_0x24: (!value.isNull() && isReadable(value.add(0x24), 1))
-                        ? value.add(0x24).readU8()
-                        : null
+                    pointer: ptrText(value)
                 });
             }
         }
@@ -147,7 +144,7 @@ function findCacheNode(manager, category, thingTypeId) {
     return result;
 }
 
-function readGlobalMapping(manager, streamCount, kidxValues) {
+function readGlobalMapping(manager, kidxValues) {
     const mappingBegin = readPointer(manager.add(0x10));
     const mappingEnd = readPointer(manager.add(0x18));
     const mappingCapacity = readPointer(manager.add(0x20));
@@ -221,7 +218,6 @@ try {
     const cache = findCacheNode(manager, category, thingTypeId);
     const mapping = readGlobalMapping(
         manager,
-        0,
         [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 2967, 145360, 294903]
     );
     const highCrosscheck = mapping.entries.find(row => row.kidx === 145360) || null;
@@ -241,10 +237,7 @@ try {
         const selected = readPointer(begin.add((kidx - 1) * 8));
         selectedCacheSlot = {
             kidx: kidx,
-            pointer: ptrText(selected),
-            state_byte_0x24: (!selected.isNull() && isReadable(selected.add(0x24), 1))
-                ? selected.add(0x24).readU8()
-                : null
+            pointer: ptrText(selected)
         };
     }
 
