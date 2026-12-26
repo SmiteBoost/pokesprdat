@@ -409,6 +409,8 @@ def raw_keyword_hits(image: PEImage) -> list[dict[str, Any]]:
         b"loadDatExtra", b"loadDat", b"loadSpr", b"getDatSignature",
         b"getSprSignature", b"ThingTypeManager", b"ThingCategory",
         b"ThingType", b"ThingAttr", b"g_things", b"g_sprites",
+        b"-cached-spr", b"cached-spr", b"things.kidx", b"things.kdat",
+        b"things.spr",
     )
     rows = []
     for section in image.sections:
@@ -3196,6 +3198,24 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
     ]
     for helper_rva in thingtype_loader_helpers:
         helper_name = "thingtype_loader_helper_{:06x}".format(helper_rva)
+        write_explicit_function_report(
+            image, output_dir, functions, helper_rva, helper_name + ".json"
+        )
+        helper_callers = find_direct_callers(image, helper_rva, functions)
+        (output_dir / (helper_name + "_callers.json")).write_text(
+            json.dumps(helper_callers, indent=2) + "\\n",
+            encoding="utf-8",
+        )
+
+    # Trace the standard SpriteManager cache loader and its consumers.
+    # 0x29E2C0 loads the normalized -cached-spr table; 0x2AF2E0 is another
+    # path that reads the same SpriteManager global and queries its resources.
+    sprite_manager_cache_helpers = [
+        0x29E2C0, 0x2AF2E0, 0x284D00,
+        0x429FD0, 0x42A000, 0x42A030, 0x42A060,
+    ]
+    for helper_rva in sprite_manager_cache_helpers:
+        helper_name = "sprite_manager_cache_helper_{:06x}".format(helper_rva)
         write_explicit_function_report(
             image, output_dir, functions, helper_rva, helper_name + ".json"
         )
