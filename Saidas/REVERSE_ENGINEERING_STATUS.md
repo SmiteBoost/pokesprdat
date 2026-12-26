@@ -4994,3 +4994,15 @@ No event in this capture referenced KIDX 2, ThingType 100, or ThingType 12650. T
 - Detailed instruction-level evidence: [UIHtml Item property 0x25 spatial-grid audit](pxg_uihtml_item_property_25_spatial_grid_audit_20261226.md).
 - No runtime hooks/captures were used; no production DAT/SPR files were modified.
 - Priority returns to the main blocker: identify how the native KIDX resolver cache is populated and how the Item-category consumer maps ThingType references to actual SPR data. The grid branch can be paused unless its metadata becomes relevant.
+
+
+## 2026-12-26 — UIItem renderer provides direct ThingType-to-KIDX resolver path
+
+- Reinspection of the PE64 artifact from workflow [51894340997](https://github.com/SmiteBoost/pokesprdat/actions/runs/51894340997), artifact `17892590356`, found the RTTI-confirmed `UIItem` vtable slot-4 method at `0x26F220`, which calls helper `0x294F90`, then the ThingType renderer `0x292540`.
+- The renderer reads the native ThingType layout: category byte at `+0x1C`, category-local ID at `+0x20`, dimensions/pattern/phase fields in `+0x70..+0x80`, and frame-reference vector bounds at `+0xB0/+0xB8`.
+- It makes direct calls to the KIDX resolver `0x29D2F0` at callsites `0x293158` and `0x29364C`, and calls native blitter `0x23E870` at `0x2931FC`. This is the concrete UIItem rendering path to prioritize over the unrelated UIHtml property-0x25 spatial-grid branch.
+- At both resolver callsites, R8D is loaded from the current 12-byte frame-reference entry's first DWORD (candidate KIDX); stack argument 5 is loaded from ThingType+`0x20` (category-local ID); stack argument 6 is loaded from the category byte at ThingType+`0x1C`. RCX is an output/local context pointer. RDX is loaded from RIP-relative global RVA `0x1178970` at both callsites; R9 is loaded from ThingType+`0xA0`. These register/stack assignments are directly visible in the disassembly. The semantic role of R9 and the precise resolver argument names still need confirmation.
+- The renderer's blitter call and the subsequent use of resolver output make this a real composition path; this does not yet prove the specific KIDX 2 runtime result for ThingType 100.
+- Scanner commit `5285036c6df60f8935a99d544100c051410e8db1` adds a PE64 RIP-relative xref scan for global RVA `0x1178970` and explicit exports for `0x292540` / `0x28DC40`. Workflow artifact inclusion was added in commit `da8809d3452059337dd49d7a6db90dd9e3e8e473`.
+- Workflow [51897667014](https://github.com/SmiteBoost/pokesprdat/actions/runs/51897667014) (run #209) was queued at the time of this entry. Its output is required to identify code that reads/writes/initializes the global manager/context pointer at `0x1178970`.
+- Next: inspect every xref to `0x1178970`, identify its initializer/writer and object layout, then trace cache population. Keep the UIItem renderer as the main route for validating category Item / ThingType 100 / KIDX 2. No runtime hooks/captures were used and no production DAT/SPR data was modified.
