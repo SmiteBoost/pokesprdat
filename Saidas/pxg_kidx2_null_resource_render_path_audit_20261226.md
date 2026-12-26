@@ -1,0 +1,94 @@
+# KIDX 2: null-resource handling in the native ThingType renderer (2026-12-26)
+
+## Question
+
+Can a low-KIDX reference with no KDAT object segment be an intentionally empty frame component, rather than a fatal bad pointer?
+
+## Confirmed source-side facts
+
+The namespace audit and pointer/segment crosswalk establish:
+
+- Low KIDX range: 0..2966, KDAT object-pointer namespace.
+- High KIDX range: 2967..294903, SPR-parent namespace.
+- KIDX 2 decodes to KDAT relative offset 4 and has no corresponding KDAT object segment.
+- It is the only missing low-KIDX object pointer in the current 2,967-entry table.
+- In the parser-consumed Item 100 group, the 16 8-byte references are KIDX 1..16, all A=0/B=0; KIDX 2 is reference index 1 (zero-based).
+- ThingType Item 12650 shares the same native reference vector as ThingType Item 100.
+
+The pointer table cross-check confirms that KIDX 0, 1 and 3..16 point to starts within known KDAT object segments. KIDX 2 is the isolated exception; its offset 4 falls in the outer KDAT envelope's Adler-32 field.
+
+## Resolver and fallback behavior
+
+The already audited resolver 0x29D2F0:
+
+- Has an early null return for KIDX zero.
+- Searches the category-indexed hash cache for the requested key.
+- On cache miss, calls fallback 0x29C9F0 with the selected reader/context and KIDX.
+- Checks the fallback output pointer; if it is null, the resolver returns null rather than constructing a sprite object.
+
+The generic fallback path reads U16 width and height (XOR 0xFACE) and U32 compressed length (XOR 0xBABACA11) from the selected reader. Under the conditional assumption that KIDX 2 selects the KDAT reader and seeks to relative offset 4, the decoded values would be 6847 x 26086 and compressed length 616,437,736 bytes. The latter exceeds the native fallback's 0xFFFFFF (16 MiB - 1) size guard, so this path is rejected before the image decoder is called.
+
+Important limitation: this does not prove that KIDX 2 reaches the fallback at runtime. A category-cache hit could bypass it, and the exact reader selected for KIDX 2 has not been observed.
+
+## Renderer explicitly tolerates a null resource
+
+The native UIItem ThingType renderer is function 0x292540.
+
+### First resolver callsite: 0x293158
+
+The call sequence is:
+
+1. 0x293158 calls resolver 0x29D2F0.
+2. The renderer reads the resolver's output pointer from [rsp+0xC0].
+3. At 0x293165, it tests that pointer.
+4. If null, it branches to 0x2935A0.
+5. The null branch updates the frame bounds using ThingType dimensions at +0x4C/+0x50, then jumps to the common frame-iteration path at 0x293238.
+6. It bypasses the blitter call at 0x2931FC.
+
+Thus a missing frame resource at this callsite is skipped; it is not passed to the blitter as a valid image.
+
+### Second resolver callsite: 0x29364C
+
+The second path:
+
+1. Calls resolver 0x29D2F0 at 0x29364C.
+2. Tests the result slot [rsp+0x100] at 0x293651.
+3. If null, branches to 0x293718.
+4. The null branch clears the temporary resource pointer and performs its release/cleanup checks, then returns to the enclosing render loop without running the image composition path for that reference.
+
+This independently confirms that the renderer has a deliberate null-resource path for its second resolver callsite too.
+
+## Best-supported interpretation
+
+KIDX 2 is a structurally missing low-KIDX object reference. The native renderer is designed to tolerate null resolver results and skip the corresponding component. Therefore an empty/missing component is a plausible explanation for the single KIDX 2 slot in Item 100/12650.
+
+This is not yet proof that KIDX 2 is an intentionally authored blank slot. The remaining alternatives include an invalid/incomplete pointer entry or a context/cache-specific resource that has not been observed.
+
+## What this means for reconstruction
+
+- Preserve the original KIDX 2 reference and its position in the native frame vector.
+- Do not invent a KDAT object or sprite for it.
+- For a diagnostic candidate composition only, model a null result as a transparent/no-op component while retaining the original reference in metadata.
+- Do not promote that behavior into the production DAT/SPR converter until either a clean runtime observation or an independent source-format invariant confirms it.
+
+## Next evidence required
+
+A targeted runtime observation should capture exactly one native Item 100 render and record:
+
+- category Item, ThingType ID 100, reference index 1, KIDX 2;
+- resolver cache hit or miss;
+- fallback reader identity and seek offset if a miss occurs;
+- final resolver output pointer;
+- whether the renderer takes the null branch at 0x293165 or the corresponding second-callsite branch.
+
+The previous mass scans and resolver-only captures did not observe Item 100/KIDX 2. Do not repeat them without a clean process and a controlled render of Item 100.
+
+## Sources
+
+- Saidas/pxg_kidx_offset4_shared_sentinel_audit_20261225.md
+- Saidas/pxg_kidx_initial_pointer_segment_crosscheck_20261225.md
+- Saidas/pxg_parser_group_kidx_namespace_audit_20261223.md
+- Saidas/pxg_kidx2_static_resolver_cache_audit_20261225.md
+- Workflow #210 artifact 17894632271, function reports thingtype_kidx_cache_lookup_29d2f0.json and uihtml_nested_object_helper_292540.json
+
+No production DAT/SPR bytes were modified.
