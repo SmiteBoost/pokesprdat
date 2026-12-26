@@ -5109,3 +5109,22 @@ The original probe's control check for 145360 was incorrectly compared to raw KI
 The probe does not itself invoke the renderer or capture its final pixel buffer; the fallback route is inferred from the exact disassembly branch plus the live cache and mapping snapshot. The two other accepted KDAT groups containing low reference 2 still need their own confirmed ThingType/cache context before extrapolation.
 
 Detailed audit: [Item 100 / resolver input 2 live-resolution audit](pxg_item100_kidx2_live_resolution_20261226.md). The older null-resource report now includes a superseding correction. Report commit `2ac955b`; correction commit `7789e0e`. Probe namespace correction commit: `6a1dc29`. No production DAT/SPR bytes were modified.
+
+### KIDX2 groups 4054 and 24961 crosswalk update (2026-12-26)
+
+The mixed namespace export (artifact `17896635484`, run `51907720965`) identifies two additional accepted low-only groups with a KIDX2 reference:
+
+- group 4054: source KDAT object 263, group index 31, marker offset 825, 1x1, layers 1, patterns 4x4x1, 16 references;
+- group 24961: source KDAT object 2965, group index 12, marker offset 1888, 1x1, layers 1, patterns 3x3x1, 9 references.
+
+An ordered tuple join against the 6,911 complete ThingType rows in artifact `17896113724` found an exact match for group 4054 to Item ThingType 100: all 16 tuples are KIDX 1..16 with A/B=0/0; after the independently validated native-to-DAT field permutation, all pattern fields also match. This is exact signature evidence in the partial snapshot, not proof that source object 263 is owned by Item 100 or Item 7614.
+
+Group 24961 has zero exact ordered-vector matches in the 6,911-row partial snapshot. Its nine tuples are `(1,3,3),(2,3,3),(3,4,3),(4,3,3),(0,0,0),(5,4,3),(6,3,3),(7,3,3),(8,4,3)`. Numeric candidate Item ThingType IDs 2085, 2965, 263 and 4054 each have different one-reference native vectors in that snapshot. The object 2965 → OldClientId 2965 → NewServerId 2085 join remains unproven and the lack of a match does not disprove it, because group 24961 may be nested metadata rather than a top-level frame group.
+
+Important: the older `pxg_kdat_frame_group_manifest_multi_20261222.csv` is a different scanner output and omits group 4054. Its previous `NO_EXACT_MATCH` results cannot be used to reject the new mixed-export group signature.
+
+Next step: execute the all-ThingType KIDX2 filtered getter scan using:
+`powershell -ExecutionPolicy Bypass -File .\\run_pxg_thingtype_snapshot.ps1 -KidxFilterOnly -DurationSeconds 600 -OutputPath "Saidas\\pxg_kidx2_full_native_scan_20261226.jsonl"`
+Then commit the raw JSONL and generated `_analysis` directory. The filter includes KIDX2 and retains each matching ThingType's complete reference vector. Only a final completion event with complete inventory scan permits a meaningful negative conclusion.
+
+Detailed report: `Saidas/pxg_kidx2_group4054_group24961_crosswalk_20261226.md`. No production DAT/SPR bytes were modified.
