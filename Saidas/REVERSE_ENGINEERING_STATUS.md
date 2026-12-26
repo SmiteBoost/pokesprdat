@@ -4958,3 +4958,15 @@ No event in this capture referenced KIDX 2, ThingType 100, or ThingType 12650. T
 - Export summary: 91 root KDAT objects, 847 low-KIDX edges, 3,039 recursive-object edges, 1,295 unique combined edges; 1,188 reachable objects have direct sprite references; 75 roots have direct sprite references and 29 have transitive candidate sprite references. CSV contains 3,146 direct and 9,775 transitive candidate rows.
 - The root ThingType ranges represented in this export start at ThingType 110/386 and do not include ThingType 100 or 12650. Therefore this artifact does not resolve the anomalous KIDX2 reference for ThingType 100/12650.
 - Critical limitation from the artifact itself: transitive rows are candidate joins only. Parser-observed low-KIDX edges do not prove recursive renderer expansion, A/B semantics, or final DAT ordering. Do not promote these candidates directly into production SPR/DAT.
+
+
+## 2026-12-26 — UIHtml Item property 0x25 resolves to spatial-grid operations
+
+- Native PE workflow [51880216310](https://github.com/SmiteBoost/pokesprdat/actions/runs/51880216310) completed successfully; all 14 scanner/self-test stages and the PE64/PE32 scan passed. Artifact `17885563908` was inspected.
+- The real target `0x315910` is a coordinate-keyed hash lookup: it reads a three-DWORD key, partitions X/Y into 32-unit cells (shift by 5), hashes into 0x38-byte table slots, and searches collision chains. Its caller census contains 77 PE64 callsites, including independent coordinate/grid consumers.
+- Target `0x276BA0` converts floating-point positions to integer grid coordinates, iterates positions, and calls `0x315910` at RVA `0x276CEC`. Its only direct caller in the current scan is `0x280340`, which gates the call on global flag bit 2 at `[global+0x26C]`.
+- This resolves the two wrappers from the Item property-0x25 dispatcher to a spatial/map-grid path. The inspected bodies contain no KIDX lookup, KDAT seek, SPR ordinal lookup, zlib decode, or native ThingType frame-consumer call. Do not interpret property key 0x25 as a sprite/KIDX reference.
+- Plausible but not yet proven: the property update registers or refreshes a coordinate-associated grid entry. Exact coordinate semantics, stored value, and user-visible behavior remain unknown.
+- Detailed evidence: [UIHtml Item property 0x25 spatial-grid audit](pxg_uihtml_item_property_25_spatial_grid_audit_20261226.md).
+- Next: inspect `0x276A50`, identify writers/inserters for the table consumed by `0x315910`, and trace reads/writes of the nested Item coordinate fields +0x1C..+0x27. Keep this spatial-grid path separate from the native KIDX resource cache.
+- No runtime hooks/captures were used; no production DAT/SPR files were modified.
