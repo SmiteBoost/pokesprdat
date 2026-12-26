@@ -375,10 +375,8 @@ def main() -> int:
              if row.get("resolver_input_id") == args.kidx),
             None
         ),
-        "high_reference_crosscheck": next(
-            (row for row in result.get("global_kidx_to_spr", {}).get("entries", [])
-             if row.get("resolver_input_id") == 145360),
-            None
+        "native_sprite_id_crosscheck": (
+            result.get("global_resolver_id_to_spr", {}).get("native_sprite_id_crosscheck")
         ),
         "output": str(args.output.resolve())
     }, indent=2))
