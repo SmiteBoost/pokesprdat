@@ -3225,6 +3225,18 @@ def analyze(path: Path, output_root: Path) -> dict[str, Any]:
             encoding="utf-8",
         )
 
+    # Recover class RTTI/vtables for the normal SpriteManager cache loader
+    # and adjacent resource retrieval methods. A match can identify the
+    # native class owning the loader and its virtual method table.
+    sprite_manager_cache_vtable_targets = [
+        0x29E2C0, 0x2AF2E0, 0x284D00,
+    ]
+    for target_rva in sprite_manager_cache_vtable_targets:
+        vtables = locate_vtable_from_function_slot(image, target_rva, functions)
+        (output_dir / "sprite_manager_cache_vtables_{:06x}.json".format(
+            target_rva
+        )).write_text(json.dumps(vtables, indent=2) + "\\n", encoding="utf-8")
+
     # UIHtml checks slot 23 against 0xB576C0. The object initializer in
     # 0x33A270 separately checks slot 6 against 0xB57790. Recover RTTI-backed
     # vtables and explicitly test the dual-slot signature.
