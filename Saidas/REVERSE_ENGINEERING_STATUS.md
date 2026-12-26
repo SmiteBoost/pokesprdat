@@ -4981,3 +4981,16 @@ No event in this capture referenced KIDX 2, ThingType 100, or ThingType 12650. T
 - Detailed correction appended to [spatial-grid audit](pxg_uihtml_item_property_25_spatial_grid_audit_20261226.md).
 - Scanner now includes `0x318510`; commit `f65cbc0e6b0cb1abfe46cf56336fe35dbc30b372`. Workflow [51886048722](https://github.com/SmiteBoost/pokesprdat/actions/runs/51886048722) was queued at last check; inspect its result before interpreting `0x318510`.
 - This branch still does not resolve ThingType 100 / KIDX 2 or produce a new ThingType-to-SPR mapping.
+
+
+## 2026-12-26 — UIHtml property 0x25 grid update branches decoded (workflow #206)
+
+- Native PE workflow [51894340997](https://github.com/SmiteBoost/pokesprdat/actions/runs/51894340997) completed successfully; artifact `17892590356` was inspected at commit `6740748a039571578db01eb36e219ae983e9c80b`.
+- Dispatcher `0x2E56C0` selects `0x2E5430` or `0x2E5120` based on global flag bit 2 at `[global+0x26E]`.
+- `0x2E5430` derives a grid key from the supplied coordinate triple, reads extent bytes from object+`0x74` and object+`0x75`, computes a multi-cell coverage rectangle, iterates the covered cells, and sets byte `+0x3C` on the corresponding grid slots. This supports a multi-cell grid coverage/update interpretation; exact units and flag semantics remain unknown.
+- `0x2E5120` validates the third coordinate component (maximum 15), computes a cell index, and compares/updates a three-byte per-cell record in a grid slot. On change it marks slot flags `+0x3C` and `+0x3D`. The three record bytes and their high-level meaning remain unidentified.
+- `0x274C60` is a nine-byte predicate returning true exactly when the U16 at object+`0x1C` is zero. Its caller iterates object pointers and skips entries for which the predicate is true; objects passing it proceed through processing using fields +`0x64` and +`0x68`. The semantic name of +`0x1C` is unknown.
+- Together with the prior `0x315910` coordinate hash lookup and `0x276BA0` coordinate traversal, this confirms the UIHtml Item property-`0x25` branch is a spatial/grid-state path. The inspected code has no KIDX lookup, KDAT seek, SPR ordinal lookup, zlib decode, or ThingType frame-consumer call. Do not use this branch to infer sprite references.
+- Detailed instruction-level evidence: [UIHtml Item property 0x25 spatial-grid audit](pxg_uihtml_item_property_25_spatial_grid_audit_20261226.md).
+- No runtime hooks/captures were used; no production DAT/SPR files were modified.
+- Priority returns to the main blocker: identify how the native KIDX resolver cache is populated and how the Item-category consumer maps ThingType references to actual SPR data. The grid branch can be paused unless its metadata becomes relevant.
