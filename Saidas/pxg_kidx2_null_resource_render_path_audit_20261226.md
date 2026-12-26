@@ -108,3 +108,39 @@ Therefore the optional cache is keyed by **ThingType identity and category**, an
 This matters for KIDX 2: the `offset 4` value in the raw KIDX pointer table is not itself what `0x29D2F0` compares as the cache key. The resolver first has an opportunity to resolve `(category, ThingType ID, KIDX=2)` from its per-ThingType resource vector. Only if that route misses does it call the fallback that uses the global normalized KIDX-to-SPR mapping. The KIDX2 fallback result therefore remains unknown until we inspect the standard cache producer or make a clean targeted runtime observation.
 
 Source instructions: `0x28DC40` callsites `0x28DF97..0x28DFB5` and `0x28DD3D..0x28DD61`; resolver `0x29D2F0` instructions `0x29D358..0x29D404` (category/hash lookup), `0x29D514..0x29D523` (KIDX-1 vector selection), and `0x29D640..0x29D676` (fallback).
+## New mixed-namespace evidence: KIDX 2 occurs in two accepted source groups
+
+Workflow [#461](https://github.com/SmiteBoost/pokesprdat/actions/runs/51907465026) published mixed-namespace artifact `17896635484`. Unlike the older all-high-only physical SPR export, this additive export preserves both low KDAT-object edges and high SPR-parent references in original tuple order.
+
+Artifact README totals:
+
+- 24,964 accepted groups and 65,680 preserved tuples;
+- 6,089 low KDAT-object edges and 59,591 high SPR-parent references;
+- 3,433 low-only groups, 21,194 high-only groups and 337 mixed groups;
+- exactly two low references whose target object has no segment; both target KIDX/object index 2.
+
+The exact two rows from `kdat_object_edges.csv` are:
+
+| Group | Source object | Group index in segment | Group marker offset | Shape | References | KIDX2 reference index | A/B |
+|---:|---:|---:|---:|---|---:|---:|---:|
+| 4054 | 263 | 31 | 825 | 4x4 patterns, 1 layer, 1 phase | 16 | 1 | 0/0 |
+| 24961 | 2965 | 12 | 1888 | 3x3 patterns, 1 layer, 1 phase | 9 | 1 | 3/3 |
+
+Both groups are classified `low_only`; neither includes a high SPR-parent reference. In each, KIDX2 is the second tuple (`reference_index=1`, zero-based). The second occurrence has nonzero A/B offsets, which is consistent with a missing nested component being placed at a different destination, but does not prove how the native loader treats it.
+
+### Candidate source-object identity (not proven)
+
+The separate object-to-ClientID candidate crosswalk supplies these leads:
+
+| Source KDAT object | Candidate OldClientId | Candidate NewServerId / native Item ID | Category candidate | Identity proven? |
+|---:|---:|---:|---|---|
+| 263 | 263 | 7614 | Item | No |
+| 2965 | 2965 | 2085 | Item | No |
+
+Both rows have `mapping_status=candidate_join` and `object_to_thingtype_identity_proven=0`. They must not be described as confirmed native ThingType IDs. If later runtime work establishes those joins, the two source groups are useful independent test cases alongside Item 100.
+
+### Interpretation update
+
+KIDX2 is not merely an isolated missing pointer in the raw table: at least two structurally accepted groups deliberately/actually carry it as a low-object tuple, in the same tuple position, with different A/B values. The source export does not establish whether those tuples are intentional empty slots, broken references or placeholders. The native renderer's null-resource branches remain compatible with a no-op result, but a targeted runtime snapshot is still required.
+
+Keep both raw tuples exactly as serialized. Do not replace them with KIDX0, remove them, or synthesize a child KDAT segment.
